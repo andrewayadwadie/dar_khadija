@@ -149,23 +149,23 @@
 
 ### Tests for User Story 4
 
-- [ ] T053 [P] [US4] Write failing component tests (keyboard use, accessible names, Arabic digits, controlled and uncontrolled values) next to each component in `frontend/packages/ui/src/components/*.test.tsx`
-- [ ] T054 [P] [US4] Write failing tests for words staying whole in Arabic and for fade-only output under reduced motion, including PageTransition, in `frontend/packages/motion/src/motion.test.tsx`
-- [ ] T055 [P] [US4] Write failing Playwright tests in `frontend/e2e/gallery.spec.ts`: all components in both languages and themes with automated accessibility checks in the gallery build, the API version shown through the generated client in both apps, and 404 in a normal production build of both apps
+- [X] T053 [P] [US4] Write failing component tests (keyboard use, accessible names, Arabic digits, controlled and uncontrolled values) next to each component in `frontend/packages/ui/src/components/*.test.tsx`
+- [X] T054 [P] [US4] Write failing tests for words staying whole in Arabic and for fade-only output under reduced motion, including PageTransition, in `frontend/packages/motion/src/motion.test.tsx`
+- [X] T055 [P] [US4] Write failing Playwright tests in `frontend/e2e/gallery.spec.ts`: all components in both languages and themes with automated accessibility checks in the gallery build, the API version shown through the generated client in both apps, and 404 in a normal production build of both apps
 
 ### Implementation for User Story 4
 
-- [ ] T056 [P] [US4] Implement Badge, Price and Rating in `frontend/packages/ui/src/components/`
-- [ ] T057 [P] [US4] Implement TextField, Select, Checkbox and QuantityStepper in `frontend/packages/ui/src/components/`
-- [ ] T058 [P] [US4] Implement SizePicker, ColorSwatches and Chip in `frontend/packages/ui/src/components/`
-- [ ] T059 [P] [US4] Implement Tabs, Breadcrumbs, Alert (also as toast), Modal and Skeleton in `frontend/packages/ui/src/components/`
-- [ ] T060 [US4] Implement display-only ProductCard, CartItem and OrderSummary in `frontend/packages/ui/src/components/` (depends on T056, T057)
-- [ ] T061 [US4] Implement the DataTable shell (header, rows, empty and loading states) in `frontend/packages/ui/src/components/DataTable.tsx` (depends on T059)
-- [ ] T062 [P] [US4] Implement useReducedMotionSafe, Reveal, RevealWords, RevealLines and Stagger in `frontend/packages/motion/src/`, with timings from `docs/03-design-system.md` §8
-- [ ] T063 [US4] Implement SectionTransition, HoverTitle, MagneticButton, PressableButton, PageTransition and Shimmer in `frontend/packages/motion/src/` (depends on T062)
-- [ ] T064 [US4] Use PageTransition in both shells in `frontend/apps/storefront/app/[locale]/(shop)/` and `frontend/apps/dashboard/app/[locale]/(admin)/`, fade only under reduced motion (depends on T063)
-- [ ] T065 [US4] Build the shared gallery content in `frontend/packages/ui/gallery/`, including the API version read through the ping hook (depends on T058, T060, T061, T063)
-- [ ] T066 [US4] Add the gallery route to `frontend/apps/storefront/app/[locale]/gallery/page.tsx` and `frontend/apps/dashboard/app/[locale]/gallery/page.tsx`, controlled by `ENABLE_GALLERY` per research.md R5 (depends on T065)
+- [X] T056 [P] [US4] Implement Badge, Price and Rating in `frontend/packages/ui/src/components/`
+- [X] T057 [P] [US4] Implement TextField, Select, Checkbox and QuantityStepper in `frontend/packages/ui/src/components/`
+- [X] T058 [P] [US4] Implement SizePicker, ColorSwatches and Chip in `frontend/packages/ui/src/components/`
+- [X] T059 [P] [US4] Implement Tabs, Breadcrumbs, Alert (also as toast), Modal and Skeleton in `frontend/packages/ui/src/components/`
+- [X] T060 [US4] Implement display-only ProductCard, CartItem and OrderSummary in `frontend/packages/ui/src/components/` (depends on T056, T057)
+- [X] T061 [US4] Implement the DataTable shell (header, rows, empty and loading states) in `frontend/packages/ui/src/components/DataTable.tsx` (depends on T059)
+- [X] T062 [P] [US4] Implement useReducedMotionSafe, Reveal, RevealWords, RevealLines and Stagger in `frontend/packages/motion/src/`, with timings from `docs/03-design-system.md` §8
+- [X] T063 [US4] Implement SectionTransition, HoverTitle, MagneticButton, PressableButton, PageTransition and Shimmer in `frontend/packages/motion/src/` (depends on T062)
+- [X] T064 [US4] Use PageTransition in both shells in `frontend/apps/storefront/app/[locale]/(shop)/` and `frontend/apps/dashboard/app/[locale]/(admin)/`, fade only under reduced motion (depends on T063)
+- [X] T065 [US4] Build the shared gallery content in `frontend/packages/ui/gallery/`, including the API version read through the ping hook (depends on T058, T060, T061, T063)
+- [X] T066 [US4] Add the gallery route to `frontend/apps/storefront/app/[locale]/gallery/page.tsx` and `frontend/apps/dashboard/app/[locale]/gallery/page.tsx`, controlled by `ENABLE_GALLERY` per research.md R5 (depends on T065)
 
 **Checkpoint**: the gallery is complete in both apps and returns 404 in production builds.
 

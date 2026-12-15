@@ -20,7 +20,8 @@ export interface LocaleValue {
   dir: "rtl" | "ltr";
   t(key: StringKey): string;
   num(value: number, options?: Intl.NumberFormatOptions): string;
-  money(amount: number): string;
+  /** Egyptian pounds; the second value only replaces the "EGP" label. */
+  money(amount: number, currency?: string): string;
   /** Where LanguageSwitch saves the choice. Without it the choice is not saved. */
   cookieName?: LocaleCookie;
   onLocaleChange?: (next: Lang) => void;
@@ -45,7 +46,7 @@ function createValue(locale: Locale, digits?: Digits): LocaleValue {
     dir: directionOf(lang),
     t: (key) => strings[lang][key],
     num: (value, options) => formatNumber(value, lang, { ...numbers, ...options }),
-    money: (amount) => formatMoney(amount, lang, numbers),
+    money: (amount, currency) => formatMoney(amount, lang, numbers, currency),
   };
 }
 

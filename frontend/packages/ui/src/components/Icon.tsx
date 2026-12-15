@@ -47,6 +47,7 @@ const paths = {
 } as const;
 
 export type IconName = keyof typeof paths;
+export const iconNames = Object.keys(paths) as IconName[];
 
 const mirrored: ReadonlySet<IconName> = new Set(["chevron-end", "arrow-end"]);
 

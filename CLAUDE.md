@@ -28,7 +28,7 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 - `docker compose up -d --wait` — only SQL Server + Redis
 - `dotnet build backend` · `dotnet test backend` (needs Docker) · one project: `dotnet test --project backend/tests/DarKhadija.Domain.Tests`
 - `dotnet tool restore`, then `dotnet ef migrations add <Name> -p backend/src/DarKhadija.Infrastructure -s backend/src/DarKhadija.Api -o Persistence/Migrations`
-- `pnpm -C frontend install` · `lint` · `format` · `typecheck` · `test` · `build` · `e2e` (after `build`) · `gen:api` (API must be running) · `import:design` (after changing `docs/design-tokens.css` or `docs/brand/`)
+- `pnpm -C frontend install` · `lint` · `format` · `typecheck` · `test` · `build` · `e2e` (after `build`) · `e2e:gallery` (makes its own build) · `gen:api` (API must be running) · `import:design` (after changing `docs/design-tokens.css` or `docs/brand/`)
 
 ## Must-follow rules
 - Arabic (RTL, /ar) is the default; English (LTR, /en). Logical CSS only, never left/right. Test Arabic + light first.

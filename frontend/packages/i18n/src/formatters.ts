@@ -14,9 +14,14 @@ export function formatNumber(value: number, locale: Locale, options?: Intl.Numbe
 }
 
 /** Egyptian pounds. Piastres are shown only when there are some. */
-export function formatMoney(amount: number, locale: Locale, options?: Intl.NumberFormatOptions) {
+export function formatMoney(
+  amount: number,
+  locale: Locale,
+  options?: Intl.NumberFormatOptions,
+  label: string = currency[locale],
+) {
   const minimumFractionDigits = Number.isInteger(amount) ? 0 : 2;
-  return `${formatNumber(amount, locale, { minimumFractionDigits, ...options })} ${currency[locale]}`;
+  return `${formatNumber(amount, locale, { minimumFractionDigits, ...options })} ${label}`;
 }
 
 export function formatDate(date: Date | string, locale: Locale) {

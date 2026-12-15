@@ -8,12 +8,13 @@
   },
   "scripts": {
     "dev": "turbo run dev",
-    "build": "turbo run build",
+    "build": "rm -rf apps/*/.next/server/route-cache && turbo run build",
     "typecheck": "tsc --noEmit && turbo run typecheck",
     "lint": "eslint . --max-warnings 0 && stylelint \"{apps,packages}/**/*.css\" --allow-empty-input && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
     "e2e": "playwright test",
+    "e2e:gallery": "ENABLE_GALLERY=true pnpm build && ENABLE_GALLERY=true playwright test gallery",
     "gen:api": "pnpm --filter @dar-khadija/api-client generate",
     "import:design": "pnpm --filter @dar-khadija/ui run import"
   },

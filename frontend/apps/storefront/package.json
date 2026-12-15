@@ -12,6 +12,7 @@
   "dependencies": {
     "@dar-khadija/api-client": "workspace:*",
     "@dar-khadija/i18n": "workspace:*",
+    "@dar-khadija/motion": "workspace:*",
     "@dar-khadija/ui": "workspace:*",
     "next": "catalog:",
     "react": "catalog:",

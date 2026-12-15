@@ -11,7 +11,12 @@ const config: NextConfig = {
     // request would stop every other page from being prebuilt.
     globalNotFound: true,
   },
-  transpilePackages: ["@dar-khadija/api-client", "@dar-khadija/i18n", "@dar-khadija/ui"],
+  transpilePackages: [
+    "@dar-khadija/api-client",
+    "@dar-khadija/i18n",
+    "@dar-khadija/motion",
+    "@dar-khadija/ui",
+  ],
 };
 
 export default createNextIntlPlugin("../../packages/i18n/src/request.ts")(config);

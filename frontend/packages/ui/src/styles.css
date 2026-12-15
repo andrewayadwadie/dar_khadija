@@ -1,8 +1,10 @@
 /* Everything an app needs: Tailwind, the design tokens and the base styles. */
 @import "tailwindcss";
 @import "../tokens/theme.css";
+@import "@dar-khadija/motion/styles.css";
 
 @source ".";
+@source "../gallery";
 
 :root {
   /* next/font names each font itself, so the two token variables follow it. */

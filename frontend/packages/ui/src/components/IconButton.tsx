@@ -41,7 +41,8 @@ export function IconButton({
   ...rest
 }: IconButtonProps) {
   const { num } = useLocale(locale);
-  const name = count > 0 ? `${label} (${num(count)})` : label;
+  const shown = count > MAX_COUNT ? `${num(MAX_COUNT)}+` : num(count);
+  const name = count > 0 ? `${label} ${shown}` : label;
   const classes = cx(
     "relative inline-grid flex-none place-items-center rounded-pill border-[1.5px] transition duration-fast",
     size === "sm" ? "size-9" : "size-11",
@@ -58,7 +59,7 @@ export function IconButton({
           aria-hidden
           className="absolute end-0 top-0.5 h-4.5 min-w-4.5 rounded-pill bg-primary px-1 text-center text-[11px] leading-4.5 font-bold text-on-primary"
         >
-          {count > MAX_COUNT ? `${num(MAX_COUNT)}+` : num(count)}
+          {shown}
         </span>
       )}
     </>

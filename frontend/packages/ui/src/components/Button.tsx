@@ -33,6 +33,10 @@ const sizes = {
   lg: "h-13.5 px-8 text-title",
 };
 
+/** Arrows move a little in the reading direction. */
+const nudge =
+  "transition-[translate] duration-fast motion-safe:group-hover/button:translate-x-1 motion-safe:rtl:group-hover/button:-translate-x-1";
+
 export function Button({
   variant = "primary",
   size = "md",
@@ -49,8 +53,8 @@ export function Button({
 }: ButtonProps) {
   const iconSize = size === "sm" ? 16 : 20;
   const classes = cx(
-    "items-center justify-center gap-2 rounded-pill border-[1.5px] font-sans font-semibold whitespace-nowrap no-underline",
-    "transition duration-fast active:scale-97 disabled:cursor-not-allowed disabled:active:scale-100",
+    "group/button items-center justify-center gap-2 rounded-pill border-[1.5px] font-sans font-semibold whitespace-nowrap no-underline",
+    "transition duration-fast motion-safe:active:scale-97 disabled:cursor-not-allowed disabled:active:scale-100",
     loading ? "opacity-80" : "disabled:opacity-45",
     block ? "flex w-full" : "inline-flex",
     variants[variant],
@@ -67,7 +71,9 @@ export function Button({
       )}
       {iconStart && <Icon name={iconStart} size={iconSize} />}
       <span>{children}</span>
-      {iconEnd && <Icon name={iconEnd} size={iconSize} />}
+      {iconEnd && (
+        <Icon name={iconEnd} size={iconSize} className={cx(iconEnd === "arrow-end" && nudge)} />
+      )}
     </>
   );
 

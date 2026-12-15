@@ -1,5 +1,6 @@
 import { ApiProvider } from "@dar-khadija/api-client";
 import { directionOf, type Locale } from "@dar-khadija/i18n";
+import { MotionFallback } from "@dar-khadija/motion";
 import { LocaleProvider, ThemeScript } from "@dar-khadija/ui";
 import { fontVariables } from "@dar-khadija/ui/fonts";
 import type { ReactNode } from "react";
@@ -18,6 +19,7 @@ export function Document({ locale, children }: { locale: Locale; children: React
     >
       <head>
         <ThemeScript />
+        <MotionFallback />
       </head>
       <body>
         <ApiProvider baseUrl={apiUrl}>

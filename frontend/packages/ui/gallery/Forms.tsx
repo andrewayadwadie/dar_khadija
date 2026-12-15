@@ -1,0 +1,117 @@
+"use client";
+
+import { useState } from "react";
+import {
+  Breadcrumbs,
+  Button,
+  Checkbox,
+  Chip,
+  ColorSwatches,
+  QuantityStepper,
+  Select,
+  SizePicker,
+  Tabs,
+  TextField,
+} from "../src";
+import { Example, Group, row, useSample } from "./Example";
+
+const fields = "grid gap-5 md:grid-cols-2";
+
+export function Forms() {
+  const text = useSample();
+
+  return (
+    <Group title={text.groups.forms}>
+      <Example name="TextField" className={fields}>
+        <TextField label={text.name} hint={text.nameHint} iconStart="user" autoComplete="off" />
+        <TextField
+          label={text.phone}
+          type="tel"
+          defaultValue="0100"
+          error={text.phoneError}
+          autoComplete="off"
+        />
+        <TextField label={text.searchLabel} placeholder={text.seeNew} iconStart="search" />
+        <TextField label={text.disabled} disabled />
+      </Example>
+      <Example name="Select" className={fields}>
+        <Select
+          label={text.governorate}
+          placeholder={text.governorateEmpty}
+          options={text.governorates}
+        />
+        <Select
+          label={text.governorate}
+          options={text.governorates}
+          error={text.governorateEmpty}
+        />
+      </Example>
+      <Example name="Checkbox" className="grid justify-items-start gap-3">
+        <Checkbox label={text.saveAddress} description={text.saveAddressHint} defaultChecked />
+        <Checkbox label={text.seeNew} />
+        <Checkbox label={text.disabled} disabled />
+      </Example>
+      <Example name="QuantityStepper" className={row}>
+        <QuantityStepper defaultValue={2} />
+        <QuantityStepper size="sm" />
+      </Example>
+      <Example name="SizePicker">
+        <SizePicker
+          label={text.size}
+          sizes={["S", "M", "L", { label: "XL", disabled: true }]}
+          defaultValue="M"
+          action={
+            <Button variant="link" href="#">
+              {text.sizeGuide}
+            </Button>
+          }
+        />
+      </Example>
+      <Example name="ColorSwatches" className="grid gap-6">
+        <ColorSwatches label={text.color} colors={text.colors} />
+        <ColorSwatches colors={text.colors} size="sm" />
+      </Example>
+      <Example name="Chip" className={row}>
+        {text.filters.map((filter) => (
+          <ToggleChip key={filter} label={filter} />
+        ))}
+        <RemovableChip label={text.applied} />
+      </Example>
+    </Group>
+  );
+}
+
+function ToggleChip({ label }: { label: string }) {
+  const [on, setOn] = useState(false);
+  return (
+    <Chip selected={on} onClick={() => setOn(!on)}>
+      {label}
+    </Chip>
+  );
+}
+
+function RemovableChip({ label }: { label: string }) {
+  const [shown, setShown] = useState(true);
+  return shown && <Chip onRemove={() => setShown(false)}>{label}</Chip>;
+}
+
+export function Navigation() {
+  const text = useSample();
+
+  return (
+    <Group title={text.groups.navigation}>
+      <Example name="Tabs">
+        <Tabs tabs={text.tabs} />
+      </Example>
+      <Example name="Breadcrumbs">
+        <Breadcrumbs
+          items={[
+            { label: text.nav[0] ?? "", href: "#" },
+            { label: text.nav[1] ?? "", href: "#" },
+            { label: text.products[0]?.name ?? "" },
+          ]}
+        />
+      </Example>
+    </Group>
+  );
+}

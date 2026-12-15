@@ -139,8 +139,9 @@ Details and alternatives are in [research.md](./research.md).
 - Fonts via `next/font/local` (Lemonada, Rubik) with `display: swap` and size-adjust. `next/font` replaces the two `@font-face` rules in `design-tokens.css`; `--font-display` and `--font-sans` are pointed at its variables so each font loads once.
 - Formatters: `money(1295, 'ar')` → `١٬٢٩٥ ج.م`; `money(1295, 'en')` → `1,295 EGP`; phones wrapped in `<bdi dir="ltr">`; `BidiText` isolates Latin words, numbers and codes inside Arabic text.
 - API access: `packages/api-client` exports the TanStack Query provider used by both app layouts; the gallery shows the API version through the ping hook.
-- Motion: `Reveal` (fade + rise 24px, 600ms, `cubic-bezier(.22,1,.36,1)`, `once`, `amount: .2`), `RevealWords` (split by spaces using `Intl.Segmenter` word granularity, 50ms/word, blur 4px→0), `SectionTransition` (clip-path / scale .98→1 scroll-linked via `useScroll`), `HoverTitle` (accent colour + butterfly icon), `PressableButton` (scale .97, icon nudge 4px inline-end). All read `useReducedMotion()` and fall back to 150ms fade.
-- Page transitions: both shells use `PageTransition`.
+- Motion: `Reveal` (fade + rise 24px, 600ms, `cubic-bezier(.22,1,.36,1)`, `once`, `amount: .2`), `RevealWords` (split at spaces, so Arabic letters stay joined and punctuation stays with its word, 50ms/word, blur 4px→0), `SectionTransition` (clip-path / scale .98→1 scroll-linked via `useScroll`), `HoverTitle` (accent colour + butterfly icon), `PressableButton` (scale .97, icon nudge 4px inline-end). All read `useReducedMotion()` and fall back to 150ms fade.
+- Build with `pnpm build`, not `turbo run build`: it first deletes `.next/server/route-cache`, where `next start` keeps rendered pages. Turborepo leaves that folder in place when it restores a cached build, so pages of the previous build would still be served.
+- Page transitions: both shells use `PageTransition` (React's `ViewTransition`) in a `template.tsx`, because a layout stays mounted when the page changes.
 - Lint rules (raw hex allowed only in the token files and `packages/ui/gallery/sample-data.ts`): Stylelint `declaration-property-value-disallowed-list` for hex, `property-disallowed-list` for `left|right|margin-left|padding-right…`; ESLint `no-restricted-syntax` for raw hex in TSX.
 
 ### Contracts
