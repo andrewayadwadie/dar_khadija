@@ -1,0 +1,64 @@
+# Design contract for 001. The committed client is generated from the running
+# API's own document (/openapi/v1.json), which must match this.
+openapi: 3.1.0
+info: { title: Dar Khadija API, version: v1 }
+paths:
+  /health:
+    get:
+      summary: Health of the API, database and cache
+      description: Never includes connection strings, host names or exception text.
+      responses:
+        '200':
+          description: All checks healthy
+          content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } }
+        '503':
+          description: At least one check unhealthy
+          content: { application/json: { schema: { $ref: '#/components/schemas/Health' } } }
+  /api/v1/ping:
+    get:
+      operationId: ping
+      summary: Proves the generated client works; does not touch the database
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { $ref: '#/components/schemas/Ping' } } }
+        default:
+          description: Error
+          content: { application/problem+json: { schema: { $ref: '#/components/schemas/Problem' } } }
+components:
+  schemas:
+    Health:
+      type: object
+      required: [status, entries]
+      properties:
+        status: { $ref: '#/components/schemas/HealthStatus' }
+        entries:
+          type: object
+          description: Keys are "database" and "cache"
+          additionalProperties:
+            type: object
+            required: [status]
+            properties:
+              status: { $ref: '#/components/schemas/HealthStatus' }
+    HealthStatus: { type: string, enum: [Healthy, Degraded, Unhealthy] }
+    Ping:
+      type: object
+      required: [version, time]
+      properties:
+        version: { type: string }
+        time: { type: string, format: date-time, description: UTC }
+    Problem:
+      type: object
+      required: [title, status, code, traceId]
+      properties:
+        type: { type: string }
+        title: { type: string }
+        status: { type: integer }
+        detail: { type: string }
+        instance: { type: string }
+        code: { type: string, examples: [NOT_FOUND] }
+        traceId: { type: string }
+        errors:
+          type: object
+          description: Validation errors by camelCase field name
+          additionalProperties: { type: array, items: { type: string } }
