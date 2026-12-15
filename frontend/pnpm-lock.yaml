@@ -198,6 +198,9 @@ catalogs:
     '@types/react-dom':
       specifier: ^19.0.0
       version: 19.3.0
+    lucide-react:
+      specifier: ^1.41.0
+      version: 1.91.0
     next:
       specifier: 16.5.1
       version: 16.5.1
@@ -302,9 +305,24 @@ importers:
 
   apps/dashboard:
     dependencies:
+      '@dar-khadija/api-client':
+        specifier: workspace:*
+        version: link:../../packages/api-client
+      '@dar-khadija/i18n':
+        specifier: workspace:*
+        version: link:../../packages/i18n
+      '@dar-khadija/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
+      lucide-react:
+        specifier: 'catalog:'
+        version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
       next:
         specifier: 'catalog:'
         version: 16.5.1(@babel/core@7.29.19(supports-color@10.2.2))(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+      next-intl:
+        specifier: 'catalog:'
+        version: 4.17.3(@swc/helpers@0.5.24)(@types/react@19.3.3)(next@16.5.1(@babel/core@7.29.19(supports-color@10.2.2))(@playwright/test@1.66.0)(@types/node@26.6.12)(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(react@19.3.1)
       react:
         specifier: 'catalog:'
         version: 19.3.1
@@ -315,6 +333,9 @@ importers:
       '@dar-khadija/config':
         specifier: workspace:*
         version: link:../../packages/config
+      '@tailwindcss/postcss':
+        specifier: 'catalog:'
+        version: 4.3.5
       '@types/node':
         specifier: 'catalog:'
         version: 26.6.12
@@ -324,6 +345,9 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.3)
+      tailwindcss:
+        specifier: 'catalog:'
+        version: 4.3.5
       typescript:
         specifier: 'catalog:'
         version: 6.0.3
@@ -438,7 +462,7 @@ importers:
         specifier: workspace:*
         version: link:../i18n
       lucide-react:
-        specifier: ^1.41.0
+        specifier: 'catalog:'
         version: 1.91.0(@types/react@19.3.3)(react@19.3.1)
       tailwindcss:
         specifier: 'catalog:'

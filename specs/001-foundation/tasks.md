@@ -126,14 +126,14 @@
 
 ### Tests for User Story 3
 
-- [ ] T048 [P] [US3] Write failing Playwright tests for the sidebar, the mobile drawer (inline-start side, focus trap, Escape), language, theme and a language choice separate from the storefront in `frontend/e2e/dashboard-shell.spec.ts`
+- [X] T048 [P] [US3] Write failing Playwright tests for the sidebar, the mobile drawer (inline-start side, focus trap, Escape), language, theme and a language choice separate from the storefront in `frontend/e2e/dashboard-shell.spec.ts`
 
 ### Implementation for User Story 3
 
 - [X] T049 [P] [US3] Implement Drawer with focus trap, Escape, scrim and inline-start or inline-end side in `frontend/packages/ui/src/components/Drawer.tsx`
-- [ ] T050 [P] [US3] Use the shared redirect logic with `dk-admin-locale` in `frontend/apps/dashboard/proxy.ts`
-- [ ] T051 [US3] Implement Sidebar (placeholder links, brand mark) and TopBar in `frontend/apps/dashboard/components/`; match the design in `docs/design/001/` (depends on T002, T049)
-- [ ] T052 [US3] Build the dashboard layouts, home page and not-found page in `frontend/apps/dashboard/app/[locale]/layout.tsx`, `frontend/apps/dashboard/app/[locale]/(admin)/` and `frontend/apps/dashboard/app/not-found.tsx`, with `noindex`, wrapped in the shared TanStack Query provider; match the design in `docs/design/001/` (depends on T002, T033, T050, T051)
+- [X] T050 [P] [US3] Use the shared redirect logic with `dk-admin-locale` in `frontend/apps/dashboard/proxy.ts`
+- [X] T051 [US3] Implement Sidebar (placeholder links, brand mark) and TopBar in `frontend/apps/dashboard/components/`; match the design in `docs/design/001/` (depends on T002, T049)
+- [X] T052 [US3] Build the dashboard layouts, home page and not-found page in `frontend/apps/dashboard/app/[locale]/layout.tsx`, `frontend/apps/dashboard/app/[locale]/(admin)/` and `frontend/apps/dashboard/app/global-not-found.tsx`, with `noindex`, wrapped in the shared TanStack Query provider; match the design in `docs/design/001/` (depends on T002, T033, T050, T051)
 
 **Checkpoint**: US3 tests pass on mobile and desktop.
 

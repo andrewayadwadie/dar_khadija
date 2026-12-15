@@ -42,5 +42,46 @@
       "home": "Back to home",
       "shop": "Shop new in"
     }
+  },
+  "dashboard": {
+    "meta": {
+      "title": "Dar Khadija dashboard",
+      "template": "%s | Dar Khadija dashboard"
+    },
+    "name": "Dashboard",
+    "skipToContent": "Skip to content",
+    "search": "Search the dashboard",
+    "searchPlaceholder": "Order, mobile or product",
+    "viewStore": "View store",
+    "nav": {
+      "overview": "Overview",
+      "shop": "Store",
+      "orders": "Orders",
+      "products": "Products",
+      "categories": "Categories",
+      "merchandising": "Display order",
+      "inventory": "Inventory",
+      "people": "Customers",
+      "customers": "Customers",
+      "reviews": "Reviews",
+      "messages": "Messages",
+      "promoCodes": "Promo codes",
+      "settings": "Settings",
+      "store": "Store and contact",
+      "shipping": "Shipping and payment",
+      "home": "Home page",
+      "pages": "Pages",
+      "admins": "Admins and permissions"
+    },
+    "overview": {
+      "title": "Welcome to the dashboard",
+      "lead": "A summary of sales, orders and stock will appear here."
+    },
+    "notFound": {
+      "code": "Error 404",
+      "title": "This page does not exist",
+      "lead": "The link may have changed, or this section is not ready yet.",
+      "home": "Back to the dashboard"
+    }
   }
 }

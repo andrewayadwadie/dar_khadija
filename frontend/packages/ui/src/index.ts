@@ -6,6 +6,7 @@ export { Header, type HeaderProps, type NavLink } from "./components/Header";
 export { Icon, type IconName, type IconProps } from "./components/Icon";
 export { IconButton, type IconButtonProps } from "./components/IconButton";
 export { LanguageSwitch, type LanguageSwitchProps } from "./components/LanguageSwitch";
+export { SkipLink } from "./components/SkipLink";
 export { ThemeToggle, type ThemeToggleProps } from "./components/ThemeToggle";
 export {
   LocaleProvider,

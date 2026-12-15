@@ -25,7 +25,7 @@
   },
   "dependencies": {
     "@dar-khadija/i18n": "workspace:*",
-    "lucide-react": "^1.41.0",
+    "lucide-react": "catalog:",
     "tailwindcss": "catalog:"
   },
   "peerDependencies": {

@@ -1,5 +1,5 @@
 import { formatNumber, type Locale } from "@dar-khadija/i18n";
-import { AnnouncementBar, Footer, Header } from "@dar-khadija/ui";
+import { AnnouncementBar, Footer, Header, SkipLink } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 
@@ -19,12 +19,7 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
 
   return (
     <div className="flex min-h-dvh flex-col">
-      <a
-        href="#content"
-        className="sr-only z-toast rounded-pill bg-surface-raised px-5 py-3 font-semibold text-ink focus:not-sr-only focus:fixed focus:start-4 focus:top-4"
-      >
-        {t("skipToContent")}
-      </a>
+      <SkipLink>{t("skipToContent")}</SkipLink>
       <AnnouncementBar>{t("announcement")}</AnnouncementBar>
       <Header
         homeHref={to("")}
