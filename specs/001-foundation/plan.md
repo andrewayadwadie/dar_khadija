@@ -77,7 +77,7 @@ dar-khadija/
 ├── frontend/
 │   ├── pnpm-workspace.yaml  turbo.json  package.json
 │   ├── apps/
-│   │   ├── storefront/  app/[locale]/(shop)/layout.tsx, page.tsx; app/[locale]/gallery/; not-found.tsx; proxy.ts (locale redirect)
+│   │   ├── storefront/  app/[locale]/(shop)/layout.tsx, page.tsx; app/[locale]/gallery/; global-not-found.tsx; proxy.ts (locale redirect)
 │   │   └── dashboard/   app/[locale]/(admin)/layout.tsx; app/[locale]/gallery/; proxy.ts
 │   └── packages/
 │       ├── ui/          tokens/design-tokens.css, components/*, brand/ (logos, pattern, fonts), gallery/ (shared gallery content)
@@ -131,6 +131,7 @@ Details and alternatives are in [research.md](./research.md).
 - `packages/ui`: copy `design-tokens.css`; implement LocaleProvider-compatible components with the `.d.ts` props: Button, IconButton, Icon (custom set + Lucide fallback), Badge, Price, Rating, TextField, Select, Checkbox, QuantityStepper, SizePicker, ColorSwatches, Chip, Tabs, Breadcrumbs, Alert/Toast, Drawer, Modal, Skeleton, AnnouncementBar, Header, Footer, ProductCard, CartItem and OrderSummary (display only here), DataTable shell for dashboard.
 - Theme: inline head script reads `localStorage['dk-theme']` → `data-theme` before paint; `ThemeToggle` writes it.
 - Locale: `app/[locale]/layout.tsx` sets `<html lang dir>`; `generateStaticParams` for `ar`, `en`; `proxy.ts` handles `/` itself: redirect to the saved locale cookie when it is `ar` or `en`, otherwise `/ar`. next-intl runs with `localeDetection: false`, so `Accept-Language` is never read. Only `LanguageSwitch` writes the cookie (`dk-locale` in the storefront, `dk-admin-locale` in the dashboard, because cookies on `localhost` are shared between ports).
+- 404: an address that matches no page gets `app/global-not-found.tsx` (Next's experimental `globalNotFound`), drawn on the server in the language `proxy.ts` passes in `x-dk-locale`; an unsupported locale gets it in Arabic. A root `not-found.tsx` reading that header would stop every page from being prebuilt. A page that calls `notFound()` shows `[locale]/not-found.tsx`, which Next draws in the browser.
 - Gallery: `app/[locale]/gallery` in both apps renders shared content from `packages/ui/gallery`. It is on under `next dev`; a production build calls `notFound()` (404) unless `ENABLE_GALLERY=true` is set at build time, which only the test job does.
 - Brand files: copied unchanged from `docs/brand/` into `packages/ui/brand`; logos and pattern through `next/image`, never redrawn.
 - Fonts via `next/font/local` (Lemonada, Rubik) with `display: swap` and size-adjust. `next/font` replaces the two `@font-face` rules in `design-tokens.css`; `--font-display` and `--font-sans` are pointed at its variables so each font loads once.

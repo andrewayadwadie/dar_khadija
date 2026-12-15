@@ -1,0 +1,46 @@
+{
+  "storefront": {
+    "meta": {
+      "title": "Dar Khadija | Elegance tailored for you",
+      "template": "%s | Dar Khadija",
+      "description": "Carefully chosen dresses, abayas, bags and shoes, with cash on delivery across Egypt."
+    },
+    "announcement": "Cash on delivery",
+    "skipToContent": "Skip to content",
+    "nav": {
+      "home": "Home",
+      "dresses": "Dresses",
+      "abayas": "Abayas",
+      "bags": "Bags",
+      "shoes": "Shoes",
+      "accessories": "Accessories",
+      "new": "New in",
+      "sale": "Sale",
+      "orders": "My orders"
+    },
+    "footer": {
+      "shop": "Shop",
+      "help": "Help",
+      "delivery": "Shipping and delivery",
+      "returns": "Exchanges and returns",
+      "trackOrder": "Track your order",
+      "brand": "Dar Khadija",
+      "about": "About us",
+      "contact": "Contact us",
+      "privacy": "Privacy policy",
+      "terms": "Terms and conditions",
+      "legal": "© {year} Dar Khadija. All rights reserved."
+    },
+    "home": {
+      "title": "Elegance tailored for you",
+      "lead": "Carefully chosen dresses, abayas, bags and shoes, delivered to your door with cash on delivery."
+    },
+    "notFound": {
+      "code": "Error 404",
+      "title": "This page does not exist",
+      "lead": "The link may have changed, or the item may have sold out. Try searching or go back to the home page.",
+      "home": "Back to home",
+      "shop": "Shop new in"
+    }
+  }
+}

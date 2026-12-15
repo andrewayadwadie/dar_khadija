@@ -51,6 +51,8 @@ export default tseslint.config(
       "@typescript-eslint/no-explicit-any": "error",
       // Only the App Router is used, so there is no pages folder to look in.
       "@next/next/no-html-link-for-pages": "off",
+      // Meant for the pages folder: the App Router does use <head> in its root layout.
+      "@next/next/no-head-element": "off",
     },
   },
   {

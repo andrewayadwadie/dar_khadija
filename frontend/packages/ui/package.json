@@ -4,8 +4,11 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./theme.css": "./tokens/theme.css",
-    "./brand/*": "./brand/*"
+    ".": "./src/index.ts",
+    "./fonts": "./src/fonts.ts",
+    "./styles.css": "./src/styles.css",
+    "./brand/*": "./brand/*",
+    "./icons/*": "./icons/*"
   },
   "scripts": {
     "import": "node scripts/import-design.mjs",
@@ -14,7 +17,19 @@
   "devDependencies": {
     "@dar-khadija/config": "workspace:*",
     "@types/node": "catalog:",
-    "tailwindcss": "catalog:",
+    "@types/react": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "sharp": "^0.35.6",
     "typescript": "catalog:"
+  },
+  "dependencies": {
+    "@dar-khadija/i18n": "workspace:*",
+    "lucide-react": "^1.41.0",
+    "tailwindcss": "catalog:"
+  },
+  "peerDependencies": {
+    "next": "catalog:",
+    "react": "catalog:"
   }
 }

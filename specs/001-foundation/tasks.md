@@ -96,21 +96,21 @@
 
 ### Tests for User Story 2
 
-- [ ] T036 [P] [US2] Write failing unit tests for money, number, date and phone formatting in both languages, and for Latin brand words, numbers and codes inside Arabic text, in `frontend/packages/i18n/src/formatters.test.ts`
-- [ ] T037 [P] [US2] Write failing unit tests for every routing row of contracts/web-shell.md, including an English `Accept-Language` and an invalid cookie, in `frontend/apps/storefront/proxy.test.ts`
-- [ ] T038 [P] [US2] Write failing Playwright tests for redirect, language switch keeping path and query, `dir`, theme persistence without flash, unsupported locale and JavaScript disabled in `frontend/e2e/storefront-shell.spec.ts`
+- [X] T036 [P] [US2] Write failing unit tests for money, number, date and phone formatting in both languages, and for Latin brand words, numbers and codes inside Arabic text, in `frontend/packages/i18n/src/formatters.test.ts`
+- [X] T037 [P] [US2] Write failing unit tests for every routing row of contracts/web-shell.md, including an English `Accept-Language` and an invalid cookie, in `frontend/apps/storefront/proxy.test.ts`
+- [X] T038 [P] [US2] Write failing Playwright tests for redirect, language switch keeping path and query, `dir`, theme persistence without flash, unsupported locale and JavaScript disabled in `frontend/e2e/storefront-shell.spec.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T039 [US2] Implement messages (`ar.json`, `en.json`), formatters, a BidiText helper that isolates Latin parts with `<bdi>`, and next-intl settings with `localeDetection: false` in `frontend/packages/i18n/`
-- [ ] T040 [US2] Implement the shared redirect logic in `frontend/packages/i18n/src/routing.ts`, with the cookie name as a parameter, following data-model.md `dk-locale` and data-model.md `dk-admin-locale`
-- [ ] T041 [US2] Use it with `dk-locale` in `frontend/apps/storefront/proxy.ts` (depends on T040)
-- [ ] T042 [P] [US2] Implement the pre-paint theme script and useTheme in `frontend/packages/ui/src/theme/`, following data-model.md `dk-theme`
-- [ ] T043 [P] [US2] Load Lemonada and Rubik with `next/font/local` and point the two font variables at them in `frontend/packages/ui/src/fonts.ts` (depends on T024)
-- [ ] T044 [US2] Implement LocaleProvider, LanguageSwitch, Icon (custom set, Lucide fallback, RTL mirroring), Button, IconButton and ThemeToggle in `frontend/packages/ui/src/components/`, with props from `docs/design-system-components.d.ts` (depends on T039, T042)
-- [ ] T045 [US2] Implement AnnouncementBar, Header and Footer with the real logo in `frontend/packages/ui/src/components/` (depends on T044)
-- [ ] T046 [US2] Build the storefront root layout and shell in `frontend/apps/storefront/app/[locale]/layout.tsx`, `frontend/apps/storefront/app/[locale]/(shop)/layout.tsx` and `frontend/apps/storefront/app/[locale]/(shop)/page.tsx`, with favicon and bilingual metadata, wrapped in the shared TanStack Query provider; match the design in `docs/design/001/` (depends on T002, T033, T041, T043, T045)
-- [ ] T047 [US2] Build the Arabic-first not-found page with a link home in `frontend/apps/storefront/app/not-found.tsx` and `frontend/apps/storefront/app/[locale]/not-found.tsx`; match the design in `docs/design/001/` (depends on T002, T046)
+- [X] T039 [US2] Implement messages (`ar.json`, `en.json`), formatters, a BidiText helper that isolates Latin parts with `<bdi>`, and next-intl settings with `localeDetection: false` in `frontend/packages/i18n/`
+- [X] T040 [US2] Implement the shared redirect logic in `frontend/packages/i18n/src/routing.ts`, with the cookie name as a parameter, following data-model.md `dk-locale` and data-model.md `dk-admin-locale`
+- [X] T041 [US2] Use it with `dk-locale` in `frontend/apps/storefront/proxy.ts` (depends on T040)
+- [X] T042 [P] [US2] Implement the pre-paint theme script and useTheme in `frontend/packages/ui/src/theme/`, following data-model.md `dk-theme`
+- [X] T043 [P] [US2] Load Lemonada and Rubik with `next/font/local` and point the two font variables at them in `frontend/packages/ui/src/fonts.ts` (depends on T024)
+- [X] T044 [US2] Implement LocaleProvider, LanguageSwitch, Icon (custom set, Lucide fallback, RTL mirroring), Button, IconButton and ThemeToggle in `frontend/packages/ui/src/components/`, with props from `docs/design-system-components.d.ts` (depends on T039, T042)
+- [X] T045 [US2] Implement AnnouncementBar, Header and Footer with the real logo in `frontend/packages/ui/src/components/` (depends on T044)
+- [X] T046 [US2] Build the storefront root layout and shell in `frontend/apps/storefront/app/[locale]/layout.tsx`, `frontend/apps/storefront/app/[locale]/(shop)/layout.tsx` and `frontend/apps/storefront/app/[locale]/(shop)/page.tsx`, with favicon and bilingual metadata, wrapped in the shared TanStack Query provider; match the design in `docs/design/001/` (depends on T002, T033, T041, T043, T045)
+- [X] T047 [US2] Build the Arabic-first not-found page with a link home in `frontend/apps/storefront/app/global-not-found.tsx` and `frontend/apps/storefront/app/[locale]/not-found.tsx`; match the design in `docs/design/001/` (depends on T002, T046)
 
 **Checkpoint**: US2 tests pass in Arabic and English, light and dark.
 
@@ -130,7 +130,7 @@
 
 ### Implementation for User Story 3
 
-- [ ] T049 [P] [US3] Implement Drawer with focus trap, Escape, scrim and inline-start or inline-end side in `frontend/packages/ui/src/components/Drawer.tsx`
+- [X] T049 [P] [US3] Implement Drawer with focus trap, Escape, scrim and inline-start or inline-end side in `frontend/packages/ui/src/components/Drawer.tsx`
 - [ ] T050 [P] [US3] Use the shared redirect logic with `dk-admin-locale` in `frontend/apps/dashboard/proxy.ts`
 - [ ] T051 [US3] Implement Sidebar (placeholder links, brand mark) and TopBar in `frontend/apps/dashboard/components/`; match the design in `docs/design/001/` (depends on T002, T049)
 - [ ] T052 [US3] Build the dashboard layouts, home page and not-found page in `frontend/apps/dashboard/app/[locale]/layout.tsx`, `frontend/apps/dashboard/app/[locale]/(admin)/` and `frontend/apps/dashboard/app/not-found.tsx`, with `noindex`, wrapped in the shared TanStack Query provider; match the design in `docs/design/001/` (depends on T002, T033, T050, T051)

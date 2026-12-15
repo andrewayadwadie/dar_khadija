@@ -18,6 +18,7 @@
     "import:design": "pnpm --filter @dar-khadija/ui run import"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@dar-khadija/config": "workspace:*",
     "@playwright/test": "1.66.0",
     "@testing-library/dom": "^10.4.2",

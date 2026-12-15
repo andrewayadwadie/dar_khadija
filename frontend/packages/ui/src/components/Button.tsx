@@ -1,0 +1,92 @@
+import Link from "next/link";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
+import { cx } from "../cx";
+import { Icon, type IconProps } from "./Icon";
+
+export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
+  /** One primary per view. */
+  variant?: "primary" | "secondary" | "outline" | "ghost" | "link";
+  size?: "sm" | "md" | "lg";
+  block?: boolean;
+  loading?: boolean;
+  iconStart?: IconProps["name"];
+  iconEnd?: IconProps["name"];
+  /** Makes it a link that looks like a button. */
+  href?: string;
+  children?: ReactNode;
+}
+
+const variants = {
+  primary:
+    "border-transparent bg-primary text-on-primary enabled:hover:bg-primary-hover enabled:hover:shadow-pink [a&]:hover:bg-primary-hover [a&]:hover:shadow-pink",
+  secondary:
+    "border-transparent bg-secondary text-on-secondary enabled:hover:bg-secondary-hover [a&]:hover:bg-secondary-hover",
+  outline:
+    "border-line-strong text-ink enabled:hover:bg-surface-sunken [a&]:hover:bg-surface-sunken",
+  ghost: "border-transparent text-ink enabled:hover:bg-surface-sunken [a&]:hover:bg-surface-sunken",
+  link: "border-transparent text-accent-text underline underline-offset-4",
+};
+
+const sizes = {
+  sm: "h-9 px-4 text-body-sm",
+  md: "h-11.5 px-5 text-button",
+  lg: "h-13.5 px-8 text-title",
+};
+
+export function Button({
+  variant = "primary",
+  size = "md",
+  block,
+  loading,
+  iconStart,
+  iconEnd,
+  href,
+  className,
+  disabled,
+  type = "button",
+  children,
+  ...rest
+}: ButtonProps) {
+  const iconSize = size === "sm" ? 16 : 20;
+  const classes = cx(
+    "items-center justify-center gap-2 rounded-pill border-[1.5px] font-sans font-semibold whitespace-nowrap no-underline",
+    "transition duration-fast active:scale-97 disabled:cursor-not-allowed disabled:active:scale-100",
+    loading ? "opacity-80" : "disabled:opacity-45",
+    block ? "flex w-full" : "inline-flex",
+    variants[variant],
+    variant === "link" ? "text-button" : sizes[size],
+    className,
+  );
+  const content = (
+    <>
+      {loading && (
+        <span
+          aria-hidden
+          className="size-4 animate-[spin_0.8s_linear_infinite] rounded-full border-2 border-current border-e-transparent"
+        />
+      )}
+      {iconStart && <Icon name={iconStart} size={iconSize} />}
+      <span>{children}</span>
+      {iconEnd && <Icon name={iconEnd} size={iconSize} />}
+    </>
+  );
+
+  if (href) {
+    return (
+      <Link href={href} className={classes}>
+        {content}
+      </Link>
+    );
+  }
+  return (
+    <button
+      {...rest}
+      type={type}
+      disabled={disabled || loading}
+      aria-busy={loading || undefined}
+      className={classes}
+    >
+      {content}
+    </button>
+  );
+}
