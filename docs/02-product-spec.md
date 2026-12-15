@@ -123,7 +123,7 @@ Every section animates in, there are transitions between sections, and text, tit
 
 ### 3.1 Auth **[A]**
 - Separate admin login (email + password, **[S]** optional 2FA by authenticator app). JWT access token (15 min) + refresh token (HttpOnly cookie, rotated).
-- **[S]** Roles: `Owner` (everything incl. admins and settings), `Manager` (catalogue, orders, reviews, messages), `OrdersStaff` (orders only). Audit log of admin actions.
+- **[S]** Roles: `Owner` (everything incl. admins and settings), `Manager` (catalogue, orders, reviews, messages), `OrdersStaff` (orders and messages; catalogue and customers view only). Audit log of admin actions.
 
 ### 3.2 Home / overview **[S]**
 Today's and this month's orders and revenue, orders by status, low-stock variants, pending reviews count, new messages, top products, top searches.

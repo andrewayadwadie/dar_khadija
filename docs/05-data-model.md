@@ -93,8 +93,9 @@ Product (CategoryId, IsActive, DisplayOrder) · Product (IsBestSeller, BestSelle
 - **AgeGroup**, **Material**, **Occasion** (+ ProductOccasion), **Season**, **Fit** lookups replace the free `ProductAttribute` for filterable attributes (004). Product gains AgeGroupId, MaterialId?, FitId?, SeasonId?, ShortDescriptionAr/En?, CostPrice?, Status (Draft/Active/Archived), WeightGrams?, SearchKeywordsAr/En?, EffectivePrice (persisted), Rating1..5Count.
 - **SlugRedirect** — Id, EntityType, OldSlug, EntityId (004).
 - **StockMovement** gains QuantityAfter; reasons Restock, Damage, Correction, Return, Order, OrderCancel (004).
-- **ContentPage** replaces AboutPage (keys: about, returns, delivery, privacy, terms) (003). Governorate gains DeliveryDaysMin/Max. SiteSettings gains WorkingHoursAr/En, AnnouncementUrl/StartsAt/EndsAt, DefaultOgImageUrl, RequireTwoFactorForAdmins, MaxCodOrderTotal.
-- **AdminUser** gains MustChangePassword, TwoFactorEnabled, TwoFactorSecretProtected, RecoveryCodesHashJson, FailedAttempts, LockoutEndsAt, PreferredLocale. **RefreshToken** gains FamilyId, RevokeReason (002).
+- **ContentPage** replaces AboutPage (keys: about, returns, delivery, privacy, terms) (003). Governorate gains DeliveryDaysMin/Max. SiteSettings gains WorkingHoursAr/En, AnnouncementUrl/StartsAt/EndsAt, DefaultOgImageUrl, MaxCodOrderTotal.
+- **AdminUser** gains MustChangePassword, TwoFactorEnabled, TwoFactorSecretProtected, RecoveryCodesHashJson, FailedAttempts, FirstFailedAttemptAt, LockoutEndsAt, LastTwoFactorStep, PreferredLocale, PreferredTheme. **RefreshToken** gains FamilyId, SessionExpiresAt, RevokeReason (002). **AuditLog** gains Category (Change, Security, SignIn) and Ip; AdminUserId, EntityId and ChangesJson are optional; SignIn entries are deleted after 12 months, the rest are kept (002).
+- **SecuritySettings** — Id (always 1), RequireTwoFactorForAdmins, UpdatedAt (002).
 - **CustomerAddress** gains RecipientName, RecipientPhoneE164, Notes. Customer gains BlockedReason, DeletedAt (010).
 - **Review** gains DisplayNameAr/En, InternalNote, Ip (013). **ContactMessage** gains Type, OrderNumber, IsRead, InternalNote, CustomerId, EmailAttempts (014).
 - **OutboxMessage** — Id, Type, PayloadJson, OccurredAt, ProcessedAt?, Attempts, Error? (011).
