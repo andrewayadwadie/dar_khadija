@@ -1,0 +1,40 @@
+# CLAUDE.md — Dar Khadija
+
+E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a women's fashion house in Egypt. Slogan: أناقة مُفصلة لكِ.
+
+## Read first
+- .specify/memory/constitution.md — non-negotiable principles and the technology baseline
+- specs/ROADMAP.md — feature order, dependencies and default decisions
+- specs/NNN-*/spec.md + plan.md — the current feature (follow its tasks.md once generated)
+- docs/01-project-instructions.md — rules for every change
+- docs/02-product-spec.md — features ([A] required, [S] suggested)
+- docs/03-design-system.md + docs/design-tokens.css — design source of truth
+- docs/04-architecture.md, docs/05-data-model.md, docs/06-api-contract.md
+
+## Spec Kit workflow (CLI 1.5.1)
+- Skills live in `.claude/skills/`. Names use a hyphen: `/speckit-clarify`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement` (the docs still write `/speckit.clarify` etc.).
+- The constitution, specs and plans already exist; per feature run clarify → tasks → analyze → implement.
+- The active feature comes from `.specify/feature.json` (git-ignored, per checkout), not from the branch name. When switching features, set `feature_directory` to `specs/NNN-name` as well as creating the branch.
+- `.specify/memory/constitution.md` is the copy Spec Kit reads; amend that one.
+
+## Stack (verified 15 Dec 2026)
+- backend/: ASP.NET Core on .NET 11 (C# 15), Clean Architecture (Domain, Application, Infrastructure, Api), EF Core 11 + SQL Server 2025, Redis 8 (HybridCache), FluentValidation 12, Serilog, built-in OpenAPI + Scalar. Minimal APIs grouped per feature. No MediatR — in-house dispatcher.
+- frontend/apps/storefront and frontend/apps/dashboard: Next.js 16.5 App Router, React 19.3, TypeScript, next-intl 4, Tailwind 4 mapped to tokens, Motion 15, TanStack Query 5. Dashboard adds TanStack Table, React Hook Form + Zod 4, dnd-kit.
+- frontend/packages/ui (components + tokens), packages/motion (Reveal, RevealWords, Stagger, SectionTransition…), packages/i18n, packages/api-client (generated from OpenAPI — never edit by hand), packages/config.
+- Next.js 16: route protection and locale redirect live in `proxy.ts` (not middleware.ts).
+
+## Commands (fill in as the repo grows)
+- `docker compose up -d` — SQL Server + Redis
+- `dotnet build backend` · `dotnet test backend`
+- `dotnet ef migrations add <Name> -p backend/src/DarKhadija.Infrastructure -s backend/src/DarKhadija.Api`
+- `pnpm -C frontend install` · `pnpm -C frontend dev` · `pnpm -C frontend gen:api` · `pnpm -C frontend test` · `pnpm -C frontend e2e`
+
+## Must-follow rules
+- Arabic (RTL, /ar) is the default; English (LTR, /en). Logical CSS only, never left/right. Test Arabic + light first.
+- Semantic colour tokens only. One primary (pink) button per view; text on pink is `--on-primary`.
+- All content fields bilingual (`NameAr`/`NameEn`). Arabic copy uses the feminine "you", no emoji, no exclamation marks.
+- Animate Arabic text by words, never letters. Honour prefers-reduced-motion. No CLS.
+- Prices, discounts, coupons and stock are always re-validated on the server. Money is decimal(18,2) EGP. Phones are E.164 and shown LTR. Coupon codes and order numbers are shown LTR.
+- Business rules live in Domain; endpoints only map HTTP to use cases. Expected failures return Result with an error code.
+- After changing the API, regenerate the client and fix type errors before finishing.
+- Write tests with each feature (unit + integration with Testcontainers; Playwright for checkout and coupon flows).

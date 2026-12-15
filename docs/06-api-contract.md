@@ -1,0 +1,99 @@
+# Dar Khadija — API Contract (REST, `/api/v1`)
+
+> Updated 15 Dec 2026 for coupons (012). Detailed request/response shapes per feature are in `specs/NNN-*/plan.md` → Contracts.
+
+- JSON, camelCase. Localised fields are returned for the request locale (`Accept-Language: ar|en` or `?lang=`); admin endpoints return both `nameAr` and `nameEn`.
+- Errors: RFC 7807 ProblemDetails + `code` (e.g. `OTP_INVALID`, `OUT_OF_STOCK`, `PRICE_CHANGED`).
+- Paging: `?page=1&pageSize=24` → `{ items, page, pageSize, total }`.
+- Auth: `Authorization: Bearer <access>`; refresh via HttpOnly cookie. Guests identified by `guest_id` cookie.
+- OpenAPI at `/openapi/v1.json`; TypeScript client generated into `frontend/packages/api-client`.
+
+## Public storefront
+
+### Settings and content
+| Method | Path | Notes |
+|---|---|---|
+| GET | /settings/public | contact info, social links, WhatsApp, announcement, free-shipping threshold, low-stock threshold |
+| GET | /home | ordered home sections with their data (best sellers, category rows with N products each, featured reviews, new in) |
+| GET | /about | about content |
+| GET | /governorates | for checkout |
+| POST | /contact | `{ name, phone, message, captchaToken }` → saves + emails brand email; rate-limited |
+
+### Catalogue
+| Method | Path | Notes |
+|---|---|---|
+| GET | /categories | ordered tree |
+| GET | /categories/{slug} | category + filter facets |
+| GET | /products | list with filters: `categoryId, typeId, ageGroup, minPrice, maxPrice, colorIds, sizeIds, inStock, onSale, minRating, occasion, isNew, isBestSeller, q, sort=(recommended|newest|price_asc|price_desc|best_selling|top_rated)` → items + facets (counts) |
+| GET | /products/best-sellers | ordered by BestSellerOrder |
+| GET | /products/{slug} | full detail: images, variants with availability & stock level flag (`inStock`, `lowStockCount?`), tags, rating summary, size guide |
+| GET | /products/{slug}/similar | up to 12 |
+| GET | /search/suggest?q= | debounced typeahead: top 6 products + 3 categories + popular searches |
+| GET | /reviews/featured | approved reviews for "What our customers say" (paged) |
+| POST | /products/{id}/reviews | `{ rating, comment? }` → stars count, comment Pending; guests allowed with rate limit (decided 15 Dec 2026) |
+| POST | /products/{id}/notify-me | `{ variantId, phone }` back-in-stock alert [S] |
+
+### Favourites and cart (guest or customer)
+| Method | Path | Notes |
+|---|---|---|
+| GET | /favorites | product cards |
+| PUT | /favorites/{productId} | add |
+| DELETE | /favorites/{productId} | remove |
+| GET | /cart | lines with current price/stock, warnings, subtotal, shipping preview |
+| POST | /cart/items | `{ variantId, quantity }` |
+| PATCH | /cart/items/{variantId} | `{ quantity }` |
+| DELETE | /cart/items/{variantId} | remove |
+| POST | /cart/coupon | `{ code }` → cart with `coupon { code, discount, shippingDiscount, pendingCustomerChecks }`; rate-limited (10 failures / 10 min) |
+| DELETE | /cart/coupon | remove applied coupon |
+
+### Customer auth
+| Method | Path | Notes |
+|---|---|---|
+| POST | /auth/otp/send | `{ phone }` → sends WhatsApp OTP; returns `{ isNewCustomer, resendAfterSeconds }` |
+| POST | /auth/otp/verify | `{ phone, code }` → existing customer: tokens; new: `registrationToken` |
+| POST | /auth/register | `{ registrationToken, fullName, dateOfBirth, gender, email? }` → tokens; merges guest cart & favourites |
+| POST | /auth/refresh | rotates refresh cookie |
+| POST | /auth/logout | revokes refresh token |
+
+### Customer account (auth)
+| Method | Path | Notes |
+|---|---|---|
+| GET/PUT | /me | profile (phone change requires new OTP flow) |
+| GET/POST/PUT/DELETE | /me/addresses[/{id}] | saved addresses |
+| GET | /me/orders | list with status |
+| GET | /me/orders/{orderNumber} | detail + status timeline |
+| POST | /me/orders/{orderNumber}/cancel | only while Pending |
+| GET | /me/reviews | own reviews and their status |
+
+### Checkout (auth)
+| Method | Path | Notes |
+|---|---|---|
+| POST | /checkout/preview | `{ addressId or address, couponCode? }` → validated totals, shipping fee, stock/price warnings |
+| POST | /checkout/place-order | same body + `idempotencyKey` → creates order (COD), clears cart, returns order number |
+
+## Dashboard (`/api/v1/admin`, admin JWT, role-checked)
+| Area | Endpoints |
+|---|---|
+| Auth | POST /admin/auth/login, /admin/auth/2fa, /admin/auth/refresh, /admin/auth/logout |
+| Overview | GET /admin/overview (KPIs, low stock, pending reviews, new messages, top products, top/zero-result searches) |
+| Categories | GET/POST /admin/categories · GET/PUT/DELETE /admin/categories/{id} · PUT /admin/categories/order `[{id, parentId, displayOrder}]` |
+| Products | GET/POST /admin/products · GET/PUT/DELETE /admin/products/{id} · POST /admin/products/{id}/duplicate · PUT /admin/products/{id}/variants (matrix) · POST /admin/products/{id}/images (multipart) · PUT /admin/products/{id}/images/order · DELETE /admin/products/{id}/images/{imageId} · PUT /admin/categories/{id}/products/order · PUT /admin/best-sellers/order · PATCH /admin/products/{id}/best-seller `{ isBestSeller }` |
+| Lookups | CRUD /admin/product-types, /admin/colors, /admin/sizes, /admin/tags, /admin/size-guides, /admin/governorates |
+| Stock | POST /admin/variants/{id}/stock-adjust `{ change, reason, note }` · GET /admin/stock/low |
+| Orders | GET /admin/orders (filters: status, date range, q) · GET /admin/orders/{id} · PATCH /admin/orders/{id}/status `{ status, note }` · GET /admin/orders/export.csv |
+| Coupons | GET/POST /admin/coupons · GET/PUT/DELETE /admin/coupons/{id} (DELETE archives when used) · PATCH /admin/coupons/{id}/active · POST /admin/coupons/{id}/duplicate · GET /admin/coupons/check-code · POST /admin/coupons/generate-code · POST /admin/coupons/batches · GET /admin/coupons/batches/{id}[/export.csv] · GET /admin/coupons/{id}/report · GET /admin/coupons/{id}/redemptions[/export.csv] |
+| Reviews | GET /admin/reviews?status= · PATCH /admin/reviews/{id} `{ status, isFeatured }` |
+| Customers | GET /admin/customers · GET /admin/customers/{id} · PATCH /admin/customers/{id}/block |
+| Messages | GET /admin/messages · PATCH /admin/messages/{id} `{ status }` |
+| Settings | GET/PUT /admin/settings · CRUD /admin/social-links (+ order) · CRUD /admin/phones · GET/PUT /admin/about · GET/PUT /admin/home-sections |
+| Admins | CRUD /admin/users (Owner only) · GET /admin/audit-log |
+
+Every admin write invalidates the related Redis cache tags and the storefront's Next.js revalidation tags (via a signed webhook `POST {storefront}/api/revalidate`).
+
+## Coupon error codes (012)
+Storefront: `COUPON_INVALID`, `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USAGE_LIMIT_REACHED`, `COUPON_NOT_APPLICABLE`, `COUPON_MIN_SUBTOTAL` (+`remaining`), `COUPON_MIN_ITEMS` (+`remaining`), `COUPON_NOT_ELIGIBLE`, `COUPON_FIRST_ORDER_ONLY`, `COUPON_CUSTOMER_LIMIT_REACHED`, `COUPON_RATE_LIMITED`.
+Admin: `COUPON_CODE_TAKEN`, `COUPON_FIELD_LOCKED`, `COUPON_INVALID_VALUE`, `COUPON_INVALID_DATES`, `COUPON_SCOPE_EMPTY`.
+
+## Other endpoints added by the plans
+- `GET /pages/{key}` (about, returns, delivery, privacy, terms) · `POST /newsletter` · `GET /products/{id}/stock` · `GET /products/{id}/variants/availability` · `GET /products/cards?ids=` · `GET /favorites/ids` · `GET /reviews` · `GET /me/reviews` · `POST /me/phone/confirm` · `DELETE /me`
+- Admin: `/admin/auth/me`, `/admin/auth/2fa/*`, `/admin/users/*`, `/admin/audit-log`, `/admin/pages/{key}`, `/admin/uploads/images`, `/admin/lookups/{kind}`, `/admin/insights/search`, `/admin/search-synonyms`, `/admin/orders/events` (SSE), `/admin/orders/{id}/invoice.pdf`, `/admin/orders/{id}/packing-slip.pdf`, `/admin/reviews/bulk`, `/admin/customers/{id}/block|unblock`, `/admin/reports/*`.

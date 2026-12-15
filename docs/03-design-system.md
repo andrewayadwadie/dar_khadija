@@ -1,0 +1,107 @@
+# Dar Khadija — Design System (summary for building)
+
+Source: the **Dar Khadija** design system in Claude Design (last changed 13 Dec 2026: brand cocoa brown replaced with burgundy #5C1F33). Exact values are in `design-tokens.json`; CSS variables ready to import are in `design-tokens.css`; React component props are in `design-system-components.d.ts`.
+
+## 1. Brand
+- Women's fashion house: dresses, abayas, bags, shoes. Slogan **أناقة مُفصلة لكِ** / "Elegance tailored for you".
+- Logo: a butterfly carrying a dress on a hanger, soft bubbly lettering. Mood: **soft, playful, feminine, calm mint grounds, one loud pink for the next action.**
+- Logo files (in Claude Design → Assets → Logos): `logo-mark-transparent.png` (header 52px desktop / 40px mobile, footer, favicon), `logo-full-on-pattern.png` (splash, about, social), `logo-full-outlined.png` (campaign art only), `logo-mark-on-white.png`. Never retype or redraw the logo; min 32px tall; never on pink or busy photos.
+- Pattern: `pattern-background.png` (butterflies carrying dresses, bags, shoes, abayas in pattern-sage). Use behind hero, empty states, packaging. Never put body text directly on it.
+
+## 2. Colour
+Raw palette (brand art only): burgundy `#5C1F33`, sage `#9CCCAE`, pink `#FF66C4`, mist `#CCE4D2`, charcoal `#272727`, pattern-sage `#B1C1B0`.
+
+Semantic tokens (use these in UI):
+
+| Token | Light | Dark | Use |
+|---|---|---|---|
+| surface | #F6FAF7 | #170D11 | Page |
+| surface-raised | #FFFFFF | #221519 | Cards, header, drawers, inputs |
+| surface-sunken | #E9F3EC | #2B1C22 | Order summary, filters, placeholders |
+| surface-brand | #CCE4D2 | #22302A | Hero, newsletter, promo, product image ground |
+| surface-inverse | #5C1F33 | #1E2B24 | Footer, announcement bar |
+| on-inverse | #F6FAF7 | #F3F7F4 | Text on inverse |
+| ink | #272727 | #F3F7F4 | Body, names, prices |
+| ink-heading | #5C1F33 | #CCE4D2 | Lemonada headings |
+| ink-muted | #5C5753 | #BCCBC1 | Meta, old prices |
+| ink-subtle | #6E6A66 | #A3B2A8 | Placeholders, captions (never on surface-brand) |
+| line / line-strong | #D7E5DB / #74897A | #3D2A32 / #86707A | Dividers / control borders |
+| primary / primary-hover | #FF66C4 / #F24DB3 | #FF66C4 / #FF85D0 | The one main action per view |
+| on-primary | #4A1729 | #4A1729 | Text on pink (never white) |
+| secondary / hover | #5C1F33 / #7A2944 | #CCE4D2 / #E1EFE5 | Buy now, Apply, selected size |
+| on-secondary | #FFFFFF | #5C1F33 | |
+| accent-text | #B0186F | #FF8AD2 | Sale price, links, active nav |
+| accent-soft | #FFE3F4 | #3D1A2F | Sale badge ground, active heart |
+| selected | #9CCCAE | #477059 | Active filter chips |
+| success / -soft | #2B6A48 / #DDEFE3 | #8FD1A8 / #1E3328 | In stock |
+| warning / -soft | #8A5300 / #FFF1D6 | #F2B866 / #3A2A12 | Low stock, stars |
+| danger / -soft | #B3261E / #FCE4E2 | #FF8A80 / #3D1C1A | Sold out, errors |
+| focus | #B0186F | #FF8AD2 | 2px ring, 2px offset |
+| scrim | rgba(39,39,39,.48) | rgba(0,0,0,.64) | Behind drawers/modals |
+
+Rules: one `primary` per view; status colour always paired with a word; sage never carries text; never dim or invert product photos in dark mode.
+
+## 3. Typography
+- **Lemonada** (display, 300–700): `display-xl` 56/76 700, `display-lg` 44/60 700, `heading-1` 34/48 700, `heading-2` 26/38 600, `heading-3` 20/30 600. Headings in `ink-heading`. Never for body, buttons or prices. Never tighter than 1.3 line height.
+- **Rubik** (text, 300–900): `title-lg` 20/28 600, `title` 16/24 500, `body-lg` 17/28, `body` 15/24, `body-sm` 13/20, `label` 14/20 500, `button` 15/20 600, `caption` 12/16 500, `overline` 12/16 600 +0.08em (Latin only), `price-lg` 26/34 600, `price` 16/24 600, `price-compare` 14/20.
+- Hero uses `display-xl` on desktop, `display-lg` under 768px. Arabic is never letter-spaced, italic or uppercase-styled. Fonts are OFL; files are in Claude Design → fonts.
+
+## 4. Spacing, layout, breakpoints
+- 4px base: space-1 4 · 2 8 · 3 12 · 4 16 · 5 20 · 6 24 · 8 32 · 10 40 · 12 48 · 16 64 · 24 96.
+- Section padding `space-16` desktop / `space-12` mobile; hero `space-24`; card gutter `space-6`; page gutter `space-6` / `space-4` mobile.
+- `container-max` 1280px, `container-narrow` 760px (checkout, account).
+- Breakpoints: sm 480, md 768, lg 1024, xl 1280. Product grid 2 cols < 768, 3 to 1024, 4 above.
+- Header 72px (60 mobile) + announcement bar 36px; drawers 420px (full width on mobile). Product images always 3:4.
+- z-index: sticky 100, drawer 200, modal 300, toast 400.
+
+## 5. Shape and elevation
+- Radius: xs 6 (checkbox), sm 10 (inputs, size chips), md 16 (product images), lg 24 (cards, panels), xl 36 (hero, newsletter), pill (buttons, chips, badges, steppers, swatches, search).
+- Shadows are burgundy-tinted in light, black in dark: xs, sm (cards at rest), md (hover, dropdowns), lg (cart drawer, toasts), xl (modals), `shadow-pink` only on primary button hover.
+
+## 6. Components (React 18, `window.DarKhadija` in the Claude Design bundle)
+LocaleProvider, LanguageSwitch, ThemeToggle, Icon, Button (primary/secondary/outline/ghost/link; sm 36 / md 46 / lg 54), IconButton, Badge (new, sale, hot, brand, success, warning, danger, neutral), Price, Rating, TextField, Select, Checkbox, QuantityStepper, SizePicker, ColorSwatches, Chip, Tabs, Breadcrumbs, Alert (also toast), AnnouncementBar, Header, Footer, ProductCard, CartItem, OrderSummary.
+Rebuild them as typed React components in the storefront (`packages/ui`) using `design-tokens.css`, matching the props in `design-system-components.d.ts`.
+
+Icons: custom set on a 24px grid, 1.75 stroke, round caps (bag, heart, search, user, menu, close, plus, minus, check, chevron-down, chevron-end, arrow-end, truck, trash, info, alert, hanger, filter, star, sun, moon, globe). Extra icons: Lucide at stroke-width 1.75. `chevron-end`/`arrow-end` mirror in RTL.
+
+## 7. Bilingual and theming rules
+- URLs `/ar/...` and `/en/...`; server renders `<html lang dir>`. Logical CSS only.
+- Mirrors: layout, alignment, drawer side, badge/heart corners, stepper, directional icons. Never mirrors: logo, photos, bag/heart/search/truck icons, star fill start, size codes.
+- Numbers: Arabic pages use Arabic-Indic digits + ج.م (١٬٢٩٥ ج.م); English pages Latin + EGP (1,295 EGP). Emails, phones, URLs, codes, order numbers always LTR. Wrap Latin words inside Arabic in `<bdi>`.
+- Arabic labels are 20–30% longer: no fixed widths on buttons, tabs, badges.
+- Theme: `data-theme="light|dark"` on `<html>`, saved in `localStorage` key `dk-theme`, follows the device until chosen; set it in an inline head script to avoid a flash.
+- Copy: feminine "you" in Arabic ("أضيفي إلى الحقيبة", "تسوّقي الآن"), sentence case English, no emoji, no exclamation marks. Product names: cut then fabric/detail ("فستان ميدي بكسرات").
+
+## 8. Motion and animation (extends the design system)
+The design system defines 150–200ms ease for hover/press/colour, 250ms drawers from the inline end, product image zoom 3% on card hover, and reduced-motion fallbacks (fades only). The site's richer animation requirement is built on top of that:
+
+**Library:** Motion (`motion/react`, formerly Framer Motion) for components; CSS for simple hovers; optional Lenis for smooth scrolling. Use `whileInView` with `viewport={{ once: true, amount: 0.2 }}`.
+
+| Element | Animation | Timing |
+|---|---|---|
+| Section enter | Fade + rise 24px; children stagger 60ms | 600ms, ease-out `cubic-bezier(.22,1,.36,1)` |
+| Between sections | Next section's background slides/clips up over the previous one (clip-path or scale 0.98 → 1), soft curved divider shapes in `surface-brand` | Scroll-linked |
+| Section titles | Reveal **word by word** (Arabic: never split letters), slight blur 4px → 0 | 500ms, 50ms per word |
+| Body text | Line fade-in on scroll | 400ms |
+| Hero | Logo mark floats gently (butterfly wing flutter loop, 4s), pattern parallax at 0.3x scroll | Loop / scroll |
+| Product cards | Enter with stagger; hover: lift (shadow-sm → md), image zoom 3%, second image cross-fade, quick-add slides up | 200ms |
+| Buttons | Hover: background to `primary-hover` + `shadow-pink`; press: scale 0.97; arrow icon nudges 4px toward inline end | 150ms |
+| Links / nav | Underline grows from inline start | 200ms |
+| Headings on hover (interactive titles) | Colour to `accent-text`, small butterfly icon fades in at inline start | 200ms |
+| Heart (favourite) | Pop scale 1 → 1.25 → 1 with fill to `accent-soft` | 300ms spring |
+| Add to cart | Small thumbnail flies to the bag icon; bag count bounces | 500ms |
+| Drawers / modals | Slide from inline end / fade + scale 0.96 → 1, scrim fade | 250ms |
+| Page transitions | Cross-fade 200ms (View Transitions API where supported) | 200ms |
+| Numbers (price, counts) | Count-up on first view only in stats | 800ms |
+| Skeletons | Shimmer on `surface-sunken` | 1.2s loop |
+
+Rules: never animate layout-shifting properties on scroll (use transform/opacity); respect `prefers-reduced-motion` (replace movement with 150ms fades, no parallax, no flutter); keep CLS = 0; no animation on prices or form inputs while typing.
+
+## 9. Page recipes (from the design system)
+- **Home:** AnnouncementBar + Header → hero on surface-brand (radius-xl, pattern, display-xl, slogan, one primary button) → category tiles on mist → best sellers → per-category rows with "See all" → "New in" grid → reviews ("آراء عملائنا") → promo band → newsletter band → Footer.
+- **Category:** Breadcrumbs, heading-1 + count in ink-muted, Chip quick filters + filter IconButton opening the drawer (Checkbox, ColorSwatches sm, price range), removable applied chips, grid, "عرض المزيد" outline button.
+- **Product:** 3:4 gallery with thumbnails; info column: heading-1 name, Rating, Price lg (+ low-stock warning badge), ColorSwatches, SizePicker + size-guide link, QuantityStepper, primary "أضيفي إلى الحقيبة", secondary "اشتري الآن", wishlist IconButton outline; Tabs (details, size & fit, delivery & returns); similar products row; sticky add-to-bag bar on mobile.
+- **Cart:** CartItem list + OrderSummary (sticky on desktop), free-shipping Alert.
+- **Checkout:** container-narrow single column, TextField/Select groups (contact, address, governorate), payment = cash on delivery, compact OrderSummary, one primary "تأكيد الطلب".
+- **Account (to design):** profile, orders list with status chips, order detail timeline, favourites grid, addresses.
+- **Dashboard (to design):** same tokens, denser: sidebar nav on `surface-raised`, data tables with `line` borders, status badges, drag handles for ordering.

@@ -1,0 +1,186 @@
+# Dar Khadija — Product Specification
+
+Version 1 · 14 Dec 2026 · Owner: Andrew
+Status legend: **[A]** = Andrew's requirement · **[S]** = Claude's suggestion (keep, change or drop)
+
+---
+
+## 1. Overview
+Two apps on one backend:
+
+| App | Users | Purpose |
+|---|---|---|
+| Storefront (Next.js) | Shoppers (guests and registered customers) | Browse, search, filter, favourite, cart, order (COD), track orders, review |
+| Dashboard (Next.js + React) | Admin staff | Manage catalogue, ordering, orders, reviews, customers, messages and site settings |
+| API (.NET) | Both apps | Single source of truth, REST `/api/v1` |
+
+Languages: Arabic (default, RTL) and English (LTR) **[A]**. Themes: light (default) and dark (from the design system). Responsive on desktop, tablet and mobile **[A]**.
+
+---
+
+## 2. Storefront features
+
+### 2.1 Home page
+- **[A]** For each category, show a row of a few products (default 8, admin can set per category) with a **"عرضي الكل / See all"** button that opens the full category page.
+- **[A]** A **Best sellers (الأكثر مبيعاً)** section built from products flagged `IsBestSeller`, ordered by its own best-seller order.
+- **[A]** Category rows appear in the order set in the dashboard.
+- **[A]** A **"آراء عملائنا / What our customers say"** section with approved reviews (comment, stars, display name).
+- **[S]** Hero on `surface-brand` with the pattern, slogan and one primary button; "New in / وصل حديثاً" row; promo band; newsletter band (from the design system's Home recipe).
+- **[S]** Announcement bar text editable from the dashboard (e.g. free-shipping threshold).
+- **[S]** Home sections themselves (hero, best sellers, categories, reviews, new in) can be toggled and reordered from the dashboard.
+
+### 2.2 Categories and category page
+- **[A]** Categories contain products. Category order and product order inside each category are set in the dashboard (drag and drop).
+- **[S]** Optional parent/child categories (e.g. Dresses → Evening dresses), max two levels.
+- Category page: breadcrumbs, title + result count, quick-filter chips, filter drawer, sort, product grid (2 / 3 / 4 columns by breakpoint), "Load more" or infinite scroll.
+
+### 2.3 Product card (outside the product page) **[A]**
+From the card the shopper can:
+- open the product page,
+- flip through the product's images via thumbnails/dots on the card (hover on desktop, swipe on mobile),
+- add to favourites (heart),
+- add to cart (quick add; if the product has variants, open a small size/colour picker sheet),
+- see the product's star rating (show only when ≥ 3 ratings, per design system).
+- **[S]** Badges: New, Sale −x%, Best seller, Low stock, Sold out (max two on the image).
+- **[S]** Colour dots (up to 4).
+
+### 2.4 Product page **[A]**
+Shows: name, description, images (gallery + thumbnails), tags / hashtags, colours, sizes, price, stock status, rating, review form (stars + comment), favourite, add to cart, buy now, and **similar products** below.
+
+Stock rules:
+- **[A]** In stock / out of stock per product and **per colour × size variant**. Unavailable sizes/colours stay visible but disabled (dashed, struck through).
+- **[A]** If the selected variant has **fewer than 5 pieces**, show a warning next to the price: "بقي ٣ قطع فقط / Only 3 left" (`warning` badge). The threshold is a setting (default 5).
+- "Buy now" adds the item and goes straight to checkout.
+- Similar products: same category and shared tags, excluding the current product, ranked by tag overlap then best seller then newest.
+
+**[S] Suggested extra product-page content (Andrew to confirm):**
+- Compare-at (old) price with automatic discount badge.
+- Size guide per category (table, editable in dashboard).
+- Fabric / material and care instructions.
+- Model info ("Model is 170 cm and wears S").
+- Delivery estimate ("Delivered in 2–4 days") and return/exchange policy summary.
+- Share button (WhatsApp, copy link).
+- "Notify me when back in stock" for sold-out variants (by WhatsApp).
+- Optional product video.
+- Recently viewed products row.
+- Sticky add-to-bag bar on mobile.
+- SEO: slug, meta title/description per language, Open Graph image, Product JSON-LD.
+
+### 2.5 Search, sort and filters
+- **[A]** Advanced live search with **debounce** ("bounce algorithm"): results update as the shopper types, after ~300 ms pause, minimum 2 characters, previous request cancelled.
+- **[S]** Search matches name, description, tags/keywords, category and colour in both languages, with **Arabic normalisation** (أ/إ/آ → ا, ة → ه, ى → ي, remove tashkeel and tatweel) and typo tolerance. Results ranked: exact name > name prefix > tag > description. Show suggestions dropdown (products + categories) and a full results page.
+- **[S]** Save popular searches for the dashboard ("what people search for", "searches with no results").
+- **[A]** Sort: price high → low, price low → high. **[S]** plus: newest, best selling, top rated, recommended (default = dashboard order).
+- **[A]** Filters: price (range slider), category, type, age, newly added.
+- **[S]** Extra filters: size, colour, availability (in stock only), on sale, rating (4★ and up), fabric/material, occasion (everyday, evening, wedding, Ramadan/Eid), season.
+- Applied filters show as removable chips; filters and sort live in the URL query so links are shareable.
+
+### 2.6 Favourites and cart **[A]**
+- Everyone (guest or logged-in) has favourites and a cart.
+- Guests are identified by a `guest_id` cookie (HttpOnly, 30-day sliding). Guest favourites and cart live in **Redis** (TTL 30 days).
+- **[S]** On login/registration, guest favourites and cart **merge** into the customer's (quantities added, capped by stock). Logged-in carts and favourites are persisted in SQL Server with Redis as cache.
+- Cart shows price changes and stock problems before checkout ("This size is no longer available").
+- **[S]** Free-shipping progress alert in cart ("أضيفي ٢٠٠ ج.م للشحن المجاني").
+
+### 2.7 Customer accounts **[A]**
+Registration fields: **full name, phone number (verified by WhatsApp OTP), date of birth, gender (male/female), email (optional).**
+- Login with phone + WhatsApp OTP (passwordless). **[S]** No passwords at all, keeping one flow for register and login.
+- OTP: 6 digits, valid 5 minutes, max 5 attempts, resend after 60 s, max 5 sends per phone per hour; stored hashed in Redis.
+- Profile page: personal details (editable; changing phone needs new OTP), **my orders with live status**, order details, favourites, saved addresses **[S]**, my reviews **[S]**, logout.
+
+### 2.8 Checkout and orders **[A]**
+- Online ordering, **cash on delivery only**.
+- **[S]** Checkout requires login (phone OTP) so every order has a verified phone. Steps: address → review → confirm. Address fields: governorate (select), city/area, street, building, floor/apartment, landmark, extra phone (optional), notes.
+- **[S]** Shipping fee per governorate (set in dashboard) and optional free-shipping threshold.
+- **[A]** Coupons — fully managed from the dashboard; see §2.12 and `specs/012-coupons/spec.md`.
+- On confirm: re-validate prices and stock server-side, reserve stock, create order with number `DK-YYMMDD-XXXX`, send WhatsApp confirmation **[S]**.
+- Order statuses: `Pending` → `Confirmed` → `Preparing` → `Shipped` (out for delivery) → `Delivered`; plus `Cancelled` and `Returned`. Customer sees a status timeline. **[S]** Customer can cancel while `Pending`. **[S]** WhatsApp notification on each status change.
+
+### 2.9 Ratings and reviews **[A]**
+- Any shopper can rate a product (1–5 stars) and add a comment.
+- On the product, shoppers see **only the stars** (average + count). Comments are **not** shown on the product page.
+- Every comment goes to the dashboard **Reviews** inbox with status `Pending`. Admin sets `Approved`, `Declined` or `Pending`.
+- Approved reviews appear in the site section **"آراء عملائنا / What our customers say"** with comment, stars and display name.
+- Display name: the customer's name if logged in; otherwise a system name in sequence, e.g. "عميلة ٠٠٤٢ / Customer 0042".
+- **[S]** One review per product per customer/phone; guests limited by `guest_id` + rate limit; mark "Verified purchase" when the customer bought the product.
+
+### 2.10 About us and contact **[A]**
+- **About us (من نحن)** page; **[S]** content (text + images, both languages) editable from the dashboard.
+- **Contact us (تواصلي معنا)**: a WhatsApp button (number from settings) or a form with **name, phone, message/complaint**, sent to the **brand email** set in the dashboard. **[S]** Messages are also saved in the dashboard inbox with status New / Replied / Closed, with spam protection (rate limit + honeypot or Cloudflare Turnstile).
+- Footer and contact page show social links, address, phone numbers and WhatsApp from settings.
+
+### 2.12 Coupons **[A]** (added 15 Dec 2026)
+- Dashboard: create, edit, duplicate, activate/deactivate, delete (archive when used), batch-generate single-use codes, per-coupon report and CSV export.
+- Settings per coupon: code, internal name, public title/description ar/en, type (percentage / fixed amount / free shipping), value, max discount (percentage), min order subtotal, min items, start/end date-time, total usage limit, per-customer limit, first order only, exclude sale items, scope (all / categories / products) + excluded products, eligibility (all / specific customers), active.
+- Storefront: apply one code in the bag or at checkout; specific reason when it can't apply; server re-validates at order placement; usage counted atomically; cancelled orders give the use back.
+
+### 2.11 Animation and motion **[A]**
+Every section animates in, there are transitions between sections, and text, titles and buttons react to scroll and mouse hover. Full motion spec in `03-design-system.md` §8.
+
+---
+
+## 3. Dashboard features
+
+### 3.1 Auth **[A]**
+- Separate admin login (email + password, **[S]** optional 2FA by authenticator app). JWT access token (15 min) + refresh token (HttpOnly cookie, rotated).
+- **[S]** Roles: `Owner` (everything incl. admins and settings), `Manager` (catalogue, orders, reviews, messages), `OrdersStaff` (orders only). Audit log of admin actions.
+
+### 3.2 Home / overview **[S]**
+Today's and this month's orders and revenue, orders by status, low-stock variants, pending reviews count, new messages, top products, top searches.
+
+### 3.3 Categories
+CRUD (name ar/en, slug, image, parent, active, products shown on home row), **drag-and-drop order** **[A]**.
+
+### 3.4 Products
+- CRUD with: name ar/en, slug, description ar/en, category, type, age group, tags/keywords ar/en, price, compare-at price **[S]**, images (ordered, optional colour link) **[A]**, colours (name ar/en + hex), sizes, **variant stock matrix colour × size with quantity and SKU**, **Best seller checkbox** **[A]**, active/draft, "New" badge until date **[S]**, material, care, occasion, season, model info, video URL, SEO fields **[S]**.
+- Product order inside its category: drag and drop **[A]**. Best-sellers order: its own drag-and-drop list **[A]**.
+- **[S]** Duplicate product, bulk activate/deactivate, low-stock list, stock adjustment history.
+
+### 3.5 Orders **[A]**
+All orders with status filters, search by number/phone/name, order details, change status (with note, logged in a timeline), print invoice/packing slip **[S]**, export CSV **[S]**.
+
+### 3.6 Reviews **[A]**
+Inbox of comments with product, stars, name, date; actions Approve / Decline / Pending; filter by status. **[S]** Pin/feature on home, reply (internal note).
+
+### 3.7 Customers **[S]**
+List, details, their orders and reviews, block customer.
+
+### 3.8 Contact messages **[S]**
+Inbox from the contact form, status, quick "Reply on WhatsApp" link.
+
+### 3.9 Settings **[A]**
+Social media links (Facebook, Instagram, TikTok, X, YouTube, Snapchat, Pinterest — add/remove/reorder), address (ar/en) and map link, phone numbers, WhatsApp number, **brand email** (receives contact form), about-us content. **[S]** announcement bar text, low-stock threshold, shipping fees per governorate, free-shipping threshold, home sections order, size guides, return policy text, SEO defaults, admins and roles.
+
+---
+
+## 4. Non-functional requirements
+- Performance: Lighthouse ≥ 90 on mobile for home, category and product pages; images via `next/image` with AVIF/WebP and blur placeholders; product lists cached in Redis and invalidated on change.
+- SEO: server-rendered pages, `hreflang` ar/en, sitemap, robots, JSON-LD (Product, BreadcrumbList, Organization).
+- Accessibility: WCAG 2.2 AA, focus rings from tokens, keyboard-navigable drawers and galleries, reduced motion.
+- Security: OWASP basics, rate limiting, CORS locked to the two front-end origins, HTTPS only, secrets in environment/secret store.
+- Observability: structured logging (Serilog), health checks, error tracking.
+- Testing: unit tests for domain/application, integration tests for API with Testcontainers (SQL Server + Redis), Playwright E2E for checkout in Arabic.
+
+---
+
+## 5. Suggested build phases
+1. Foundation: solution structure, auth (admin), settings, categories, products (CRUD + variants + images), design tokens and layout shell.
+2. Storefront browse: home, category, product page, search, filters, sort, animations.
+3. Guest favourites and cart (Redis), customer OTP auth, merge.
+4. Checkout (COD), orders, order tracking, dashboard orders.
+5. Reviews and moderation, "What our customers say".
+6. About, contact form + email, social/contact settings in footer.
+7. Polish: SEO, performance, analytics, WhatsApp notifications, promo codes.
+
+---
+
+## 6. Decisions (closed 15 Dec 2026)
+1. A new star rating counts in the product average immediately; the comment waits for admin approval. **Confirmed.**
+2. Guests can leave ratings and comments (rate-limited). **Confirmed.**
+3. Login with phone OTP is required before checkout. **Confirmed.**
+4. Type (النوع) = product type lookup (dress, abaya, bag, shoes, accessory…); Age (السن) = age group lookup (Women, Teens, Girls, Kids).
+5. WhatsApp OTP and notifications: Meta WhatsApp Cloud API behind `IOtpSender` / `INotificationSender`.
+6. Image storage: Cloudflare R2 behind `IFileStorage`.
+7. Dashboard: Next.js (App Router), same as the storefront.
+8. Hosting: decided at the end of the project, before feature 016.
+9. Coupons: one per order; a cancelled order restores the coupon use, a returned order does not. **Confirmed.**

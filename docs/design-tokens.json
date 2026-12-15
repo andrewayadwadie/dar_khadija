@@ -1,0 +1,683 @@
+{
+ "name": "Dar Khadija",
+ "version": 1,
+ "color": {
+  "themes": [
+   {
+    "id": "light",
+    "name": "Light"
+   },
+   {
+    "id": "dark",
+    "name": "Dark"
+   }
+  ],
+  "tokens": [
+   {
+    "name": "burgundy",
+    "value": "#5C1F33",
+    "usage": "Logo burgundy (dress, hanger, wing outlines), a deep wine red leaning purple. Secondary button fill, headings and footer in light theme."
+   },
+   {
+    "name": "sage",
+    "value": "#9CCCAE",
+    "usage": "Butterfly-wing green. Decorative fills: illustrations, selected chip ground, progress, image placeholders. Not a text colour (fails contrast as text)."
+   },
+   {
+    "name": "pink",
+    "value": "#FF66C4",
+    "usage": "\"DAR KHADIJA\" bubblegum pink. Primary CTA fill (Add to bag, Checkout), cart count dot, promo highlights. Text on it is `on-primary` (deep burgundy), never white."
+   },
+   {
+    "name": "mist",
+    "value": "#CCE4D2",
+    "usage": "Logo background tint. Hero bands, promo strips, category tiles behind product cut-outs."
+   },
+   {
+    "name": "charcoal",
+    "value": "#272727",
+    "usage": "Arabic name and slogan colour. Body text ink in light theme."
+   },
+   {
+    "name": "pattern-sage",
+    "value": "#B1C1B0",
+    "usage": "Colour of the clothing-silhouette pattern. Only for the repeating background pattern and empty-state illustrations."
+   },
+   {
+    "name": "surface",
+    "value": {
+     "light": "#F6FAF7",
+     "dark": "#170D11"
+    },
+    "usage": "Page background. Text on it: `ink`, `ink-muted`, `ink-subtle`, `ink-heading`, `accent-text`."
+   },
+   {
+    "name": "surface-raised",
+    "value": {
+     "light": "#FFFFFF",
+     "dark": "#221519"
+    },
+    "usage": "Cards, product tiles, header, drawers, inputs. Same text tokens as `surface`."
+   },
+   {
+    "name": "surface-sunken",
+    "value": {
+     "light": "#E9F3EC",
+     "dark": "#2B1C22"
+    },
+    "usage": "Wells: order summary panel, filter sidebar, table header, image placeholders."
+   },
+   {
+    "name": "surface-brand",
+    "value": {
+     "light": "#CCE4D2",
+     "dark": "#22302A"
+    },
+    "usage": "Brand band: hero, newsletter, announcement bar. `ink`, `ink-muted`, `ink-heading` and `accent-text` read on it; `ink-subtle` does not."
+   },
+   {
+    "name": "surface-inverse",
+    "value": {
+     "light": "#5C1F33",
+     "dark": "#1E2B24"
+    },
+    "usage": "Footer and announcement bar: burgundy in light, deep green in dark (a bright block would glare in dark mode). Text on it is `on-inverse`."
+   },
+   {
+    "name": "on-inverse",
+    "value": {
+     "light": "#F6FAF7",
+     "dark": "#F3F7F4"
+    },
+    "usage": "Text and icons on `surface-inverse`."
+   },
+   {
+    "name": "ink",
+    "value": {
+     "light": "#272727",
+     "dark": "#F3F7F4"
+    },
+    "usage": "Body copy, product names, prices on every surface token."
+   },
+   {
+    "name": "ink-heading",
+    "value": {
+     "light": "#5C1F33",
+     "dark": "#CCE4D2"
+    },
+    "usage": "Display and section headings (Lemonada) on every surface token."
+   },
+   {
+    "name": "ink-muted",
+    "value": {
+     "light": "#5C5753",
+     "dark": "#BCCBC1"
+    },
+    "usage": "Secondary text: product category, meta, helper text, strikethrough compare-at price. Legible on all surfaces."
+   },
+   {
+    "name": "ink-subtle",
+    "value": {
+     "light": "#6E6A66",
+     "dark": "#A3B2A8"
+    },
+    "usage": "Placeholders, captions, disabled-looking meta. On `surface`, `surface-raised`, `surface-sunken` only."
+   },
+   {
+    "name": "line",
+    "value": {
+     "light": "#D7E5DB",
+     "dark": "#3D2A32"
+    },
+    "usage": "Decorative dividers, card borders, table rules. Not for control borders."
+   },
+   {
+    "name": "line-strong",
+    "value": {
+     "light": "#74897A",
+     "dark": "#86707A"
+    },
+    "usage": "Control borders (inputs, checkboxes, outline buttons, swatches). 3:1+ on `surface` and `surface-raised`."
+   },
+   {
+    "name": "primary",
+    "value": {
+     "light": "#FF66C4",
+     "dark": "#FF66C4"
+    },
+    "usage": "Primary action fill: one per view (Add to bag, Checkout, Subscribe)."
+   },
+   {
+    "name": "primary-hover",
+    "value": {
+     "light": "#F24DB3",
+     "dark": "#FF85D0"
+    },
+    "usage": "Hover/pressed fill of `primary`."
+   },
+   {
+    "name": "on-primary",
+    "value": {
+     "light": "#4A1729",
+     "dark": "#4A1729"
+    },
+    "usage": "Text and icons on `primary` (deep burgundy, 5.5:1). Never white on pink."
+   },
+   {
+    "name": "secondary",
+    "value": {
+     "light": "#5C1F33",
+     "dark": "#CCE4D2"
+    },
+    "usage": "Secondary action fill (Buy now beside Add to bag, Apply, Continue)."
+   },
+   {
+    "name": "secondary-hover",
+    "value": {
+     "light": "#7A2944",
+     "dark": "#E1EFE5"
+    },
+    "usage": "Hover fill of `secondary`."
+   },
+   {
+    "name": "on-secondary",
+    "value": {
+     "light": "#FFFFFF",
+     "dark": "#5C1F33"
+    },
+    "usage": "Text on `secondary`."
+   },
+   {
+    "name": "accent-text",
+    "value": {
+     "light": "#B0186F",
+     "dark": "#FF8AD2"
+    },
+    "usage": "Pink as text: links, sale prices, \"view all\", active tab label. 4.8:1+ on every surface token."
+   },
+   {
+    "name": "accent-soft",
+    "value": {
+     "light": "#FFE3F4",
+     "dark": "#3D1A2F"
+    },
+    "usage": "Pink tint ground: sale badge, wishlist-active button, promo chip. Text on it: `accent-text`."
+   },
+   {
+    "name": "selected",
+    "value": {
+     "light": "#9CCCAE",
+     "dark": "#477059"
+    },
+    "usage": "Selected chip/size/filter ground. Text on it: `ink`."
+   },
+   {
+    "name": "success",
+    "value": {
+     "light": "#2B6A48",
+     "dark": "#8FD1A8"
+    },
+    "usage": "In-stock, order placed, added-to-bag confirmation text and icons."
+   },
+   {
+    "name": "success-soft",
+    "value": {
+     "light": "#DDEFE3",
+     "dark": "#1E3328"
+    },
+    "usage": "Success alert/badge ground; text `success`."
+   },
+   {
+    "name": "warning",
+    "value": {
+     "light": "#8A5300",
+     "dark": "#F2B866"
+    },
+    "usage": "Low stock (\"Only 2 left\"), delivery delay text and icons."
+   },
+   {
+    "name": "warning-soft",
+    "value": {
+     "light": "#FFF1D6",
+     "dark": "#3A2A12"
+    },
+    "usage": "Warning alert/badge ground; text `warning`."
+   },
+   {
+    "name": "danger",
+    "value": {
+     "light": "#B3261E",
+     "dark": "#FF8A80"
+    },
+    "usage": "Errors, sold out, remove-item. Always paired with a word or icon."
+   },
+   {
+    "name": "danger-soft",
+    "value": {
+     "light": "#FCE4E2",
+     "dark": "#3D1C1A"
+    },
+    "usage": "Error alert/field-message ground; text `danger`."
+   },
+   {
+    "name": "focus",
+    "value": {
+     "light": "#B0186F",
+     "dark": "#FF8AD2"
+    },
+    "usage": "Keyboard focus ring: solid 2px with a 2px `surface` gap. 3:1+ on every surface."
+   },
+   {
+    "name": "scrim",
+    "value": {
+     "light": "rgba(39, 39, 39, 0.48)",
+     "dark": "rgba(0, 0, 0, 0.64)"
+    },
+    "usage": "Overlay behind cart drawer, modals and the mobile menu."
+   }
+  ]
+ },
+ "type": {
+  "fonts": [
+   {
+    "family": "Lemonada",
+    "file": "fonts/Lemonada-Variable.woff2",
+    "weight": "300 700"
+   },
+   {
+    "family": "Rubik",
+    "file": "fonts/Rubik-Variable.woff2",
+    "weight": "300 900"
+   }
+  ],
+  "families": {
+   "display": "\"Lemonada\", \"Rubik\", system-ui, sans-serif",
+   "sans": "\"Rubik\", \"Segoe UI\", Tahoma, system-ui, sans-serif"
+  },
+  "groups": [
+   {
+    "name": "Display",
+    "family": "display",
+    "styles": [
+     {
+      "name": "display-xl",
+      "fontSize": "56px",
+      "lineHeight": "76px",
+      "fontWeight": 700,
+      "letterSpacing": "-0.01em",
+      "sample": "دار خديجة",
+      "usage": "Hero headline, one per page. Desktop only; drop to display-lg under 768px."
+     },
+     {
+      "name": "display-lg",
+      "fontSize": "44px",
+      "lineHeight": "60px",
+      "fontWeight": 700,
+      "sample": "تشكيلة الشتاء",
+      "usage": "Hero on mobile, campaign banners."
+     },
+     {
+      "name": "heading-1",
+      "fontSize": "34px",
+      "lineHeight": "48px",
+      "fontWeight": 700,
+      "sample": "فساتين السهرة",
+      "usage": "Page title: category, product name on PDP, cart."
+     },
+     {
+      "name": "heading-2",
+      "fontSize": "26px",
+      "lineHeight": "38px",
+      "fontWeight": 600,
+      "sample": "وصل حديثاً",
+      "usage": "Section titles on home and PDP."
+     },
+     {
+      "name": "heading-3",
+      "fontSize": "20px",
+      "lineHeight": "30px",
+      "fontWeight": 600,
+      "sample": "ملخص الطلب",
+      "usage": "Card and panel titles, footer column titles."
+     }
+    ]
+   },
+   {
+    "name": "Text",
+    "family": "sans",
+    "styles": [
+     {
+      "name": "title-lg",
+      "fontSize": "20px",
+      "lineHeight": "28px",
+      "fontWeight": 600,
+      "sample": "Pleated midi dress",
+      "usage": "Drawer titles, modal titles, big list headers."
+     },
+     {
+      "name": "title",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 500,
+      "sample": "فستان ميدي بكسرات",
+      "usage": "Product card name, cart item name (2 lines max)."
+     },
+     {
+      "name": "body-lg",
+      "fontSize": "17px",
+      "lineHeight": "28px",
+      "fontWeight": 400,
+      "sample": "Elegance tailored for you.",
+      "usage": "Product description, intro paragraphs."
+     },
+     {
+      "name": "body",
+      "fontSize": "15px",
+      "lineHeight": "24px",
+      "fontWeight": 400,
+      "sample": "شحن مجاني للطلبات فوق ١٥٠٠ ج.م",
+      "usage": "Default UI and body text."
+     },
+     {
+      "name": "body-sm",
+      "fontSize": "13px",
+      "lineHeight": "20px",
+      "fontWeight": 400,
+      "sample": "Ships in 2–4 days",
+      "usage": "Meta, helper text, footer links."
+     },
+     {
+      "name": "label",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 500,
+      "sample": "المقاس",
+      "usage": "Form labels, filter group names, tabs."
+     },
+     {
+      "name": "button",
+      "fontSize": "15px",
+      "lineHeight": "20px",
+      "fontWeight": 600,
+      "sample": "أضيفي إلى الحقيبة",
+      "usage": "Button labels (md). sm buttons use 13px."
+     },
+     {
+      "name": "caption",
+      "fontSize": "12px",
+      "lineHeight": "16px",
+      "fontWeight": 500,
+      "sample": "جديد",
+      "usage": "Badges, cart count, image credits."
+     },
+     {
+      "name": "overline",
+      "fontSize": "12px",
+      "lineHeight": "16px",
+      "fontWeight": 600,
+      "letterSpacing": "0.08em",
+      "sample": "NEW IN",
+      "usage": "Latin eyebrow above headings, uppercase. Do not letter-space Arabic."
+     }
+    ]
+   },
+   {
+    "name": "Price",
+    "family": "sans",
+    "styles": [
+     {
+      "name": "price-lg",
+      "fontSize": "26px",
+      "lineHeight": "34px",
+      "fontWeight": 600,
+      "sample": "1,850 EGP",
+      "usage": "Product page price."
+     },
+     {
+      "name": "price",
+      "fontSize": "16px",
+      "lineHeight": "24px",
+      "fontWeight": 600,
+      "sample": "٨٥٠ ج.م",
+      "usage": "Product card, cart line, order summary totals."
+     },
+     {
+      "name": "price-compare",
+      "fontSize": "14px",
+      "lineHeight": "20px",
+      "fontWeight": 400,
+      "sample": "1,200 EGP",
+      "usage": "Compare-at (old) price, `ink-muted`, line-through."
+     }
+    ]
+   }
+  ]
+ },
+ "spacing": {
+  "tokens": [
+   {
+    "name": "space-1",
+    "value": "4px",
+    "usage": "Icon-to-text gap inside badges, price and compare-at gap."
+   },
+   {
+    "name": "space-2",
+    "value": "8px",
+    "usage": "Gap between buttons in a row, swatch gap, chip padding-block."
+   },
+   {
+    "name": "space-3",
+    "value": "12px",
+    "usage": "Card inner padding (compact), label-to-field gap, product card text stack."
+   },
+   {
+    "name": "space-4",
+    "value": "16px",
+    "usage": "Default padding: inputs, cards, mobile page gutter."
+   },
+   {
+    "name": "space-5",
+    "value": "20px",
+    "usage": "Button horizontal padding (md), alert padding."
+   },
+   {
+    "name": "space-6",
+    "value": "24px",
+    "usage": "Grid gutter between product cards, panel padding, desktop page gutter."
+   },
+   {
+    "name": "space-8",
+    "value": "32px",
+    "usage": "Gap between form groups, PDP column gap."
+   },
+   {
+    "name": "space-10",
+    "value": "40px",
+    "usage": "Space between a section title and its content on desktop."
+   },
+   {
+    "name": "space-12",
+    "value": "48px",
+    "usage": "Section padding on mobile."
+   },
+   {
+    "name": "space-16",
+    "value": "64px",
+    "usage": "Section padding on desktop."
+   },
+   {
+    "name": "space-24",
+    "value": "96px",
+    "usage": "Hero padding-block, footer top padding."
+   }
+  ]
+ },
+ "radius": {
+  "tokens": [
+   {
+    "name": "radius-xs",
+    "value": "6px",
+    "usage": "Checkboxes, small badges inside images."
+   },
+   {
+    "name": "radius-sm",
+    "value": "10px",
+    "usage": "Inputs, selects, size chips, alerts."
+   },
+   {
+    "name": "radius-md",
+    "value": "16px",
+    "usage": "Product image corners, cart item thumbnails, dropdowns."
+   },
+   {
+    "name": "radius-lg",
+    "value": "24px",
+    "usage": "Cards, order summary panel, drawers' inner corner, promo tiles."
+   },
+   {
+    "name": "radius-xl",
+    "value": "36px",
+    "usage": "Hero blocks, newsletter band, category tiles."
+   },
+   {
+    "name": "radius-pill",
+    "value": "999px",
+    "usage": "Buttons, badges, filter chips, quantity stepper, search field, colour swatches."
+   }
+  ]
+ },
+ "shadow": {
+  "tokens": [
+   {
+    "name": "shadow-xs",
+    "value": {
+     "light": "0 1px 2px rgba(92, 31, 51, 0.06)",
+     "dark": "0 1px 2px rgba(0, 0, 0, 0.4)"
+    },
+    "usage": "Inputs, chips at rest."
+   },
+   {
+    "name": "shadow-sm",
+    "value": {
+     "light": "0 2px 8px rgba(92, 31, 51, 0.08)",
+     "dark": "0 2px 8px rgba(0, 0, 0, 0.45)"
+    },
+    "usage": "Product card at rest, sticky header."
+   },
+   {
+    "name": "shadow-md",
+    "value": {
+     "light": "0 8px 20px rgba(92, 31, 51, 0.10)",
+     "dark": "0 8px 20px rgba(0, 0, 0, 0.5)"
+    },
+    "usage": "Product card hover, dropdowns, popovers."
+   },
+   {
+    "name": "shadow-lg",
+    "value": {
+     "light": "0 16px 40px rgba(92, 31, 51, 0.14)",
+     "dark": "0 16px 40px rgba(0, 0, 0, 0.55)"
+    },
+    "usage": "Cart drawer, mobile menu, toasts."
+   },
+   {
+    "name": "shadow-xl",
+    "value": {
+     "light": "0 28px 64px rgba(92, 31, 51, 0.20)",
+     "dark": "0 28px 64px rgba(0, 0, 0, 0.6)"
+    },
+    "usage": "Modals (quick view, size guide)."
+   },
+   {
+    "name": "shadow-pink",
+    "value": {
+     "light": "0 8px 22px rgba(255, 102, 196, 0.38)",
+     "dark": "0 8px 22px rgba(255, 102, 196, 0.28)"
+    },
+    "usage": "Primary button hover only; never at rest."
+   }
+  ]
+ },
+ "layout": {
+  "tokens": [
+   {
+    "name": "container-max",
+    "value": "1280px",
+    "usage": "Max content width for every page."
+   },
+   {
+    "name": "container-narrow",
+    "value": "760px",
+    "usage": "Checkout, account forms, text pages."
+   },
+   {
+    "name": "header-height",
+    "value": "72px",
+    "usage": "Desktop header; 60px under 768px."
+   },
+   {
+    "name": "announcement-height",
+    "value": "36px",
+    "usage": "Announcement bar above the header."
+   },
+   {
+    "name": "drawer-width",
+    "value": "420px",
+    "usage": "Cart and filter drawers on desktop; full width on mobile."
+   },
+   {
+    "name": "product-ratio",
+    "value": "3 / 4",
+    "usage": "aspect-ratio of every product image (portrait)."
+   }
+  ]
+ },
+ "breakpoint": {
+  "tokens": [
+   {
+    "name": "bp-sm",
+    "value": "480px",
+    "usage": "Large phones: 2-column product grid stays."
+   },
+   {
+    "name": "bp-md",
+    "value": "768px",
+    "usage": "Tablet: 3 columns, header shows search field."
+   },
+   {
+    "name": "bp-lg",
+    "value": "1024px",
+    "usage": "Desktop: 4 columns, full nav."
+   },
+   {
+    "name": "bp-xl",
+    "value": "1280px",
+    "usage": "Container reaches container-max."
+   }
+  ]
+ },
+ "zIndex": {
+  "tokens": [
+   {
+    "name": "z-sticky",
+    "value": "100",
+    "usage": "Sticky header and sticky add-to-bag bar."
+   },
+   {
+    "name": "z-drawer",
+    "value": "200",
+    "usage": "Cart and filter drawers with scrim."
+   },
+   {
+    "name": "z-modal",
+    "value": "300",
+    "usage": "Quick view, size guide."
+   },
+   {
+    "name": "z-toast",
+    "value": "400",
+    "usage": "Added-to-bag toasts."
+   }
+  ]
+ }
+}
