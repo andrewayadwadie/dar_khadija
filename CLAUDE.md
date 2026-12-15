@@ -27,6 +27,7 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 - `./scripts/dev.sh` — everything, with live reload (one-time setup: specs/001-foundation/quickstart.md)
 - `docker compose up -d --wait` — only SQL Server + Redis
 - `dotnet build backend` · `dotnet test backend` (needs Docker) · one project: `dotnet test --project backend/tests/DarKhadija.Domain.Tests`
+- `dotnet run --project backend/src/DarKhadija.Api -- admin create-owner` · `admin reset-password --email <email>` · `admin disable-2fa --email <email>` — server commands; they ask for passwords and do not start the API
 - `dotnet tool restore`, then `dotnet ef migrations add <Name> -p backend/src/DarKhadija.Infrastructure -s backend/src/DarKhadija.Api -o Persistence/Migrations`
 - `pnpm -C frontend install` · `lint` · `format` · `typecheck` · `test` · `build` · `e2e` (after `build`) · `e2e:gallery` (makes its own build, so run `build` again before `e2e`) · `gen:api` (API must be running) · `import:design` (after changing `docs/design-tokens.css` or `docs/brand/`)
 

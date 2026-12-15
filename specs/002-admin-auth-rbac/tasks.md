@@ -22,7 +22,7 @@
 **Purpose**: inputs checked, packages and local cookies ready.
 
 - [ ] T001 Confirm approved Claude Design exports exist in `docs/design/002/` for sign-in, 2FA code, 2FA setup with recovery codes, forced password change, admins (list, create and edit, reset password, turn off 2FA, "require 2FA for all"), audit log, profile and "no access", in Arabic light at minimum; if any is missing, ask Andrew and block only the screen tasks listed under Dependencies
-- [ ] T002 [P] Add JwtBearer, Data Protection with EF Core, `Microsoft.Extensions.Identity.Core`, Otp.NET and QRCoder to `backend/Directory.Packages.props` and reference them from `backend/src/DarKhadija.Infrastructure/DarKhadija.Infrastructure.csproj` and `backend/src/DarKhadija.Api/DarKhadija.Api.csproj`
+- [ ] T002 [P] Add JwtBearer, Otp.NET and QRCoder to `backend/Directory.Packages.props` and reference them from `backend/src/DarKhadija.Infrastructure/DarKhadija.Infrastructure.csproj` and `backend/src/DarKhadija.Api/DarKhadija.Api.csproj`
 - [ ] T003 [P] Add React Hook Form, Zod 4 and its resolver to `frontend/pnpm-workspace.yaml` and `frontend/apps/dashboard/package.json`
 - [ ] T004 Forward `/api` to `API_PROXY_TARGET` in `frontend/apps/dashboard/next.config.ts`, keep `/api` out of the `frontend/apps/dashboard/proxy.ts` matcher, point the dashboard's ApiProvider at its own address, and set the variable in `scripts/dev.sh`, `frontend/playwright.config.ts` and `.github/workflows/ci.yml` (plan.md, Research: Cookies on localhost)
 
@@ -41,7 +41,7 @@
 - [ ] T009 [P] Implement AuditLog, AuditCategory, IAudited and NotAudited in `backend/src/DarKhadija.Domain/Auditing/`, and SecuritySettings in `backend/src/DarKhadija.Domain/Settings/SecuritySettings.cs` (plan.md, Data model)
 - [ ] T010 Define ITokenService, IPasswordHasher, ITotpService, IChallengeStore, ICurrentAdmin, ISecurityJournal and Permissions (role to permission set, exactly the spec.md matrix) in `backend/src/DarKhadija.Application/Abstractions/Auth/`, and add the tables to `backend/src/DarKhadija.Application/Abstractions/IAppDbContext.cs` (depends on T007, T008, T009)
 - [ ] T011 [P] Write unit tests that compare Permissions with every cell of the spec.md matrix in `backend/tests/DarKhadija.Application.Tests/Admins/PermissionsTests.cs` (depends on T010)
-- [ ] T012 Add EF configurations, indexes and Data Protection keys (encrypted with a certificate in production; the API refuses to start there without one) in `backend/src/DarKhadija.Infrastructure/Persistence/`, then create the `AdminAuth` migration (depends on T010)
+- [ ] T012 Add EF configurations, and indexes in `backend/src/DarKhadija.Infrastructure/Persistence/`, then create the `AdminAuth` migration (depends on T010)
 - [ ] T013 Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Auditing/AuditCaptureTests.cs`: an audited create, update and delete each leave one entry with before and after values in the same transaction, a new row's entry has its Id, a rolled-back change leaves none, an update of sign-in fields only leaves none, and no `[NotAudited]` value or its hash appears (depends on T012)
 - [ ] T014 Implement AuditLogInterceptor in `backend/src/DarKhadija.Infrastructure/Auth/AuditLogInterceptor.cs`, registered after the 001 interceptors, taking the admin and IP from ICurrentAdmin (plan.md, Research: Audit capture) (depends on T013)
 - [ ] T015 [P] Implement SecurityJournal in `backend/src/DarKhadija.Infrastructure/Auth/SecurityJournal.cs`, writing in its own scope and transaction so the writes survive a failed command (plan.md, Research: Writes on a failed sign-in) (depends on T012)
@@ -120,7 +120,7 @@
 ### Tests for User Story 3
 
 - [ ] T045 [P] [US3] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Admins/TwoFactorTests.cs`: one step before and after accepted, a used code refused, recovery codes single use, and the three FR-006 rules (required means not removable, Owner needs her own first, setup due at next sign-in)
-- [ ] T046 [P] [US3] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Admins/TwoFactorTests.cs`: setup and confirm, sign-in by code and by recovery code, 5 tries a minute per challenge, wrong codes across several challenges lock the account, turning off her own 2FA needs a code and `/users/{id}/2fa` refuses her own id, required setup at next sign-in without ending open sessions, Owner turning off another admin's 2FA ends her sessions, secrets encrypted at rest, all audited (FR-011)
+- [ ] T046 [P] [US3] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Admins/TwoFactorTests.cs`: setup and confirm, sign-in by code and by recovery code, 10 tries a minute per IP, wrong codes across several challenges lock the account, turning off her own 2FA needs a code and `/users/{id}/2fa` refuses her own id, required setup at next sign-in without ending open sessions, Owner turning off another admin's 2FA ends her sessions, secrets encrypted at rest, all audited (FR-011)
 - [ ] T047 [P] [US3] Add failing tests for `admin disable-2fa --email` to `backend/tests/DarKhadija.Api.IntegrationTests/Admins/AdminCommandTests.cs`: works for the only Owner, ends her sessions, audited without an admin
 
 ### Implementation for User Story 3
@@ -177,12 +177,12 @@
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T066 Add a check to `backend/tests/DarKhadija.Api.IntegrationTests/Auditing/AuditCaptureTests.cs` that every admin write route leaves an audit entry, failing for a route it does not know (SC-003)
+- [ ] T066 Add a check in `backend/tests/DarKhadija.Api.IntegrationTests/Auditing/WriteRoutesTests.cs` that every admin write route leaves an audit entry, failing for a route it does not know (SC-003)
 - [ ] T067 [P] Measure sign-in at p95 against 1 second (SC-001) and adjust the hash cost in `backend/src/DarKhadija.Infrastructure/Auth/AdminPasswordHasher.cs` only if it fails; renew a session across a simulated 8-hour day (SC-004)
 - [ ] T068 [P] Run `/security-review` on the branch, and confirm that logs, errors and audit entries hold no password, code, secret or token
 - [ ] T069 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, reduced motion, no layout shift; fix in `frontend/apps/dashboard/`
 - [ ] T070 [P] Align `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` (the three server commands) with what was built
-- [ ] T071 Write `specs/002-admin-auth-rbac/quickstart.md` with a manual check per story and all three server commands and how to create the production certificate, then follow it from a clean database
+- [ ] T071 Write `specs/002-admin-auth-rbac/quickstart.md` with a manual check per story and all three server commands and how to create the two production keys (`openssl rand -base64 32`), then follow it from a clean database
 
 ---
 
