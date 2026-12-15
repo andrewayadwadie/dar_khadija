@@ -12,6 +12,7 @@ builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
 
 builder.Services.AddSerilog((services, logging) => logging
     .ReadFrom.Configuration(builder.Configuration)
+    .ReadFrom.Services(services)
     .Enrich.FromLogContext(), preserveStaticLogger: true);
 
 builder.Services.AddApplication();
@@ -37,7 +38,8 @@ var app = builder.Build();
 
 app.UseForwardedHeaders();
 app.UseCorrelationId();
-app.UseSerilogRequestLogging();
+// Without its own logger it would write to the static one, which is not set up here.
+app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
 app.UseResponseCompression();
 app.UseApiErrors();
 app.UseCors();

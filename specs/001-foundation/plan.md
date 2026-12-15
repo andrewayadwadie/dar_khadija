@@ -142,7 +142,7 @@ Details and alternatives are in [research.md](./research.md).
 - Motion: `Reveal` (fade + rise 24px, 600ms, `cubic-bezier(.22,1,.36,1)`, `once`, `amount: .2`), `RevealWords` (split at spaces, so Arabic letters stay joined and punctuation stays with its word, 50ms/word, blur 4px→0), `SectionTransition` (clip-path / scale .98→1 scroll-linked via `useScroll`), `HoverTitle` (accent colour + butterfly icon), `PressableButton` (scale .97, icon nudge 4px inline-end). All read `useReducedMotion()` and fall back to 150ms fade.
 - Build with `pnpm build`, not `turbo run build`: it first deletes `.next/server/route-cache`, where `next start` keeps rendered pages. Turborepo leaves that folder in place when it restores a cached build, so pages of the previous build would still be served.
 - Page transitions: both shells use `PageTransition` (React's `ViewTransition`) in a `template.tsx`, because a layout stays mounted when the page changes.
-- Lint rules (raw hex allowed only in the token files and `packages/ui/gallery/sample-data.ts`): Stylelint `declaration-property-value-disallowed-list` for hex, `property-disallowed-list` for `left|right|margin-left|padding-right…`; ESLint `no-restricted-syntax` for raw hex in TSX.
+- Lint rules (raw hex allowed only in the token files and `packages/ui/gallery/sample-data.ts`): Stylelint `color-no-hex` for hex, `property-disallowed-list` for `left|right|margin-left|padding-right…`; ESLint `no-restricted-syntax` for raw hex in TSX.
 
 ### Contracts
 - `GET /health` → `{ status, entries }`
@@ -155,7 +155,7 @@ Every day: `./scripts/dev.sh`
 1. Checks the tools, `.env` and Docker, with a clear message when something is missing.
 2. `docker compose up -d --wait` (SQL Server + Redis).
 3. Runs `dotnet watch` for the API (`https://localhost:7001/scalar`) and `pnpm -C frontend dev` (storefront :3000, dashboard :3001) together with live reload.
-4. Ctrl+C stops the API and both apps; the containers keep running.
+4. Ctrl+C stops the API and both apps within about 3 seconds; the containers keep running. `dotnet watch` ignores the normal stop signal, so it is ended by force after that.
 
 `pnpm -C frontend gen:api` is run only after an API change; the generated client is committed.
 

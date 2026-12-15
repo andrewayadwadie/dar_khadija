@@ -66,7 +66,7 @@ export function Button({
       {loading && (
         <span
           aria-hidden
-          className="size-4 animate-[spin_0.8s_linear_infinite] rounded-full border-2 border-current border-e-transparent"
+          className="size-4 rounded-full motion-safe:animate-[spin_0.8s_linear_infinite] motion-reduce:animate-[pulse_1.6s_ease-in-out_infinite] border-2 border-current border-e-transparent"
         />
       )}
       {iconStart && <Icon name={iconStart} size={iconSize} />}

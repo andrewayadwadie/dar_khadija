@@ -96,11 +96,30 @@ set -m
 pids=()
 
 stop_all() {
-  trap - EXIT INT TERM
+  trap - EXIT
+  trap '' INT TERM # A second Ctrl+C must not leave half of them running.
+  local pid
   for pid in ${pids[@]+"${pids[@]}"}; do
     kill -TERM -- "-$pid" 2>/dev/null || true
   done
+  # The API and the apps stop at once, but "dotnet watch" ignores the signal. Left alone, it
+  # would start the API again after the next file change.
+  for _ in {1..30}; do
+    any_left || break
+    sleep 0.1
+  done
+  for pid in ${pids[@]+"${pids[@]}"}; do
+    kill -KILL -- "-$pid" 2>/dev/null || true
+  done
   wait 2>/dev/null || true
+}
+
+any_left() {
+  local pid
+  for pid in ${pids[@]+"${pids[@]}"}; do
+    if kill -0 -- "-$pid" 2>/dev/null; then return 0; fi
+  done
+  return 1
 }
 trap stop_all EXIT
 trap 'stop_all; exit 0' INT TERM

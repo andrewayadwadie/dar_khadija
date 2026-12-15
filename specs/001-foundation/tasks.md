@@ -188,11 +188,11 @@
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T071 Measure both empty shells with Lighthouse mobile on production builds and fix `frontend/apps/storefront/` and `frontend/apps/dashboard/` until performance is at least 95 and accessibility 100 (SC-002)
-- [ ] T072 [P] Confirm lint reports zero raw hex colours and zero physical left/right properties across `frontend/apps/` and `frontend/packages/` (SC-003)
-- [ ] T073 [P] Confirm no secret is committed and that error, health and log output expose no internal details, checking `.env.example`, `backend/` and `frontend/`
-- [ ] T074 [P] Align `docs/04-architecture.md`, `docs/07-speckit-playbook.md` (hyphenated command names, active feature from `.specify/feature.json`) and `CLAUDE.md` with what was built
-- [ ] T075 Run every check in `specs/001-foundation/quickstart.md` from a fresh clone, time it against 15 minutes (SC-001), and correct the guide where it is wrong
+- [X] T071 Measure both empty shells with Lighthouse mobile on production builds and fix `frontend/apps/storefront/` and `frontend/apps/dashboard/` until performance is at least 95 and accessibility 100 (SC-002)
+- [X] T072 [P] Confirm lint reports zero raw hex colours and zero physical left/right properties across `frontend/apps/` and `frontend/packages/` (SC-003)
+- [X] T073 [P] Confirm no secret is committed and that error, health and log output expose no internal details, checking `.env.example`, `backend/` and `frontend/`
+- [X] T074 [P] Align `docs/04-architecture.md`, `docs/07-speckit-playbook.md` (hyphenated command names, active feature from `.specify/feature.json`) and `CLAUDE.md` with what was built
+- [X] T075 Run every check in `specs/001-foundation/quickstart.md` from a fresh clone, time it against 15 minutes (SC-001), and correct the guide where it is wrong
 
 ---
 
