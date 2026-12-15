@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/DarKhadija.Application/DarKhadija.Application.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- The real container and logging, instead of only their abstractions. -->
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="NSubstitute" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,27 @@
+{
+  "name": "@dar-khadija/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.ts",
+  "scripts": {
+    "generate": "node --use-system-ca scripts/generate.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@tanstack/react-query": "catalog:",
+    "openapi-fetch": "^0.17.0",
+    "openapi-react-query": "^0.5.4"
+  },
+  "peerDependencies": {
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@dar-khadija/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "openapi-typescript": "^7.13.0",
+    "react": "catalog:",
+    "typescript": "catalog:"
+  }
+}

@@ -1,0 +1,32 @@
+using System.Text.RegularExpressions;
+
+namespace DarKhadija.Domain.Common;
+
+/// <summary>An expected failure. <see cref="Code"/> is stable: the frontends translate it.</summary>
+public sealed partial record Error
+{
+    public Error(string code, string message, ErrorType type)
+    {
+        if (!CodePattern().IsMatch(code))
+        {
+            throw new ArgumentException($"Error code '{code}' must be UPPER_SNAKE_CASE.", nameof(code));
+        }
+
+        Code = code;
+        Message = message;
+        Type = type;
+    }
+
+    public string Code { get; }
+
+    /// <summary>English text for developers, never shown to shoppers.</summary>
+    public string Message { get; }
+
+    public ErrorType Type { get; }
+
+    /// <summary>Messages per camelCase field name, for validation failures.</summary>
+    public IReadOnlyDictionary<string, string[]>? Fields { get; init; }
+
+    [GeneratedRegex(@"\A[A-Z][A-Z0-9]*(_[A-Z0-9]+)*\z")]
+    private static partial Regex CodePattern();
+}
