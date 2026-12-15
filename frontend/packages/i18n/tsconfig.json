@@ -1,0 +1,4 @@
+{
+  "extends": "@dar-khadija/config/tsconfig/base",
+  "include": ["src"]
+}

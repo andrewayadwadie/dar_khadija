@@ -8,9 +8,13 @@ catalog:
   "@types/node": ^26.6.12
   "@types/react": ^19.2.0
   "@types/react-dom": ^19.0.0
+  "@tailwindcss/postcss": ^4.3.5
+  lucide-react: ^1.41.0
   next: 16.5.1
+  next-intl: ^4.17.0
   react: 19.3.1
   react-dom: 19.3.1
+  tailwindcss: ^4.3.5
   # 7.x is out, but typescript-eslint supports only versions below 6.1.
   typescript: 6.0.3
 
@@ -20,3 +24,8 @@ overrides:
 
 # Stop instead of silently accepting versions published in the last day.
 minimumReleaseAgeStrict: true
+
+# Both come with ready-made binaries, so their install scripts stay off.
+allowBuilds:
+  "@parcel/watcher": false
+  "@swc/core": false

@@ -1,7 +1,22 @@
 import type { NextConfig } from "next";
+import createNextIntlPlugin from "next-intl/plugin";
 
 const config: NextConfig = {
   poweredByHeader: false,
+  // Our rules are in CLAUDE.md; without these two, "next dev" adds its own AGENTS.md.
+  agentRules: false,
+  experimental: {
+    agentUpgrade: false,
+    // Allows app/global-not-found.tsx. A root not-found.tsx that reads the language from the
+    // request would stop every other page from being prebuilt.
+    globalNotFound: true,
+  },
+  transpilePackages: [
+    "@dar-khadija/api-client",
+    "@dar-khadija/i18n",
+    "@dar-khadija/motion",
+    "@dar-khadija/ui",
+  ],
 };
 
-export default config;
+export default createNextIntlPlugin("../../packages/i18n/src/request.ts")(config);

@@ -1,6 +1,6 @@
 # Quickstart: Foundation
 
-Checks 1, 2 and 10 work today. Checks 3 to 9 arrive with the branded shells and the gallery. Run every command from the repository root.
+Run every command from the repository root.
 
 ## Prerequisites
 - Docker with Compose, running, with at least 4 GB of memory for containers.
@@ -68,4 +68,5 @@ dotnet test backend             # needs Docker (Testcontainers)
 pnpm -C frontend lint
 pnpm -C frontend test
 pnpm -C frontend build && pnpm -C frontend e2e
+pnpm -C frontend e2e:gallery   # builds with the gallery on, so run "build" again before "e2e"
 ```

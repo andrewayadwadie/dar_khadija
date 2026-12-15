@@ -20,13 +20,13 @@
 
 **Purpose**: prerequisites checked, empty projects that build.
 
-- [ ] T001 Confirm the seven brand files listed in research.md R4 exist in `docs/brand/` and that both fonts contain Arabic and Latin glyphs; if any is missing, ask Andrew and block only T024 and Phases 4 to 6
-  - **Open 2026-12-15**: `docs/brand/` does not exist yet.
-- [ ] T002 Confirm approved Claude Design exports exist in `docs/design/001/` for the storefront shell, the dashboard shell (desktop and mobile drawer) and the not-found page, in Arabic light at minimum; if any is missing, ask Andrew and block only Phases 4 to 6
-  - **Open 2026-12-15**: `docs/design/001/` does not exist yet.
+- [X] T001 Confirm the seven brand files listed in research.md R4 exist in `docs/brand/` and that both fonts contain Arabic and Latin glyphs; if any is missing, ask Andrew and block only T024 and Phases 4 to 6
+  - **Done 2026-12-15**: exported from the "Dar Khadija" design system in Claude; checksums match the originals. Both fonts have all Arabic and Latin glyphs checked, with weights 300-700 (Lemonada) and 300-900 (Rubik).
+- [X] T002 Confirm approved Claude Design exports exist in `docs/design/001/` for the storefront shell, the dashboard shell (desktop and mobile drawer) and the not-found page, in Arabic light at minimum; if any is missing, ask Andrew and block only Phases 4 to 6
+  - **Done 2026-12-15**: Andrew approved the exports in `docs/design/001/` and the two decisions in its README (dashboard mobile drawer, brand name beside the logo).
 - [X] T003 Create `.gitignore` (.DS_Store, .env, bin/, obj/, node_modules/, .next/, .turbo/, test output, .claude/settings.local.json), untrack the committed `.DS_Store` files, and delete the duplicate root `constitution.md` (the copy in `.specify/memory/` stays)
-- [ ] T004 Create `docker-compose.yml` (SQL Server 2025 and Redis 8 with health checks and named volumes, ports bound to 127.0.0.1) and `.env.example` (MSSQL_SA_PASSWORD, no real value); confirm both containers turn healthy on Apple Silicon per research.md R2
-  - **Open 2026-12-15**: both files are written and Redis turns healthy. SQL Server 2025 exits at once because Rosetta is not installed on the Mac. After fixing that (quickstart.md, Prerequisites), run `docker compose up -d --wait` and `dotnet test backend`; until now the database tests ran only against Azure SQL Edge.
+- [X] T004 Create `docker-compose.yml` (SQL Server 2025 and Redis 8 with health checks and named volumes, ports bound to 127.0.0.1) and `.env.example` (MSSQL_SA_PASSWORD, no real value); confirm both containers turn healthy on Apple Silicon per research.md R2
+  - **Done 2026-12-15**: with Rosetta installed and Colima restarted, SQL Server 2025 (17.0.5075.4) and Redis turn healthy in 16 s on an Apple M4, and all 116 backend tests pass against SQL Server 2025.
 - [X] T005 Create the solution `backend/DarKhadija.slnx` with `global.json` (at the root, see plan.md), `backend/Directory.Build.props`, `backend/Directory.Packages.props`, `backend/.editorconfig`, the four projects under `backend/src/` and the four test projects under `backend/tests/` with inward-only references, per plan.md
 - [X] T006 [P] Create the frontend workspace: `frontend/package.json` (scripts dev, build, lint, typecheck, test, e2e, gen:api), `frontend/pnpm-workspace.yaml`, `frontend/turbo.json`
 - [X] T007 Create shared tsconfig (strict), ESLint (no `any`, no raw hex in TSX), Prettier and Stylelint (no hex, no physical left/right properties) in `frontend/packages/config/`; allow raw hex only in `frontend/packages/ui/tokens/` and `frontend/packages/ui/gallery/sample-data.ts`
@@ -55,7 +55,7 @@
 - [X] T021 Compose the API in `backend/src/DarKhadija.Api/Program.cs`: Serilog, OpenAPI, rate limiter, CORS for both origins, compression, forwarded headers, the `/api/v1` group and IEndpointGroup discovery in `backend/src/DarKhadija.Api/Endpoints/` (depends on T016, T017, T018, T020)
 - [X] T022 Create the integration test fixture (WebApplicationFactory with Testcontainers for SQL Server and Redis) in `backend/tests/DarKhadija.Api.IntegrationTests/Fixtures/` (depends on T021)
 - [X] T023 Write integration tests with a test-only entity in `backend/tests/DarKhadija.Api.IntegrationTests/PersistenceTests.cs` and `backend/tests/DarKhadija.Api.IntegrationTests/CachingTests.cs`: UTC timestamps, soft delete hidden by default, an edit conflict returns `CONCURRENCY_CONFLICT`, and invalidating a tag refreshes the cached value (depends on T022)
-- [ ] T024 [P] Create the import step that copies `docs/design-tokens.css` without its `@font-face` rules to `frontend/packages/ui/tokens/` and the brand files to `frontend/packages/ui/brand/`, and map Tailwind 4 `@theme` to the tokens in `frontend/packages/ui/tokens/theme.css` (research.md R4)
+- [X] T024 [P] Create the import step that copies `docs/design-tokens.css` without its `@font-face` rules to `frontend/packages/ui/tokens/` and the brand files to `frontend/packages/ui/brand/`, and map Tailwind 4 `@theme` to the tokens in `frontend/packages/ui/tokens/theme.css` (research.md R4)
 - [X] T025 [P] Set up Vitest with Testing Library and Playwright 1.66 (Arabic mobile and desktop projects) in `frontend/vitest.config.ts` and `frontend/playwright.config.ts`
 
 **Checkpoint**: unit and architecture tests pass; the API starts.
@@ -96,21 +96,21 @@
 
 ### Tests for User Story 2
 
-- [ ] T036 [P] [US2] Write failing unit tests for money, number, date and phone formatting in both languages, and for Latin brand words, numbers and codes inside Arabic text, in `frontend/packages/i18n/src/formatters.test.ts`
-- [ ] T037 [P] [US2] Write failing unit tests for every routing row of contracts/web-shell.md, including an English `Accept-Language` and an invalid cookie, in `frontend/apps/storefront/proxy.test.ts`
-- [ ] T038 [P] [US2] Write failing Playwright tests for redirect, language switch keeping path and query, `dir`, theme persistence without flash, unsupported locale and JavaScript disabled in `frontend/e2e/storefront-shell.spec.ts`
+- [X] T036 [P] [US2] Write failing unit tests for money, number, date and phone formatting in both languages, and for Latin brand words, numbers and codes inside Arabic text, in `frontend/packages/i18n/src/formatters.test.ts`
+- [X] T037 [P] [US2] Write failing unit tests for every routing row of contracts/web-shell.md, including an English `Accept-Language` and an invalid cookie, in `frontend/apps/storefront/proxy.test.ts`
+- [X] T038 [P] [US2] Write failing Playwright tests for redirect, language switch keeping path and query, `dir`, theme persistence without flash, unsupported locale and JavaScript disabled in `frontend/e2e/storefront-shell.spec.ts`
 
 ### Implementation for User Story 2
 
-- [ ] T039 [US2] Implement messages (`ar.json`, `en.json`), formatters, a BidiText helper that isolates Latin parts with `<bdi>`, and next-intl settings with `localeDetection: false` in `frontend/packages/i18n/`
-- [ ] T040 [US2] Implement the shared redirect logic in `frontend/packages/i18n/src/routing.ts`, with the cookie name as a parameter, following data-model.md `dk-locale` and data-model.md `dk-admin-locale`
-- [ ] T041 [US2] Use it with `dk-locale` in `frontend/apps/storefront/proxy.ts` (depends on T040)
-- [ ] T042 [P] [US2] Implement the pre-paint theme script and useTheme in `frontend/packages/ui/src/theme/`, following data-model.md `dk-theme`
-- [ ] T043 [P] [US2] Load Lemonada and Rubik with `next/font/local` and point the two font variables at them in `frontend/packages/ui/src/fonts.ts` (depends on T024)
-- [ ] T044 [US2] Implement LocaleProvider, LanguageSwitch, Icon (custom set, Lucide fallback, RTL mirroring), Button, IconButton and ThemeToggle in `frontend/packages/ui/src/components/`, with props from `docs/design-system-components.d.ts` (depends on T039, T042)
-- [ ] T045 [US2] Implement AnnouncementBar, Header and Footer with the real logo in `frontend/packages/ui/src/components/` (depends on T044)
-- [ ] T046 [US2] Build the storefront root layout and shell in `frontend/apps/storefront/app/[locale]/layout.tsx`, `frontend/apps/storefront/app/[locale]/(shop)/layout.tsx` and `frontend/apps/storefront/app/[locale]/(shop)/page.tsx`, with favicon and bilingual metadata, wrapped in the shared TanStack Query provider; match the design in `docs/design/001/` (depends on T002, T033, T041, T043, T045)
-- [ ] T047 [US2] Build the Arabic-first not-found page with a link home in `frontend/apps/storefront/app/not-found.tsx` and `frontend/apps/storefront/app/[locale]/not-found.tsx`; match the design in `docs/design/001/` (depends on T002, T046)
+- [X] T039 [US2] Implement messages (`ar.json`, `en.json`), formatters, a BidiText helper that isolates Latin parts with `<bdi>`, and next-intl settings with `localeDetection: false` in `frontend/packages/i18n/`
+- [X] T040 [US2] Implement the shared redirect logic in `frontend/packages/i18n/src/routing.ts`, with the cookie name as a parameter, following data-model.md `dk-locale` and data-model.md `dk-admin-locale`
+- [X] T041 [US2] Use it with `dk-locale` in `frontend/apps/storefront/proxy.ts` (depends on T040)
+- [X] T042 [P] [US2] Implement the pre-paint theme script and useTheme in `frontend/packages/ui/src/theme/`, following data-model.md `dk-theme`
+- [X] T043 [P] [US2] Load Lemonada and Rubik with `next/font/local` and point the two font variables at them in `frontend/packages/ui/src/fonts.ts` (depends on T024)
+- [X] T044 [US2] Implement LocaleProvider, LanguageSwitch, Icon (custom set, Lucide fallback, RTL mirroring), Button, IconButton and ThemeToggle in `frontend/packages/ui/src/components/`, with props from `docs/design-system-components.d.ts` (depends on T039, T042)
+- [X] T045 [US2] Implement AnnouncementBar, Header and Footer with the real logo in `frontend/packages/ui/src/components/` (depends on T044)
+- [X] T046 [US2] Build the storefront root layout and shell in `frontend/apps/storefront/app/[locale]/layout.tsx`, `frontend/apps/storefront/app/[locale]/(shop)/layout.tsx` and `frontend/apps/storefront/app/[locale]/(shop)/page.tsx`, with favicon and bilingual metadata, wrapped in the shared TanStack Query provider; match the design in `docs/design/001/` (depends on T002, T033, T041, T043, T045)
+- [X] T047 [US2] Build the Arabic-first not-found page with a link home in `frontend/apps/storefront/app/global-not-found.tsx` and `frontend/apps/storefront/app/[locale]/not-found.tsx`; match the design in `docs/design/001/` (depends on T002, T046)
 
 **Checkpoint**: US2 tests pass in Arabic and English, light and dark.
 
@@ -126,14 +126,14 @@
 
 ### Tests for User Story 3
 
-- [ ] T048 [P] [US3] Write failing Playwright tests for the sidebar, the mobile drawer (inline-start side, focus trap, Escape), language, theme and a language choice separate from the storefront in `frontend/e2e/dashboard-shell.spec.ts`
+- [X] T048 [P] [US3] Write failing Playwright tests for the sidebar, the mobile drawer (inline-start side, focus trap, Escape), language, theme and a language choice separate from the storefront in `frontend/e2e/dashboard-shell.spec.ts`
 
 ### Implementation for User Story 3
 
-- [ ] T049 [P] [US3] Implement Drawer with focus trap, Escape, scrim and inline-start or inline-end side in `frontend/packages/ui/src/components/Drawer.tsx`
-- [ ] T050 [P] [US3] Use the shared redirect logic with `dk-admin-locale` in `frontend/apps/dashboard/proxy.ts`
-- [ ] T051 [US3] Implement Sidebar (placeholder links, brand mark) and TopBar in `frontend/apps/dashboard/components/`; match the design in `docs/design/001/` (depends on T002, T049)
-- [ ] T052 [US3] Build the dashboard layouts, home page and not-found page in `frontend/apps/dashboard/app/[locale]/layout.tsx`, `frontend/apps/dashboard/app/[locale]/(admin)/` and `frontend/apps/dashboard/app/not-found.tsx`, with `noindex`, wrapped in the shared TanStack Query provider; match the design in `docs/design/001/` (depends on T002, T033, T050, T051)
+- [X] T049 [P] [US3] Implement Drawer with focus trap, Escape, scrim and inline-start or inline-end side in `frontend/packages/ui/src/components/Drawer.tsx`
+- [X] T050 [P] [US3] Use the shared redirect logic with `dk-admin-locale` in `frontend/apps/dashboard/proxy.ts`
+- [X] T051 [US3] Implement Sidebar (placeholder links, brand mark) and TopBar in `frontend/apps/dashboard/components/`; match the design in `docs/design/001/` (depends on T002, T049)
+- [X] T052 [US3] Build the dashboard layouts, home page and not-found page in `frontend/apps/dashboard/app/[locale]/layout.tsx`, `frontend/apps/dashboard/app/[locale]/(admin)/` and `frontend/apps/dashboard/app/global-not-found.tsx`, with `noindex`, wrapped in the shared TanStack Query provider; match the design in `docs/design/001/` (depends on T002, T033, T050, T051)
 
 **Checkpoint**: US3 tests pass on mobile and desktop.
 
@@ -149,23 +149,23 @@
 
 ### Tests for User Story 4
 
-- [ ] T053 [P] [US4] Write failing component tests (keyboard use, accessible names, Arabic digits, controlled and uncontrolled values) next to each component in `frontend/packages/ui/src/components/*.test.tsx`
-- [ ] T054 [P] [US4] Write failing tests for words staying whole in Arabic and for fade-only output under reduced motion, including PageTransition, in `frontend/packages/motion/src/motion.test.tsx`
-- [ ] T055 [P] [US4] Write failing Playwright tests in `frontend/e2e/gallery.spec.ts`: all components in both languages and themes with automated accessibility checks in the gallery build, the API version shown through the generated client in both apps, and 404 in a normal production build of both apps
+- [X] T053 [P] [US4] Write failing component tests (keyboard use, accessible names, Arabic digits, controlled and uncontrolled values) next to each component in `frontend/packages/ui/src/components/*.test.tsx`
+- [X] T054 [P] [US4] Write failing tests for words staying whole in Arabic and for fade-only output under reduced motion, including PageTransition, in `frontend/packages/motion/src/motion.test.tsx`
+- [X] T055 [P] [US4] Write failing Playwright tests in `frontend/e2e/gallery.spec.ts`: all components in both languages and themes with automated accessibility checks in the gallery build, the API version shown through the generated client in both apps, and 404 in a normal production build of both apps
 
 ### Implementation for User Story 4
 
-- [ ] T056 [P] [US4] Implement Badge, Price and Rating in `frontend/packages/ui/src/components/`
-- [ ] T057 [P] [US4] Implement TextField, Select, Checkbox and QuantityStepper in `frontend/packages/ui/src/components/`
-- [ ] T058 [P] [US4] Implement SizePicker, ColorSwatches and Chip in `frontend/packages/ui/src/components/`
-- [ ] T059 [P] [US4] Implement Tabs, Breadcrumbs, Alert (also as toast), Modal and Skeleton in `frontend/packages/ui/src/components/`
-- [ ] T060 [US4] Implement display-only ProductCard, CartItem and OrderSummary in `frontend/packages/ui/src/components/` (depends on T056, T057)
-- [ ] T061 [US4] Implement the DataTable shell (header, rows, empty and loading states) in `frontend/packages/ui/src/components/DataTable.tsx` (depends on T059)
-- [ ] T062 [P] [US4] Implement useReducedMotionSafe, Reveal, RevealWords, RevealLines and Stagger in `frontend/packages/motion/src/`, with timings from `docs/03-design-system.md` §8
-- [ ] T063 [US4] Implement SectionTransition, HoverTitle, MagneticButton, PressableButton, PageTransition and Shimmer in `frontend/packages/motion/src/` (depends on T062)
-- [ ] T064 [US4] Use PageTransition in both shells in `frontend/apps/storefront/app/[locale]/(shop)/` and `frontend/apps/dashboard/app/[locale]/(admin)/`, fade only under reduced motion (depends on T063)
-- [ ] T065 [US4] Build the shared gallery content in `frontend/packages/ui/gallery/`, including the API version read through the ping hook (depends on T058, T060, T061, T063)
-- [ ] T066 [US4] Add the gallery route to `frontend/apps/storefront/app/[locale]/gallery/page.tsx` and `frontend/apps/dashboard/app/[locale]/gallery/page.tsx`, controlled by `ENABLE_GALLERY` per research.md R5 (depends on T065)
+- [X] T056 [P] [US4] Implement Badge, Price and Rating in `frontend/packages/ui/src/components/`
+- [X] T057 [P] [US4] Implement TextField, Select, Checkbox and QuantityStepper in `frontend/packages/ui/src/components/`
+- [X] T058 [P] [US4] Implement SizePicker, ColorSwatches and Chip in `frontend/packages/ui/src/components/`
+- [X] T059 [P] [US4] Implement Tabs, Breadcrumbs, Alert (also as toast), Modal and Skeleton in `frontend/packages/ui/src/components/`
+- [X] T060 [US4] Implement display-only ProductCard, CartItem and OrderSummary in `frontend/packages/ui/src/components/` (depends on T056, T057)
+- [X] T061 [US4] Implement the DataTable shell (header, rows, empty and loading states) in `frontend/packages/ui/src/components/DataTable.tsx` (depends on T059)
+- [X] T062 [P] [US4] Implement useReducedMotionSafe, Reveal, RevealWords, RevealLines and Stagger in `frontend/packages/motion/src/`, with timings from `docs/03-design-system.md` §8
+- [X] T063 [US4] Implement SectionTransition, HoverTitle, MagneticButton, PressableButton, PageTransition and Shimmer in `frontend/packages/motion/src/` (depends on T062)
+- [X] T064 [US4] Use PageTransition in both shells in `frontend/apps/storefront/app/[locale]/(shop)/` and `frontend/apps/dashboard/app/[locale]/(admin)/`, fade only under reduced motion (depends on T063)
+- [X] T065 [US4] Build the shared gallery content in `frontend/packages/ui/gallery/`, including the API version read through the ping hook (depends on T058, T060, T061, T063)
+- [X] T066 [US4] Add the gallery route to `frontend/apps/storefront/app/[locale]/gallery/page.tsx` and `frontend/apps/dashboard/app/[locale]/gallery/page.tsx`, controlled by `ENABLE_GALLERY` per research.md R5 (depends on T065)
 
 **Checkpoint**: the gallery is complete in both apps and returns 404 in production builds.
 
@@ -177,9 +177,9 @@
 
 **Independent Test**: a test pull request with an out-of-date client, a failing test or a lint error fails; a clean one passes.
 
-- [ ] T067 [US5] Create the `backend` job (restore, build, unit, architecture and integration tests, caching) in `.github/workflows/ci.yml`, with read-only permissions
-- [ ] T068 [US5] Add the `frontend` job to `.github/workflows/ci.yml`: install from the lockfile, create a development certificate in the job and trust it for the API and Node, start the API, run `gen:api`, fail on any difference in `frontend/packages/api-client`, then typecheck, lint, test and build (depends on T067)
-- [ ] T069 [US5] Add the `e2e-smoke` job to `.github/workflows/ci.yml`: database and cache from `docker-compose.yml` with a random `MSSQL_SA_PASSWORD` generated per run and never stored in the workflow file, production builds on the runner, shell tests, and a separate `ENABLE_GALLERY=true` build for gallery tests (depends on T068)
+- [X] T067 [US5] Create the `backend` job (restore, build, unit, architecture and integration tests, caching) in `.github/workflows/ci.yml`, with read-only permissions
+- [X] T068 [US5] Add the `frontend` job to `.github/workflows/ci.yml`: install from the lockfile, create a development certificate in the job and trust it for the API and Node, start the API, run `gen:api`, fail on any difference in `frontend/packages/api-client`, then typecheck, lint, test and build (depends on T067)
+- [X] T069 [US5] Add the `e2e-smoke` job to `.github/workflows/ci.yml`: database and cache from `docker-compose.yml` with a random `MSSQL_SA_PASSWORD` generated per run and never stored in the workflow file, production builds on the runner, shell tests, and a separate `ENABLE_GALLERY=true` build for gallery tests (depends on T068)
 - [ ] T070 [US5] Prove the checks in `.github/workflows/ci.yml` work by trying each failure case on a throwaway branch, and confirm a run takes under 10 minutes (SC-004); ask Andrew before pushing (depends on T069)
 
 **Checkpoint**: CI is green on the feature branch.

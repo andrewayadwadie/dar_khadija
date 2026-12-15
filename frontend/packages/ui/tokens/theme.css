@@ -1,0 +1,140 @@
+/* Maps Tailwind 4 utilities to the design tokens. Values live in design-tokens.css;
+   only the breakpoints are repeated, because media queries cannot read variables. */
+@import "./design-tokens.css";
+
+@theme inline reference {
+  /* Remove Tailwind's own palette, sizes and shadows, so only the design system is left. */
+  --*: initial;
+
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-surface-brand: var(--surface-brand);
+  --color-surface-inverse: var(--surface-inverse);
+  --color-on-inverse: var(--on-inverse);
+  --color-ink: var(--ink);
+  --color-ink-heading: var(--ink-heading);
+  --color-ink-muted: var(--ink-muted);
+  --color-ink-subtle: var(--ink-subtle);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-secondary: var(--secondary);
+  --color-secondary-hover: var(--secondary-hover);
+  --color-on-secondary: var(--on-secondary);
+  --color-accent-text: var(--accent-text);
+  --color-accent-soft: var(--accent-soft);
+  --color-selected: var(--selected);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
+
+  --spacing: var(--space-1);
+
+  --breakpoint-sm: 480px;
+  --breakpoint-md: 768px;
+  --breakpoint-lg: 1024px;
+  --breakpoint-xl: 1280px;
+
+  --container-max: var(--container-max);
+  --container-narrow: var(--container-narrow);
+  --container-drawer: var(--drawer-width);
+
+  --radius-xs: var(--radius-xs);
+  --radius-sm: var(--radius-sm);
+  --radius-md: var(--radius-md);
+  --radius-lg: var(--radius-lg);
+  --radius-xl: var(--radius-xl);
+  --radius-pill: var(--radius-pill);
+
+  --shadow-xs: var(--shadow-xs);
+  --shadow-sm: var(--shadow-sm);
+  --shadow-md: var(--shadow-md);
+  --shadow-lg: var(--shadow-lg);
+  --shadow-xl: var(--shadow-xl);
+  --shadow-pink: var(--shadow-pink);
+
+  --font-display: var(--font-display);
+  --font-sans: var(--font-sans);
+  --default-font-family: var(--font-sans);
+
+  --font-weight-normal: 400;
+  --font-weight-medium: 500;
+  --font-weight-semibold: 600;
+  --font-weight-bold: 700;
+
+  --text-display-xl: var(--display-xl-size);
+  --text-display-xl--line-height: var(--display-xl-line);
+  --text-display-xl--font-weight: var(--display-xl-weight);
+  --text-display-lg: var(--display-lg-size);
+  --text-display-lg--line-height: var(--display-lg-line);
+  --text-display-lg--font-weight: var(--display-lg-weight);
+  --text-heading-1: var(--heading-1-size);
+  --text-heading-1--line-height: var(--heading-1-line);
+  --text-heading-1--font-weight: var(--heading-1-weight);
+  --text-heading-2: var(--heading-2-size);
+  --text-heading-2--line-height: var(--heading-2-line);
+  --text-heading-2--font-weight: var(--heading-2-weight);
+  --text-heading-3: var(--heading-3-size);
+  --text-heading-3--line-height: var(--heading-3-line);
+  --text-heading-3--font-weight: var(--heading-3-weight);
+  --text-title-lg: var(--title-lg-size);
+  --text-title-lg--line-height: var(--title-lg-line);
+  --text-title-lg--font-weight: var(--title-lg-weight);
+  --text-title: var(--title-size);
+  --text-title--line-height: var(--title-line);
+  --text-title--font-weight: var(--title-weight);
+  --text-body-lg: var(--body-lg-size);
+  --text-body-lg--line-height: var(--body-lg-line);
+  --text-body-lg--font-weight: var(--body-lg-weight);
+  --text-body: var(--body-size);
+  --text-body--line-height: var(--body-line);
+  --text-body--font-weight: var(--body-weight);
+  --text-body-sm: var(--body-sm-size);
+  --text-body-sm--line-height: var(--body-sm-line);
+  --text-body-sm--font-weight: var(--body-sm-weight);
+  --text-label: var(--label-size);
+  --text-label--line-height: var(--label-line);
+  --text-label--font-weight: var(--label-weight);
+  --text-button: var(--button-size);
+  --text-button--line-height: var(--button-line);
+  --text-button--font-weight: var(--button-weight);
+  --text-caption: var(--caption-size);
+  --text-caption--line-height: var(--caption-line);
+  --text-caption--font-weight: var(--caption-weight);
+  --text-overline: var(--overline-size);
+  --text-overline--line-height: var(--overline-line);
+  --text-overline--font-weight: var(--overline-weight);
+  --text-price-lg: var(--price-lg-size);
+  --text-price-lg--line-height: var(--price-lg-line);
+  --text-price-lg--font-weight: var(--price-lg-weight);
+  --text-price: var(--price-size);
+  --text-price--line-height: var(--price-line);
+  --text-price--font-weight: var(--price-weight);
+  --text-price-compare: var(--price-compare-size);
+  --text-price-compare--line-height: var(--price-compare-line);
+  --text-price-compare--font-weight: var(--price-compare-weight);
+
+  --aspect-product: var(--product-ratio);
+
+  --ease-out: var(--ease-out);
+  --ease-standard: var(--ease-standard);
+  --transition-duration-fast: var(--motion-fast);
+  --transition-duration-base: var(--motion-base);
+  --transition-duration-drawer: var(--motion-drawer);
+  --transition-duration-reveal: var(--motion-reveal);
+  --default-transition-duration: var(--motion-fast);
+  --default-transition-timing-function: var(--ease-standard);
+
+  --z-index-sticky: var(--z-sticky);
+  --z-index-drawer: var(--z-drawer);
+  --z-index-modal: var(--z-modal);
+  --z-index-toast: var(--z-toast);
+}

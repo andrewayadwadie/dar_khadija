@@ -1,0 +1,89 @@
+"use client";
+
+import pattern from "../brand/pattern-background.png";
+import {
+  Button,
+  CartItem,
+  DataTable,
+  type DataTableColumn,
+  OrderSummary,
+  ProductCard,
+  TextField,
+  useLocale,
+} from "../src";
+import { Example, Group, useSample } from "./Example";
+
+interface Sale {
+  product: string;
+  sold: number;
+  revenue: number;
+}
+
+export function Shop() {
+  const text = useSample();
+  const { num, money } = useLocale();
+  const [dress, abaya, bag, evening] = text.products.map((product) => ({ ...product, href: "#" }));
+  if (!dress || !abaya || !bag || !evening) return null;
+
+  const sales: Sale[] = [
+    { product: evening.name, sold: 48, revenue: 115200 },
+    { product: dress.name, sold: 41, revenue: 53095 },
+  ];
+  const columns: DataTableColumn<Sale>[] = [
+    { id: "product", header: text.table.product, cell: (sale) => sale.product },
+    { id: "sold", header: text.table.sold, cell: (sale) => num(sale.sold) },
+    { id: "revenue", header: text.table.revenue, cell: (sale) => money(sale.revenue) },
+  ];
+  const table = { columns, rowKey: (sale: Sale) => sale.product, empty: text.table.empty };
+
+  return (
+    <Group title={text.groups.shop}>
+      <Example
+        name="ProductCard"
+        className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4"
+      >
+        <ProductCard
+          {...dress}
+          price={1295}
+          compareAt={1650}
+          badge={{ tone: "new", label: text.badges.new }}
+          rating={{ value: 4.5, count: 38 }}
+          colors={text.colors}
+        />
+        <ProductCard {...abaya} price={1850} image={pattern} wished />
+        <ProductCard {...bag} price={890} badge={{ tone: "hot", label: text.badges.hot }} />
+        <ProductCard {...evening} price={2400} soldOut />
+      </Example>
+      <Example name="CartItem">
+        <CartItem {...dress} price={1295} compareAt={1650} variant={text.variant} />
+        <CartItem {...bag} price={890} image={pattern} max={2} note={text.cartNote} />
+      </Example>
+      <Example name="OrderSummary">
+        <div className="max-w-drawer">
+          <OrderSummary
+            lines={[
+              { label: text.summary.subtotal, value: 2185 },
+              { label: text.summary.discount, value: -200, tone: "discount" },
+              { label: text.summary.delivery, value: text.summary.free, tone: "success" },
+            ]}
+            total={1985}
+            note={text.summaryNote}
+            promo={
+              <div className="flex items-end gap-2">
+                <div className="min-w-0 flex-1">
+                  <TextField label={text.coupon} dir="ltr" />
+                </div>
+                <Button variant="secondary">{text.apply}</Button>
+              </div>
+            }
+          />
+        </div>
+      </Example>
+      <Example name="DataTable" className="grid grid-cols-1 gap-6">
+        <DataTable {...table} caption={text.table.caption} rows={sales} />
+        <DataTable {...table} caption={text.table.empty} rows={[]} />
+        <DataTable {...table} caption={text.table.loading} rows={[]} loading />
+      </Example>
+    </Group>
+  );
+}

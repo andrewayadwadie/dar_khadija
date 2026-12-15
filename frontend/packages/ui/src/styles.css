@@ -1,0 +1,47 @@
+/* Everything an app needs: Tailwind, the design tokens and the base styles. */
+@import "tailwindcss";
+@import "../tokens/theme.css";
+@import "@dar-khadija/motion/styles.css";
+
+@source ".";
+@source "../gallery";
+
+:root {
+  /* next/font names each font itself, so the two token variables follow it. */
+  --font-display: var(--font-lemonada), var(--font-rubik), system-ui, sans-serif;
+  --font-sans: var(--font-rubik), "Segoe UI", tahoma, system-ui, sans-serif;
+
+  color-scheme: light;
+}
+
+[data-theme="dark"] {
+  color-scheme: dark;
+}
+
+@layer base {
+  body {
+    background: var(--surface);
+    color: var(--ink);
+    font-size: var(--body-size);
+    line-height: var(--body-line);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+
+  /* The page behind an open drawer or modal does not scroll. */
+  html:has(dialog:modal) {
+    overflow: hidden;
+  }
+
+  dialog::backdrop {
+    background: var(--scrim);
+  }
+}

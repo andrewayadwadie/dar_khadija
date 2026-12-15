@@ -1,0 +1,38 @@
+{
+  "name": "@dar-khadija/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./fonts": "./src/fonts.ts",
+    "./styles.css": "./src/styles.css",
+    "./brand/*": "./brand/*",
+    "./icons/*": "./icons/*",
+    "./gallery": "./gallery/index.ts"
+  },
+  "scripts": {
+    "import": "node scripts/import-design.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@dar-khadija/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/react": "catalog:",
+    "next": "catalog:",
+    "react": "catalog:",
+    "sharp": "^0.35.6",
+    "typescript": "catalog:"
+  },
+  "dependencies": {
+    "@dar-khadija/api-client": "workspace:*",
+    "@dar-khadija/i18n": "workspace:*",
+    "@dar-khadija/motion": "workspace:*",
+    "lucide-react": "catalog:",
+    "tailwindcss": "catalog:"
+  },
+  "peerDependencies": {
+    "next": "catalog:",
+    "react": "catalog:"
+  }
+}

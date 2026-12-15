@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>صفحة غير موجودة وحالات فاضية</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="shared/dk.css">
+<link rel="stylesheet" href="ds/darkhadija/components/bundle.css">
+<script src="ds/darkhadija/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--surface)}
+a{color:var(--accent-text)}a:hover{color:var(--ink-heading)}
+</style>
+</helmet>
+<x-import component-from-global-scope="DarKhadija.LocaleProvider" locale="ar">
+<div style="min-height: 100vh; background: var(--surface); color: var(--ink); font-family: var(--font-sans); display: flex; flex-direction: column">
+<x-import component-from-global-scope="DarKhadija.AnnouncementBar" link="{{announceLink}}" icon="truck">شحن مجاني للطلبات فوق ١٬٥٠٠ ج.م</x-import><x-import component-from-global-scope="DarKhadija.Header" logo-src="/_blob/dadec3c9d65754c49342277cf6555c77" brand-name="دار خديجة" home-href="Main.dc.html" nav="{{nav}}" cart-count="{{cartCount}}" wish-count="{{wishCount}}" search="{{yes}}" search-placeholder="ابحثي عن فستان أو عباية أو شنطة" language-switch="{{yes}}" theme-toggle="{{yes}}"></x-import>
+<main style="flex-grow: 1; width: 100%; max-width: 1280px; margin: 0 auto; box-sizing: border-box; padding: 32px 24px 64px; display: flex; flex-direction: column; gap: 40px">
+
+<section style="display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center; padding: 32px 0">
+<img src="/_blob/dadec3c9d65754c49342277cf6555c77" alt="" style="width: 96px; height: 96px; object-fit: contain">
+<p class="t-overline">خطأ ٤٠٤</p><h1 class="t-display-lg">الصفحة دي مش موجودة</h1><p class="t-body-lg" style="color: var(--ink-muted); max-width: 520px">يمكن الرابط اتغير أو المنتج خلص. جربي تبحثي أو ارجعي للرئيسية.</p>
+<div style="display: flex; gap: 12px; flex-wrap: wrap; justify-content: center"><x-import component-from-global-scope="DarKhadija.Button" variant="primary" size="lg" href="Main.dc.html">الرجوع للرئيسية</x-import><x-import component-from-global-scope="DarKhadija.Button" variant="outline" size="lg" href="Category.dc.html">تسوّقي الجديد</x-import></div>
+</section>
+<section style="display: flex; flex-direction: column; gap: 20px"><div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 class="t-h2">حالات فاضية</h2></div>
+</div>
+<div style="display: flex; flex-wrap: wrap; gap: 24px">
+<div style="flex: 1 1 300px; border-radius: var(--radius-xl); background: url(/_blob/173366ea822a70d1212ba3ca1e244383) center / 420px; padding: 32px; box-sizing: border-box; display: flex">
+<div style="flex-grow: 1; background: var(--surface-raised); border-radius: var(--radius-lg); padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; box-shadow: var(--shadow-sm)"><span aria-hidden="true" style="width: 64px; height: 64px; border-radius: 50%; background: var(--surface-brand); color: var(--ink-heading); display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="DarKhadija.Icon" name="bag" size="{{s28}}"></x-import></span><h2 class="t-h3">حقيبتك فاضية</h2><p class="t-body" style="color: var(--ink-muted)">لسه ما ضفتيش حاجة. ابدئي بالجديد.</p><x-import component-from-global-scope="DarKhadija.Button" variant="outline" size="md" href="Category.dc.html">تسوّقي الآن</x-import></div></div>
+<div style="flex: 1 1 300px; border-radius: var(--radius-xl); background: url(/_blob/173366ea822a70d1212ba3ca1e244383) center / 420px; padding: 32px; box-sizing: border-box; display: flex">
+<div style="flex-grow: 1; background: var(--surface-raised); border-radius: var(--radius-lg); padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; box-shadow: var(--shadow-sm)"><span aria-hidden="true" style="width: 64px; height: 64px; border-radius: 50%; background: var(--surface-brand); color: var(--ink-heading); display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="DarKhadija.Icon" name="heart" size="{{s28}}"></x-import></span><h2 class="t-h3">مفيش حاجة في المفضلة</h2><p class="t-body" style="color: var(--ink-muted)">دوسي على القلب في أي منتج عشان تحفظيه هنا.</p><x-import component-from-global-scope="DarKhadija.Button" variant="outline" size="md" href="Category.dc.html">تصفحي المنتجات</x-import></div></div>
+<div style="flex: 1 1 300px; border-radius: var(--radius-xl); background: url(/_blob/173366ea822a70d1212ba3ca1e244383) center / 420px; padding: 32px; box-sizing: border-box; display: flex">
+<div style="flex-grow: 1; background: var(--surface-raised); border-radius: var(--radius-lg); padding: 32px 24px; display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; box-shadow: var(--shadow-sm)"><span aria-hidden="true" style="width: 64px; height: 64px; border-radius: 50%; background: var(--surface-brand); color: var(--ink-heading); display: flex; align-items: center; justify-content: center"><x-import component-from-global-scope="DarKhadija.Icon" name="search" size="{{s28}}"></x-import></span><h2 class="t-h3">مفيش نتائج لـ «جاكيت جلد»</h2><p class="t-body" style="color: var(--ink-muted)">جربي كلمة تانية أو شيلي بعض الفلاتر.</p><x-import component-from-global-scope="DarKhadija.Button" variant="outline" size="md" href="Category.dc.html">مسح الفلاتر</x-import></div></div>
+</div></section>
+</main>
+<x-import component-from-global-scope="DarKhadija.Footer" columns="{{footCols}}" logo-src="/_blob/dadec3c9d65754c49342277cf6555c77" brand-name="دار خديجة" tagline="أناقة مُفصلة لكِ" legal="© ٢٠٢٦ دار خديجة. كل الحقوق محفوظة." settings="{{yes}}"></x-import>
+</div>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 1500}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+ "yes": true,
+ "no": false,
+ "nav": [
+  {
+   "label": "الرئيسية",
+   "href": "Main.dc.html"
+  },
+  {
+   "label": "فساتين",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "عبايات",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "شنط",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "أحذية",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "إكسسوارات",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "وصل حديثاً",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "تخفيضات",
+   "href": "Category.dc.html",
+   "sale": true
+  }
+ ],
+ "cartCount": 2,
+ "wishCount": 3,
+ "footCols": [
+  {
+   "title": "تسوّقي",
+   "links": [
+    {
+     "label": "فساتين"
+    },
+    {
+     "label": "عبايات"
+    },
+    {
+     "label": "شنط"
+    },
+    {
+     "label": "أحذية"
+    },
+    {
+     "label": "تخفيضات"
+    }
+   ]
+  },
+  {
+   "title": "المساعدة",
+   "links": [
+    {
+     "label": "الشحن والتوصيل"
+    },
+    {
+     "label": "الاستبدال والاسترجاع"
+    },
+    {
+     "label": "دليل المقاسات"
+    },
+    {
+     "label": "تتبّع طلبك"
+    }
+   ]
+  },
+  {
+   "title": "دار خديجة",
+   "links": [
+    {
+     "label": "من نحن",
+     "href": "About.dc.html"
+    },
+    {
+     "label": "تواصلي معنا",
+     "href": "Contact.dc.html"
+    },
+    {
+     "label": "سياسة الخصوصية"
+    },
+    {
+     "label": "الشروط والأحكام"
+    }
+   ]
+  }
+ ],
+ "announceLink": {
+  "label": "تسوّقي الآن",
+  "href": "Category.dc.html"
+ },
+ "s12": 12,
+ "s14": 14,
+ "s16": 16,
+ "s18": 18,
+ "s20": 20,
+ "s24": 24,
+ "s28": 28,
+ "s32": 32,
+ "s40": 40,
+ "s48": 48,
+ "s64": 64
+};
+}
+}
+</script>
+</body>
+</html>

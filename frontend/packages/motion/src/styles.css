@@ -1,0 +1,59 @@
+/* Loaded by packages/ui/src/styles.css, after Tailwind and the tokens. */
+@source ".";
+
+@keyframes shimmer {
+  from {
+    translate: -100%;
+  }
+
+  to {
+    translate: 100%;
+  }
+}
+
+/* PageTransition: only a fade, so it stays the same kind of change with reduced motion. */
+::view-transition-old(.page),
+::view-transition-new(.page) {
+  animation-duration: var(--motion-base);
+}
+
+/* The sticky header stays still and above the page that fades under it. */
+header:has(~ main) {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(site-header) {
+  z-index: 1;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The server writes the starting position before anyone knows this setting. */
+  [data-reveal] {
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+  }
+
+  ::view-transition-old(.page),
+  ::view-transition-new(.page) {
+    animation-duration: var(--motion-fast);
+  }
+}
+
+/* Paper shows every section, also the ones she has not scrolled to. */
+@media print {
+  [data-reveal] {
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+    clip-path: none !important;
+  }
+}

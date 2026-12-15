@@ -77,7 +77,7 @@ dar-khadija/
 ├── frontend/
 │   ├── pnpm-workspace.yaml  turbo.json  package.json
 │   ├── apps/
-│   │   ├── storefront/  app/[locale]/(shop)/layout.tsx, page.tsx; app/[locale]/gallery/; not-found.tsx; proxy.ts (locale redirect)
+│   │   ├── storefront/  app/[locale]/(shop)/layout.tsx, page.tsx; app/[locale]/gallery/; global-not-found.tsx; proxy.ts (locale redirect)
 │   │   └── dashboard/   app/[locale]/(admin)/layout.tsx; app/[locale]/gallery/; proxy.ts
 │   └── packages/
 │       ├── ui/          tokens/design-tokens.css, components/*, brand/ (logos, pattern, fonts), gallery/ (shared gallery content)
@@ -131,13 +131,17 @@ Details and alternatives are in [research.md](./research.md).
 - `packages/ui`: copy `design-tokens.css`; implement LocaleProvider-compatible components with the `.d.ts` props: Button, IconButton, Icon (custom set + Lucide fallback), Badge, Price, Rating, TextField, Select, Checkbox, QuantityStepper, SizePicker, ColorSwatches, Chip, Tabs, Breadcrumbs, Alert/Toast, Drawer, Modal, Skeleton, AnnouncementBar, Header, Footer, ProductCard, CartItem and OrderSummary (display only here), DataTable shell for dashboard.
 - Theme: inline head script reads `localStorage['dk-theme']` → `data-theme` before paint; `ThemeToggle` writes it.
 - Locale: `app/[locale]/layout.tsx` sets `<html lang dir>`; `generateStaticParams` for `ar`, `en`; `proxy.ts` handles `/` itself: redirect to the saved locale cookie when it is `ar` or `en`, otherwise `/ar`. next-intl runs with `localeDetection: false`, so `Accept-Language` is never read. Only `LanguageSwitch` writes the cookie (`dk-locale` in the storefront, `dk-admin-locale` in the dashboard, because cookies on `localhost` are shared between ports).
+- 404: an address that matches no page gets `app/global-not-found.tsx` (Next's experimental `globalNotFound`), drawn on the server in the language `proxy.ts` passes in `x-dk-locale`; an unsupported locale gets it in Arabic. A root `not-found.tsx` reading that header would stop every page from being prebuilt. A page that calls `notFound()` shows `[locale]/not-found.tsx`, which Next draws in the browser.
+- Dashboard shell: the `(admin)` layout draws the sidebar, and each page starts with `components/Page.tsx`, which draws the top bar with the page's title. From 1024px the sidebar is beside the page; below that `MenuDrawer` shows it. The design's admin name, signing out, notifications and counts wait for the features that supply them.
+- App addresses, read at build time: `NEXT_PUBLIC_API_URL` (both apps, default `https://localhost:7001`) and `NEXT_PUBLIC_STOREFRONT_URL` (the dashboard's "View store" link, default `http://localhost:3000`).
 - Gallery: `app/[locale]/gallery` in both apps renders shared content from `packages/ui/gallery`. It is on under `next dev`; a production build calls `notFound()` (404) unless `ENABLE_GALLERY=true` is set at build time, which only the test job does.
 - Brand files: copied unchanged from `docs/brand/` into `packages/ui/brand`; logos and pattern through `next/image`, never redrawn.
 - Fonts via `next/font/local` (Lemonada, Rubik) with `display: swap` and size-adjust. `next/font` replaces the two `@font-face` rules in `design-tokens.css`; `--font-display` and `--font-sans` are pointed at its variables so each font loads once.
 - Formatters: `money(1295, 'ar')` → `١٬٢٩٥ ج.م`; `money(1295, 'en')` → `1,295 EGP`; phones wrapped in `<bdi dir="ltr">`; `BidiText` isolates Latin words, numbers and codes inside Arabic text.
 - API access: `packages/api-client` exports the TanStack Query provider used by both app layouts; the gallery shows the API version through the ping hook.
-- Motion: `Reveal` (fade + rise 24px, 600ms, `cubic-bezier(.22,1,.36,1)`, `once`, `amount: .2`), `RevealWords` (split by spaces using `Intl.Segmenter` word granularity, 50ms/word, blur 4px→0), `SectionTransition` (clip-path / scale .98→1 scroll-linked via `useScroll`), `HoverTitle` (accent colour + butterfly icon), `PressableButton` (scale .97, icon nudge 4px inline-end). All read `useReducedMotion()` and fall back to 150ms fade.
-- Page transitions: both shells use `PageTransition`.
+- Motion: `Reveal` (fade + rise 24px, 600ms, `cubic-bezier(.22,1,.36,1)`, `once`, `amount: .2`), `RevealWords` (split at spaces, so Arabic letters stay joined and punctuation stays with its word, 50ms/word, blur 4px→0), `SectionTransition` (clip-path / scale .98→1 scroll-linked via `useScroll`), `HoverTitle` (accent colour + butterfly icon), `PressableButton` (scale .97, icon nudge 4px inline-end). All read `useReducedMotion()` and fall back to 150ms fade.
+- Build with `pnpm build`, not `turbo run build`: it first deletes `.next/server/route-cache`, where `next start` keeps rendered pages. Turborepo leaves that folder in place when it restores a cached build, so pages of the previous build would still be served.
+- Page transitions: both shells use `PageTransition` (React's `ViewTransition`) in a `template.tsx`, because a layout stays mounted when the page changes.
 - Lint rules (raw hex allowed only in the token files and `packages/ui/gallery/sample-data.ts`): Stylelint `declaration-property-value-disallowed-list` for hex, `property-disallowed-list` for `left|right|margin-left|padding-right…`; ESLint `no-restricted-syntax` for raw hex in TSX.
 
 ### Contracts
@@ -156,7 +160,7 @@ Every day: `./scripts/dev.sh`
 `pnpm -C frontend gen:api` is run only after an API change; the generated client is committed.
 
 ### CI (`.github/workflows/ci.yml`)
-Jobs: `backend` (restore, build, unit tests, integration tests with Testcontainers), `frontend` (install, gen:api, `git diff --exit-code packages/api-client`, typecheck, lint, Vitest, build), `e2e-smoke` (compose up for SQL Server + Redis, run the API and production builds of both apps on the runner, Playwright shell tests in Arabic; gallery tests use a separate build with `ENABLE_GALLERY=true`). Each run creates its own development certificate and a random database password.
+Jobs: `backend` (restore, build, unit tests, integration tests with Testcontainers), `frontend` (install, gen:api, `git diff --exit-code packages/api-client`, typecheck, lint, Vitest, build), `e2e-smoke` (compose up for SQL Server + Redis, run the API and production builds of both apps on the runner, Playwright shell tests in Arabic; gallery tests use a separate build with `ENABLE_GALLERY=true`). Each run creates its own development certificate and a random database password. Steps shared by two jobs (set up the frontend, run the API) are local actions in `.github/actions/`; third-party actions are pinned to a commit.
 
 ## Testing strategy
 - Architecture tests: Domain has no references; Api does not reference Infrastructure types except in composition root.
