@@ -8,3 +8,6 @@ test-results
 # Generated from the API document.
 packages/api-client/openapi.json
 packages/api-client/src/schema.d.ts
+# Copied from docs/ by "import:design".
+packages/ui/tokens/design-tokens.css
+packages/ui/brand

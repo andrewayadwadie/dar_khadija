@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>القائمة: موبايل</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="../shared/dk.css">
+<link rel="stylesheet" href="../ds/darkhadija/components/bundle.css">
+<script src="../ds/darkhadija/components/bundle.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:var(--surface)}
+a{color:var(--accent-text)}a:hover{color:var(--ink-heading)}
+</style>
+</helmet>
+<x-import component-from-global-scope="DarKhadija.LocaleProvider" locale="ar">
+<div style="position: relative; min-height: 100vh"><div style="min-height: 100vh; background: var(--surface); color: var(--ink); font-family: var(--font-sans); display: flex; flex-direction: column">
+<x-import component-from-global-scope="DarKhadija.AnnouncementBar" icon="truck">شحن مجاني فوق ١٬٥٠٠ ج.م</x-import><x-import component-from-global-scope="DarKhadija.Header" logo-src="/_blob/dadec3c9d65754c49342277cf6555c77" brand-name="دار خديجة" home-href="Home.dc.html" nav="{{nav}}" cart-count="{{cartCount}}" wish-count="{{wishCount}}" search="{{yes}}" search-placeholder="ابحثي عن فستان أو عباية"></x-import>
+<main style="flex-grow: 1; width: 100%; box-sizing: border-box; padding: 20px 16px 48px; display: flex; flex-direction: column; gap: 32px">
+<div style="display: flex; flex-direction: column; gap: 16px"><div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+<div style="display: flex; flex-direction: column; gap: 4px"><h2 class="t-h2">وصل حديثاً</h2></div>
+</div><div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 16px 12px">
+<sc-for list="{{newIn}}" as="p" hint-placeholder-count="4">
+<x-import component-from-global-scope="DarKhadija.ProductCard" name="{{p.name}}" price="{{p.price}}" compare-at="{{p.compareAt}}" category="{{p.category}}" badge="{{p.badge}}" rating="{{p.rating}}" colors="{{p.colors}}" sold-out="{{p.soldOut}}" wished="{{p.wished}}" href="{{p.href}}"></x-import>
+</sc-for>
+</div></div>
+</main>
+
+</div><div aria-hidden="true" style="position: absolute; inset: 0; background: var(--scrim); z-index: 150"></div><nav aria-label="القائمة" style="position: absolute; inset-block: 0; inset-inline-start: 0; width: 320px; background: var(--surface-raised); box-shadow: var(--shadow-xl); z-index: 200; display: flex; flex-direction: column">
+<div style="display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; border-bottom: 1px solid var(--line)"><img src="/_blob/dadec3c9d65754c49342277cf6555c77" alt="دار خديجة" style="width: 44px; height: 44px; object-fit: contain"><x-import component-from-global-scope="DarKhadija.IconButton" icon="close" label="إغلاق القائمة" variant="ghost"></x-import></div>
+<div style="padding: 8px 20px; display: flex; flex-direction: column"><a href="Category.dc.html" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink)"><span class="t-title-lg" style="color: inherit">فساتين</span><x-import component-from-global-scope="DarKhadija.Icon" name="chevron-end" size="{{s16}}"></x-import></a><a href="Category.dc.html" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink)"><span class="t-title-lg" style="color: inherit">عبايات</span><x-import component-from-global-scope="DarKhadija.Icon" name="chevron-end" size="{{s16}}"></x-import></a><a href="Category.dc.html" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink)"><span class="t-title-lg" style="color: inherit">شنط</span><x-import component-from-global-scope="DarKhadija.Icon" name="chevron-end" size="{{s16}}"></x-import></a><a href="Category.dc.html" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink)"><span class="t-title-lg" style="color: inherit">أحذية</span><x-import component-from-global-scope="DarKhadija.Icon" name="chevron-end" size="{{s16}}"></x-import></a><a href="Category.dc.html" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink)"><span class="t-title-lg" style="color: inherit">إكسسوارات</span><x-import component-from-global-scope="DarKhadija.Icon" name="chevron-end" size="{{s16}}"></x-import></a><a href="Category.dc.html" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--ink)"><span class="t-title-lg" style="color: inherit">وصل حديثاً</span><x-import component-from-global-scope="DarKhadija.Icon" name="chevron-end" size="{{s16}}"></x-import></a><a href="Category.dc.html" style="display: flex; justify-content: space-between; align-items: center; padding: 14px 4px; border-bottom: 1px solid var(--line); text-decoration: none; color: var(--danger)"><span class="t-title-lg" style="color: inherit">تخفيضات</span><x-import component-from-global-scope="DarKhadija.Icon" name="chevron-end" size="{{s16}}"></x-import></a></div>
+<div style="padding: 8px 20px; display: flex; flex-direction: column; border-top: 1px solid var(--line)"><a href="#" style="display: flex; gap: 12px; align-items: center; padding: 12px 4px; text-decoration: none; color: var(--ink)"><x-import component-from-global-scope="DarKhadija.Icon" name="user" size="{{s20}}"></x-import><span class="t-label" style="color: inherit">حسابي</span></a><a href="#" style="display: flex; gap: 12px; align-items: center; padding: 12px 4px; text-decoration: none; color: var(--ink)"><x-import component-from-global-scope="DarKhadija.Icon" name="bag" size="{{s20}}"></x-import><span class="t-label" style="color: inherit">طلباتي</span></a><a href="#" style="display: flex; gap: 12px; align-items: center; padding: 12px 4px; text-decoration: none; color: var(--ink)"><x-import component-from-global-scope="DarKhadija.Icon" name="heart" size="{{s20}}"></x-import><span class="t-label" style="color: inherit">المفضلة</span></a></div>
+<div style="margin-top: auto; padding: 16px 20px; border-top: 1px solid var(--line); display: flex; gap: 12px; align-items: center; justify-content: space-between"><x-import component-from-global-scope="DarKhadija.LanguageSwitch"></x-import><x-import component-from-global-scope="DarKhadija.ThemeToggle"></x-import></div>
+</nav></div>
+</x-import>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 390, "height": 1100}}'>
+class Component extends DCLogic {
+renderVals() {
+return {
+ "yes": true,
+ "no": false,
+ "nav": [
+  {
+   "label": "الرئيسية",
+   "href": "Home.dc.html"
+  },
+  {
+   "label": "فساتين",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "عبايات",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "شنط",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "أحذية",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "إكسسوارات",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "وصل حديثاً",
+   "href": "Category.dc.html"
+  },
+  {
+   "label": "تخفيضات",
+   "href": "Category.dc.html",
+   "sale": true
+  }
+ ],
+ "cartCount": 2,
+ "wishCount": 3,
+ "footCols": [
+  {
+   "title": "تسوّقي",
+   "links": [
+    {
+     "label": "فساتين"
+    },
+    {
+     "label": "عبايات"
+    },
+    {
+     "label": "شنط"
+    },
+    {
+     "label": "أحذية"
+    },
+    {
+     "label": "تخفيضات"
+    }
+   ]
+  },
+  {
+   "title": "المساعدة",
+   "links": [
+    {
+     "label": "الشحن والتوصيل"
+    },
+    {
+     "label": "الاستبدال والاسترجاع"
+    },
+    {
+     "label": "دليل المقاسات"
+    },
+    {
+     "label": "تتبّع طلبك"
+    }
+   ]
+  },
+  {
+   "title": "دار خديجة",
+   "links": [
+    {
+     "label": "من نحن",
+     "href": "About.dc.html"
+    },
+    {
+     "label": "تواصلي معنا",
+     "href": "Contact.dc.html"
+    },
+    {
+     "label": "سياسة الخصوصية"
+    },
+    {
+     "label": "الشروط والأحكام"
+    }
+   ]
+  }
+ ],
+ "announceLink": {
+  "label": "تسوّقي الآن",
+  "href": "Category.dc.html"
+ },
+ "s12": 12,
+ "s14": 14,
+ "s16": 16,
+ "s18": 18,
+ "s20": 20,
+ "s24": 24,
+ "s28": 28,
+ "s32": 32,
+ "s40": 40,
+ "s48": 48,
+ "s64": 64,
+ "newIn": [
+  {
+   "name": "عباية كريب بأكمام واسعة",
+   "category": "عبايات",
+   "price": 1850,
+   "badge": {
+    "tone": "new",
+    "label": "جديد"
+   },
+   "rating": {
+    "value": 4.8,
+    "count": 21
+   },
+   "colors": [
+    {
+     "name": "أسود",
+     "hex": "#272727"
+    },
+    {
+     "name": "كحلي",
+     "hex": "#2C3550"
+    }
+   ],
+   "href": "Product.dc.html"
+  },
+  {
+   "name": "شنطة يد جلد صغيرة",
+   "category": "شنط",
+   "price": 890,
+   "rating": {
+    "value": 4.4,
+    "count": 12
+   },
+   "colors": [
+    {
+     "name": "بيج",
+     "hex": "#D9C3A5"
+    },
+    {
+     "name": "بني",
+     "hex": "#7A4E2D"
+    }
+   ],
+   "href": "Product.dc.html"
+  },
+  {
+   "name": "صندل بكعب عريض",
+   "category": "أحذية",
+   "price": 740,
+   "compareAt": 920,
+   "badge": {
+    "tone": "sale",
+    "label": "خصم ٢٠٪"
+   },
+   "colors": [
+    {
+     "name": "نود",
+     "hex": "#E3C2A8"
+    },
+    {
+     "name": "أسود",
+     "hex": "#272727"
+    }
+   ],
+   "href": "Product.dc.html"
+  },
+  {
+   "name": "فستان سهرة ساتان",
+   "category": "فساتين",
+   "price": 2400,
+   "badge": {
+    "tone": "hot",
+    "label": "الأكثر طلباً"
+   },
+   "rating": {
+    "value": 4.9,
+    "count": 54
+   },
+   "colors": [
+    {
+     "name": "خمري",
+     "hex": "#5C1F33"
+    },
+    {
+     "name": "زمردي",
+     "hex": "#1F5C4A"
+    }
+   ],
+   "href": "Product.dc.html"
+  }
+ ]
+};
+}
+}
+</script>
+</body>
+</html>

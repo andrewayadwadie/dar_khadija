@@ -8,6 +8,8 @@ const physicalSides = [
 /** @type {import("stylelint").Config} */
 export default {
   extends: ["stylelint-config-standard"],
+  // Copied from docs/ by "import:design".
+  ignoreFiles: ["**/packages/ui/tokens/design-tokens.css"],
   rules: {
     "color-no-hex": [
       true,
@@ -42,7 +44,15 @@ export default {
     "import-notation": "string",
   },
   overrides: [
-    // The only style sheets where raw colours are allowed: the generated design tokens.
-    { files: ["**/packages/ui/tokens/**/*.css"], rules: { "color-no-hex": null } },
+    {
+      // The only style sheets where raw colours are allowed.
+      files: ["**/packages/ui/tokens/**/*.css"],
+      rules: {
+        "color-no-hex": null,
+        // Tailwind's own names, such as --text-body--line-height.
+        "custom-property-pattern": null,
+        "custom-property-empty-line-before": null,
+      },
+    },
   ],
 };

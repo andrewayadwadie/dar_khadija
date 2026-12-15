@@ -11,6 +11,7 @@ catalog:
   next: 16.5.1
   react: 19.3.1
   react-dom: 19.3.1
+  tailwindcss: ^4.3.5
   # 7.x is out, but typescript-eslint supports only versions below 6.1.
   typescript: 6.0.3
 

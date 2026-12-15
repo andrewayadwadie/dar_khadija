@@ -14,7 +14,8 @@
     "format": "prettier --write .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "gen:api": "pnpm --filter @dar-khadija/api-client generate"
+    "gen:api": "pnpm --filter @dar-khadija/api-client generate",
+    "import:design": "pnpm --filter @dar-khadija/ui run import"
   },
   "devDependencies": {
     "@dar-khadija/config": "workspace:*",

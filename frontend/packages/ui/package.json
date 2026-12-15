@@ -1,0 +1,20 @@
+{
+  "name": "@dar-khadija/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "./theme.css": "./tokens/theme.css",
+    "./brand/*": "./brand/*"
+  },
+  "scripts": {
+    "import": "node scripts/import-design.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@dar-khadija/config": "workspace:*",
+    "@types/node": "catalog:",
+    "tailwindcss": "catalog:",
+    "typescript": "catalog:"
+  }
+}

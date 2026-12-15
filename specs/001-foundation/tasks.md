@@ -20,13 +20,13 @@
 
 **Purpose**: prerequisites checked, empty projects that build.
 
-- [ ] T001 Confirm the seven brand files listed in research.md R4 exist in `docs/brand/` and that both fonts contain Arabic and Latin glyphs; if any is missing, ask Andrew and block only T024 and Phases 4 to 6
-  - **Open 2026-12-15**: `docs/brand/` does not exist yet.
-- [ ] T002 Confirm approved Claude Design exports exist in `docs/design/001/` for the storefront shell, the dashboard shell (desktop and mobile drawer) and the not-found page, in Arabic light at minimum; if any is missing, ask Andrew and block only Phases 4 to 6
-  - **Open 2026-12-15**: `docs/design/001/` does not exist yet.
+- [X] T001 Confirm the seven brand files listed in research.md R4 exist in `docs/brand/` and that both fonts contain Arabic and Latin glyphs; if any is missing, ask Andrew and block only T024 and Phases 4 to 6
+  - **Done 2026-12-15**: exported from the "Dar Khadija" design system in Claude; checksums match the originals. Both fonts have all Arabic and Latin glyphs checked, with weights 300-700 (Lemonada) and 300-900 (Rubik).
+- [X] T002 Confirm approved Claude Design exports exist in `docs/design/001/` for the storefront shell, the dashboard shell (desktop and mobile drawer) and the not-found page, in Arabic light at minimum; if any is missing, ask Andrew and block only Phases 4 to 6
+  - **Done 2026-12-15**: Andrew approved the exports in `docs/design/001/` and the two decisions in its README (dashboard mobile drawer, brand name beside the logo).
 - [X] T003 Create `.gitignore` (.DS_Store, .env, bin/, obj/, node_modules/, .next/, .turbo/, test output, .claude/settings.local.json), untrack the committed `.DS_Store` files, and delete the duplicate root `constitution.md` (the copy in `.specify/memory/` stays)
-- [ ] T004 Create `docker-compose.yml` (SQL Server 2025 and Redis 8 with health checks and named volumes, ports bound to 127.0.0.1) and `.env.example` (MSSQL_SA_PASSWORD, no real value); confirm both containers turn healthy on Apple Silicon per research.md R2
-  - **Open 2026-12-15**: both files are written and Redis turns healthy. SQL Server 2025 exits at once because Rosetta is not installed on the Mac. After fixing that (quickstart.md, Prerequisites), run `docker compose up -d --wait` and `dotnet test backend`; until now the database tests ran only against Azure SQL Edge.
+- [X] T004 Create `docker-compose.yml` (SQL Server 2025 and Redis 8 with health checks and named volumes, ports bound to 127.0.0.1) and `.env.example` (MSSQL_SA_PASSWORD, no real value); confirm both containers turn healthy on Apple Silicon per research.md R2
+  - **Done 2026-12-15**: with Rosetta installed and Colima restarted, SQL Server 2025 (17.0.5075.4) and Redis turn healthy in 16 s on an Apple M4, and all 116 backend tests pass against SQL Server 2025.
 - [X] T005 Create the solution `backend/DarKhadija.slnx` with `global.json` (at the root, see plan.md), `backend/Directory.Build.props`, `backend/Directory.Packages.props`, `backend/.editorconfig`, the four projects under `backend/src/` and the four test projects under `backend/tests/` with inward-only references, per plan.md
 - [X] T006 [P] Create the frontend workspace: `frontend/package.json` (scripts dev, build, lint, typecheck, test, e2e, gen:api), `frontend/pnpm-workspace.yaml`, `frontend/turbo.json`
 - [X] T007 Create shared tsconfig (strict), ESLint (no `any`, no raw hex in TSX), Prettier and Stylelint (no hex, no physical left/right properties) in `frontend/packages/config/`; allow raw hex only in `frontend/packages/ui/tokens/` and `frontend/packages/ui/gallery/sample-data.ts`
@@ -55,7 +55,7 @@
 - [X] T021 Compose the API in `backend/src/DarKhadija.Api/Program.cs`: Serilog, OpenAPI, rate limiter, CORS for both origins, compression, forwarded headers, the `/api/v1` group and IEndpointGroup discovery in `backend/src/DarKhadija.Api/Endpoints/` (depends on T016, T017, T018, T020)
 - [X] T022 Create the integration test fixture (WebApplicationFactory with Testcontainers for SQL Server and Redis) in `backend/tests/DarKhadija.Api.IntegrationTests/Fixtures/` (depends on T021)
 - [X] T023 Write integration tests with a test-only entity in `backend/tests/DarKhadija.Api.IntegrationTests/PersistenceTests.cs` and `backend/tests/DarKhadija.Api.IntegrationTests/CachingTests.cs`: UTC timestamps, soft delete hidden by default, an edit conflict returns `CONCURRENCY_CONFLICT`, and invalidating a tag refreshes the cached value (depends on T022)
-- [ ] T024 [P] Create the import step that copies `docs/design-tokens.css` without its `@font-face` rules to `frontend/packages/ui/tokens/` and the brand files to `frontend/packages/ui/brand/`, and map Tailwind 4 `@theme` to the tokens in `frontend/packages/ui/tokens/theme.css` (research.md R4)
+- [X] T024 [P] Create the import step that copies `docs/design-tokens.css` without its `@font-face` rules to `frontend/packages/ui/tokens/` and the brand files to `frontend/packages/ui/brand/`, and map Tailwind 4 `@theme` to the tokens in `frontend/packages/ui/tokens/theme.css` (research.md R4)
 - [X] T025 [P] Set up Vitest with Testing Library and Playwright 1.66 (Arabic mobile and desktop projects) in `frontend/vitest.config.ts` and `frontend/playwright.config.ts`
 
 **Checkpoint**: unit and architecture tests pass; the API starts.
