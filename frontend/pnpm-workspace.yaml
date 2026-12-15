@@ -1,0 +1,22 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version of each shared dependency for the whole workspace.
+catalog:
+  "@tanstack/react-query": ^5.108.7
+  "@types/node": ^26.6.12
+  "@types/react": ^19.2.0
+  "@types/react-dom": ^19.0.0
+  next: 16.5.1
+  react: 19.3.1
+  react-dom: 19.3.1
+  # 7.x is out, but typescript-eslint supports only versions below 6.1.
+  typescript: 6.0.3
+
+overrides:
+  # It asks for 5.x and works with 6.x; "gen:api" proves it.
+  "openapi-typescript>typescript:peer": "6"
+
+# Stop instead of silently accepting versions published in the last day.
+minimumReleaseAgeStrict: true

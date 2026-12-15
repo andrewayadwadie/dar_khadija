@@ -24,7 +24,8 @@ dar-khadija/
 │     ├─ api-client/   # Generated from OpenAPI (openapi-typescript + openapi-fetch, or Orval)
 │     └─ config/       # tsconfig, eslint, prettier
 ├─ specs/              # SpecKit specs, plans, tasks
-├─ docker-compose.yml  # sqlserver, redis, api, storefront, dashboard
+├─ scripts/dev.sh      # one start command for local development
+├─ docker-compose.yml  # sqlserver, redis
 └─ CLAUDE.md
 ```
 Use pnpm workspaces (or Turborepo) for the frontend.
@@ -48,7 +49,7 @@ Use pnpm workspaces (or Turborepo) for the frontend.
 - **Cross-cutting:** Serilog, health checks (`/health`), rate limiting middleware, CORS for the two front-end origins, response compression, API versioning `/api/v1`, OpenAPI document.
 
 ## 3. Storefront (Next.js App Router + TypeScript)
-- Routes under `app/[locale]/` with `locale ∈ {ar, en}`; `proxy.ts` redirects `/` to `/ar`. i18n with `next-intl`.
+- Routes under `app/[locale]/` with `locale ∈ {ar, en}`; `proxy.ts` redirects `/` to the saved language choice, or `/ar` when there is none (browser language ignored). i18n with `next-intl`.
 - Server Components fetch catalogue data from the API (ISR/revalidate tags), Client Components for cart, favourites, filters, animations.
 - State: TanStack Query for client fetching/mutations; cart & favourites counts in a small store (Zustand) hydrated from the API.
 - Guest identity: API sets `guest_id` HttpOnly cookie on first cart/fav call; requests go through Next.js route handlers or same-site API domain so cookies work.
@@ -64,6 +65,6 @@ Use pnpm workspaces (or Turborepo) for the frontend.
 - Built with Next.js App Router like the storefront: mostly Client Components behind `proxy.ts` auth redirect; access token in memory, refresh token in an HttpOnly cookie. Pages add: coupons (list, editor, batches, report), reports, search insights.
 
 ## 5. Environments and deployment (to confirm)
-- Local: `docker-compose up` → SQL Server 2022, Redis 7, API, storefront, dashboard.
+- Local: `./scripts/dev.sh` → SQL Server 2025 and Redis 8 in Docker; API, storefront and dashboard run directly on the machine with live reload.
 - Production suggestion: API + Redis on a container host (Azure App Service / a VPS with Docker), Azure SQL or SQL Server on the VPS, storefront on Vercel or Netlify (or the same VPS), dashboard as static files on Cloudflare Pages, images on Cloudflare R2 + CDN.
 - CI: GitHub Actions — build, test, generate API client, lint, Playwright smoke test.

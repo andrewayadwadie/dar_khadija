@@ -1,0 +1,64 @@
+using DarKhadija.Application.Abstractions;
+using DarKhadija.Domain.Common;
+using DarKhadija.Domain.ValueObjects;
+using DarKhadija.Infrastructure.Persistence.Conventions;
+using Microsoft.EntityFrameworkCore;
+
+namespace DarKhadija.Infrastructure.Persistence;
+
+public class AppDbContext : DbContext, IAppDbContext
+{
+    public AppDbContext(DbContextOptions<AppDbContext> options) : base(options)
+    {
+    }
+
+    protected AppDbContext(DbContextOptions options) : base(options)
+    {
+    }
+
+    public async Task<Result<T>> ExecuteInTransactionAsync<T>(
+        Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(operation);
+
+        if (Database.CurrentTransaction is not null)
+        {
+            return await operation(cancellationToken);
+        }
+
+        return await Database.CreateExecutionStrategy().ExecuteAsync(async token =>
+        {
+            // A retry must not see what the failed attempt left behind.
+            ChangeTracker.Clear();
+            await using var transaction = await Database.BeginTransactionAsync(token);
+
+            var result = await operation(token);
+            if (result.IsSuccess)
+            {
+                await transaction.CommitAsync(token);
+            }
+            else
+            {
+                await transaction.RollbackAsync(token);
+                ChangeTracker.Clear();
+            }
+
+            return result;
+        }, cancellationToken);
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder) =>
+        modelBuilder.ApplyConfigurationsFromAssembly(typeof(AppDbContext).Assembly);
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.Properties<DateTime>().HaveConversion<UtcDateTimeConverter>();
+        configurationBuilder.Properties<Money>().HaveConversion<MoneyConverter>().HavePrecision(18, 2);
+        configurationBuilder.Properties<PhoneNumber>().HaveConversion<PhoneNumberConverter>()
+            .HaveMaxLength(16).AreUnicode(false);
+        configurationBuilder.Properties<Slug>().HaveConversion<SlugConverter>()
+            .HaveMaxLength(Slug.MaxLength).AreUnicode(false);
+        configurationBuilder.ComplexProperties<LocalizedText>();
+        configurationBuilder.Conventions.Add(_ => new DomainModelConvention());
+    }
+}

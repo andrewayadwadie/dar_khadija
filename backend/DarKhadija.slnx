@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DarKhadija.Domain/DarKhadija.Domain.csproj" />
+    <Project Path="src/DarKhadija.Application/DarKhadija.Application.csproj" />
+    <Project Path="src/DarKhadija.Infrastructure/DarKhadija.Infrastructure.csproj" />
+    <Project Path="src/DarKhadija.Api/DarKhadija.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DarKhadija.Domain.Tests/DarKhadija.Domain.Tests.csproj" />
+    <Project Path="tests/DarKhadija.Application.Tests/DarKhadija.Application.Tests.csproj" />
+    <Project Path="tests/DarKhadija.ArchitectureTests/DarKhadija.ArchitectureTests.csproj" />
+    <Project Path="tests/DarKhadija.Api.IntegrationTests/DarKhadija.Api.IntegrationTests.csproj" />
+  </Folder>
+</Solution>

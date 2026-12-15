@@ -1,0 +1,36 @@
+# OS and editors
+.DS_Store
+Thumbs.db
+*.swp
+*.tmp
+.idea/
+.vscode/
+.vs/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# .NET
+bin/
+obj/
+*.user
+*.suo
+TestResults/
+
+# Frontend
+node_modules/
+.next/
+.turbo/
+dist/
+*.tsbuildinfo
+coverage/
+playwright-report/
+test-results/
+
+# Logs
+*.log
+
+# Claude Code, per machine
+.claude/settings.local.json

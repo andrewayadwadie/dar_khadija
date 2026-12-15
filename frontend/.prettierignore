@@ -1,0 +1,10 @@
+node_modules
+.next
+.turbo
+pnpm-lock.yaml
+next-env.d.ts
+playwright-report
+test-results
+# Generated from the API document.
+packages/api-client/openapi.json
+packages/api-client/src/schema.d.ts

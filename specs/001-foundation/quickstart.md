@@ -1,0 +1,71 @@
+# Quickstart: Foundation
+
+Checks 1, 2 and 10 work today. Checks 3 to 9 arrive with the branded shells and the gallery. Run every command from the repository root.
+
+## Prerequisites
+- Docker with Compose, running, with at least 4 GB of memory for containers.
+  - Apple Silicon: SQL Server has no ARM image and exits at once without Rosetta. Run `softwareupdate --install-rosetta`, then turn Rosetta on: in Docker Desktop under Settings → General, or for Colima by restarting it with `colima stop` and `colima start --vm-type vz --vz-rosetta`.
+  - Colima does not include Compose: `brew install docker-compose`, then follow its note about `cliPluginsExtraDirs`.
+- .NET 11 SDK, Node 26, pnpm
+- bash (Windows: use WSL)
+
+## One-time setup
+```bash
+cp .env.example .env            # then set MSSQL_SA_PASSWORD to a strong password
+API=backend/src/DarKhadija.Api
+dotnet user-secrets set "ConnectionStrings:Database" "Server=localhost,1433;Database=DarKhadija;User Id=sa;Password=<same password>;TrustServerCertificate=True" --project $API
+dotnet user-secrets set "ConnectionStrings:Redis" "localhost:6379" --project $API
+dotnet dev-certs https --trust
+pnpm -C frontend install
+pnpm -C frontend exec playwright install chromium   # only for the browser tests
+```
+If port 1433 or 6379 is already used, set `MSSQL_PORT` or `REDIS_PORT` in `.env` and the same port in the connection string.
+
+`.env` and user secrets are never committed. The first Owner admin's secrets are added in 002.
+
+## Start everything
+```bash
+./scripts/dev.sh
+```
+
+| Service | Address |
+|---|---|
+| Storefront | http://localhost:3000 |
+| Dashboard | http://localhost:3001 |
+| API reference | https://localhost:7001/scalar |
+| Health | https://localhost:7001/health |
+
+Ctrl+C stops the API and both apps. `docker compose down` stops the database and cache and keeps the data.
+
+## Check that it works
+
+| # | Do this | Expect |
+|---|---|---|
+| 1 | Open `/health` within 2 minutes of starting | `Healthy` for `database` and `cache` |
+| 2 | `docker compose stop sqlserver`, then open `/health` | 503, `database` is `Unhealthy`, the API keeps running |
+| 3 | Open the storefront in a private window with the browser set to English | Redirect to `/ar`, right-to-left |
+| 4 | Switch to English, then open `/` | Redirect to `/en` |
+| 5 | Choose dark, reload | Dark, with no light flash |
+| 6 | Narrow the dashboard and open the menu | Sidebar drawer from the inline-start side |
+| 7 | Open `/ar/gallery` in both apps | Every component, in both languages and themes |
+| 8 | Turn on "reduce motion" and scroll the gallery | Fades only |
+| 9 | Build and start an app for production, open `/ar/gallery` | 404 |
+| 10 | Stop and start `dev.sh` again | No migration or seeding errors, no duplicate data |
+
+Exact behaviour: [web shell](./contracts/web-shell.md), [errors](./contracts/errors.md), [API](./contracts/openapi.yaml).
+
+## After changing the API
+```bash
+pnpm -C frontend gen:api        # the API must be running
+pnpm -C frontend typecheck
+```
+Commit the regenerated client; CI fails if it is out of date.
+
+## Run the tests
+```bash
+dotnet test backend             # needs Docker (Testcontainers)
+                                # or set TEST_SQL_CONNECTION and TEST_REDIS_CONNECTION to use running servers
+pnpm -C frontend lint
+pnpm -C frontend test
+pnpm -C frontend build && pnpm -C frontend e2e
+```

@@ -23,11 +23,12 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 - frontend/packages/ui (components + tokens), packages/motion (Reveal, RevealWords, Stagger, SectionTransition…), packages/i18n, packages/api-client (generated from OpenAPI — never edit by hand), packages/config.
 - Next.js 16: route protection and locale redirect live in `proxy.ts` (not middleware.ts).
 
-## Commands (fill in as the repo grows)
-- `docker compose up -d` — SQL Server + Redis
-- `dotnet build backend` · `dotnet test backend`
-- `dotnet ef migrations add <Name> -p backend/src/DarKhadija.Infrastructure -s backend/src/DarKhadija.Api`
-- `pnpm -C frontend install` · `pnpm -C frontend dev` · `pnpm -C frontend gen:api` · `pnpm -C frontend test` · `pnpm -C frontend e2e`
+## Commands (run from the repo root)
+- `./scripts/dev.sh` — everything, with live reload (one-time setup: specs/001-foundation/quickstart.md)
+- `docker compose up -d --wait` — only SQL Server + Redis
+- `dotnet build backend` · `dotnet test backend` (needs Docker) · one project: `dotnet test --project backend/tests/DarKhadija.Domain.Tests`
+- `dotnet tool restore`, then `dotnet ef migrations add <Name> -p backend/src/DarKhadija.Infrastructure -s backend/src/DarKhadija.Api -o Persistence/Migrations`
+- `pnpm -C frontend install` · `lint` · `format` · `typecheck` · `test` · `build` · `e2e` (after `build`) · `gen:api` (API must be running)
 
 ## Must-follow rules
 - Arabic (RTL, /ar) is the default; English (LTR, /en). Logical CSS only, never left/right. Test Arabic + light first.

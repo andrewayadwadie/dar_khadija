@@ -1,0 +1,205 @@
+using DarKhadija.Application;
+using DarKhadija.Application.Abstractions;
+using DarKhadija.Domain.Common;
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+
+namespace DarKhadija.Application.Tests;
+
+public sealed class DispatcherTests : IDisposable
+{
+    private readonly FakeDbContext _db = new();
+    private readonly RecordingLoggerProvider _logs = new();
+    private readonly Calls _calls = new();
+    private readonly ServiceProvider _provider;
+    private readonly IServiceScope _scope;
+    private readonly IDispatcher _dispatcher;
+
+    public DispatcherTests()
+    {
+        _provider = new ServiceCollection()
+            .AddLogging(logging => logging.AddProvider(_logs))
+            .AddSingleton<IAppDbContext>(_db)
+            .AddSingleton<IExceptionTranslator>(new FakeTranslator())
+            .AddSingleton(_calls)
+            .AddApplication(typeof(DispatcherTests).Assembly)
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+        _scope = _provider.CreateScope();
+        _dispatcher = _scope.ServiceProvider.GetRequiredService<IDispatcher>();
+    }
+
+    public void Dispose()
+    {
+        _scope.Dispose();
+        _provider.Dispose();
+        _logs.Dispose();
+    }
+
+    [Fact]
+    public async Task Command_reaches_its_handler_inside_a_transaction()
+    {
+        var result = await _dispatcher.SendAsync(new Rename("Nour"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("Nour", result.Value);
+        Assert.Equal(["begin", "commit"], _db.Events);
+    }
+
+    [Fact]
+    public async Task Query_reaches_its_handler_without_a_transaction()
+    {
+        var result = await _dispatcher.QueryAsync(new GetLength("four"), TestContext.Current.CancellationToken);
+
+        Assert.Equal(4, result.Value);
+        Assert.Empty(_db.Events);
+    }
+
+    [Fact]
+    public async Task Invalid_command_returns_field_errors_and_never_runs()
+    {
+        var result = await _dispatcher.SendAsync(new Rename(""), TestContext.Current.CancellationToken);
+
+        Assert.Equal("VALIDATION_FAILED", result.Error.Code);
+        Assert.Equal(ErrorType.Validation, result.Error.Type);
+        Assert.Equal(["name"], result.Error.Fields!.Keys);
+        Assert.Equal(0, _calls.Count);
+        Assert.Empty(_db.Events);
+    }
+
+    [Fact]
+    public async Task Invalid_query_never_runs()
+    {
+        var result = await _dispatcher.QueryAsync(new GetLength(""), TestContext.Current.CancellationToken);
+
+        Assert.Equal("VALIDATION_FAILED", result.Error.Code);
+        Assert.Equal(0, _calls.Count);
+    }
+
+    [Fact]
+    public async Task Failed_command_rolls_back_and_is_logged_by_code()
+    {
+        var result = await _dispatcher.SendAsync(new Rename("taken"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("NAME_TAKEN", result.Error.Code);
+        Assert.Equal(["begin", "rollback"], _db.Events);
+        Assert.Contains(_logs.Messages, message => message.Contains("Rename") && message.Contains("NAME_TAKEN"));
+    }
+
+    [Fact]
+    public async Task Known_exception_becomes_a_failed_result()
+    {
+        var result = await _dispatcher.SendAsync(new Rename("conflict"), TestContext.Current.CancellationToken);
+
+        Assert.Equal("CONCURRENCY_CONFLICT", result.Error.Code);
+        Assert.Equal(["begin", "rollback"], _db.Events);
+    }
+
+    [Fact]
+    public async Task Unknown_exception_is_not_swallowed()
+    {
+        await Assert.ThrowsAsync<InvalidOperationException>(
+            () => _dispatcher.SendAsync(new Rename("crash"), TestContext.Current.CancellationToken));
+        Assert.Equal(["begin", "rollback"], _db.Events);
+    }
+
+    [Fact]
+    public async Task Request_values_are_never_logged()
+    {
+        await _dispatcher.SendAsync(new Rename("01012345678"), TestContext.Current.CancellationToken);
+
+        Assert.NotEmpty(_logs.Messages);
+        Assert.DoesNotContain(_logs.Messages, message => message.Contains("01012345678"));
+    }
+
+    public sealed class Calls
+    {
+        public int Count { get; set; }
+    }
+
+    public sealed record Rename(string Name) : ICommand<string>;
+
+    public sealed class RenameValidator : AbstractValidator<Rename>
+    {
+        public RenameValidator() => RuleFor(command => command.Name).NotEmpty();
+    }
+
+    public sealed class RenameHandler(Calls calls) : ICommandHandler<Rename, string>
+    {
+        public Task<Result<string>> HandleAsync(Rename command, CancellationToken cancellationToken)
+        {
+            calls.Count++;
+            return command.Name switch
+            {
+                "taken" => Task.FromResult<Result<string>>(new Error("NAME_TAKEN", "Taken.", ErrorType.Conflict)),
+                "conflict" => throw new TimeoutException(),
+                "crash" => throw new InvalidOperationException(),
+                _ => Task.FromResult<Result<string>>(command.Name),
+            };
+        }
+    }
+
+    public sealed record GetLength(string Text) : IQuery<int>;
+
+    public sealed class GetLengthValidator : AbstractValidator<GetLength>
+    {
+        public GetLengthValidator() => RuleFor(query => query.Text).NotEmpty();
+    }
+
+    public sealed class GetLengthHandler(Calls calls) : IQueryHandler<GetLength, int>
+    {
+        public Task<Result<int>> HandleAsync(GetLength query, CancellationToken cancellationToken)
+        {
+            calls.Count++;
+            return Task.FromResult<Result<int>>(query.Text.Length);
+        }
+    }
+
+    private sealed class FakeTranslator : IExceptionTranslator
+    {
+        public Error? Translate(Exception exception) => exception is TimeoutException
+            ? new Error("CONCURRENCY_CONFLICT", "Changed by someone else.", ErrorType.Conflict)
+            : null;
+    }
+
+    private sealed class FakeDbContext : IAppDbContext
+    {
+        public List<string> Events { get; } = [];
+
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(0);
+
+        public async Task<Result<T>> ExecuteInTransactionAsync<T>(
+            Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)
+        {
+            Events.Add("begin");
+            try
+            {
+                var result = await operation(cancellationToken);
+                Events.Add(result.IsSuccess ? "commit" : "rollback");
+                return result;
+            }
+            catch
+            {
+                Events.Add("rollback");
+                throw;
+            }
+        }
+    }
+
+    private sealed class RecordingLoggerProvider : ILoggerProvider, ILogger
+    {
+        public List<string> Messages { get; } = [];
+
+        public ILogger CreateLogger(string categoryName) => this;
+
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) => Messages.Add(formatter(state, exception));
+
+        public void Dispose()
+        {
+        }
+    }
+}

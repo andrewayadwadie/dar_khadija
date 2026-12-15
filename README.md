@@ -1,4 +1,22 @@
-# دار خديجة — حزمة Spec Kit الجاهزة
+# Dar Khadija (دار خديجة)
+
+Online store and admin dashboard for a women's fashion house in Egypt.
+
+## Getting started
+1. Do the one-time setup in [quickstart.md](specs/001-foundation/quickstart.md): tools, secrets, packages.
+2. Start everything: `./scripts/dev.sh`
+
+| | Address |
+|---|---|
+| Storefront | http://localhost:3000 |
+| Dashboard | http://localhost:3001 |
+| API reference | https://localhost:7001/scalar |
+
+Rules for every change are in [CLAUDE.md](CLAUDE.md) and the [constitution](.specify/memory/constitution.md).
+
+---
+
+# حزمة Spec Kit الجاهزة
 
 الحزمة دي فيها المشروع كله متقسم على طريقة Spec Kit، جاهزة تتحط في root الريبو.
 

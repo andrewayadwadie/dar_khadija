@@ -1,0 +1,35 @@
+using System.Reflection;
+using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Behaviors;
+using FluentValidation;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace DarKhadija.Application;
+
+public static class DependencyInjection
+{
+    /// <summary>Registers every handler and validator in this assembly and in <paramref name="others"/>.</summary>
+    public static IServiceCollection AddApplication(this IServiceCollection services, params Assembly[] others)
+    {
+        Assembly[] assemblies = [typeof(DependencyInjection).Assembly, .. others];
+
+        services.AddScoped<IDispatcher, Dispatcher>();
+        services.AddValidatorsFromAssemblies(assemblies);
+        services.Scan(scan => scan
+            .FromAssemblies(assemblies)
+            .AddClasses(classes => classes
+                .AssignableToAny(typeof(ICommandHandler<,>), typeof(IQueryHandler<,>))
+                .Where(type => !type.IsGenericType))
+            .AsImplementedInterfaces()
+            .WithScopedLifetime());
+
+        // The last one added is the outermost: logging → validation → transaction → handler.
+        services.TryDecorate(typeof(ICommandHandler<,>), typeof(TransactionDecorator<,>));
+        services.TryDecorate(typeof(ICommandHandler<,>), typeof(ValidationDecorator.Command<,>));
+        services.TryDecorate(typeof(ICommandHandler<,>), typeof(LoggingDecorator.Command<,>));
+        services.TryDecorate(typeof(IQueryHandler<,>), typeof(ValidationDecorator.Query<,>));
+        services.TryDecorate(typeof(IQueryHandler<,>), typeof(LoggingDecorator.Query<,>));
+
+        return services;
+    }
+}

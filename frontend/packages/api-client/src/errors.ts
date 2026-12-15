@@ -1,0 +1,57 @@
+import type { components } from "./schema";
+
+export type Problem = components["schemas"]["Problem"];
+
+/** The only error the client throws. Translate `code`; never show `message` to shoppers. */
+export class ApiError extends Error implements Problem {
+  override readonly name = "ApiError";
+  readonly title: string;
+  /** The HTTP status, or 0 when the API could not be reached. */
+  readonly status: number;
+  readonly code: string;
+  readonly traceId: string;
+  /** Validation messages by camelCase field name. */
+  readonly errors?: Problem["errors"];
+
+  constructor(problem: Problem, options?: ErrorOptions) {
+    super(`${problem.code} (${problem.status})`, options);
+    this.title = problem.title;
+    this.status = problem.status;
+    this.code = problem.code;
+    this.traceId = problem.traceId;
+    this.errors = problem.errors;
+  }
+
+  static async fromResponse(response: Response): Promise<ApiError> {
+    const body: unknown = await response.json().catch(() => null);
+    return new ApiError(
+      isProblem(body)
+        ? body
+        : {
+            // Not from the API: a proxy or the hosting answered instead.
+            title: response.statusText || "Error",
+            status: response.status,
+            code: "UNEXPECTED_ERROR",
+            traceId: response.headers.get("X-Correlation-Id") ?? "",
+          },
+    );
+  }
+
+  static fromNetwork(cause: unknown): ApiError {
+    return new ApiError(
+      { title: "Network error", status: 0, code: "NETWORK_ERROR", traceId: "" },
+      { cause },
+    );
+  }
+}
+
+function isProblem(body: unknown): body is Problem {
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    "code" in body &&
+    typeof body.code === "string" &&
+    "status" in body &&
+    typeof body.status === "number"
+  );
+}
