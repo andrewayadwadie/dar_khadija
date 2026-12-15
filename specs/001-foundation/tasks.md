@@ -180,7 +180,7 @@
 - [X] T067 [US5] Create the `backend` job (restore, build, unit, architecture and integration tests, caching) in `.github/workflows/ci.yml`, with read-only permissions
 - [X] T068 [US5] Add the `frontend` job to `.github/workflows/ci.yml`: install from the lockfile, create a development certificate in the job and trust it for the API and Node, start the API, run `gen:api`, fail on any difference in `frontend/packages/api-client`, then typecheck, lint, test and build (depends on T067)
 - [X] T069 [US5] Add the `e2e-smoke` job to `.github/workflows/ci.yml`: database and cache from `docker-compose.yml` with a random `MSSQL_SA_PASSWORD` generated per run and never stored in the workflow file, production builds on the runner, shell tests, and a separate `ENABLE_GALLERY=true` build for gallery tests (depends on T068)
-- [ ] T070 [US5] Prove the checks in `.github/workflows/ci.yml` work by trying each failure case on a throwaway branch, and confirm a run takes under 10 minutes (SC-004); ask Andrew before pushing (depends on T069)
+- [X] T070 [US5] Prove the checks in `.github/workflows/ci.yml` work by trying each failure case on a throwaway branch, and confirm a run takes under 10 minutes (SC-004); ask Andrew before pushing (depends on T069)
 
 **Checkpoint**: CI is green on the feature branch.
 
@@ -188,11 +188,11 @@
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T071 Measure both empty shells with Lighthouse mobile on production builds and fix `frontend/apps/storefront/` and `frontend/apps/dashboard/` until performance is at least 95 and accessibility 100 (SC-002)
-- [ ] T072 [P] Confirm lint reports zero raw hex colours and zero physical left/right properties across `frontend/apps/` and `frontend/packages/` (SC-003)
-- [ ] T073 [P] Confirm no secret is committed and that error, health and log output expose no internal details, checking `.env.example`, `backend/` and `frontend/`
-- [ ] T074 [P] Align `docs/04-architecture.md`, `docs/07-speckit-playbook.md` (hyphenated command names, active feature from `.specify/feature.json`) and `CLAUDE.md` with what was built
-- [ ] T075 Run every check in `specs/001-foundation/quickstart.md` from a fresh clone, time it against 15 minutes (SC-001), and correct the guide where it is wrong
+- [X] T071 Measure both empty shells with Lighthouse mobile on production builds and fix `frontend/apps/storefront/` and `frontend/apps/dashboard/` until performance is at least 95 and accessibility 100 (SC-002)
+- [X] T072 [P] Confirm lint reports zero raw hex colours and zero physical left/right properties across `frontend/apps/` and `frontend/packages/` (SC-003)
+- [X] T073 [P] Confirm no secret is committed and that error, health and log output expose no internal details, checking `.env.example`, `backend/` and `frontend/`
+- [X] T074 [P] Align `docs/04-architecture.md`, `docs/07-speckit-playbook.md` (hyphenated command names, active feature from `.specify/feature.json`) and `CLAUDE.md` with what was built
+- [X] T075 Run every check in `specs/001-foundation/quickstart.md` from a fresh clone, time it against 15 minutes (SC-001), and correct the guide where it is wrong
 
 ---
 

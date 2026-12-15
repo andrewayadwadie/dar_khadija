@@ -1,6 +1,6 @@
 # Dar Khadija — Feature Roadmap (Spec Kit)
 
-16 features, built in this order. Each folder holds `spec.md` (what `/speckit.specify` produces) and `plan.md` (what `/speckit.plan` produces). Run `/speckit.clarify` before `/speckit.plan` if you change anything, then `/speckit.tasks` → `/speckit.analyze` → `/speckit.implement`.
+16 features, built in this order. Each folder holds `spec.md` (what `/speckit-specify` produces) and `plan.md` (what `/speckit-plan` produces). Run `/speckit-clarify` before `/speckit-plan` if you change anything, then `/speckit-tasks` → `/speckit-analyze` → `/speckit-implement`.
 
 Branch name = folder name (e.g. `001-foundation`).
 

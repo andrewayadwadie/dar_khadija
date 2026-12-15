@@ -181,6 +181,22 @@ for (const app of apps) {
         ).toEqual(["none"]);
       });
 
+      test("with reduced motion nothing turns or moves by itself", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await page.goto("/ar/gallery");
+        const running = await page.evaluate(() =>
+          document
+            .getAnimations()
+            .flatMap((animation) => (animation.effect as KeyframeEffect).getKeyframes())
+            .flatMap(Object.keys),
+        );
+        // The button that is loading still shows that it is busy.
+        expect(running).toContain("opacity");
+        for (const movement of ["transform", "translate", "rotate", "scale"]) {
+          expect(running).not.toContain(movement);
+        }
+      });
+
       test("fields in a row stay level, also when one has an error", async ({ page }) => {
         await page.setViewportSize({ width: 1280, height: 900 });
         await page.goto("/ar/gallery");

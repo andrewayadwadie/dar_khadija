@@ -10,6 +10,7 @@ public sealed class TcpForwarder : IDisposable
     private readonly int _targetPort;
     private readonly CancellationTokenSource _stop = new();
     private readonly TcpListener _listener;
+    private volatile bool _frozen;
 
     /// <param name="sqlDataSource">SQL Server style, such as "localhost,1433".</param>
     public TcpForwarder(string sqlDataSource)
@@ -34,9 +35,19 @@ public sealed class TcpForwarder : IDisposable
         _ = AcceptAsync();
     }
 
-    public void Dispose()
+    /// <summary>Keeps every connection open, and accepts new ones, but passes nothing on.</summary>
+    public void Freeze() => _frozen = true;
+
+    /// <summary>Drops every connection and refuses new ones.</summary>
+    public void Close()
     {
         _stop.Cancel();
+        _listener.Stop();
+    }
+
+    public void Dispose()
+    {
+        Close();
         _listener.Dispose();
         _stop.Dispose();
     }
@@ -65,12 +76,24 @@ public sealed class TcpForwarder : IDisposable
             {
                 await target.ConnectAsync(_targetHost, _targetPort, stop);
                 await Task.WhenAny(
-                    client.GetStream().CopyToAsync(target.GetStream(), stop),
-                    target.GetStream().CopyToAsync(client.GetStream(), stop));
+                    CopyAsync(client.GetStream(), target.GetStream(), stop),
+                    CopyAsync(target.GetStream(), client.GetStream(), stop));
             }
             catch (Exception exception) when (exception is OperationCanceledException or IOException or SocketException)
             {
                 // Either side closed the connection.
+            }
+        }
+    }
+
+    private async Task CopyAsync(NetworkStream from, NetworkStream to, CancellationToken stop)
+    {
+        var buffer = new byte[16 * 1024];
+        while (await from.ReadAsync(buffer, stop) is > 0 and var count)
+        {
+            if (!_frozen)
+            {
+                await to.WriteAsync(buffer.AsMemory(0, count), stop);
             }
         }
     }

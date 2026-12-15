@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
@@ -44,5 +45,38 @@ public sealed class HealthTests(Backing backing)
 
         var ping = await client.GetAsync(new Uri("/api/v1/ping", UriKind.Relative), TestContext.Current.CancellationToken);
         Assert.Equal(HttpStatusCode.OK, ping.StatusCode);
+    }
+
+    [Theory]
+    [InlineData(false)] // Connections are refused.
+    [InlineData(true)] // Connections stay open but nothing answers, as when a container has just stopped.
+    public async Task Answers_quickly_when_the_database_goes_away(bool silent)
+    {
+        await using var database = backing.NewDatabase();
+        using var forwarder = new TcpForwarder(database.DataSource);
+        forwarder.Open();
+        await using var api = new ApiFactory(database.Through($"127.0.0.1,{forwarder.Port}", connectTimeout: 15), backing.Redis);
+        using var client = api.CreateClient();
+        await Eventually.TrueAsync(
+            async () => (await client.GetAsync(Health, TestContext.Current.CancellationToken)).IsSuccessStatusCode,
+            TimeSpan.FromMinutes(2));
+
+        if (silent)
+        {
+            forwarder.Freeze();
+        }
+        else
+        {
+            forwarder.Close();
+        }
+
+        var start = Stopwatch.GetTimestamp();
+        var response = await client.GetAsync(Health, TestContext.Current.CancellationToken);
+        var elapsed = Stopwatch.GetElapsedTime(start);
+        forwarder.Close(); // Or the API waits for the silent connections while it stops.
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, response.StatusCode);
+        // Each check may take 5 seconds. Hosting gives up on an answer that takes much longer.
+        Assert.InRange(elapsed.TotalSeconds, 0, 8);
     }
 }

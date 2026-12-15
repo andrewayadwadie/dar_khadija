@@ -10,6 +10,8 @@ Run every command from the repository root.
 - bash (Windows: use WSL)
 
 ## One-time setup
+Takes about 11 minutes with the tools above installed, mostly downloads (SQL Server alone is about 480 MB).
+
 ```bash
 cp .env.example .env            # then set MSSQL_SA_PASSWORD to a strong password
 API=backend/src/DarKhadija.Api
@@ -35,21 +37,22 @@ If port 1433 or 6379 is already used, set `MSSQL_PORT` or `REDIS_PORT` in `.env`
 | API reference | https://localhost:7001/scalar |
 | Health | https://localhost:7001/health |
 
-Ctrl+C stops the API and both apps. `docker compose down` stops the database and cache and keeps the data.
+Ctrl+C stops the API and both apps within a few seconds. `docker compose down` stops the database and cache and keeps the data.
 
 ## Check that it works
 
 | # | Do this | Expect |
 |---|---|---|
 | 1 | Open `/health` within 2 minutes of starting | `Healthy` for `database` and `cache` |
-| 2 | `docker compose stop sqlserver`, then open `/health` | 503, `database` is `Unhealthy`, the API keeps running |
+| 2 | `docker compose stop sqlserver`, then open `/health` | 503 within about 5 seconds, `database` is `Unhealthy`, the API keeps running |
+| | `docker compose start sqlserver`, then open `/health` again | `Healthy` within about 30 seconds, without restarting the API |
 | 3 | Open the storefront in a private window with the browser set to English | Redirect to `/ar`, right-to-left |
 | 4 | Switch to English, then open `/` | Redirect to `/en` |
-| 5 | Choose dark, reload | Dark, with no light flash |
+| 5 | Choose dark at the bottom of the page, reload | Dark, with no light flash |
 | 6 | Narrow the dashboard and open the menu | Sidebar drawer from the inline-start side |
 | 7 | Open `/ar/gallery` in both apps | Every component, in both languages and themes |
-| 8 | Turn on "reduce motion" and scroll the gallery | Fades only |
-| 9 | Build and start an app for production, open `/ar/gallery` | 404 |
+| 8 | Turn on "reduce motion" and scroll the gallery | Fades only; nothing moves or turns |
+| 9 | Stop `dev.sh`, run `pnpm -C frontend build`, then `pnpm -C frontend --filter @dar-khadija/storefront start` (or `dashboard`), open `/ar/gallery` | 404 |
 | 10 | Stop and start `dev.sh` again | No migration or seeding errors, no duplicate data |
 
 Exact behaviour: [web shell](./contracts/web-shell.md), [errors](./contracts/errors.md), [API](./contracts/openapi.yaml).

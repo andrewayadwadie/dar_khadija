@@ -25,8 +25,8 @@ Rules for every change are in [CLAUDE.md](CLAUDE.md) and the [constitution](.spe
 |---|---|
 | `.specify/memory/constitution.md` | الدستور: مبادئ المشروع (Clean Architecture، API-first، RTL، design tokens، motion، security، tests) + النسخ المعتمدة من التقنيات |
 | `specs/ROADMAP.md` | ترتيب الـ 16 feature والاعتماديات بينهم والقرارات الافتراضية |
-| `specs/NNN-name/spec.md` | ناتج `/speckit.specify`: user stories بأولويات، acceptance scenarios، requirements، success criteria |
-| `specs/NNN-name/plan.md` | ناتج `/speckit.plan`: التقنيات، Constitution Check، هيكل الملفات، الـ data model، الـ API contracts، التصميم والاختبارات |
+| `specs/NNN-name/spec.md` | ناتج `/speckit-specify`: user stories بأولويات، acceptance scenarios، requirements، success criteria |
+| `specs/NNN-name/plan.md` | ناتج `/speckit-plan`: التقنيات، Constitution Check، هيكل الملفات، الـ data model، الـ API contracts، التصميم والاختبارات |
 | `docs/` | ملفاتك الأصلية بعد التحديث (الكوبونات، الداشبورد بـ Next.js، النسخ الجديدة) + ملفات الـ design system |
 | `CLAUDE.md` | لـ Claude Code في root الريبو |
 
@@ -38,4 +38,4 @@ Rules for every change are in [CLAUDE.md](CLAUDE.md) and the [constitution](.spe
 ‏.NET 10 LTS بديل جاهز لو حبيت LTS، الاتنين الدعم بتاعهم بيخلص نوفمبر ٢٠٢٨.
 
 ## تبدأ إزاي
-اقرا `docs/07-speckit-playbook.md`. باختصار: `specify init --here --ai claude` ← انسخ الحزمة فوق الريبو ← لكل feature: branch باسم الفولدر ← `/speckit.clarify` ← `/speckit.tasks` ← `/speckit.analyze` ← `/speckit.implement`.
+اقرا `docs/07-speckit-playbook.md`. باختصار: `specify init --here --integration claude` ← انسخ الحزمة فوق الريبو ← لكل feature: branch باسم الفولدر ← `/speckit-clarify` ← `/speckit-tasks` ← `/speckit-analyze` ← `/speckit-implement`.

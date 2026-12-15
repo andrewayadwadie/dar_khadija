@@ -21,7 +21,7 @@ import { Example, Group, row, useSample } from "./Example";
 
 export function Layout() {
   const text = useSample();
-  const links = text.nav.map((label) => ({ label, href: "#" }));
+  const links = text.nav.map((label, index) => ({ label, href: `#link-${index}` }));
 
   return (
     <Group title={text.groups.layout}>
@@ -31,7 +31,7 @@ export function Layout() {
       <Example name="Header" className="p-0!">
         <Header
           homeHref="#"
-          nav={[...links, { label: text.sale, href: "#", sale: true }]}
+          nav={[...links, { label: text.sale, href: "#sale", sale: true }]}
           searchHref="#"
           accountHref="#"
           wishHref="#"

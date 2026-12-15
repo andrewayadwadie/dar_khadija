@@ -70,8 +70,8 @@ public sealed class TestDatabase(SqlConnectionStringBuilder builder) : IAsyncDis
     public string DataSource => builder.DataSource;
 
     /// <summary>The same database through another address.</summary>
-    public string Through(string dataSource) =>
-        new SqlConnectionStringBuilder(ConnectionString) { DataSource = dataSource, ConnectTimeout = 5 }.ConnectionString;
+    public string Through(string dataSource, int connectTimeout = 5) =>
+        new SqlConnectionStringBuilder(ConnectionString) { DataSource = dataSource, ConnectTimeout = connectTimeout }.ConnectionString;
 
     public async ValueTask DisposeAsync()
     {

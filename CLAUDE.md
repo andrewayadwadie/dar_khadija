@@ -12,7 +12,7 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 - docs/04-architecture.md, docs/05-data-model.md, docs/06-api-contract.md
 
 ## Spec Kit workflow (CLI 1.5.1)
-- Skills live in `.claude/skills/`. Names use a hyphen: `/speckit-clarify`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement` (the docs still write `/speckit.clarify` etc.).
+- Skills live in `.claude/skills/`. Names use a hyphen: `/speckit-clarify`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement`.
 - The constitution, specs and plans already exist; per feature run clarify → tasks → analyze → implement.
 - The active feature comes from `.specify/feature.json` (git-ignored, per checkout), not from the branch name. When switching features, set `feature_directory` to `specs/NNN-name` as well as creating the branch.
 - `.specify/memory/constitution.md` is the copy Spec Kit reads; amend that one.
@@ -20,7 +20,7 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 ## Stack (verified 15 Dec 2026)
 - backend/: ASP.NET Core on .NET 11 (C# 15), Clean Architecture (Domain, Application, Infrastructure, Api), EF Core 11 + SQL Server 2025, Redis 8 (HybridCache), FluentValidation 12, Serilog, built-in OpenAPI + Scalar. Minimal APIs grouped per feature. No MediatR — in-house dispatcher.
 - frontend/apps/storefront and frontend/apps/dashboard: Next.js 16.5 App Router, React 19.3, TypeScript, next-intl 4, Tailwind 4 mapped to tokens, Motion 15, TanStack Query 5. Dashboard adds TanStack Table, React Hook Form + Zod 4, dnd-kit.
-- frontend/packages/ui (components + tokens), packages/motion (Reveal, RevealWords, Stagger, SectionTransition…), packages/i18n, packages/api-client (generated from OpenAPI — never edit by hand), packages/config.
+- frontend/packages/ui (components + tokens), packages/motion (Reveal, RevealWords, Stagger, SectionTransition…), packages/i18n, packages/api-client (`openapi.json` and `src/schema.d.ts` are generated from OpenAPI — never edit them by hand), packages/config.
 - Next.js 16: route protection and locale redirect live in `proxy.ts` (not middleware.ts).
 
 ## Commands (run from the repo root)
@@ -28,7 +28,7 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 - `docker compose up -d --wait` — only SQL Server + Redis
 - `dotnet build backend` · `dotnet test backend` (needs Docker) · one project: `dotnet test --project backend/tests/DarKhadija.Domain.Tests`
 - `dotnet tool restore`, then `dotnet ef migrations add <Name> -p backend/src/DarKhadija.Infrastructure -s backend/src/DarKhadija.Api -o Persistence/Migrations`
-- `pnpm -C frontend install` · `lint` · `format` · `typecheck` · `test` · `build` · `e2e` (after `build`) · `e2e:gallery` (makes its own build) · `gen:api` (API must be running) · `import:design` (after changing `docs/design-tokens.css` or `docs/brand/`)
+- `pnpm -C frontend install` · `lint` · `format` · `typecheck` · `test` · `build` · `e2e` (after `build`) · `e2e:gallery` (makes its own build, so run `build` again before `e2e`) · `gen:api` (API must be running) · `import:design` (after changing `docs/design-tokens.css` or `docs/brand/`)
 
 ## Must-follow rules
 - Arabic (RTL, /ar) is the default; English (LTR, /en). Logical CSS only, never left/right. Test Arabic + light first.
