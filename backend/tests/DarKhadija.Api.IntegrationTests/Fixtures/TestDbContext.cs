@@ -1,3 +1,4 @@
+using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.ValueObjects;
 using DarKhadija.Infrastructure.Persistence;
@@ -21,8 +22,23 @@ public sealed class Gown : AuditableEntity<int>, IAggregateRoot, ISoftDelete
     public byte[] RowVersion { get; private set; } = [];
 }
 
-/// <summary>The real context plus one test table, because 001 has no tables of its own.</summary>
+/// <summary>Something whose every change must appear in the audit log.</summary>
+public sealed class Ribbon : AuditableEntity<int>, IAudited, ISoftDelete
+{
+    public required LocalizedText Name { get; set; }
+
+    public required Money Price { get; set; }
+
+    [NotAudited]
+    public string Secret { get; set; } = "";
+
+    public bool IsDeleted { get; private set; }
+}
+
+/// <summary>The real context plus two test tables.</summary>
 public sealed class TestDbContext(DbContextOptions<TestDbContext> options) : AppDbContext(options)
 {
     public DbSet<Gown> Gowns => Set<Gown>();
+
+    public DbSet<Ribbon> Ribbons => Set<Ribbon>();
 }

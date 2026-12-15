@@ -1,0 +1,79 @@
+using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Admins.Recovery;
+using DarKhadija.Domain.Common;
+
+namespace DarKhadija.Api.Commands;
+
+/// <summary>
+/// For whoever can log in to the server: the first Owner, and the way back in for an Owner who cannot sign in.
+/// No endpoint offers any of this. Passwords are asked for and never taken from arguments, which other users
+/// of the server could read.
+/// </summary>
+internal static class AdminCommands
+{
+    private const int Failed = 1;
+
+    private const int WrongUse = 2;
+
+    private const string Usage =
+        """
+        admin create-owner                     Creates the first Owner. Uses Seed:OwnerEmail, Seed:OwnerName
+                                               and Seed:OwnerPassword when they are set, and asks otherwise.
+        admin reset-password --email <email>   Sets a temporary password and ends every session.
+        admin disable-2fa --email <email>      Turns off two-factor sign-in and ends every session.
+        """;
+
+    /// <param name="args">Without the word "admin".</param>
+    public static async Task<int> RunAsync(
+        IServiceProvider services, string[] args, AdminConsole console, CancellationToken cancellationToken = default)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
+
+        switch (args)
+        {
+            case ["create-owner"]:
+                var owner = new CreateFirstOwner(
+                    Setting("Seed:OwnerEmail") ?? console.Ask("Email") ?? "",
+                    Setting("Seed:OwnerName") ?? console.Ask("Full name") ?? "",
+                    Setting("Seed:OwnerPassword") ?? console.AskSecret("Password") ?? "");
+                return Report(
+                    await dispatcher.SendAsync(owner, cancellationToken), "The Owner can sign in now.");
+
+            case ["reset-password", "--email", var email]:
+                var password = console.AskSecret("Temporary password") ?? "";
+                return Report(
+                    await dispatcher.SendAsync(new ResetPasswordFromServer(email, password), cancellationToken),
+                    "Password reset. It must be changed at the next sign-in.");
+
+            case ["disable-2fa", "--email", var email]:
+                return Report(
+                    await dispatcher.SendAsync(new DisableTwoFactorFromServer(email), cancellationToken),
+                    "Two-factor sign-in is off. The next sign-in needs only the password.");
+
+            default:
+                console.Output.WriteLine(Usage);
+                return WrongUse;
+        }
+
+        string? Setting(string name) =>
+            scope.ServiceProvider.GetRequiredService<IConfiguration>()[name] is { Length: > 0 } value ? value : null;
+
+        int Report(Result result, string success)
+        {
+            if (result.IsSuccess)
+            {
+                console.Output.WriteLine(success);
+                return 0;
+            }
+
+            console.Output.WriteLine($"{result.Error.Code}: {result.Error.Message}");
+            foreach (var (field, messages) in result.Error.Fields ?? new Dictionary<string, string[]>())
+            {
+                console.Output.WriteLine($"  {field}: {string.Join(' ', messages)}");
+            }
+
+            return Failed;
+        }
+    }
+}

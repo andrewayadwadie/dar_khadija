@@ -42,6 +42,14 @@ internal static class ApiErrors
     public static IResult ToHttpResult<T>(this Result<T> result) =>
         result.IsSuccess ? Results.Ok(result.Value) : new ErrorResult(result.Error);
 
+    /// <summary>200 with the value as the caller should see it, or the error.</summary>
+    public static IResult ToHttpResult<T, TResponse>(this Result<T> result, Func<T, TResponse> map) =>
+        result.IsSuccess ? Results.Ok(map(result.Value)) : new ErrorResult(result.Error);
+
+    /// <summary>204, or the error.</summary>
+    public static IResult ToHttpResult(this Result<Unit> result) =>
+        result.IsSuccess ? Results.NoContent() : new ErrorResult(result.Error);
+
     private static Task WriteExceptionAsync(HttpContext context)
     {
         var exception = context.Features.GetRequiredFeature<IExceptionHandlerFeature>().Error;

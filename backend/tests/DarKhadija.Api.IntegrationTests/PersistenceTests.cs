@@ -225,9 +225,4 @@ public sealed class PersistenceTests(Backing backing) : IAsyncLifetime
                 : gown.Id;
         }
     }
-
-    private sealed class FakeClock : IClock
-    {
-        public DateTime UtcNow { get; set; } = new(2026, 12, 15, 8, 30, 0, DateTimeKind.Utc);
-    }
 }

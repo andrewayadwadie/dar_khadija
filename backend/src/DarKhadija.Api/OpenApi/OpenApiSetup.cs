@@ -16,6 +16,9 @@ internal static class OpenApiSetup
             options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
             // Numbers are numbers, so the client does not get "number | string".
             options.SerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+            // A missing or null field that the document calls required is a 400, not a null in a use case.
+            options.SerializerOptions.RespectNullableAnnotations = true;
+            options.SerializerOptions.RespectRequiredConstructorParameters = true;
         });
 
         return services.AddOpenApi("v1", options =>

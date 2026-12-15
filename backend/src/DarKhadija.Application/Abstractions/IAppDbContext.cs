@@ -1,10 +1,22 @@
+using DarKhadija.Domain.Admins;
+using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Settings;
+using Microsoft.EntityFrameworkCore;
 
 namespace DarKhadija.Application.Abstractions;
 
 /// <summary>The database as use cases see it. Features add their tables here.</summary>
 public interface IAppDbContext
 {
+    DbSet<AdminUser> AdminUsers { get; }
+
+    DbSet<RefreshToken> RefreshTokens { get; }
+
+    DbSet<AuditLog> AuditLogs { get; }
+
+    DbSet<SecuritySettings> SecuritySettings { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 
     /// <summary>Commits when <paramref name="operation"/> succeeds; rolls back on a failed result or an exception.</summary>

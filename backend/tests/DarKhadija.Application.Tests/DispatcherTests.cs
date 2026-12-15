@@ -1,7 +1,11 @@
 using DarKhadija.Application;
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Domain.Admins;
+using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Settings;
 using FluentValidation;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -18,13 +22,14 @@ public sealed class DispatcherTests : IDisposable
 
     public DispatcherTests()
     {
+        // Not validated on build: the real handlers need ports that only Infrastructure provides.
         _provider = new ServiceCollection()
             .AddLogging(logging => logging.AddProvider(_logs))
             .AddSingleton<IAppDbContext>(_db)
             .AddSingleton<IExceptionTranslator>(new FakeTranslator())
             .AddSingleton(_calls)
             .AddApplication(typeof(DispatcherTests).Assembly)
-            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true, ValidateOnBuild = true });
+            .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
         _scope = _provider.CreateScope();
         _dispatcher = _scope.ServiceProvider.GetRequiredService<IDispatcher>();
     }
@@ -111,6 +116,25 @@ public sealed class DispatcherTests : IDisposable
         Assert.DoesNotContain(_logs.Messages, message => message.Contains("01012345678"));
     }
 
+    [Fact]
+    public void Every_command_and_query_has_a_handler()
+    {
+        var services = new ServiceCollection().AddApplication();
+
+        var missing = typeof(IDispatcher).Assembly.GetTypes()
+            .SelectMany(type => type.GetInterfaces()
+                .Where(face => face.IsGenericType)
+                .Select(face => (Request: type, Kind: face.GetGenericTypeDefinition(), Response: face.GetGenericArguments()[0])))
+            .Select(found => found.Kind == typeof(ICommand<>)
+                ? typeof(ICommandHandler<,>).MakeGenericType(found.Request, found.Response)
+                : found.Kind == typeof(IQuery<>)
+                    ? typeof(IQueryHandler<,>).MakeGenericType(found.Request, found.Response)
+                    : null)
+            .Where(handler => handler is not null && services.All(service => service.ServiceType != handler));
+
+        Assert.Empty(missing);
+    }
+
     public sealed class Calls
     {
         public int Count { get; set; }
@@ -164,6 +188,14 @@ public sealed class DispatcherTests : IDisposable
     private sealed class FakeDbContext : IAppDbContext
     {
         public List<string> Events { get; } = [];
+
+        public DbSet<AdminUser> AdminUsers => throw new NotSupportedException();
+
+        public DbSet<RefreshToken> RefreshTokens => throw new NotSupportedException();
+
+        public DbSet<AuditLog> AuditLogs => throw new NotSupportedException();
+
+        public DbSet<SecuritySettings> SecuritySettings => throw new NotSupportedException();
 
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(0);
 

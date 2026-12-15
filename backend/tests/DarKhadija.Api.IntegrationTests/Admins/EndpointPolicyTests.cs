@@ -1,0 +1,77 @@
+using DarKhadija.Api.IntegrationTests.Fixtures;
+using DarKhadija.Domain.Admins;
+
+namespace DarKhadija.Api.IntegrationTests.Admins;
+
+/// <summary>SC-002: who may call what. A new admin route fails here until it has a row.</summary>
+public sealed class EndpointPolicyTests(Backing backing)
+{
+    private static readonly AdminRole?[] Everybody = [null, AdminRole.OrdersStaff, AdminRole.Manager, AdminRole.Owner];
+    private static readonly AdminRole?[] SignedIn = [AdminRole.OrdersStaff, AdminRole.Manager, AdminRole.Owner];
+    private static readonly AdminRole?[] OwnerOnly = [AdminRole.Owner];
+
+    private static readonly Dictionary<string, AdminRole?[]> Allowed = new()
+    {
+        ["POST /auth/login"] = Everybody,
+        ["POST /auth/2fa"] = Everybody,
+        ["POST /auth/password/first"] = Everybody,
+        ["POST /auth/refresh"] = Everybody,
+        ["POST /auth/logout"] = Everybody,
+        ["POST /auth/2fa/setup"] = Everybody, // Asks for a session or an open sign-in step itself.
+        ["POST /auth/2fa/confirm"] = Everybody,
+        ["POST /auth/logout-all"] = SignedIn,
+        ["GET /auth/me"] = SignedIn,
+        ["PUT /auth/me"] = SignedIn,
+        ["PUT /auth/password"] = SignedIn,
+        ["POST /auth/2fa/disable"] = SignedIn,
+        ["POST /auth/2fa/recovery-codes"] = SignedIn,
+        ["GET /users"] = OwnerOnly,
+        ["POST /users"] = OwnerOnly,
+        ["GET /users/{id:int}"] = OwnerOnly,
+        ["PUT /users/{id:int}"] = OwnerOnly,
+        ["PATCH /users/{id:int}/active"] = OwnerOnly,
+        ["POST /users/{id:int}/reset-password"] = OwnerOnly,
+        ["DELETE /users/{id:int}/2fa"] = OwnerOnly,
+        ["GET /security-settings"] = OwnerOnly,
+        ["PUT /security-settings"] = OwnerOnly,
+        ["GET /audit-log"] = OwnerOnly,
+    };
+
+    [Fact]
+    public async Task Every_admin_route_lets_in_exactly_the_right_roles()
+    {
+        await using var api = await AdminApi.StartAsync(backing);
+        foreach (var role in SignedIn)
+        {
+            await api.AddAdminAsync(EmailOf(role), role!.Value);
+        }
+
+        Assert.Equal(Allowed.Keys.Order(StringComparer.Ordinal), AdminRoutes.Of(api));
+
+        var wrong = new List<string>();
+        foreach (var (route, allowed) in Allowed)
+        {
+            foreach (var role in Everybody)
+            {
+                // A new session each time, because some of these calls end it.
+                var browser = role is null ? api.NewBrowser() : await api.SignInAsync(EmailOf(role));
+                var (method, path) = route.Split(' ') is [var left, var right] ? (left, right) : throw new FormatException(route);
+
+                // Without a body: refused before anything runs, or let in and answered with a 400.
+                var answer = await browser.SendAsync(
+                    new HttpMethod(method), path.Replace("{id:int}", "999", StringComparison.Ordinal));
+
+                var expected = allowed.Contains(role) ? null : role is null ? "UNAUTHORIZED" : "FORBIDDEN";
+                var refusal = answer.Code is "UNAUTHORIZED" or "FORBIDDEN" ? answer.Code : null;
+                if (refusal != expected || (int)answer.Status >= 500)
+                {
+                    wrong.Add($"{route} as {role?.ToString() ?? "nobody"}: {(int)answer.Status} {answer.Code}");
+                }
+            }
+        }
+
+        Assert.Empty(wrong);
+    }
+
+    private static string EmailOf(AdminRole? role) => $"{role}@example.com".ToUpperInvariant();
+}

@@ -1,14 +1,18 @@
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Abstractions.Auth;
+using DarKhadija.Infrastructure.Auth;
 using DarKhadija.Infrastructure.Caching;
 using DarKhadija.Infrastructure.Health;
 using DarKhadija.Infrastructure.Persistence;
 using DarKhadija.Infrastructure.Persistence.Interceptors;
 using DarKhadija.Infrastructure.Persistence.Seeding;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
@@ -24,6 +28,7 @@ public static class DependencyInjection
         services.AddSingleton<IExceptionTranslator, ExceptionTranslator>();
         AddDatabase(services);
         AddCache(services);
+        AddAuth(services);
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: HealthTimeout)
@@ -33,8 +38,12 @@ public static class DependencyInjection
     }
 
     /// <summary>Applies migrations and development data on start. Never call this in production.</summary>
-    public static IServiceCollection AddDatabaseInitializer(this IServiceCollection services) =>
-        services.AddHostedService<DatabaseInitializer>();
+    public static IServiceCollection AddDatabaseInitializer(this IServiceCollection services) => services
+        .AddScoped<IDataSeeder, OwnerSeeder>()
+        .AddHostedService<DatabaseInitializer>();
+
+    /// <summary>Stops a production start without its secrets, instead of failing at the first sign-in.</summary>
+    public static void CheckAuthKeys(this IServiceProvider services) => services.GetRequiredService<AuthKeys>();
 
     /// <summary>SQL Server with this project's interceptors. Shared with the tests' own context.</summary>
     public static void UseAppDatabase(this DbContextOptionsBuilder options, IServiceProvider services) => options
@@ -43,14 +52,30 @@ public static class DependencyInjection
             sql => sql.EnableRetryOnFailure(maxRetryCount: 3, TimeSpan.FromSeconds(2), errorNumbersToAdd: null))
         .AddInterceptors(
             services.GetRequiredService<SoftDeleteInterceptor>(),
-            services.GetRequiredService<AuditableInterceptor>());
+            services.GetRequiredService<AuditableInterceptor>(),
+            services.GetRequiredService<AuditLogInterceptor>());
 
     private static void AddDatabase(IServiceCollection services)
     {
         services.AddSingleton<SoftDeleteInterceptor>();
         services.AddSingleton<AuditableInterceptor>();
+        services.AddScoped<AuditLogInterceptor>(); // Knows who is signed in.
         services.AddDbContext<AppDbContext>((provider, options) => options.UseAppDatabase(provider));
         services.AddScoped<IAppDbContext>(provider => provider.GetRequiredService<AppDbContext>());
+    }
+
+    private static void AddAuth(IServiceCollection services)
+    {
+        services.AddSingleton<AuthKeys>();
+        services.AddSingleton<IPasswordHasher, AdminPasswordHasher>();
+        services.AddSingleton<ITokenService, JwtTokenService>();
+        services.AddSingleton<IConfigureOptions<JwtBearerOptions>, AdminTokenValidation>();
+        services.AddSingleton<ITotpService, TotpService>();
+        services.AddSingleton<IChallengeStore, ChallengeStore>();
+        services.AddScoped<IAdminLocks, AdminLocks>();
+        services.AddScoped<ISecurityJournal, SecurityJournal>();
+        services.TryAddSingleton<ICurrentAdmin, NoCurrentAdmin>(); // The API adds the one that reads the request.
+        services.AddHostedService<AuditCleanupService>();
     }
 
     private static void AddCache(IServiceCollection services)
@@ -59,6 +84,9 @@ public static class DependencyInjection
         {
             var options = ConfigurationOptions.Parse(GetConnectionString(provider, "Redis"));
             options.AbortOnConnectFail = false; // The API starts without Redis and reconnects later.
+
+            // Otherwise each command waits 5 seconds while Redis is down, and signing in waits with it.
+            options.BacklogPolicy = BacklogPolicy.FailFast;
             return ConnectionMultiplexer.Connect(options);
         });
 
