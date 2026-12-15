@@ -1,0 +1,50 @@
+name: Run the API
+description: >-
+  Starts the API on https://localhost:7001 with a development certificate made for this run.
+  Connection strings come from the job's environment.
+
+inputs:
+  wait-for:
+    description: Path that must answer 200 before the job continues
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        global-json-file: global.json
+        cache: true
+        cache-dependency-path: |
+          backend/Directory.Packages.props
+          backend/**/*.csproj
+
+    # The system list is the one that both curl and "node --use-system-ca" read.
+    - name: Create and trust a development certificate
+      shell: bash
+      run: |
+        dotnet dev-certs https --export-path "$RUNNER_TEMP/dev-cert.crt" --format Pem
+        sudo cp "$RUNNER_TEMP/dev-cert.crt" /usr/local/share/ca-certificates/dar-khadija-dev.crt
+        sudo update-ca-certificates
+
+    - name: Build the API
+      shell: bash
+      run: dotnet build backend/src/DarKhadija.Api
+
+    - name: Start the API
+      shell: bash
+      env:
+        WAIT_FOR: ${{ inputs.wait-for }}
+      run: |
+        log="$RUNNER_TEMP/api.log"
+        nohup dotnet run --project backend/src/DarKhadija.Api --no-build --launch-profile https >"$log" 2>&1 &
+        for _ in $(seq 60); do
+          if curl --silent --fail --max-time 5 --output /dev/null "https://localhost:7001$WAIT_FOR"; then
+            exit 0
+          fi
+          sleep 1
+        done
+        echo "::error::The API did not answer 200 on $WAIT_FOR"
+        curl --silent --show-error --max-time 5 "https://localhost:7001$WAIT_FOR" || true
+        tail -n 100 "$log"
+        exit 1

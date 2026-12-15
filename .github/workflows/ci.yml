@@ -1,0 +1,151 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run of the previous one.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_CLI_TELEMETRY_OPTOUT: "1"
+  DOTNET_NOLOGO: "1"
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+# The jobs run side by side. Each must finish within 10 minutes (SC-004).
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            backend/Directory.Packages.props
+            backend/**/*.csproj
+
+      - name: Restore
+        run: dotnet restore backend
+
+      - name: Build
+        run: dotnet build backend --no-restore
+
+      # Integration tests start their own SQL Server and Redis with Testcontainers.
+      - name: Unit, architecture and integration tests
+        run: dotnet test backend --no-build
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    # Nothing listens here. The API starts without its database and cache, and its OpenAPI
+    # document needs neither.
+    env:
+      ConnectionStrings__Database: Server=127.0.0.1,1;Database=None;Connect Timeout=2
+      ConnectionStrings__Redis: 127.0.0.1:1
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/setup-frontend
+
+      - uses: ./.github/actions/run-api
+        with:
+          wait-for: /openapi/v1.json
+
+      - name: Generate the API client
+        working-directory: frontend
+        run: pnpm gen:api
+
+      - name: Check that the committed API client is up to date
+        working-directory: frontend
+        run: |
+          git add --intent-to-add packages/api-client
+          if ! git diff --exit-code -- packages/api-client; then
+            echo "::error::The API client is out of date. Run 'pnpm -C frontend gen:api' and commit the result."
+            exit 1
+          fi
+
+      - name: Typecheck
+        working-directory: frontend
+        run: pnpm typecheck
+
+      - name: Lint
+        working-directory: frontend
+        run: pnpm lint
+
+      - name: Unit tests
+        working-directory: frontend
+        run: pnpm test
+
+      - name: Build
+        working-directory: frontend
+        run: pnpm build
+
+  e2e-smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Only this run's throwaway database ever uses it.
+      - name: Make a random database password
+        run: |
+          password="Aa1!$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          {
+            echo "MSSQL_SA_PASSWORD=$password"
+            echo "ConnectionStrings__Database=Server=localhost,1433;Database=DarKhadija;User Id=sa;Password=$password;TrustServerCertificate=True"
+            echo "ConnectionStrings__Redis=localhost:6379"
+          } >> "$GITHUB_ENV"
+
+      - name: Start the database and cache
+        run: docker compose up --detach --wait
+
+      - uses: ./.github/actions/setup-frontend
+
+      # 200 here means that the API reaches both the database and the cache.
+      - uses: ./.github/actions/run-api
+        with:
+          wait-for: /health
+
+      - name: Install the test browser
+        working-directory: frontend
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Build both apps
+        working-directory: frontend
+        run: pnpm build
+
+      - name: Shell tests
+        working-directory: frontend
+        run: pnpm e2e
+
+      # A second build, because a normal production build has no gallery.
+      - name: Gallery tests
+        working-directory: frontend
+        run: pnpm e2e:gallery
+
+      - name: Keep the browser report
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: frontend/playwright-report
+          if-no-files-found: ignore
+          retention-days: 7

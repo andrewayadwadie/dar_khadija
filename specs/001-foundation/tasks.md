@@ -177,9 +177,9 @@
 
 **Independent Test**: a test pull request with an out-of-date client, a failing test or a lint error fails; a clean one passes.
 
-- [ ] T067 [US5] Create the `backend` job (restore, build, unit, architecture and integration tests, caching) in `.github/workflows/ci.yml`, with read-only permissions
-- [ ] T068 [US5] Add the `frontend` job to `.github/workflows/ci.yml`: install from the lockfile, create a development certificate in the job and trust it for the API and Node, start the API, run `gen:api`, fail on any difference in `frontend/packages/api-client`, then typecheck, lint, test and build (depends on T067)
-- [ ] T069 [US5] Add the `e2e-smoke` job to `.github/workflows/ci.yml`: database and cache from `docker-compose.yml` with a random `MSSQL_SA_PASSWORD` generated per run and never stored in the workflow file, production builds on the runner, shell tests, and a separate `ENABLE_GALLERY=true` build for gallery tests (depends on T068)
+- [X] T067 [US5] Create the `backend` job (restore, build, unit, architecture and integration tests, caching) in `.github/workflows/ci.yml`, with read-only permissions
+- [X] T068 [US5] Add the `frontend` job to `.github/workflows/ci.yml`: install from the lockfile, create a development certificate in the job and trust it for the API and Node, start the API, run `gen:api`, fail on any difference in `frontend/packages/api-client`, then typecheck, lint, test and build (depends on T067)
+- [X] T069 [US5] Add the `e2e-smoke` job to `.github/workflows/ci.yml`: database and cache from `docker-compose.yml` with a random `MSSQL_SA_PASSWORD` generated per run and never stored in the workflow file, production builds on the runner, shell tests, and a separate `ENABLE_GALLERY=true` build for gallery tests (depends on T068)
 - [ ] T070 [US5] Prove the checks in `.github/workflows/ci.yml` work by trying each failure case on a throwaway branch, and confirm a run takes under 10 minutes (SC-004); ask Andrew before pushing (depends on T069)
 
 **Checkpoint**: CI is green on the feature branch.

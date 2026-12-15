@@ -160,7 +160,7 @@ Every day: `./scripts/dev.sh`
 `pnpm -C frontend gen:api` is run only after an API change; the generated client is committed.
 
 ### CI (`.github/workflows/ci.yml`)
-Jobs: `backend` (restore, build, unit tests, integration tests with Testcontainers), `frontend` (install, gen:api, `git diff --exit-code packages/api-client`, typecheck, lint, Vitest, build), `e2e-smoke` (compose up for SQL Server + Redis, run the API and production builds of both apps on the runner, Playwright shell tests in Arabic; gallery tests use a separate build with `ENABLE_GALLERY=true`). Each run creates its own development certificate and a random database password.
+Jobs: `backend` (restore, build, unit tests, integration tests with Testcontainers), `frontend` (install, gen:api, `git diff --exit-code packages/api-client`, typecheck, lint, Vitest, build), `e2e-smoke` (compose up for SQL Server + Redis, run the API and production builds of both apps on the runner, Playwright shell tests in Arabic; gallery tests use a separate build with `ENABLE_GALLERY=true`). Each run creates its own development certificate and a random database password. Steps shared by two jobs (set up the frontend, run the API) are local actions in `.github/actions/`; third-party actions are pinned to a commit.
 
 ## Testing strategy
 - Architecture tests: Domain has no references; Api does not reference Infrastructure types except in composition root.
