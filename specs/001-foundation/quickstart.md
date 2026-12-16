@@ -75,3 +75,5 @@ pnpm -C frontend test
 API_PROXY_TARGET=https://localhost:7001 pnpm -C frontend build && pnpm -C frontend e2e
 pnpm -C frontend e2e:gallery   # builds with the gallery on, so run "build" again before "e2e"
 ```
+
+The dashboard's sign-in tests use the real API, so start it before `e2e` with `Auth__AttemptsPerMinute=1000` (every test signs in from one address) and give `e2e` the Owner's account in `Seed__OwnerEmail` and `Seed__OwnerPassword`. Use a database for tests only: they change data. `DASHBOARD_PORT=3101` runs them beside a dashboard that is already open on 3001; the API must then also allow that address: `Cors__AdminOrigins__0=http://localhost:3101`.

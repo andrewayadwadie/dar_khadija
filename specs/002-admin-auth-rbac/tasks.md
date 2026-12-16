@@ -78,9 +78,9 @@
 - [X] T030 [US1] Run `gen:api` and fix type errors in `frontend/packages/api-client/` (depends on T027)
 - [X] T031 [US1] Implement the in-memory token, shared refresh and session provider in `frontend/apps/dashboard/lib/auth/` with a request hook in `frontend/packages/api-client/src/client.ts`, so the token never reaches browser storage (depends on T030)
 - [X] T032 [US1] Redirect to sign-in without the marker cookie in `frontend/apps/dashboard/proxy.ts`, before the existing locale handling (plan.md, Key flows 3)
-- [ ] T033 [US1] Build the sign-in page in `frontend/apps/dashboard/app/[locale]/login/page.tsx` from `docs/design/002/` (depends on T031)
-- [ ] T034 [US1] Add the admin's name, sign out and sign out everywhere to `frontend/apps/dashboard/components/TopBar.tsx` (depends on T031)
-- [ ] T035 [US1] Add a sign-in fixture and `frontend/e2e/dashboard-auth.spec.ts` (Arabic sign-in, silent renewal, sign-out, redirect), and make `frontend/e2e/dashboard-shell.spec.ts` and `frontend/e2e/smoke.spec.ts` sign in first (depends on T033, T034)
+- [X] T033 [US1] Build the sign-in page in `frontend/apps/dashboard/app/[locale]/login/page.tsx` from `docs/design/002/` (depends on T031)
+- [X] T034 [US1] Add the admin's name, sign out and sign out everywhere to `frontend/apps/dashboard/components/TopBar.tsx` (depends on T031)
+- [X] T035 [US1] Add a sign-in fixture and `frontend/e2e/dashboard-auth.spec.ts` (Arabic sign-in, silent renewal, sign-out, redirect), and make `frontend/e2e/dashboard-shell.spec.ts` and `frontend/e2e/smoke.spec.ts` sign in first (depends on T033, T034)
 
 **Checkpoint**: the Owner can sign in, work and sign out in both languages.
 

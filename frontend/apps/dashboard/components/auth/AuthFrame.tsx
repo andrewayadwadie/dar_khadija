@@ -24,13 +24,15 @@ export async function AuthFrame({ locale, children }: { locale: Locale; children
         <footer className="text-center text-body-sm text-ink-muted">{t("footer", { year })}</footer>
       </div>
       <aside className="sticky top-6 m-6 hidden h-[calc(100dvh-3rem)] place-items-center overflow-hidden rounded-xl bg-surface-brand lg:grid">
-        <Image
-          src={pattern}
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 50vw, 1px"
-          className="object-cover"
-        />
+        <div className="absolute inset-0">
+          <Image
+            src={pattern}
+            alt=""
+            fill
+            sizes="(min-width: 1024px) 50vw, 1px"
+            className="object-cover"
+          />
+        </div>
         <div className="relative grid w-95 max-w-[calc(100%-3rem)] justify-items-center gap-3 rounded-lg bg-surface-raised px-10 py-11 text-center shadow-lg">
           <Image src={logoMark} alt="" height={120} className="h-30 w-auto" />
           <p className="font-display text-heading-2 text-ink-heading">{t("slogan")}</p>

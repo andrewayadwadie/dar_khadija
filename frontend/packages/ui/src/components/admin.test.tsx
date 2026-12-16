@@ -57,8 +57,11 @@ it.each([
   ["  Mona   Samy Ali ", "M S"],
   ["Mona", "M"],
 ])("Avatar shows %s as %s", (name, letters) => {
-  render(<Avatar name={name} />);
-  expect(screen.getByText(letters)).toHaveAttribute("aria-hidden");
+  const { container } = render(<Avatar name={name} />);
+  expect(container.firstChild).toHaveAttribute("data-initials", letters);
+  expect(container.firstChild).toHaveAttribute("aria-hidden");
+  // Text here would have to be part of the name of a button around it.
+  expect(container.firstChild).toBeEmptyDOMElement();
 });
 
 it("DataTable shows the details of an open row under it", () => {

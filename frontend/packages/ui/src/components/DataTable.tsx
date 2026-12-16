@@ -74,7 +74,11 @@ export function DataTable<Row>({
               const more = details?.(row);
               return (
                 <Fragment key={rowKey(row)}>
-                  <tr className={more ? "bg-surface-sunken" : "hover:bg-surface-sunken/50"}>
+                  <tr
+                    className={
+                      more ? "border-b-0! bg-surface-sunken" : "hover:bg-surface-sunken/50"
+                    }
+                  >
                     {columns.map((column) => (
                       <td key={column.id} className={cell}>
                         {column.cell(row)}
@@ -82,7 +86,7 @@ export function DataTable<Row>({
                     ))}
                   </tr>
                   {more && (
-                    <tr className="border-t-0! bg-surface-sunken">
+                    <tr className="bg-surface-sunken">
                       <td colSpan={columns.length} className="px-4 pb-4">
                         {more}
                       </td>

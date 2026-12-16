@@ -41,11 +41,7 @@ export function SignInForm() {
         if (!["AUTH_LOCKED", "AUTH_INVALID_CREDENTIALS"].includes(errorCode(error))) return;
         form.resetField("password");
         if (errorCode(error) === "AUTH_INVALID_CREDENTIALS") {
-          form.setError(
-            "password",
-            { message: t("signIn.passwordAgain") },
-            { shouldFocus: true },
-          );
+          form.setError("password", { message: t("signIn.passwordAgain") }, { shouldFocus: true });
         }
       },
     ),

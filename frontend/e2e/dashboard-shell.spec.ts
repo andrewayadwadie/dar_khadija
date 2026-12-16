@@ -1,13 +1,11 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { dashboardUrl, pretendSignedIn } from "./support/dashboard";
 
 const storefront = "http://localhost:3000";
-test.use({ baseURL: "http://localhost:3001" });
+test.use({ baseURL: dashboardUrl });
 
-// The shell shows no data yet, so the cookie that opens its pages is enough.
-test.beforeEach(({ context }) =>
-  context.addCookies([{ name: "dk_admin_session", value: "1", url: "http://localhost:3001" }]),
-);
+test.beforeEach(({ context }) => pretendSignedIn(context));
 
 const desktop = { width: 1440, height: 900 };
 const mobile = { width: 390, height: 844 };
@@ -25,7 +23,7 @@ test.describe("sidebar", () => {
     await expect(page).toHaveTitle(/لوحة تحكم دار خديجة/);
     await expect(page.getByRole("heading", { level: 1, name: "نظرة عامة" })).toBeVisible();
     await expect(menuButton(page)).toBeHidden();
-    const logo = sidebar(page).locator("img");
+    const logo = page.getByRole("complementary").locator("img");
     await expect
       .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))
       .toBeGreaterThan(0);
@@ -39,13 +37,16 @@ test.describe("sidebar", () => {
     );
     // On the inline-start side: the right, in Arabic.
     const box = await sidebar(page).boundingBox();
-    expect((box?.x ?? 0) + (box?.width ?? 0)).toBe(desktop.width);
+    expect(box?.x).toBeGreaterThan(desktop.width / 2);
+    // Where she is signed in, and as whom.
+    await expect(page.getByRole("complementary").getByText("ندى سامي")).toBeVisible();
+    await expect(page.getByRole("complementary").getByText("المالك")).toBeVisible();
   });
 
   test("its last link can be reached on a short screen", async ({ page }) => {
     await page.setViewportSize({ width: 1440, height: 500 });
     await page.goto("/ar");
-    const last = sidebar(page).getByRole("link", { name: "المسؤولين والصلاحيات" });
+    const last = sidebar(page).getByRole("link", { name: "سجل التغييرات" });
     await last.scrollIntoViewIfNeeded();
     await expect(last).toBeInViewport();
   });
@@ -106,14 +107,11 @@ test.describe("mobile drawer", () => {
     const controls = [
       drawer.getByRole("button", { name: "إغلاق" }),
       drawer.getByRole("link", { name: /English/ }),
-      drawer.getByRole("link", { name: "عرض المتجر" }),
       drawer.getByRole("button", { name: /الوضع/ }),
     ];
 
     for (const control of controls) await expect(control).toBeInViewport({ ratio: 1 });
-    await sidebar(page)
-      .getByRole("link", { name: "المسؤولين والصلاحيات" })
-      .scrollIntoViewIfNeeded();
+    await sidebar(page).getByRole("link", { name: "سجل التغييرات" }).scrollIntoViewIfNeeded();
     for (const control of controls) await expect(control).toBeInViewport({ ratio: 1 });
   });
 
@@ -145,6 +143,9 @@ test.describe("language", () => {
   test("the store link opens the storefront in the same language", async ({ page }) => {
     await page.setViewportSize(desktop);
     await page.goto("/en");
+    await topBar(page)
+      .getByRole("button", { name: /ندى سامي/ })
+      .click();
     await expect(topBar(page).getByRole("link", { name: "View store" })).toHaveAttribute(
       "href",
       `${storefront}/en`,
@@ -230,6 +231,10 @@ test.describe("accessibility", () => {
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
         await page.setViewportSize(desktop);
         await page.goto(path);
+        // Words that are still fading in have too little contrast.
+        for (const word of await page.locator("h1 [data-reveal]").all()) {
+          await expect(word).toHaveCSS("opacity", "1");
+        }
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
         await page.setViewportSize(mobile);

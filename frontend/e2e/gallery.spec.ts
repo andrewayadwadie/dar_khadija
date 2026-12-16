@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { dashboardUrl } from "./support/dashboard";
 
 const apps = [
   { name: "storefront", url: "http://localhost:3000" },
-  { name: "dashboard", url: "http://localhost:3001" },
+  { name: "dashboard", url: dashboardUrl },
 ];
 /** The gallery is in the build only when it was made with ENABLE_GALLERY=true ("pnpm e2e:gallery"). */
 const enabled = process.env.ENABLE_GALLERY === "true";

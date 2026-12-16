@@ -39,7 +39,12 @@ export interface TwoFactorSetupProps {
 }
 
 /** Scan, confirm with a first code, then save the recovery codes. */
-export function TwoFactorSetup({ breadcrumbs, onTurnedOn, onFinish, ...setup }: TwoFactorSetupProps) {
+export function TwoFactorSetup({
+  breadcrumbs,
+  onTurnedOn,
+  onFinish,
+  ...setup
+}: TwoFactorSetupProps) {
   const t = useTranslations("dashboard");
   const [turnedOn, setTurnedOn] = useState<TurnedOn>();
 
@@ -151,7 +156,13 @@ function ScanAndConfirm({
             {/* White in both themes: phones cannot read a dark code. */}
             <div className="grid size-51 flex-none place-items-center rounded-md border border-line bg-[white]">
               {setup.data ? (
-                <Image src={setup.data.qrImage} alt={t("qr")} width={176} height={176} unoptimized />
+                <Image
+                  src={setup.data.qrImage}
+                  alt={t("qr")}
+                  width={176}
+                  height={176}
+                  unoptimized
+                />
               ) : (
                 <Skeleton className="size-44" />
               )}
@@ -255,7 +266,11 @@ function Steps({ current }: { current: number }) {
               index > current && "border-line-strong text-ink-muted",
             )}
           >
-            {index < current ? <Icon name="check" size={18} label={common("met")} /> : num(index + 1)}
+            {index < current ? (
+              <Icon name="check" size={18} label={common("met")} />
+            ) : (
+              num(index + 1)
+            )}
           </span>
           <span className={cx("text-label", index > current ? "text-ink-muted" : "text-ink")}>
             {t(step)}

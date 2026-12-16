@@ -30,6 +30,33 @@ export function formatDate(date: Date | string, locale: Locale) {
   );
 }
 
+/** "١٤ ديسمبر", with the year only when it is another year than today's. */
+export function formatShortDate(date: Date | string, locale: Locale, now = new Date()) {
+  const day = new Date(date);
+  const sameYear = cairoDay(day).slice(0, 4) === cairoDay(now).slice(0, 4);
+  return new Intl.DateTimeFormat(dateLocale[locale], {
+    day: "numeric",
+    month: "long",
+    ...(!sameYear && { year: "numeric" }),
+    timeZone,
+  }).format(day);
+}
+
+/** "٩:١٥ م" */
+export function formatTime(date: Date | string, locale: Locale) {
+  return new Intl.DateTimeFormat(dateLocale[locale], {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+    timeZone,
+  }).format(new Date(date));
+}
+
+/** The day in Cairo as "2026-12-14", the form that date inputs and the API use. */
+export function cairoDay(date: Date | string) {
+  return new Intl.DateTimeFormat("en-CA", { dateStyle: "short", timeZone }).format(new Date(date));
+}
+
 /** Takes E.164. Show the result with <Phone>, which keeps it left-to-right. */
 export function formatPhone(phone: string) {
   return phone.replace(/^\+20(1\d)(\d{4})(\d{4})$/, "+20 $1 $2 $3");

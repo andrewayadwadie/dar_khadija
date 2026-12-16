@@ -16,6 +16,7 @@ describe("passwordStrength", () => {
 
 it("makes a different temporary password each time, long enough and easy to read", () => {
   const passwords = Array.from({ length: 50 }, createTemporaryPassword);
-  for (const password of passwords) expect(password).toMatch(/^Dk-[2-9A-HJKMNP-Za-hjkmnp-z]{5}-[2-9A-HJKMNP-Za-hjkmnp-z]{5}$/);
+  for (const password of passwords)
+    expect(password).toMatch(/^Dk-[2-9A-HJKMNP-Za-hjkmnp-z]{5}-[2-9A-HJKMNP-Za-hjkmnp-z]{5}$/);
   expect(new Set(passwords).size).toBe(50);
 });

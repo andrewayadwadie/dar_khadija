@@ -9,7 +9,8 @@ type AdminProfile = components["schemas"]["AdminProfile"];
 export function useRefresh() {
   const queryClient = useQueryClient();
   const me = useApi().queryOptions("get", "/api/v1/admin/auth/me").queryKey;
-  const refresh = (queryKey: readonly unknown[]) => void queryClient.invalidateQueries({ queryKey });
+  const refresh = (queryKey: readonly unknown[]) =>
+    void queryClient.invalidateQueries({ queryKey });
 
   return {
     me: () => refresh(me),

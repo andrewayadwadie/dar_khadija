@@ -26,19 +26,21 @@ const initials = (name: string) =>
     .map((word) => [...word.replace(/^ال(?=..)/, "")][0])
     .join(" ");
 
-/** Decoration: the full name belongs next to it. */
+/**
+ * Decoration: the full name belongs next to it. The letters come from CSS, so that they are not part
+ * of the text of a button around them, which must match its accessible name.
+ */
 export function Avatar({ name, size = "md", tone = "brand", className }: AvatarProps) {
   return (
     <span
       aria-hidden
+      data-initials={initials(name)}
       className={cx(
-        "inline-grid flex-none place-items-center rounded-full font-semibold whitespace-nowrap",
+        "inline-grid flex-none place-items-center rounded-full font-semibold whitespace-nowrap before:content-[attr(data-initials)]",
         sizes[size],
         tones[tone],
         className,
       )}
-    >
-      {initials(name)}
-    </span>
+    />
   );
 }

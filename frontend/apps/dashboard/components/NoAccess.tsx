@@ -37,9 +37,12 @@ export function NoAccess({ section }: { section: Section }) {
           {t("noAccess.title")}
         </RevealWords>
         <p className="text-body-lg text-ink-muted">
-          {t(ownerOnly.includes(section.permission) ? "noAccess.owner" : "noAccess.ownerAndManager", {
-            page: t(`nav.${section.key}`),
-          })}
+          {t(
+            ownerOnly.includes(section.permission) ? "noAccess.owner" : "noAccess.ownerAndManager",
+            {
+              page: t(`nav.${section.key}`),
+            },
+          )}
         </p>
         <div className="flex flex-wrap justify-center gap-3 pt-2">
           <Button size="lg" href={`/${locale}/orders`}>

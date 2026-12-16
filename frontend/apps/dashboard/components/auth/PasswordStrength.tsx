@@ -23,10 +23,7 @@ export function PasswordStrength({ password }: { password: string }) {
         {levels.slice(1).map(({ name }, index) => (
           <span
             key={name}
-            className={cx(
-              "h-1.5 flex-1 rounded-pill",
-              index < strength ? level.bar : "bg-line",
-            )}
+            className={cx("h-1.5 flex-1 rounded-pill", index < strength ? level.bar : "bg-line")}
           />
         ))}
       </div>

@@ -18,9 +18,9 @@ export async function Shell({ locale, whileLoading, children }: ShellProps) {
   return (
     <div className="flex min-h-dvh bg-surface">
       <SkipLink>{t("skipToContent")}</SkipLink>
-      <div className="sticky top-0 hidden h-dvh w-64 flex-none overflow-y-auto border-e border-line bg-surface-raised lg:block">
+      <aside className="sticky top-0 hidden h-dvh w-64 flex-none overflow-y-auto border-e border-line bg-surface-raised lg:block">
         <Sidebar />
-      </div>
+      </aside>
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar />
         <PageGuard whileLoading={whileLoading}>{children}</PageGuard>

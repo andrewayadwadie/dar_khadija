@@ -13,7 +13,10 @@ internal static class AdminRateLimits
 
     public const string TwoFactor = "admin-2fa";
 
-    private const int PerMinute = 10;
+    /// <summary>Raised only for browser tests, where every sign-in comes from one address.</summary>
+    private const string Setting = "Auth:AttemptsPerMinute";
+
+    private const int DefaultPerMinute = 10;
 
     public static void AddAdminPolicies(this RateLimiterOptions options)
     {
@@ -23,5 +26,9 @@ internal static class AdminRateLimits
 
     private static RateLimitPartition<string> PerAddress(HttpContext context) => RateLimitPartition.GetFixedWindowLimiter(
         context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
-        _ => new FixedWindowRateLimiterOptions { PermitLimit = PerMinute, Window = TimeSpan.FromMinutes(1) });
+        _ => new FixedWindowRateLimiterOptions
+        {
+            PermitLimit = context.RequestServices.GetRequiredService<IConfiguration>().GetValue(Setting, DefaultPerMinute),
+            Window = TimeSpan.FromMinutes(1),
+        });
 }

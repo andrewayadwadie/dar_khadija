@@ -2,7 +2,7 @@
 
 Run every command from the repository root. First finish the one-time setup in [001's quickstart](../001-foundation/quickstart.md), including the two `Seed` secrets.
 
-The sign-in, admins, profile and audit log pages are not built yet: they wait for their designs. Until then, do the checks in the API reference at https://localhost:7001/scalar. Copy the `accessToken` from a sign-in into its "Authentication" field. The session cookie works there too.
+Signing in and out works in the dashboard at http://localhost:3001. The other pages are still being finished, so do their checks in the API reference at https://localhost:7001/scalar. Copy the `accessToken` from a sign-in into its "Authentication" field. The session cookie works there too.
 
 ## Check that it works
 

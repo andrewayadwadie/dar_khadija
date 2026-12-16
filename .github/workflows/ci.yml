@@ -116,6 +116,8 @@ jobs:
             echo "ConnectionStrings__Redis=localhost:6379"
             echo "Seed__OwnerEmail=owner@example.com"
             echo "Seed__OwnerPassword=$owner_password"
+            # Every test signs in from the same address.
+            echo "Auth__AttemptsPerMinute=1000"
             echo "API_PROXY_TARGET=https://localhost:7001"
           } >> "$GITHUB_ENV"
 

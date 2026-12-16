@@ -83,7 +83,13 @@ function AppCodeForm({
   );
 }
 
-function RecoveryCodeForm({ signIn, onUseApp }: { signIn: UnfinishedSignIn; onUseApp: () => void }) {
+function RecoveryCodeForm({
+  signIn,
+  onUseApp,
+}: {
+  signIn: UnfinishedSignIn;
+  onUseApp: () => void;
+}) {
   const t = useTranslations("dashboard.auth.recovery");
   const verify = useVerify(signIn);
   const [code, setCode] = useState("");

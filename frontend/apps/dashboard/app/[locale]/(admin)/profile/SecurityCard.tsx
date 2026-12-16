@@ -41,10 +41,7 @@ export function SecurityCard({ twoFactorEnabled }: { twoFactorEnabled: boolean }
       }
     >
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 rounded-sm bg-surface-sunken p-4">
-        <Icon
-          name={ShieldCheck}
-          className={twoFactorEnabled ? "text-success" : "text-ink-muted"}
-        />
+        <Icon name={ShieldCheck} className={twoFactorEnabled ? "text-success" : "text-ink-muted"} />
         <div className="min-w-50 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h3 className="text-label text-ink">{t("twoFactor.name")}</h3>

@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
+import { dashboardPort } from "./e2e/support/dashboard";
 
 const isCi = Boolean(process.env.CI);
+
+/** These change data in the real API, so they share one worker. The others need no API. */
+const withApi = /dashboard-(auth|admins|two-factor|audit-log|profile)\.spec\.ts/;
 
 /** Runs against production builds: "API_PROXY_TARGET=https://localhost:7001 pnpm build" first. */
 export default defineConfig({
@@ -16,8 +20,14 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "arabic-mobile", use: { ...devices["Pixel 7"] } },
-    { name: "arabic-desktop", use: { ...devices["Desktop Chrome"] } },
+    { name: "arabic-mobile", testIgnore: withApi, use: { ...devices["Pixel 7"] } },
+    { name: "arabic-desktop", testIgnore: withApi, use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "dashboard-api",
+      testMatch: withApi,
+      workers: 1,
+      use: { ...devices["Desktop Chrome"] },
+    },
   ],
   webServer: [
     {
@@ -26,11 +36,11 @@ export default defineConfig({
       reuseExistingServer: !isCi,
     },
     {
-      command: "pnpm --filter @dar-khadija/dashboard start",
+      command: `pnpm --filter @dar-khadija/dashboard exec next start --port ${dashboardPort}`,
       // It forwards /api to the API, whose development certificate only this machine trusts.
       env: { NODE_OPTIONS: "--use-system-ca" },
       // Not an address: without a session every page redirects.
-      port: 3001,
+      port: dashboardPort,
       reuseExistingServer: !isCi,
     },
   ],
