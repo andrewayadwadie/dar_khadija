@@ -13,6 +13,13 @@ export function formatNumber(value: number, locale: Locale, options?: Intl.Numbe
   }).format(value);
 }
 
+/** Minutes and seconds that are left, always as wide: 09:05. */
+export function formatCountdown(seconds: number, locale: Locale) {
+  return [Math.floor(seconds / 60), seconds % 60]
+    .map((part) => formatNumber(part, locale, { minimumIntegerDigits: 2 }))
+    .join(":");
+}
+
 /** Egyptian pounds. Piastres are shown only when there are some. */
 export function formatMoney(
   amount: number,

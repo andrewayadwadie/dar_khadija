@@ -500,6 +500,8 @@ export interface components {
             errors?: null | {
                 [key: string]: string[];
             };
+            /** Format: date-time */
+            lockoutEndsAt?: null | string;
         };
         RegenerateRecoveryCodes: {
             code: string;

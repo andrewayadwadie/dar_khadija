@@ -8,9 +8,6 @@ public static class AdminErrors
     public static readonly Error InvalidCredentials = new(
         "AUTH_INVALID_CREDENTIALS", "Email or password is incorrect.", ErrorType.Unauthorized);
 
-    public static readonly Error Locked = new(
-        "AUTH_LOCKED", "Too many failed attempts. Try again later.", ErrorType.RateLimited);
-
     public static readonly Error SessionEnded = new(
         "AUTH_SESSION_ENDED", "The session has ended. Sign in again.", ErrorType.Unauthorized);
 
@@ -64,4 +61,17 @@ public static class AdminErrors
 
     public static readonly Error NotFound = new(
         "ADMIN_NOT_FOUND", "No admin has this id or email.", ErrorType.NotFound);
+
+    /// <summary>
+    /// Says when the lockout ends, rounded up to whole seconds: the same form whether or not the email has an
+    /// account, and never a moment at which she would still be refused.
+    /// </summary>
+    public static Error Locked(DateTime endsAt)
+    {
+        var pastSecond = endsAt.Ticks % TimeSpan.TicksPerSecond;
+        return new Error("AUTH_LOCKED", "Too many failed attempts. Try again later.", ErrorType.RateLimited)
+        {
+            LockoutEndsAt = pastSecond == 0 ? endsAt : endsAt.AddTicks(TimeSpan.TicksPerSecond - pastSecond),
+        };
+    }
 }

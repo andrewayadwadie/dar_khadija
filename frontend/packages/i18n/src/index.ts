@@ -1,6 +1,7 @@
 export { BidiText, Phone, splitLatin } from "./bidi";
 export {
   cairoDay,
+  formatCountdown,
   formatDate,
   formatMoney,
   formatNumber,

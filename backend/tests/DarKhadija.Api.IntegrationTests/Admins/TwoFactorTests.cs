@@ -114,8 +114,27 @@ public sealed class TwoFactorTests(Backing backing) : IAsyncLifetime
         }
 
         (await browser.PostAsync("/auth/2fa", new { challengeToken = challenge, code = app.Code() }))
-            .Refused(HttpStatusCode.TooManyRequests, "AUTH_LOCKED");
-        (await _api.NewBrowser().LoginAsync(AdminApi.OwnerEmail)).Refused(HttpStatusCode.TooManyRequests, "AUTH_LOCKED");
+            .Locked("2026-12-15T08:45:30Z"); // Setting up took the first 30 seconds.
+        (await _api.NewBrowser().LoginAsync(AdminApi.OwnerEmail)).Locked("2026-12-15T08:45:30Z");
+    }
+
+    [Fact]
+    public async Task Signed_in_admin_is_told_when_the_lockout_ends()
+    {
+        var app = await _api.TurnOnTwoFactorAsync(_owner);
+        for (var attempt = 0; attempt < AdminUser.MaxFailedAttempts; attempt++)
+        {
+            (await _owner.PostAsync("/auth/2fa/disable", new { code = app.WrongCode() }))
+                .Refused(HttpStatusCode.BadRequest, "AUTH_2FA_INVALID");
+        }
+
+        _api.Clock.Advance(TimeSpan.FromMinutes(1));
+
+        (await _owner.PostAsync("/auth/2fa/disable", new { code = app.Code() })).Locked("2026-12-15T08:45:30Z");
+        (await _owner.PostAsync("/auth/2fa/recovery-codes", new { code = app.Code() })).Locked("2026-12-15T08:45:30Z");
+        (await _owner.PutAsync(
+            "/auth/password", new { currentPassword = AdminApi.Password, newPassword = "Chosen-By-Her-8" }))
+            .Locked("2026-12-15T08:45:30Z");
     }
 
     [Fact]

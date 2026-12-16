@@ -7,7 +7,7 @@ import { Icon } from "./Icon";
 
 export interface AlertProps {
   tone?: "info" | "success" | "warning" | "danger";
-  title?: string;
+  title?: ReactNode;
   children?: ReactNode;
   action?: ReactNode;
   onClose?: () => void;

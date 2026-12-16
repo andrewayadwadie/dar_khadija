@@ -93,6 +93,41 @@ test("signing out everywhere ends the session on her other device", async ({ pag
   await otherDevice.close();
 });
 
+test("a locked account shows the time left and allows a new try when it ends", async ({ page }) => {
+  // The narrowest screen, where the countdown is most likely to wrap.
+  await page.setViewportSize({ width: 320, height: 900 });
+  await page.clock.install();
+  await page.goto("/ar/login");
+
+  // An unknown address is locked in the same way, and no other test waits for it.
+  const account = { email: `locked-${Date.now()}@example.com`, password: "not-her-password" };
+  for (let tries = 0; tries < 6; tries++) {
+    const answer = page.waitForResponse("**/api/v1/admin/auth/login");
+    await fillSignIn(page, account);
+    if ((await (await answer).json()).code === "AUTH_LOCKED") break;
+    await expect(page.getByLabel("كلمة المرور", { exact: true })).toHaveValue("");
+  }
+
+  await expect(title(page)).toHaveText("تم إيقاف الدخول مؤقتاً");
+  const button = page.getByRole("button", { name: "دخول", exact: true });
+  const status = page.getByRole("status").filter({ hasText: /\S/ });
+  const timeLeft = page.getByText(/يمكن المحاولة مرة أخرى بعد [٠-٩]{2}:[٠-٩]{2} دقيقة/);
+  await expect(timeLeft).toBeVisible();
+  await expect(button).toBeDisabled();
+  await expect(status).toHaveText("تم إيقاف الدخول مؤقتاً. يمكن المحاولة مرة أخرى بعد ١٥ دقيقة.");
+
+  const first = await timeLeft.textContent();
+  await page.clock.runFor(2000);
+  await expect(timeLeft).not.toHaveText(first ?? "");
+  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+
+  const before = await button.boundingBox();
+  await page.clock.fastForward("15:00");
+  await expect(status).toHaveText("يمكنك المحاولة الآن");
+  await expect(button).toBeEnabled();
+  expect(await button.boundingBox(), "nothing moves when it ends").toEqual(before);
+});
+
 test("the address never holds what she typed", async ({ page }) => {
   await page.goto("/ar/login");
   await fillSignIn(page, { ...ownerAccount(), password: "" });

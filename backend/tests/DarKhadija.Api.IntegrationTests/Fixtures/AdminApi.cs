@@ -186,5 +186,12 @@ public sealed record Answer(HttpStatusCode Status, JsonElement Json, string Body
     {
         Assert.Equal(code, Code);
         Assert.Equal(status, Status);
+        Assert.Equal(code == "AUTH_LOCKED", Text("lockoutEndsAt") is not null); // Only this one says when it ends.
+    }
+
+    public void Locked(string endsAt)
+    {
+        Refused(HttpStatusCode.TooManyRequests, "AUTH_LOCKED");
+        Assert.Equal(endsAt, Text("lockoutEndsAt"));
     }
 }

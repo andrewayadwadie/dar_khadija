@@ -77,16 +77,18 @@ internal sealed class SignInFlow(
             return AdminErrors.ChallengeExpired;
         }
 
-        return admin.IsLocked(clock.UtcNow) ? AdminErrors.Locked : new OpenStep(challenge, admin);
+        return admin.IsLocked(clock.UtcNow)
+            ? AdminErrors.Locked(admin.LockoutEndsAt.Value)
+            : new OpenStep(challenge, admin);
     }
 
     /// <summary>Holds the admin, and refuses when something that matters changed since <paramref name="snapshot"/>.</summary>
     public async Task<Result<AdminUser>> LockAsync(AdminUser snapshot, CancellationToken cancellationToken)
     {
         var admin = await locks.LockAsync(snapshot.Id, cancellationToken);
-        if (admin?.IsLocked(clock.UtcNow) is true)
+        if (admin is not null && admin.IsLocked(clock.UtcNow))
         {
-            return AdminErrors.Locked;
+            return AdminErrors.Locked(admin.LockoutEndsAt.Value);
         }
 
         return admin is null || !IsUnchanged(admin, snapshot) ? AdminErrors.ChallengeExpired : admin;

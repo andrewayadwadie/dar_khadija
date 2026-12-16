@@ -125,8 +125,12 @@
         "passwordAgain": "Please type your password again.",
         "lockedTitle": "Sign-in is paused for now",
         "lockedLead": "There were 5 wrong attempts for this account within 15 minutes, so we paused sign-in to protect it.",
-        "lockedWait": "You can try again within 15 minutes",
         "lockedNotYou": "If these attempts were not yours, ask the store Owner to change your password."
+      },
+      "lockout": {
+        "wait": "You can try again in {time}",
+        "over": "You can try again now",
+        "started": "Sign-in is paused for now. You can try again in {count, plural, one {1 minute} other {{shown} minutes}}."
       },
       "code": {
         "title": "Two-step verification",

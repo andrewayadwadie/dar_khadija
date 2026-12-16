@@ -29,7 +29,7 @@ internal sealed class SecondFactor(
         // Wrong guesses sent at the same moment may have locked the account since it was read.
         if (admin.IsLocked(clock.UtcNow))
         {
-            return AdminErrors.Locked;
+            return AdminErrors.Locked(admin.LockoutEndsAt.Value);
         }
 
         if (!TryUse(admin, code, recoveryCode))

@@ -82,7 +82,13 @@
 - [X] T034 [US1] Add the admin's name, sign out and sign out everywhere to `frontend/apps/dashboard/components/TopBar.tsx` (depends on T031)
 - [X] T035 [US1] Add a sign-in fixture and `frontend/e2e/dashboard-auth.spec.ts` (Arabic sign-in, silent renewal, sign-out, redirect), and make `frontend/e2e/dashboard-shell.spec.ts` and `frontend/e2e/smoke.spec.ts` sign in first (depends on T033, T034)
 
-**Checkpoint**: the Owner can sign in, work and sign out in both languages.
+### Added 2026-12-16: live lockout countdown
+
+- [X] T072 [US1] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Admins/LoginTests.cs` and `TwoFactorTests.cs`: every `AUTH_LOCKED` answer has `lockoutEndsAt`, from sign-in, the 2FA step and the signed-in 2FA endpoints; it is 15 minutes after the lockout started and stays the same on later tries; known and unknown emails answer in the same form, in whole seconds; no other error has it (FR-002)
+- [X] T073 [US1] Return the lockout end (plan.md, Research: Lockout end): from `backend/src/DarKhadija.Domain/Admins/AdminErrors.cs` and `backend/src/DarKhadija.Infrastructure/Auth/SecurityJournal.cs` through the problem body in `backend/src/DarKhadija.Api/`, for unknown emails from the end stored in Redis; run `gen:api` and keep the value on `ApiError` in `frontend/packages/api-client/src/errors.ts` (depends on T072)
+- [X] T074 [US1] Show the live countdown on the locked state of `frontend/apps/dashboard/app/[locale]/login/SignInForm.tsx` from `docs/design/002/light/`, and allow a new try when it ends. Announce the lockout and its end to screen readers, not every second; no layout shift. Cover it in Vitest with fake timers and in `frontend/e2e/dashboard-auth.spec.ts` with an unknown email (depends on T073)
+
+**Checkpoint**: the Owner can sign in, work and sign out in both languages, and a locked-out admin sees when she can try again.
 
 ---
 
@@ -129,10 +135,13 @@
 - [X] T049 [US3] Implement BeginSetup, ConfirmSetup, Disable and RegenerateRecoveryCodes in `backend/src/DarKhadija.Application/Admins/TwoFactor/`, and VerifyTwoFactor with the two 2FA sign-in steps in `backend/src/DarKhadija.Application/Admins/Auth/`; a successful code continues to any remaining step, and Disable checks a code first (depends on T048)
 - [X] T050 [US3] Implement Get and UpdateSecuritySettings in `backend/src/DarKhadija.Application/Admins/Security/`, ResetAdminTwoFactor in `backend/src/DarKhadija.Application/Admins/Users/`, and DisableTwoFactorFromServer in `backend/src/DarKhadija.Application/Admins/Recovery/` with its command in `backend/src/DarKhadija.Api/Commands/AdminCommands.cs` (depends on T048)
 - [X] T051 [US3] Map the 2FA, `/users/{id}/2fa` and `/security-settings` endpoints and the `admin-2fa` rate limit in `backend/src/DarKhadija.Api/Endpoints/Admin/`, add their rows to the endpoint sweep, and run `gen:api` (depends on T049, T050)
-- [ ] T052 [P] [US3] Build the code page with the recovery code option in `frontend/apps/dashboard/app/[locale]/two-factor/page.tsx` (depends on T051)
-- [ ] T053 [P] [US3] Build 2FA setup (QR, typed key, confirm, recovery codes to copy or download) as a shared component in `frontend/apps/dashboard/components/TwoFactorSetup.tsx`, used by `frontend/apps/dashboard/app/[locale]/two-factor-setup/page.tsx` and a first version of `frontend/apps/dashboard/app/[locale]/(admin)/profile/page.tsx` (depends on T051)
+- [ ] T075 [P] [US3] Write failing tests (FR-015): in `backend/tests/DarKhadija.Domain.Tests/Admins/TwoFactorTests.cs`, the 2FA date is set when 2FA is turned on and cleared when it is turned off; in `backend/tests/DarKhadija.Api.IntegrationTests/Admins/TwoFactorTests.cs`, `/auth/me` has `twoFactorEnabledAt` and `recoveryCodesLeft`, 10 after setup, 9 after one is used, 10 after new codes, both null while 2FA is off
+- [ ] T076 [P] [US3] Write failing tests (FR-015) in `backend/tests/DarKhadija.Api.IntegrationTests/Admins/ProfileTests.cs`, `AdminUsersTests.cs` and `AdminCommandTests.cs`: `passwordChangedAt` is set for a new account and moves on her own change, the forced first change, an Owner's reset and the server command; neither date appears in an audit entry
+- [ ] T077 [US3] Add `TwoFactorEnabledAt` and `PasswordChangedAt` to `backend/src/DarKhadija.Domain/Admins/AdminUser.cs` with one migration, and both dates and `recoveryCodesLeft` to `backend/src/DarKhadija.Application/Admins/Profile/AdminProfile.cs`, so that sign-in answers have them too; run `gen:api` (plan.md, Research: Profile dates; depends on T075, T076)
+- [ ] T052 [P] [US3] Build the code page with the recovery code option in `frontend/apps/dashboard/app/[locale]/two-factor/page.tsx`, with the same countdown as T074 when the account is locked (depends on T051, T074)
+- [ ] T053 [P] [US3] Build 2FA setup (QR, typed key, confirm, recovery codes to copy or download) as a shared component in `frontend/apps/dashboard/components/TwoFactorSetup.tsx`, used by `frontend/apps/dashboard/app/[locale]/two-factor-setup/page.tsx` and a first version of `frontend/apps/dashboard/app/[locale]/(admin)/profile/page.tsx`, which shows since when 2FA is on and how many recovery codes are left (depends on T051, T077)
 - [ ] T054 [US3] Add "turn off 2FA" and "require 2FA for all" to `frontend/apps/dashboard/app/[locale]/(admin)/settings/admins/` (depends on T051)
-- [ ] T055 [US3] Write `frontend/e2e/dashboard-two-factor.spec.ts`: setup with a generated code, sign-in with a code, required setup at sign-in (depends on T052, T053, T054)
+- [ ] T055 [US3] Write `frontend/e2e/dashboard-two-factor.spec.ts`: setup with a generated code, sign-in with a code, one recovery code less on the profile after using one, required setup at sign-in (depends on T052, T053, T054)
 
 **Checkpoint**: nobody can be locked out for good, and the rule reaches everyone within 30 days.
 
@@ -168,8 +177,8 @@
 
 - [X] T062 [P] [US5] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Admins/ProfileTests.cs`: update name, language and theme; a password change needs the current one, ends her other sessions and keeps this one; role and email cannot be changed here
 - [X] T063 [US5] Implement UpdateMe in `backend/src/DarKhadija.Application/Admins/Profile/UpdateMe.cs` and ChangePassword in `backend/src/DarKhadija.Application/Admins/Auth/ChangePassword.cs`, map them, add their rows to the endpoint sweep, and run `gen:api` (depends on T062)
-- [ ] T064 [US5] Complete `frontend/apps/dashboard/app/[locale]/(admin)/profile/page.tsx` with name, password, language, theme, 2FA status and new recovery codes, and apply the saved language and theme after sign-in (depends on T063)
-- [ ] T065 [US5] Write `frontend/e2e/dashboard-profile.spec.ts` (depends on T064)
+- [ ] T064 [US5] Complete `frontend/apps/dashboard/app/[locale]/(admin)/profile/page.tsx` with name, password and the date of its last change, language, theme, 2FA status and new recovery codes, and apply the saved language and theme after sign-in (depends on T063, T077)
+- [ ] T065 [US5] Write `frontend/e2e/dashboard-profile.spec.ts`, including the new date after a password change (depends on T064)
 
 **Checkpoint**: all five stories work.
 
@@ -183,6 +192,7 @@
 - [ ] T069 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, reduced motion, no layout shift; fix in `frontend/apps/dashboard/`
 - [X] T070 [P] Align `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` (the three server commands) with what was built
 - [X] T071 Write `specs/002-admin-auth-rbac/quickstart.md` with a manual check per story and all three server commands and how to create the two production keys (`openssl rand -base64 32`), then follow it from a clean database
+- [ ] T078 Bring `docs/05-data-model.md`, `docs/06-api-contract.md` and `specs/002-admin-auth-rbac/quickstart.md` up to date with T072 to T077 and the finished screens (depends on T074, T077)
 
 ---
 
@@ -195,8 +205,9 @@ Setup → Foundational → US1 (P1, MVP) → US2 (P1) ─┬─ US3 (P2) ── 
 
 - **US2** needs US1's sign-in. **US3** adds to US2's admins page. **US4** needs US2 only for changes to show. **US5** completes the profile page US3 starts.
 - **T001 (designs) blocks only the screens and their browser tests**: T033, T034, T035, T041 to T044, T052 to T055, T060, T061, T064, T065 and T069. Everything else can start now.
+- **T072 to T078 were added on 2026-12-16**, after their neighbours were finished. Follow the order on the page, not the numbers: T072 to T074 come before Phase 4.
 - Within a story: failing tests first, then implementation in ID order, except tasks marked [P].
-- Tasks that run `gen:api` (T030, T040, T051, T058, T063) change the same generated files, so never run two at once.
+- Tasks that run `gen:api` (T030, T040, T051, T058, T063, T073, T077) change the same generated files, so never run two at once.
 
 ## Parallel Examples
 
@@ -204,7 +215,7 @@ Setup → Foundational → US1 (P1, MVP) → US2 (P1) ─┬─ US3 (P2) ── 
 Foundational: T005, T006   then  T007, T008, T009   then  T015, T016, T017
 US1:          T021, T022, T023, T024
 US2:          T036, T037
-US3:          T045, T046, T047   then  T052, T053
+US3:          T045, T046, T047   then  T075, T076   then  T077   then  T052, T053
 US4:          T056, T057   then  T058, T059
 Polish:       T067, T068, T069, T070
 ```

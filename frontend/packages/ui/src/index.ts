@@ -1,4 +1,4 @@
-export { Alert, type AlertProps } from "./components/Alert";
+export { Alert, AlertPanel, type AlertProps } from "./components/Alert";
 export { AnnouncementBar, type AnnouncementBarProps } from "./components/AnnouncementBar";
 export { Avatar, type AvatarProps } from "./components/Avatar";
 export { Badge, type BadgeProps } from "./components/Badge";

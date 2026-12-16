@@ -42,8 +42,11 @@ internal sealed class LoginHandler(
         }
 
         var admin = await flow.LockAsync(found, cancellationToken);
-        return admin.IsSuccess
-            ? await flow.ContinueAsync(admin.Value, twoFactorDone: false, cancellationToken)
-            : AdminErrors.InvalidCredentials;
+        if (admin.IsFailure)
+        {
+            return admin.Error.LockoutEndsAt is null ? AdminErrors.InvalidCredentials : admin.Error;
+        }
+
+        return await flow.ContinueAsync(admin.Value, twoFactorDone: false, cancellationToken);
     }
 }

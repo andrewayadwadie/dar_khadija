@@ -33,7 +33,7 @@ internal sealed class RegenerateRecoveryCodesHandler(
 
         if (snapshot.IsLocked(clock.UtcNow))
         {
-            return AdminErrors.Locked;
+            return AdminErrors.Locked(snapshot.LockoutEndsAt.Value);
         }
 
         var used = await secondFactor.UseAsync(snapshot, command.Code, recoveryCode: null, cancellationToken);

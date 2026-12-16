@@ -29,7 +29,7 @@ internal sealed class DisableTwoFactorHandler(
 
         if (snapshot.IsLocked(clock.UtcNow))
         {
-            return AdminErrors.Locked;
+            return AdminErrors.Locked(snapshot.LockoutEndsAt.Value);
         }
 
         if (await db.IsTwoFactorRequiredAsync(cancellationToken))

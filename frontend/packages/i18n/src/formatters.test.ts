@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { splitLatin } from "./bidi";
 import {
   cairoDay,
+  formatCountdown,
   formatDate,
   formatMoney,
   formatNumber,
@@ -105,4 +106,10 @@ it("formatTime uses 12 hours and Cairo time", () => {
 
 it("cairoDay is the day that the API and date inputs use", () => {
   expect(cairoDay("2026-12-14T23:30:00Z")).toBe("2026-12-15");
+});
+
+it("formatCountdown always has two digits on both sides", () => {
+  expect(formatCountdown(892, "ar")).toBe("١٤:٥٢");
+  expect(formatCountdown(65, "en")).toBe("01:05");
+  expect(formatCountdown(0, "en")).toBe("00:00");
 });

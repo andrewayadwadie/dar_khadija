@@ -87,21 +87,31 @@ public sealed class LoginTests(Backing backing) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(AdminApi.OwnerEmail)]
-    [InlineData("nobody-knows@example.com")]
-    public async Task Sixth_try_is_locked_for_known_and_unknown_emails(string email)
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Sixth_try_is_locked_for_known_and_unknown_emails(bool known)
     {
-        await _api.AddOwnerAsync();
-
-        // The count of an unknown email lives in Redis, which all tests share.
-        email = email == AdminApi.OwnerEmail ? email : $"{Guid.NewGuid():N}@example.com";
-        for (var attempt = 1; attempt <= AdminUser.MaxFailedAttempts; attempt++)
-        {
-            (await _api.NewBrowser().LoginAsync(email, Wrong)).Refused(HttpStatusCode.Unauthorized, "AUTH_INVALID_CREDENTIALS");
-        }
+        var email = await LockAsync(known);
 
         // The right password does not help either.
         (await _api.NewBrowser().LoginAsync(email)).Refused(HttpStatusCode.TooManyRequests, "AUTH_LOCKED");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Lockout_says_when_it_ends_and_the_end_never_moves(bool known)
+    {
+        // 08:30:00.4, so the end is rounded up: never a moment at which she is still refused.
+        _api.Clock.Advance(TimeSpan.FromMilliseconds(400));
+        var email = await LockAsync(known);
+
+        (await _api.NewBrowser().LoginAsync(email, Wrong)).Locked("2026-12-15T08:45:01Z");
+        _api.Clock.Advance(TimeSpan.FromMinutes(14.5));
+        (await _api.NewBrowser().LoginAsync(email, Wrong)).Locked("2026-12-15T08:45:01Z");
+
+        _api.Clock.UtcNow = new DateTime(2026, 12, 15, 8, 45, 1, DateTimeKind.Utc);
+        (await _api.NewBrowser().LoginAsync(email, Wrong)).Refused(HttpStatusCode.Unauthorized, "AUTH_INVALID_CREDENTIALS");
     }
 
     [Fact]
@@ -197,5 +207,20 @@ public sealed class LoginTests(Backing backing) : IAsyncLifetime
 
         // Waiting 5 seconds for Redis would tell that nobody has this email.
         Assert.InRange(Stopwatch.GetElapsedTime(start).TotalSeconds, 0, 4.5);
+    }
+
+    /// <summary>Wrong passwords until the next try is refused. Returns the email.</summary>
+    private async Task<string> LockAsync(bool known)
+    {
+        await _api.AddOwnerAsync();
+
+        // The count of an unknown email lives in Redis, which all tests share.
+        var email = known ? AdminApi.OwnerEmail : $"{Guid.NewGuid():N}@example.com";
+        for (var attempt = 0; attempt < AdminUser.MaxFailedAttempts; attempt++)
+        {
+            (await _api.NewBrowser().LoginAsync(email, Wrong)).Refused(HttpStatusCode.Unauthorized, "AUTH_INVALID_CREDENTIALS");
+        }
+
+        return email;
     }
 }

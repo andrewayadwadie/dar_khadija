@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
 
@@ -84,6 +85,7 @@ public sealed class AdminUser : AuditableEntity<int>, IAggregateRoot, IAudited
 #pragma warning restore CA1308
     }
 
+    [MemberNotNullWhen(true, nameof(LockoutEndsAt))]
     public bool IsLocked(DateTime now) => LockoutEndsAt > now;
 
     /// <summary>Counts a wrong password or code. True when this one locks the account.</summary>

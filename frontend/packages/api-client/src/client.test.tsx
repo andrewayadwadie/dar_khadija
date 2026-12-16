@@ -62,6 +62,19 @@ test("turns a problem response into an ApiError with its code", async () => {
   });
 });
 
+test("keeps the end of a lockout", async () => {
+  const lockoutEndsAt = "2026-12-15T08:45:01Z";
+  respond(429, {
+    title: "Locked",
+    status: 429,
+    code: "AUTH_LOCKED",
+    traceId: "abc",
+    lockoutEndsAt,
+  });
+
+  await expect(ping()).rejects.toMatchObject({ code: "AUTH_LOCKED", lockoutEndsAt });
+});
+
 test.each([
   ["a page from a proxy", "<h1>Bad gateway</h1>", "text/html"],
   ["unrelated JSON", { hello: "world" }, "application/json"],

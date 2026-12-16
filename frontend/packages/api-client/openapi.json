@@ -1517,6 +1517,13 @@
                 "type": "string"
               }
             }
+          },
+          "lockoutEndsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
           }
         }
       },
