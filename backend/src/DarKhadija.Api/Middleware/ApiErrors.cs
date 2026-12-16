@@ -42,6 +42,14 @@ internal static class ApiErrors
     public static IResult ToHttpResult<T>(this Result<T> result) =>
         result.IsSuccess ? Results.Ok(result.Value) : new ErrorResult(result.Error);
 
+    /// <summary>200 with the value as the caller should see it, or the error.</summary>
+    public static IResult ToHttpResult<T, TResponse>(this Result<T> result, Func<T, TResponse> map) =>
+        result.IsSuccess ? Results.Ok(map(result.Value)) : new ErrorResult(result.Error);
+
+    /// <summary>204, or the error.</summary>
+    public static IResult ToHttpResult(this Result<Unit> result) =>
+        result.IsSuccess ? Results.NoContent() : new ErrorResult(result.Error);
+
     private static Task WriteExceptionAsync(HttpContext context)
     {
         var exception = context.Features.GetRequiredFeature<IExceptionHandlerFeature>().Error;
@@ -59,14 +67,15 @@ internal static class ApiErrors
     private static Task WriteAsync(HttpContext context, int status) => WriteAsync(context, status, CodeFor(status));
 
     private static Task WriteAsync(HttpContext context, Error error) =>
-        WriteAsync(context, StatusFor(error.Type), error.Code, error.Message, error.Fields);
+        WriteAsync(context, StatusFor(error.Type), error.Code, error.Message, error.Fields, error.LockoutEndsAt);
 
     private static Task WriteAsync(
         HttpContext context,
         int status,
         string code,
         string? detail = null,
-        IReadOnlyDictionary<string, string[]>? fields = null)
+        IReadOnlyDictionary<string, string[]>? fields = null,
+        DateTime? lockoutEndsAt = null)
     {
         var problem = new Problem
         {
@@ -77,6 +86,7 @@ internal static class ApiErrors
             Code = code,
             TraceId = context.TraceIdentifier,
             Errors = fields,
+            LockoutEndsAt = lockoutEndsAt,
         };
 
         context.Response.StatusCode = status;

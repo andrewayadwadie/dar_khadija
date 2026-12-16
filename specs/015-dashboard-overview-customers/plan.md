@@ -25,6 +25,7 @@ frontend/apps/dashboard/app/[locale]/(admin)/ page.tsx (overview) · customers/ 
 
 ## Contracts (`/api/v1/admin`)
 - `GET /overview?from&to` → `{ kpis:{ ordersCount, deliveredRevenue, expectedRevenue, aov, newCustomers, previousPeriod:{...} }, statusCounts:{...}, revenueSeries:[{date, delivered, expected}], attention:{ stalePending:[], lowStock:[], pendingReviews, newMessages, brandEmailMissing }, topProducts:[{id,name,qty,revenue}], topSearches:[], zeroResultSearches:[], topCoupons:[{code, uses, discount}] }` (fields omitted per role)
+- `GET /menu-counts` → `{ pendingOrders?, pendingReviews?, newMessages? }` (deferred from 002; fields omitted per role)
 - `GET /customers?q&gender&ageMin&ageMax&hasOrders&blocked&from&to&sort&page` · `GET /customers/{id}` · `POST /customers/{id}/block` `{ reason }` · `POST /customers/{id}/unblock` · `GET /customers/export.csv` (Owner)
 - `GET /reports/sales?groupBy=day|week|month&from&to` · `/reports/categories` · `/reports/products` · `/reports/governorates` · `/reports/coupons` · `/reports/cancellations` · each with `.csv`
 
@@ -33,6 +34,8 @@ frontend/apps/dashboard/app/[locale]/(admin)/ page.tsx (overview) · customers/ 
 - Blocking: sets `IsBlocked`, revokes refresh tokens, audit entry; unblock reverses.
 - Overview cache key includes role and period; invalidated by `OrderPlaced`/`OrderStatusChanged` outbox events (tag `overview`).
 - Charts: tokens for series colours (primary for expected, secondary for delivered), RTL axis mirroring, numbers formatted by locale.
+
+- Menu counts: a light query of their own, not part of the overview; refreshed after an admin's own change, when the tab gets focus and every minute. Shown in `Sidebar.tsx` from 002.
 
 ## Testing
 - Integration: seeded dataset → expected KPI JSON snapshot; role-specific omission; block flow revokes tokens; CSV headers bilingual.

@@ -26,7 +26,7 @@ Semantic tokens (use these in UI):
 | ink-muted | #5C5753 | #BCCBC1 | Meta, old prices |
 | ink-subtle | #6E6A66 | #A3B2A8 | Placeholders, captions (never on surface-brand) |
 | line / line-strong | #D7E5DB / #74897A | #3D2A32 / #86707A | Dividers / control borders |
-| primary / primary-hover | #FF66C4 / #F24DB3 | #FF66C4 / #FF85D0 | The one main action per view |
+| primary / primary-hover | #FF66C4 / #F351B5 | #FF66C4 / #FF85D0 | The one main action per view |
 | on-primary | #4A1729 | #4A1729 | Text on pink (never white) |
 | secondary / hover | #5C1F33 / #7A2944 | #CCE4D2 / #E1EFE5 | Buy now, Apply, selected size |
 | on-secondary | #FFFFFF | #5C1F33 | |

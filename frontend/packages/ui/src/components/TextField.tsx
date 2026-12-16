@@ -1,10 +1,11 @@
-import { type InputHTMLAttributes, useId } from "react";
+import { type InputHTMLAttributes, type Ref, useId } from "react";
 import { cx } from "../cx";
 import { Field, fieldAria, fieldBox, type FieldProps } from "./Field";
 import { Icon, type IconProps } from "./Icon";
 
 export interface TextFieldProps extends InputHTMLAttributes<HTMLInputElement>, FieldProps {
   iconStart?: IconProps["name"];
+  ref?: Ref<HTMLInputElement>;
 }
 
 /** Emails, phones, addresses and numbers are typed from left to right, also in Arabic. */

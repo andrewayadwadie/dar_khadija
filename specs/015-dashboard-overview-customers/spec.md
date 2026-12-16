@@ -37,7 +37,20 @@ Reports: sales by day/week/month, by category, by product, by governorate, by co
 ### User Story 4 - Manager acts on low stock (Priority: P2)
 Low-stock report: variants at or below threshold and sold-out ones, with quick "adjust stock" action.
 
+---
+
+### User Story 5 - Admin sees what is waiting in the menu (Priority: P2)
+The dashboard menu shows a count beside the sections with work waiting: pending orders, reviews waiting for approval and new messages. Deferred from 002, whose designs show these counts before the data exists.
+
+**Independent Test**: With 3 pending orders, the menu shows 3 beside Orders; confirm one, and it shows 2 without a reload.
+
+**Acceptance Scenarios**:
+1. **Given** 3 pending orders, **When** an admin opens any dashboard page, **Then** the menu shows 3 beside Orders, also in the mobile drawer.
+2. **Given** nothing is waiting in a section, **When** she looks at the menu, **Then** that section has no count.
+3. **Given** an OrdersStaff admin, **When** the counts load, **Then** the API returns only those of sections she may open.
+
 ### Edge Cases
+- Counts fail to load → the menu works as usual without them; they never move its links.
 - Revenue definition: "Delivered revenue" counts Delivered orders; "Expected" counts Confirmed → Shipped; Cancelled/Returned excluded.
 - Times are in Cairo; day boundaries in Cairo time.
 - Large ranges (1 year) → aggregated by month.
@@ -51,6 +64,7 @@ Low-stock report: variants at or below threshold and sold-out ones, with quick "
 - **FR-004**: Reports MUST cover sales by period, category, product, governorate and coupon, with CSV export.
 - **FR-005**: Customer CSV export MUST be Owner-only.
 - **FR-006**: Low-stock report MUST list variants under threshold and sold out, with quick adjust.
+- **FR-007**: The dashboard menu MUST show the number of pending orders, pending reviews and new messages, limited to the sections the admin's role may open, and refresh while she works. Screen readers MUST hear what each number counts.
 
 ### Key Entities
 Reads Orders, OrderItems, Customers, Reviews, ContactMessages, SearchLog, Coupons/Redemptions, Variants.

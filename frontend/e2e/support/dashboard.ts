@@ -1,0 +1,69 @@
+import type { BrowserContext, Page } from "@playwright/test";
+import type { components } from "../../packages/api-client/src/schema";
+
+type AdminProfile = components["schemas"]["AdminProfile"];
+
+/** Another port lets the tests run beside a dashboard that is already open on 3001. */
+export const dashboardPort = Number(process.env.DASHBOARD_PORT ?? 3001);
+export const dashboardUrl = `http://localhost:${dashboardPort}`;
+
+const owner: AdminProfile = {
+  id: 1,
+  fullName: "ندى سامي",
+  email: "nada@example.com",
+  role: "Owner",
+  permissions: [
+    "overview.read",
+    "overview.full",
+    ...["catalog", "orders", "coupons", "reviews", "customers", "messages", "settings"].flatMap(
+      (area) => [`${area}.read`, `${area}.write`],
+    ),
+    "admins.manage",
+    "audit.read",
+  ],
+  twoFactorEnabled: false,
+  twoFactorEnabledAt: null,
+  recoveryCodesLeft: null,
+  passwordChangedAt: null,
+  preferredLocale: null,
+  preferredTheme: null,
+};
+
+/** Opens the dashboard without the API, for tests of what surrounds the data. */
+export async function pretendSignedIn(context: BrowserContext, admin: Partial<AdminProfile> = {}) {
+  await context.addCookies([{ name: "dk_admin_session", value: "1", url: dashboardUrl }]);
+  await context.route("**/api/v1/admin/auth/refresh", (route) =>
+    route.fulfill({
+      json: { accessToken: "pretend", expiresAt: new Date(Date.now() + 900_000).toISOString() },
+    }),
+  );
+  await context.route("**/api/v1/admin/auth/me", (route) =>
+    route.fulfill({ json: { ...owner, ...admin } }),
+  );
+}
+
+/** The Owner that the running API made from the same two settings. */
+export function ownerAccount() {
+  const email = process.env.Seed__OwnerEmail;
+  const password = process.env.Seed__OwnerPassword;
+  if (!email || !password) {
+    throw new Error(
+      "Set Seed__OwnerEmail and Seed__OwnerPassword to the Owner's account. See specs/001-foundation/quickstart.md",
+    );
+  }
+  return { email, password };
+}
+
+/** Fills in the sign-in form, in either language. */
+export async function fillSignIn(page: Page, { email, password } = ownerAccount()) {
+  await page.getByRole("textbox", { name: /^(البريد الإلكتروني|Email)/ }).fill(email);
+  await page.getByLabel(/^(كلمة المرور|Password)$/).fill(password);
+  await page.getByRole("button", { name: /^(دخول|Sign in)$/ }).click();
+}
+
+/** Signs in for real and waits for the dashboard. */
+export async function signIn(page: Page, account = ownerAccount()) {
+  await page.goto(`${dashboardUrl}/ar/login`);
+  await fillSignIn(page, account);
+  await page.waitForURL(`${dashboardUrl}/ar`);
+}

@@ -3,7 +3,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import createQueryHooks, { type OpenapiQueryClient } from "openapi-react-query";
 import { createContext, type ReactNode, useContext, useState } from "react";
-import { createApi } from "./client";
+import { createApi, type SendRequest } from "./client";
 import { ApiError } from "./errors";
 import type { paths } from "./schema";
 
@@ -28,10 +28,17 @@ function isRefused(error: unknown) {
   return error instanceof ApiError && error.status >= 400 && error.status < 500;
 }
 
+interface ApiProviderProps {
+  baseUrl: string;
+  /** Replaces the browser's fetch. Read once, when the app opens. */
+  fetch?: SendRequest;
+  children: ReactNode;
+}
+
 /** Wrap an app's layout in this once. */
-export function ApiProvider({ baseUrl, children }: { baseUrl: string; children: ReactNode }) {
+export function ApiProvider({ baseUrl, fetch, children }: ApiProviderProps) {
   const [queryClient] = useState(createQueryClient);
-  const [hooks] = useState(() => createQueryHooks(createApi(baseUrl)));
+  const [hooks] = useState(() => createQueryHooks(createApi(baseUrl, fetch)));
 
   return (
     <QueryClientProvider client={queryClient}>

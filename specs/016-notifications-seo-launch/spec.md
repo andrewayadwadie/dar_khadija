@@ -35,7 +35,20 @@ Every public page has localised titles and descriptions, canonical and hreflang 
 ### User Story 4 - Store is fast, observable and safe (Priority: P1)
 Performance budgets are enforced in CI; errors are tracked with alerts; databases are backed up daily and restore is tested; security headers and dependency scanning are on; production deploy is one pipeline.
 
+---
+
+### User Story 5 - Admin sees and ends her active sessions (Priority: P3)
+On her profile she sees every device signed in to her account, with browser, IP address, sign-in time and last activity, and ends any one of them. Deferred from 002, which has only "sign out everywhere".
+
+**Independent Test**: Sign in on two browsers, end one session from the other, and the first is sent to sign-in on its next request.
+
+**Acceptance Scenarios**:
+1. **Given** an admin signed in on two devices, **When** she opens her profile, **Then** she sees both sessions, with the current one marked.
+2. **Given** that list, **When** she ends the other session, **Then** it is refused from its next request, this one continues, and an audit entry is written.
+3. **Given** the id of another admin's session, **When** she tries to end it, **Then** she gets the same "not found" answer as for an id that does not exist.
+
 ### Edge Cases
+- A session that ended or expired while the list was open → ending it succeeds quietly and the list refreshes.
 - Customer opted out of WhatsApp marketing → transactional order messages still sent (order updates are service messages); back-in-stock only when requested.
 - Product without images → OG image falls back to brand image.
 - Sitemap > 50k URLs → split index.
@@ -52,6 +65,7 @@ Performance budgets are enforced in CI; errors are tracked with alerts; database
 - **FR-007**: Database backups MUST run daily with 14-day retention and a tested restore procedure.
 - **FR-008**: Security hardening: security headers (CSP, HSTS, frame-ancestors), dependency and secret scanning, admin IP allowlist option.
 - **FR-009**: Production deployment MUST be automated with migrations and zero-downtime rollout.
+- **FR-010**: An admin MUST be able to list her own active sessions (device, IP address, sign-in time, last activity, whether it is the current one) and end any single one at once. She MUST never see or end another admin's, and no token or hash may be returned.
 
 ### Key Entities
 - **NotificationLog** (order, type, channel, status, attempts, provider id), **BackInStockSubscription** (variant, phone, customer?, locale, notified at).

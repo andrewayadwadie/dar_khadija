@@ -22,7 +22,10 @@ export function Breadcrumbs({ items, label, locale }: BreadcrumbsProps) {
           return (
             <li key={index} className="inline-flex items-center gap-1.5 text-ink-subtle">
               {href && !current ? (
-                <Link href={href} className="text-ink-muted hover:text-accent-text hover:underline">
+                <Link
+                  href={href}
+                  className="inline-flex min-h-6 items-center text-ink-muted hover:text-accent-text hover:underline"
+                >
                   {text}
                 </Link>
               ) : (

@@ -1,0 +1,25 @@
+namespace DarKhadija.Domain.Auditing;
+
+/// <summary>Stable names: the dashboard translates them.</summary>
+public static class AuditActions
+{
+    public const string Created = nameof(Created);
+    public const string Updated = nameof(Updated);
+    public const string Deleted = nameof(Deleted);
+
+    public const string SignedIn = nameof(SignedIn);
+    public const string SignInFailed = nameof(SignInFailed);
+    public const string LockedOut = nameof(LockedOut);
+    public const string SignedOut = nameof(SignedOut);
+    public const string SignedOutEverywhere = nameof(SignedOutEverywhere);
+
+    public const string PasswordChanged = nameof(PasswordChanged);
+    public const string PasswordReset = nameof(PasswordReset);
+    public const string TwoFactorTurnedOn = nameof(TwoFactorTurnedOn);
+    public const string TwoFactorTurnedOff = nameof(TwoFactorTurnedOff);
+    public const string RecoveryCodesReplaced = nameof(RecoveryCodesReplaced);
+    public const string RecoveryCodeUsed = nameof(RecoveryCodeUsed);
+
+    /// <summary>An old refresh token came back, so the session was ended.</summary>
+    public const string SessionReused = nameof(SessionReused);
+}

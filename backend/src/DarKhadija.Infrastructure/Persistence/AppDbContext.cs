@@ -1,5 +1,8 @@
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Domain.Admins;
+using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.ValueObjects;
 using DarKhadija.Infrastructure.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
@@ -15,6 +18,14 @@ public class AppDbContext : DbContext, IAppDbContext
     protected AppDbContext(DbContextOptions options) : base(options)
     {
     }
+
+    public DbSet<AdminUser> AdminUsers => Set<AdminUser>();
+
+    public DbSet<RefreshToken> RefreshTokens => Set<RefreshToken>();
+
+    public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public DbSet<SecuritySettings> SecuritySettings => Set<SecuritySettings>();
 
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)

@@ -66,6 +66,12 @@ for name in Database Redis; do
     problem "ConnectionStrings:$name is not set. See One-time setup in the guide."
   fi
 done
+for name in OwnerEmail OwnerPassword; do
+  variable="Seed__$name"
+  if [ -z "${!variable:-}" ] && ! grep -q "^Seed:$name = ." <<<"$secrets"; then
+    problem "Seed:$name is not set, so there is no account to sign in to the dashboard with. See One-time setup in the guide."
+  fi
+done
 unset secrets
 
 if ! dotnet dev-certs https --check --trust >/dev/null 2>&1; then
@@ -128,7 +134,7 @@ dotnet watch --non-interactive --project "$API" run --launch-profile https </dev
 pids+=($!)
 
 # Node uses its own certificate list unless told to trust this machine's.
-NODE_OPTIONS="${NODE_OPTIONS:-} --use-system-ca" pnpm -C frontend dev </dev/null &
+API_PROXY_TARGET=https://localhost:7001 NODE_OPTIONS="${NODE_OPTIONS:-} --use-system-ca" pnpm -C frontend dev </dev/null &
 pids+=($!)
 
 cat <<'TEXT'

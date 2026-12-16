@@ -150,7 +150,7 @@
    {
     "name": "primary-hover",
     "value": {
-     "light": "#F24DB3",
+     "light": "#F351B5",
      "dark": "#FF85D0"
     },
     "usage": "Hover/pressed fill of `primary`."

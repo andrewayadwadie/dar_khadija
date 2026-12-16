@@ -31,7 +31,7 @@ export default async function GlobalNotFound() {
 
   return (
     <Document locale={locale}>
-      <Shell locale={locale}>
+      <Shell locale={locale} whileLoading="page">
         <NotFoundContent locale={locale} />
       </Shell>
     </Document>

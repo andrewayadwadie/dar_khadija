@@ -1,0 +1,153 @@
+using DarKhadija.Api.IntegrationTests.Fixtures;
+using DarKhadija.Domain.Admins;
+using DarKhadija.Domain.Auditing;
+
+namespace DarKhadija.Api.IntegrationTests.Auditing;
+
+/// <summary>SC-003: every write leaves an entry. A new admin write route fails here until it has a row.</summary>
+public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
+{
+    private const string Temporary = "Temporary-Word-7";
+
+    /// <summary>They change nothing an admin could ask about later.</summary>
+    private static readonly string[] WithoutEntry =
+    [
+        "POST /auth/refresh", // The same session goes on.
+        "POST /auth/2fa/setup", // Nothing is on until it is confirmed.
+    ];
+
+    private AdminApi _api = null!;
+    private Browser _owner = null!;
+    private Authenticator _ownerApp = null!;
+    private int _people;
+
+    public async ValueTask InitializeAsync()
+    {
+        _api = await AdminApi.StartAsync(backing);
+        _owner = await _api.SignInAsOwnerAsync();
+        _ownerApp = await _api.TurnOnTwoFactorAsync(_owner);
+    }
+
+    public ValueTask DisposeAsync() => _api.DisposeAsync();
+
+    [Fact]
+    public async Task Every_write_route_leaves_an_entry_without_secrets()
+    {
+        // Each prepares first and returns the one call that is checked, with the action it must leave.
+        var calls = new Dictionary<string, (string Action, Func<Task<Func<Task<Answer>>>> Prepare)>
+        {
+            ["POST /auth/login"] = (AuditActions.SignedIn, async () =>
+            {
+                var person = await AddAsync();
+                return () => _api.NewBrowser().LoginAsync(person.Email);
+            }),
+            ["POST /auth/2fa"] = (AuditActions.SignedIn, async () =>
+            {
+                var browser = _api.NewBrowser();
+                var challengeToken = (await browser.LoginAsync(AdminApi.OwnerEmail)).Text("challengeToken");
+                return () => browser.PostAsync("/auth/2fa", new { challengeToken, code = NextCode(_ownerApp) });
+            }),
+            ["POST /auth/password/first"] = (AuditActions.PasswordChanged, async () =>
+            {
+                var person = await AddAsync(mustChangePassword: true);
+                var browser = _api.NewBrowser();
+                var challengeToken = (await browser.LoginAsync(person.Email)).Text("challengeToken");
+                return () => browser.PostAsync("/auth/password/first", new { challengeToken, newPassword = Temporary });
+            }),
+            ["POST /auth/logout"] = (AuditActions.SignedOut, async () =>
+            {
+                var browser = await _api.SignInAsync((await AddAsync()).Email);
+                return () => browser.PostAsync("/auth/logout");
+            }),
+            ["POST /auth/logout-all"] = (AuditActions.SignedOutEverywhere, async () =>
+            {
+                var browser = await _api.SignInAsync((await AddAsync()).Email);
+                return () => browser.PostAsync("/auth/logout-all");
+            }),
+            ["PUT /auth/me"] = (AuditActions.Updated, async () =>
+            {
+                var browser = await _api.SignInAsync((await AddAsync()).Email);
+                return () => browser.PutAsync("/auth/me", new { fullName = "منى" });
+            }),
+            ["PUT /auth/password"] = (AuditActions.PasswordChanged, async () =>
+            {
+                var browser = await _api.SignInAsync((await AddAsync()).Email);
+                return () => browser.PutAsync(
+                    "/auth/password", new { currentPassword = AdminApi.Password, newPassword = Temporary });
+            }),
+            ["POST /auth/2fa/confirm"] = (AuditActions.TwoFactorTurnedOn, async () =>
+            {
+                var browser = await _api.SignInAsync((await AddAsync()).Email);
+                var key = (await browser.PostAsync("/auth/2fa/setup", new { })).Text("key")!;
+                return () => browser.PostAsync("/auth/2fa/confirm", new { code = new Authenticator(key, _api.Clock).Code() });
+            }),
+            ["POST /auth/2fa/disable"] = (AuditActions.TwoFactorTurnedOff, async () =>
+            {
+                var browser = await _api.SignInAsync((await AddAsync()).Email);
+                var app = await _api.TurnOnTwoFactorAsync(browser);
+                return () => browser.PostAsync("/auth/2fa/disable", new { code = app.Code() });
+            }),
+            ["POST /auth/2fa/recovery-codes"] = (AuditActions.RecoveryCodesReplaced, () => Task.FromResult(
+                () => _owner.PostAsync("/auth/2fa/recovery-codes", new { code = NextCode(_ownerApp) }))),
+            ["POST /users"] = (AuditActions.Created, () => Task.FromResult(() => _owner.PostAsync("/users",
+                new { email = "created@example.com", fullName = "New", role = "Manager", temporaryPassword = Temporary }))),
+            ["PUT /users/{id:int}"] = (AuditActions.Updated, async () =>
+            {
+                var person = await AddAsync();
+                return () => _owner.PutAsync($"/users/{person.Id}", new { fullName = "New", role = "Manager" });
+            }),
+            ["PATCH /users/{id:int}/active"] = (AuditActions.Updated, async () =>
+            {
+                var person = await AddAsync();
+                return () => _owner.PatchAsync($"/users/{person.Id}/active", new { isActive = false });
+            }),
+            ["POST /users/{id:int}/reset-password"] = (AuditActions.PasswordReset, async () =>
+            {
+                var person = await AddAsync();
+                return () => _owner.PostAsync($"/users/{person.Id}/reset-password", new { temporaryPassword = Temporary });
+            }),
+            ["DELETE /users/{id:int}/2fa"] = (AuditActions.TwoFactorTurnedOff, async () =>
+            {
+                var person = await AddAsync();
+                await _api.TurnOnTwoFactorAsync(await _api.SignInAsync(person.Email));
+                return () => _owner.DeleteAsync($"/users/{person.Id}/2fa");
+            }),
+
+            // Last, because it changes how everyone signs in.
+            ["PUT /security-settings"] = (AuditActions.Created, () => Task.FromResult(
+                () => _owner.PutAsync("/security-settings", new { requireTwoFactorForAdmins = true }))),
+        };
+        Assert.Equal(
+            AdminRoutes.Of(_api).Where(route => !route.StartsWith("GET ", StringComparison.Ordinal)),
+            calls.Keys.Concat(WithoutEntry).Order(StringComparer.Ordinal));
+
+        foreach (var (route, (action, prepare)) in calls)
+        {
+            (await _owner.RefreshAsync()).Ok(); // The clock moves a little with every code.
+            var call = await prepare();
+            var before = (await _api.AuditAsync()).Count;
+
+            (await call()).Ok();
+
+            var added = (await _api.AuditAsync())[before..];
+            Assert.True(added.Exists(entry => entry.Action == action && entry.AdminUserId is not null), $"{route}: no {action}");
+        }
+
+        string[] secrets = [AdminApi.Password, Temporary, "passwordHash", "twoFactorSecret", "recoveryCode", .. _ownerApp.RecoveryCodes];
+        Assert.All((await _api.AuditAsync()).Where(entry => entry.ChangesJson is not null), entry => Assert.All(secrets,
+            secret => Assert.DoesNotContain(secret, entry.ChangesJson, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>A code works once, so each use needs a later one.</summary>
+    private string NextCode(Authenticator app)
+    {
+        _api.Clock.Advance(TimeSpan.FromSeconds(30));
+        return app.Code();
+    }
+
+    private async Task<(string Email, int Id)> AddAsync(bool mustChangePassword = false)
+    {
+        var email = $"person{++_people}@example.com";
+        return (email, await _api.AddAdminAsync(email, AdminRole.OrdersStaff, mustChangePassword));
+    }
+}

@@ -27,6 +27,9 @@ public sealed partial record Error
     /// <summary>Messages per camelCase field name, for validation failures.</summary>
     public IReadOnlyDictionary<string, string[]>? Fields { get; init; }
 
+    /// <summary>When a locked account may try again, in UTC. Only AUTH_LOCKED has it.</summary>
+    public DateTime? LockoutEndsAt { get; init; }
+
     [GeneratedRegex(@"\A[A-Z][A-Z0-9]*(_[A-Z0-9]+)*\z")]
     private static partial Regex CodePattern();
 }

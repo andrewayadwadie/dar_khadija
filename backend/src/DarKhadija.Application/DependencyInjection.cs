@@ -1,5 +1,7 @@
 using System.Reflection;
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Admins;
+using DarKhadija.Application.Admins.Auth;
 using DarKhadija.Application.Behaviors;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,12 +16,12 @@ public static class DependencyInjection
         Assembly[] assemblies = [typeof(DependencyInjection).Assembly, .. others];
 
         services.AddScoped<IDispatcher, Dispatcher>();
-        services.AddValidatorsFromAssemblies(assemblies);
+        services.AddValidatorsFromAssemblies(assemblies, includeInternalTypes: true);
         services.Scan(scan => scan
             .FromAssemblies(assemblies)
             .AddClasses(classes => classes
                 .AssignableToAny(typeof(ICommandHandler<,>), typeof(IQueryHandler<,>))
-                .Where(type => !type.IsGenericType))
+                .Where(type => !type.IsGenericType), publicOnly: false)
             .AsImplementedInterfaces()
             .WithScopedLifetime());
 
@@ -29,6 +31,13 @@ public static class DependencyInjection
         services.TryDecorate(typeof(ICommandHandler<,>), typeof(LoggingDecorator.Command<,>));
         services.TryDecorate(typeof(IQueryHandler<,>), typeof(ValidationDecorator.Query<,>));
         services.TryDecorate(typeof(IQueryHandler<,>), typeof(LoggingDecorator.Query<,>));
+
+        services.AddScoped<SecurityLog>();
+        services.AddScoped<SessionService>();
+        services.AddScoped<SecondFactor>();
+        services.AddScoped<AccountRecovery>();
+        services.AddScoped<SignInFlow>();
+        services.AddScoped<SessionCheck>();
 
         return services;
     }

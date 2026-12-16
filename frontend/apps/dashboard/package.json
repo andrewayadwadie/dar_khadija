@@ -14,11 +14,15 @@
     "@dar-khadija/i18n": "workspace:*",
     "@dar-khadija/motion": "workspace:*",
     "@dar-khadija/ui": "workspace:*",
+    "@hookform/resolvers": "catalog:",
+    "@tanstack/react-query": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
     "next-intl": "catalog:",
-    "lucide-react": "catalog:"
+    "lucide-react": "catalog:",
+    "react-hook-form": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@dar-khadija/config": "workspace:*",

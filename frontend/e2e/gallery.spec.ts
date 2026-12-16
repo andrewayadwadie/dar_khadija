@@ -1,9 +1,10 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { dashboardUrl, pretendSignedIn } from "./support/dashboard";
 
 const apps = [
   { name: "storefront", url: "http://localhost:3000" },
-  { name: "dashboard", url: "http://localhost:3001" },
+  { name: "dashboard", url: dashboardUrl },
 ];
 /** The gallery is in the build only when it was made with ENABLE_GALLERY=true ("pnpm e2e:gallery"). */
 const enabled = process.env.ENABLE_GALLERY === "true";
@@ -18,16 +19,20 @@ const components = [
   "LanguageSwitch",
   "ThemeToggle",
   "Badge",
+  "Avatar",
   "Price",
   "Rating",
   "TextField",
   "Select",
   "Checkbox",
+  "Switch",
+  "CodeInput",
   "QuantityStepper",
   "SizePicker",
   "ColorSwatches",
   "Chip",
   "Tabs",
+  "Menu",
   "Breadcrumbs",
   "Alert",
   "Toast",
@@ -70,6 +75,10 @@ for (const app of apps) {
 
     test.describe("a normal production build", () => {
       test.skip(enabled, "This build has the gallery.");
+      // Without a session the dashboard soon leaves its 404 page for the sign-in page.
+      test.beforeEach(({ context }) =>
+        app.name === "dashboard" ? pretendSignedIn(context) : undefined,
+      );
 
       for (const locale of ["ar", "en"]) {
         test(`/${locale}/gallery is the normal 404 page`, async ({ page }) => {

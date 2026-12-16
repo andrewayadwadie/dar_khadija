@@ -12,6 +12,8 @@ export class ApiError extends Error implements Problem {
   readonly traceId: string;
   /** Validation messages by camelCase field name. */
   readonly errors?: Problem["errors"];
+  /** Only with AUTH_LOCKED: when a new try is allowed, in UTC. */
+  readonly lockoutEndsAt?: Problem["lockoutEndsAt"];
 
   constructor(problem: Problem, options?: ErrorOptions) {
     super(`${problem.code} (${problem.status})`, options);
@@ -20,6 +22,7 @@ export class ApiError extends Error implements Problem {
     this.code = problem.code;
     this.traceId = problem.traceId;
     this.errors = problem.errors;
+    this.lockoutEndsAt = problem.lockoutEndsAt;
   }
 
   static async fromResponse(response: Response): Promise<ApiError> {

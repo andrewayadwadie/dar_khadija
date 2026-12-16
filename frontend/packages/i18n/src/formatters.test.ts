@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { splitLatin } from "./bidi";
-import { formatDate, formatMoney, formatNumber, formatPhone } from "./formatters";
+import {
+  cairoDay,
+  formatCountdown,
+  formatDate,
+  formatMoney,
+  formatNumber,
+  formatPhone,
+  formatShortDate,
+  formatTime,
+} from "./formatters";
 
 describe("formatMoney", () => {
   it.each([
@@ -75,4 +84,32 @@ describe("splitLatin", () => {
         .join(""),
     ).toBe(text);
   });
+});
+
+describe("formatShortDate", () => {
+  const now = new Date("2026-12-16T10:00:00Z");
+
+  it("leaves out the current year only", () => {
+    expect(formatShortDate("2026-12-14T10:00:00Z", "ar", now)).toBe("١٤ ديسمبر");
+    expect(formatShortDate("2025-12-14T10:00:00Z", "en", now)).toBe("14 December 2025");
+  });
+
+  it("takes the year from Cairo, where the new one starts earlier", () => {
+    expect(formatShortDate("2025-12-31T23:30:00Z", "en", now)).toBe("1 January");
+  });
+});
+
+it("formatTime uses 12 hours and Cairo time", () => {
+  expect(formatTime("2026-12-14T19:15:00Z", "ar")).toBe("٩:١٥ م");
+  expect(formatTime("2026-12-14T19:15:00Z", "en")).toBe("9:15 pm");
+});
+
+it("cairoDay is the day that the API and date inputs use", () => {
+  expect(cairoDay("2026-12-14T23:30:00Z")).toBe("2026-12-15");
+});
+
+it("formatCountdown always has two digits on both sides", () => {
+  expect(formatCountdown(892, "ar")).toBe("١٤:٥٢");
+  expect(formatCountdown(65, "en")).toBe("01:05");
+  expect(formatCountdown(0, "en")).toBe("00:00");
 });

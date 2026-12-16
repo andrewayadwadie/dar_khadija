@@ -6,7 +6,7 @@ export default async function NotFound() {
   const locale = await getLocale();
 
   return (
-    <Shell locale={locale}>
+    <Shell locale={locale} whileLoading="page">
       <NotFoundContent locale={locale} />
     </Shell>
   );

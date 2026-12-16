@@ -23,6 +23,8 @@ internal sealed class ExceptionTranslator : IExceptionTranslator
             {
                 case DbUpdateConcurrencyException:
                     return Conflict;
+                case SqlException { Number: 2601 or 2627 }: // Someone else took a unique value first.
+                    return Conflict;
                 case SqlException sql when IsConnectionFailure(sql):
                 case RedisConnectionException or RedisTimeoutException:
                     return Unavailable;

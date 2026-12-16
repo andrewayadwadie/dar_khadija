@@ -90,10 +90,16 @@
 
 Every admin write invalidates the related Redis cache tags and the storefront's Next.js revalidation tags (via a signed webhook `POST {storefront}/api/revalidate`).
 
+## Admin sign-in (002)
+- Every answer of a sign-in step has `step`: `SignedIn` (with `accessToken`, `expiresIn` and `admin`), or `TwoFactorCode`, `NewPassword` or `TwoFactorSetup` (with a `challengeToken` for the next call).
+- `admin`, also returned by `/admin/auth/me`: `{ id, fullName, email, role, permissions, twoFactorEnabled, twoFactorEnabledAt, recoveryCodesLeft, passwordChangedAt, preferredLocale, preferredTheme }`. `twoFactorEnabledAt` and `recoveryCodesLeft` are null while 2FA is off; the two dates are also null when not known.
+- `AUTH_LOCKED` (429) has `lockoutEndsAt` (UTC, whole seconds) next to `code`, from sign-in, the 2FA step and the signed-in 2FA endpoints. It is the same for known and unknown emails, and later tries do not move it. No other error has it.
+- `GET /admin/audit-log` filters: `adminId`, `category=(Change|Security|SignIn)`, `entityType`, `from`, `to` (whole days in Cairo), `page`, `pageSize`.
+
 ## Coupon error codes (012)
 Storefront: `COUPON_INVALID`, `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USAGE_LIMIT_REACHED`, `COUPON_NOT_APPLICABLE`, `COUPON_MIN_SUBTOTAL` (+`remaining`), `COUPON_MIN_ITEMS` (+`remaining`), `COUPON_NOT_ELIGIBLE`, `COUPON_FIRST_ORDER_ONLY`, `COUPON_CUSTOMER_LIMIT_REACHED`, `COUPON_RATE_LIMITED`.
 Admin: `COUPON_CODE_TAKEN`, `COUPON_FIELD_LOCKED`, `COUPON_INVALID_VALUE`, `COUPON_INVALID_DATES`, `COUPON_SCOPE_EMPTY`.
 
 ## Other endpoints added by the plans
 - `GET /pages/{key}` (about, returns, delivery, privacy, terms) · `POST /newsletter` · `GET /products/{id}/stock` · `GET /products/{id}/variants/availability` · `GET /products/cards?ids=` · `GET /favorites/ids` · `GET /reviews` · `GET /me/reviews` · `POST /me/phone/confirm` · `DELETE /me`
-- Admin: `/admin/auth/me`, `/admin/auth/2fa/*`, `/admin/users/*`, `/admin/audit-log`, `/admin/pages/{key}`, `/admin/uploads/images`, `/admin/lookups/{kind}`, `/admin/insights/search`, `/admin/search-synonyms`, `/admin/orders/events` (SSE), `/admin/orders/{id}/invoice.pdf`, `/admin/orders/{id}/packing-slip.pdf`, `/admin/reviews/bulk`, `/admin/customers/{id}/block|unblock`, `/admin/reports/*`.
+- Admin: `/admin/auth/me` (GET, PUT; see "Admin sign-in"), `/admin/auth/2fa/*` (`setup`, `confirm`, `disable`, `recovery-codes`), `/admin/auth/password`, `/admin/auth/password/first`, `/admin/auth/logout-all`, `/admin/users/*` (incl. `DELETE /admin/users/{id}/2fa`), `/admin/security-settings`, `/admin/audit-log`, `/admin/pages/{key}`, `/admin/uploads/images`, `/admin/lookups/{kind}`, `/admin/insights/search`, `/admin/search-synonyms`, `/admin/orders/events` (SSE), `/admin/orders/{id}/invoice.pdf`, `/admin/orders/{id}/packing-slip.pdf`, `/admin/reviews/bulk`, `/admin/customers/{id}/block|unblock`, `/admin/reports/*`.

@@ -21,4 +21,7 @@ internal sealed record Problem
 
     /// <summary>Validation messages by camelCase field name.</summary>
     public IReadOnlyDictionary<string, string[]>? Errors { get; init; }
+
+    /// <summary>Only with AUTH_LOCKED: when she can try again, in UTC and whole seconds.</summary>
+    public DateTime? LockoutEndsAt { get; init; }
 }

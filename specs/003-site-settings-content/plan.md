@@ -31,7 +31,7 @@ frontend/apps/storefront/
 ## Data model
 | Table | Columns |
 |---|---|
-| SiteSettings | Id=1, BrandEmail?, WhatsAppNumber?, AddressAr/En?, MapUrl?, WorkingHoursAr/En?, LowStockThreshold tinyint=5, FreeShippingThreshold decimal?, AnnouncementAr/En?, AnnouncementUrl?, AnnouncementActive, AnnouncementStartsAt?/EndsAt?, SeoTitleAr/En, SeoDescriptionAr/En, DefaultOgImageUrl?, RequireTwoFactorForAdmins, RowVersion |
+| SiteSettings | Id=1, BrandEmail?, WhatsAppNumber?, AddressAr/En?, MapUrl?, WorkingHoursAr/En?, LowStockThreshold tinyint=5, FreeShippingThreshold decimal?, AnnouncementAr/En?, AnnouncementUrl?, AnnouncementActive, AnnouncementStartsAt?/EndsAt?, SeoTitleAr/En, SeoDescriptionAr/En, DefaultOgImageUrl?, RowVersion |
 | PhoneNumber | Id, LabelAr, LabelEn, NumberE164, IsWhatsApp, DisplayOrder |
 | SocialLink | Id, Platform tinyint, Url, IsActive, DisplayOrder |
 | ContentPage | Id, Key (about/returns/delivery/privacy/terms, unique), TitleAr/En, BodyHtmlAr/En, BodyJsonAr/En, HeroImageUrl?, SeoTitleAr/En?, SeoDescriptionAr/En?, PublishedAt? |

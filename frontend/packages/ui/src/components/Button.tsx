@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
 import { cx } from "../cx";
 import { Icon, type IconProps } from "./Icon";
 
@@ -8,6 +8,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   variant?: "primary" | "secondary" | "outline" | "ghost" | "link";
   size?: "sm" | "md" | "lg";
   block?: boolean;
+  /** Takes no presses meanwhile, but keeps the focus, which a disabled button loses. */
   loading?: boolean;
   iconStart?: IconProps["name"];
   iconEnd?: IconProps["name"];
@@ -37,6 +38,9 @@ const sizes = {
 const nudge =
   "transition-[translate] duration-fast motion-safe:group-hover/button:translate-x-1 motion-safe:rtl:group-hover/button:-translate-x-1";
 
+/** Also stops the form from being sent again, with the button or with Enter in a field. */
+const ignore = (event: MouseEvent) => event.preventDefault();
+
 export function Button({
   variant = "primary",
   size = "md",
@@ -47,6 +51,7 @@ export function Button({
   href,
   className,
   disabled,
+  onClick,
   type = "button",
   children,
   ...rest
@@ -54,11 +59,11 @@ export function Button({
   const iconSize = size === "sm" ? 16 : 20;
   const classes = cx(
     "group/button items-center justify-center gap-2 rounded-pill border-[1.5px] font-sans font-semibold whitespace-nowrap no-underline",
-    "transition duration-fast motion-safe:active:scale-97 disabled:cursor-not-allowed disabled:active:scale-100",
+    "transition duration-fast motion-safe:active:scale-97 disabled:cursor-not-allowed disabled:active:scale-100 aria-disabled:cursor-not-allowed aria-disabled:active:scale-100",
     loading ? "opacity-80" : "disabled:opacity-45",
     block ? "flex w-full" : "inline-flex",
     variants[variant],
-    variant === "link" ? "text-button" : sizes[size],
+    variant === "link" ? "min-h-6 text-button" : sizes[size],
     className,
   );
   const content = (
@@ -88,7 +93,9 @@ export function Button({
     <button
       {...rest}
       type={type}
-      disabled={disabled || loading}
+      disabled={disabled}
+      aria-disabled={loading || undefined}
+      onClick={loading ? ignore : onClick}
       aria-busy={loading || undefined}
       className={classes}
     >

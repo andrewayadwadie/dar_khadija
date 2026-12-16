@@ -1,8 +1,11 @@
+using DarKhadija.Api.Auth;
+using DarKhadija.Api.Commands;
 using DarKhadija.Api.Endpoints;
 using DarKhadija.Api.Middleware;
 using DarKhadija.Api.OpenApi;
 using DarKhadija.Application;
 using DarKhadija.Infrastructure;
+using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.HttpOverrides;
 using Scalar.AspNetCore;
 using Serilog;
@@ -22,19 +25,31 @@ if (builder.Environment.IsDevelopment())
     builder.Services.AddDatabaseInitializer();
 }
 
+builder.Services.AddAdminAuth();
 builder.Services.AddApiOpenApi();
-builder.Services.AddRateLimiter(options => options.UseApiErrors()); // Policies arrive with the endpoints that need them.
+builder.Services.AddRateLimiter(options =>
+{
+    options.UseApiErrors();
+    options.AddAdminPolicies();
+});
 builder.Services.AddResponseCompression();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
     options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
-builder.Services.AddCors(options => options.AddDefaultPolicy(policy => policy
-    .WithOrigins(builder.Configuration.GetSection("Cors:Origins").Get<string[]>() ?? [])
-    .AllowAnyHeader()
-    .AllowAnyMethod()
-    .AllowCredentials()
-    .WithExposedHeaders(CorrelationId.HeaderName, "Retry-After")));
+builder.Services.AddCors(options =>
+{
+    options.AddDefaultPolicy(policy => Allow(policy, "Cors:Origins"));
+    // Separate, so a page of the storefront can never read an answer meant for an admin.
+    options.AddPolicy(AdminAuth.CorsPolicy, policy => Allow(policy, "Cors:AdminOrigins"));
+});
 
 var app = builder.Build();
+
+if (args is ["admin", .. var command])
+{
+    return await AdminCommands.RunAsync(app.Services, command, AdminConsole.Create());
+}
+
+app.Services.CheckAuthKeys();
 
 app.UseForwardedHeaders();
 app.UseCorrelationId();
@@ -44,6 +59,8 @@ app.UseResponseCompression();
 app.UseApiErrors();
 app.UseCors();
 app.UseRateLimiter();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapHealth();
 app.MapEndpointGroups();
@@ -55,3 +72,11 @@ if (app.Environment.IsDevelopment())
 }
 
 await app.RunAsync();
+return 0;
+
+void Allow(CorsPolicyBuilder policy, string setting) => policy
+    .WithOrigins(builder.Configuration.GetSection(setting).Get<string[]>() ?? [])
+    .AllowAnyHeader()
+    .AllowAnyMethod()
+    .AllowCredentials()
+    .WithExposedHeaders(CorrelationId.HeaderName, "Retry-After");

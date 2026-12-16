@@ -1,96 +1,84 @@
-import type { Locale } from "@dar-khadija/i18n";
-import { Icon, type IconProps, strings } from "@dar-khadija/ui";
-import logoMark from "@dar-khadija/ui/brand/logo-mark-transparent.png";
-import {
-  ArrowUpDown,
-  ChartNoAxesColumn,
-  FileText,
-  Folder,
-  Layers,
-  MessageSquare,
-  Package,
-  PanelsTopLeft,
-  ShieldCheck,
-  ShoppingBag,
-  Store,
-  Tag,
-  Truck,
-  Users,
-} from "lucide-react";
-import { getTranslations } from "next-intl/server";
-import Image from "next/image";
+"use client";
+
+import { Avatar, IconButton, Skeleton } from "@dar-khadija/ui";
+import { LogOut } from "lucide-react";
+import { useTranslations } from "next-intl";
+import { usePermissions } from "@/lib/auth/use-permissions";
+import { managementSections, type Section, storeSections } from "@/lib/navigation";
+import { useSignOut } from "@/lib/auth/use-sign-out";
+import { Brand } from "./Brand";
 import { SidebarLink } from "./SidebarLink";
 
-/** The pages arrive with later features; until then these links open the 404 page. */
-const groups = [
-  {
-    title: "shop",
-    links: [
-      { key: "orders", path: "/orders", icon: ShoppingBag },
-      { key: "products", path: "/products", icon: Package },
-      { key: "categories", path: "/categories", icon: Folder },
-      { key: "merchandising", path: "/merchandising", icon: ArrowUpDown },
-      { key: "inventory", path: "/inventory", icon: Layers },
-    ],
-  },
-  {
-    title: "people",
-    links: [
-      { key: "customers", path: "/customers", icon: Users },
-      { key: "reviews", path: "/reviews", icon: "star" },
-      { key: "messages", path: "/messages", icon: MessageSquare },
-      { key: "promoCodes", path: "/promo-codes", icon: Tag },
-    ],
-  },
-  {
-    title: "settings",
-    links: [
-      { key: "store", path: "/settings/store", icon: Store },
-      { key: "shipping", path: "/settings/shipping", icon: Truck },
-      { key: "home", path: "/settings/home", icon: PanelsTopLeft },
-      { key: "pages", path: "/settings/pages", icon: FileText },
-      { key: "admins", path: "/settings/admins", icon: ShieldCheck },
-    ],
-  },
-] as const satisfies {
-  title: string;
-  links: { key: string; path: string; icon: IconProps["name"] }[];
-}[];
-
-/** The brand and the sections. Shown beside the page, or inside MenuDrawer on small screens. */
-export async function Sidebar({ locale }: { locale: Locale }) {
-  const t = await getTranslations({ locale, namespace: "dashboard" });
+/** The sections that the admin may open. Beside the page, or inside MenuDrawer on small screens. */
+export function Sidebar() {
+  const t = useTranslations("dashboard");
+  const { admin, can } = usePermissions();
+  const { signOut, pending } = useSignOut();
+  const allowed = (sections: Section[]) => sections.filter(({ permission }) => can(permission));
+  const management = allowed(managementSections);
 
   return (
-    <nav aria-label={t("name")} className="flex flex-col px-3 py-5">
-      <div className="flex items-center gap-3 px-2 pt-1 pb-5">
-        <Image src={logoMark} alt="" width={29} height={40} className="h-10 w-10 object-contain" />
-        <div className="flex flex-col">
-          <span className="text-title text-ink-heading">{strings[locale].brandName}</span>
-          <span className="text-caption text-ink-muted">{t("name")}</span>
-        </div>
+    <div className="flex min-h-full flex-col gap-4 px-4 pt-5 pb-5">
+      <div className="px-2">
+        <Brand withStoreName />
       </div>
-      <SidebarLink href={`/${locale}`} includeSubpages={false}>
-        <Icon name={ChartNoAxesColumn} size={18} />
-        {t("nav.overview")}
-      </SidebarLink>
-      {groups.map((group) => (
-        <div key={group.title}>
-          <h2 className="px-3 pt-4 pb-1.5 text-overline text-accent-text">
-            {t(`nav.${group.title}`)}
-          </h2>
-          <ul className="grid gap-0.5">
-            {group.links.map((link) => (
-              <li key={link.key}>
-                <SidebarLink href={`/${locale}${link.path}`}>
-                  <Icon name={link.icon} size={18} />
-                  {t(`nav.${link.key}`)}
-                </SidebarLink>
-              </li>
+      <nav aria-label={t("name")} aria-busy={!admin} className="flex-1">
+        {admin ? (
+          <>
+            <Links sections={allowed(storeSections)} />
+            {management.length > 0 && (
+              <>
+                <h2 className="px-3 pt-4 pb-2 text-caption text-ink-muted">
+                  {t("nav.management")}
+                </h2>
+                <Links sections={management} />
+              </>
+            )}
+          </>
+        ) : (
+          <div aria-hidden className="grid gap-1">
+            {storeSections.map(({ key }) => (
+              <div key={key} className="flex h-11 items-center px-3">
+                <Skeleton className="h-5 w-3/4" />
+              </div>
             ))}
-          </ul>
-        </div>
+          </div>
+        )}
+      </nav>
+      <div className="flex h-15 items-center gap-2.5 border-t border-line pt-4">
+        {admin ? (
+          <>
+            <Avatar name={admin.fullName} size="sm" />
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-label text-ink">{admin.fullName}</p>
+              <p className="text-caption text-ink-muted">{t(`roles.${admin.role}`)}</p>
+            </div>
+            <IconButton
+              icon={LogOut}
+              size="sm"
+              variant="quiet"
+              label={t("account.signOut")}
+              disabled={pending}
+              onClick={() => signOut()}
+              className="rtl:[&_svg]:-scale-x-100"
+            />
+          </>
+        ) : (
+          <Skeleton className="h-9 flex-1" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+function Links({ sections }: { sections: Section[] }) {
+  return (
+    <ul className="grid gap-1">
+      {sections.map((section) => (
+        <li key={section.key}>
+          <SidebarLink section={section} />
+        </li>
       ))}
-    </nav>
+    </ul>
   );
 }

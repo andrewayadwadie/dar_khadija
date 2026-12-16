@@ -1,16 +1,11 @@
 "use client";
 
 import { Drawer, IconButton, LanguageSwitch, ThemeToggle, useLocale } from "@dar-khadija/ui";
-import { type ReactNode, useState } from "react";
-
-export interface MenuDrawerProps {
-  /** Between the language and theme buttons, which stay in view while the sections scroll. */
-  footer: ReactNode;
-  children: ReactNode;
-}
+import { useState } from "react";
+import { Sidebar } from "./Sidebar";
 
 /** The menu button of small screens, with the sidebar in a drawer. */
-export function MenuDrawer({ footer, children }: MenuDrawerProps) {
+export function MenuDrawer() {
   const { t } = useLocale();
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -37,11 +32,10 @@ export function MenuDrawer({ footer, children }: MenuDrawerProps) {
             if ((event.target as Element).closest("a")) close();
           }}
         >
-          {children}
+          <Sidebar />
         </div>
-        <div className="flex items-center justify-between border-t border-line px-5 py-4">
+        <div className="flex items-center justify-between border-t border-line px-5 py-3">
           <LanguageSwitch />
-          {footer}
           <ThemeToggle />
         </div>
       </Drawer>
