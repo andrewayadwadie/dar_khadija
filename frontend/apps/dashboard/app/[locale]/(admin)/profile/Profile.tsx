@@ -163,7 +163,7 @@ function ProfileOf({ admin }: { admin: AdminProfile }) {
           </Card>
         </form>
         <div className="grid gap-6">
-          <PasswordCard email={admin.email} />
+          <PasswordCard admin={admin} />
           <SecurityCard admin={admin} />
         </div>
       </div>

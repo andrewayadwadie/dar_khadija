@@ -177,8 +177,8 @@
 
 - [X] T062 [P] [US5] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Admins/ProfileTests.cs`: update name, language and theme; a password change needs the current one, ends her other sessions and keeps this one; role and email cannot be changed here
 - [X] T063 [US5] Implement UpdateMe in `backend/src/DarKhadija.Application/Admins/Profile/UpdateMe.cs` and ChangePassword in `backend/src/DarKhadija.Application/Admins/Auth/ChangePassword.cs`, map them, add their rows to the endpoint sweep, and run `gen:api` (depends on T062)
-- [ ] T064 [US5] Complete `frontend/apps/dashboard/app/[locale]/(admin)/profile/page.tsx` with name, password and the date of its last change, language, theme, 2FA status and new recovery codes, and apply the saved language and theme after sign-in (depends on T063, T077)
-- [ ] T065 [US5] Write `frontend/e2e/dashboard-profile.spec.ts`, including the new date after a password change (depends on T064)
+- [X] T064 [US5] Complete `frontend/apps/dashboard/app/[locale]/(admin)/profile/page.tsx` with name, password and the date of its last change, language, theme, 2FA status and new recovery codes, and apply the saved language and theme after sign-in (depends on T063, T077)
+- [X] T065 [US5] Write `frontend/e2e/dashboard-profile.spec.ts`, including the new date after a password change (depends on T064)
 
 **Checkpoint**: all five stories work.
 

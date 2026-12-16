@@ -1,9 +1,10 @@
 "use client";
 
-import { useApi } from "@dar-khadija/api-client";
+import { type components, useApi } from "@dar-khadija/api-client";
+import { formatShortDate } from "@dar-khadija/i18n";
 import { Button, TextField } from "@dar-khadija/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { Card } from "@/components/Card";
@@ -11,9 +12,12 @@ import { FormError } from "@/components/FormError";
 import { useToast } from "@/components/ToastProvider";
 import { MIN_PASSWORD } from "@/lib/password";
 import { errorCode, useErrorText } from "@/lib/use-error-text";
+import { useRefresh } from "@/lib/use-refresh";
 
-export function PasswordCard({ email }: { email: string }) {
+export function PasswordCard({ admin }: { admin: components["schemas"]["AdminProfile"] }) {
   const t = useTranslations("dashboard");
+  const locale = useLocale();
+  const refresh = useRefresh();
   const errorText = useErrorText();
   const toast = useToast();
   const change = useApi().useMutation("put", "/api/v1/admin/auth/password");
@@ -43,6 +47,7 @@ export function PasswordCard({ email }: { email: string }) {
       {
         onSuccess: () => {
           form.reset();
+          refresh.me();
           toast("success", t("profile.passwordChanged"));
         },
       },
@@ -53,9 +58,16 @@ export function PasswordCard({ email }: { email: string }) {
 
   return (
     <Card title={t("auth.password")}>
+      {admin.passwordChangedAt && (
+        <p className="text-body-sm text-ink-muted">
+          {t("profile.passwordChangedOn", {
+            date: formatShortDate(admin.passwordChangedAt, locale),
+          })}
+        </p>
+      )}
       {!field && <FormError error={change.error} />}
       <form noValidate onSubmit={submit} onChange={() => change.reset()} className="grid gap-4">
-        <input type="text" autoComplete="username" value={email} readOnly hidden />
+        <input type="text" autoComplete="username" value={admin.email} readOnly hidden />
         <TextField
           {...form.register("current")}
           type="password"

@@ -99,7 +99,7 @@ frontend/apps/dashboard/
 | GET/PUT | /security-settings | `{ requireTwoFactorForAdmins }` (Owner) |
 | GET | /audit-log | `?adminId&category&entityType&from&to&page&pageSize` (Owner) |
 
-Error codes: `AUTH_INVALID_CREDENTIALS`, `AUTH_LOCKED`, `AUTH_2FA_INVALID`, `AUTH_TOKEN_REUSED`, `AUTH_CHALLENGE_EXPIRED`, `ADMIN_LAST_OWNER`, `ADMIN_EMAIL_TAKEN`, `ADMIN_OWN_ACCOUNT`, `TWO_FACTOR_REQUIRED` (own 2FA cannot be turned off), `OWNER_TWO_FACTOR_NEEDED` (rule cannot be turned on), `FORBIDDEN`, `AUTH_SESSION_ENDED`, `AUTH_PASSWORD_WRONG`, `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_COMMON`, `PASSWORD_UNCHANGED`, `TWO_FACTOR_ALREADY_ON`, `TWO_FACTOR_NOT_STARTED`, `ADMIN_OWNER_EXISTS` (server command), `ADMIN_NOT_FOUND`. A unique-key clash that slips past the checks is `CONCURRENCY_CONFLICT`.
+Error codes: `AUTH_INVALID_CREDENTIALS`, `AUTH_LOCKED`, `AUTH_2FA_INVALID`, `AUTH_TOKEN_REUSED`, `AUTH_CHALLENGE_EXPIRED`, `ADMIN_LAST_OWNER`, `ADMIN_EMAIL_TAKEN`, `ADMIN_OWN_ACCOUNT`, `TWO_FACTOR_REQUIRED` (own 2FA cannot be turned off), `OWNER_TWO_FACTOR_NEEDED` (rule cannot be turned on), `FORBIDDEN`, `AUTH_SESSION_ENDED`, `AUTH_PASSWORD_WRONG`, `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_TOO_COMMON`, `PASSWORD_UNCHANGED`, `TWO_FACTOR_ALREADY_ON`, `TWO_FACTOR_NOT_STARTED`, `ADMIN_OWNER_EXISTS` (server command), `ADMIN_NOT_FOUND`. A unique-key clash that slips past the checks is `CONCURRENCY_CONFLICT`.
 
 `AUTH_LOCKED` adds `lockoutEndsAt` to the problem body (FR-002). No other error has it.
 

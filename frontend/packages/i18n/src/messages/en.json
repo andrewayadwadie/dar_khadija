@@ -363,6 +363,7 @@
       "system": "Same as device",
       "changePassword": "Change password",
       "passwordChanged": "Password changed. Your sessions on other devices have ended.",
+      "passwordChangedOn": "Last changed: {date}",
       "security": "Security",
       "codesLeft": "{left} of {total} recovery codes left",
       "noCodesLeft": "No recovery codes left. Create new ones.",
