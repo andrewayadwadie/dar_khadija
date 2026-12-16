@@ -103,15 +103,20 @@ jobs:
         with:
           persist-credentials: false
 
-      # Only this run's throwaway database ever uses it.
-      - name: Make a random database password
+      # Only this run's throwaway database ever uses them.
+      - name: Make a random database password and Owner
         run: |
           password="Aa1!$(openssl rand -hex 24)"
+          owner_password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
+          echo "::add-mask::$owner_password"
           {
             echo "MSSQL_SA_PASSWORD=$password"
             echo "ConnectionStrings__Database=Server=localhost,1433;Database=DarKhadija;User Id=sa;Password=$password;TrustServerCertificate=True"
             echo "ConnectionStrings__Redis=localhost:6379"
+            echo "Seed__OwnerEmail=owner@example.com"
+            echo "Seed__OwnerPassword=$owner_password"
+            echo "API_PROXY_TARGET=https://localhost:7001"
           } >> "$GITHUB_ENV"
 
       - name: Start the database and cache

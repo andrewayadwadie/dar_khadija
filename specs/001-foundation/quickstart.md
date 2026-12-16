@@ -17,13 +17,15 @@ cp .env.example .env            # then set MSSQL_SA_PASSWORD to a strong passwor
 API=backend/src/DarKhadija.Api
 dotnet user-secrets set "ConnectionStrings:Database" "Server=localhost,1433;Database=DarKhadija;User Id=sa;Password=<same password>;TrustServerCertificate=True" --project $API
 dotnet user-secrets set "ConnectionStrings:Redis" "localhost:6379" --project $API
+dotnet user-secrets set "Seed:OwnerEmail" "<your email>" --project $API          # the first dashboard account
+dotnet user-secrets set "Seed:OwnerPassword" "<at least 10 characters, not a common password>" --project $API
 dotnet dev-certs https --trust
 pnpm -C frontend install
 pnpm -C frontend exec playwright install chromium   # only for the browser tests
 ```
 If port 1433 or 6379 is already used, set `MSSQL_PORT` or `REDIS_PORT` in `.env` and the same port in the connection string.
 
-`.env` and user secrets are never committed. The first Owner admin's secrets are added in 002.
+`.env` and user secrets are never committed. The first start creates the Owner from the two `Seed` secrets; changing them later does not change her account. To change a forgotten password, see [002's quickstart](../002-admin-auth-rbac/quickstart.md).
 
 ## Start everything
 ```bash
@@ -70,6 +72,6 @@ dotnet test backend             # needs Docker (Testcontainers)
                                 # or set TEST_SQL_CONNECTION and TEST_REDIS_CONNECTION to use running servers
 pnpm -C frontend lint
 pnpm -C frontend test
-pnpm -C frontend build && pnpm -C frontend e2e
+API_PROXY_TARGET=https://localhost:7001 pnpm -C frontend build && pnpm -C frontend e2e
 pnpm -C frontend e2e:gallery   # builds with the gallery on, so run "build" again before "e2e"
 ```
