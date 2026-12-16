@@ -58,7 +58,7 @@ export function SignInForm() {
   return (
     <>
       {lockout ? (
-        <AuthTitle icon={Lock} title={t("signIn.lockedTitle")}>
+        <AuthTitle key="locked" takesFocus icon={Lock} title={t("signIn.lockedTitle")}>
           {t("signIn.lockedLead")}
         </AuthTitle>
       ) : (

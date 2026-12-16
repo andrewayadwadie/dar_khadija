@@ -189,10 +189,10 @@
 - [X] T066 Add a check in `backend/tests/DarKhadija.Api.IntegrationTests/Auditing/WriteRoutesTests.cs` that every admin write route leaves an audit entry, failing for a route it does not know (SC-003)
 - [X] T067 [P] Measure sign-in at p95 against 1 second (SC-001) and adjust the hash cost in `backend/src/DarKhadija.Infrastructure/Auth/AdminPasswordHasher.cs` only if it fails; renew a session across a simulated 8-hour day (SC-004)
 - [X] T068 [P] Run `/security-review` on the branch, and confirm that logs, errors and audit entries hold no password, code, secret or token
-- [ ] T069 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, reduced motion, no layout shift; fix in `frontend/apps/dashboard/`
+- [X] T069 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, reduced motion, no layout shift; fix in `frontend/apps/dashboard/`
 - [X] T070 [P] Align `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` (the three server commands) with what was built
 - [X] T071 Write `specs/002-admin-auth-rbac/quickstart.md` with a manual check per story and all three server commands and how to create the two production keys (`openssl rand -base64 32`), then follow it from a clean database
-- [ ] T078 Bring `docs/05-data-model.md`, `docs/06-api-contract.md` and `specs/002-admin-auth-rbac/quickstart.md` up to date with T072 to T077 and the finished screens (depends on T074, T077)
+- [X] T078 Bring `docs/05-data-model.md`, `docs/06-api-contract.md` and `specs/002-admin-auth-rbac/quickstart.md` up to date with T072 to T077 and the finished screens (depends on T074, T077)
 
 ---
 

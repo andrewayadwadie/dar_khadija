@@ -37,6 +37,9 @@ async function confirmSetup(page: Page, code: string) {
 
 async function readCodes(page: Page) {
   await expect(title(page)).toHaveText("رموز الاسترداد");
+  // The button she pressed is gone. Her place is now the title, which is above it on a phone.
+  await expect(title(page)).toBeFocused();
+  await expect(title(page)).toBeInViewport();
   const codes = page.getByRole("main").getByText(/^[A-Z0-9]+(-[A-Z0-9]+)+$/);
   await expect(codes).toHaveCount(10);
   return codes.allInnerTexts();
@@ -169,6 +172,7 @@ test("wrong codes lock the account and show the time left", async ({ page, brows
   }
 
   await expect(title(hers)).toHaveText("تم إيقاف الدخول مؤقتاً");
+  await expect(title(hers)).toBeFocused();
   const timeLeft = hers.getByText(/يمكن المحاولة مرة أخرى بعد [٠-٩]{2}:[٠-٩]{2} دقيقة/);
   const first = await timeLeft.textContent();
   await expect(timeLeft).not.toHaveText(first ?? "");
@@ -223,6 +227,7 @@ test("the rule for all asks for the setup at the next sign-in", async ({ page, b
       noras.getByText("فعّلي التحقق بخطوتين على حسابك أولاً من الملف الشخصي."),
     ).toBeVisible();
     await expect(requireForAll(noras)).not.toBeChecked();
+    await expect(requireForAll(noras)).toBeFocused();
     const norasApp = await turnOn(noras);
     await noras.goto(adminsPage);
     await requireForAll(noras).press("Space");

@@ -2,28 +2,34 @@
 
 Run every command from the repository root. First finish the one-time setup in [001's quickstart](../001-foundation/quickstart.md), including the two `Seed` secrets.
 
-Signing in and out works in the dashboard at http://localhost:3001. The other pages are still being finished, so do their checks in the API reference at https://localhost:7001/scalar. Copy the `accessToken` from a sign-in into its "Authentication" field. The session cookie works there too.
+Do the checks in the dashboard at http://localhost:3001. It opens in Arabic; the names below are from the English version (http://localhost:3001/en). Use a second browser or a private window for the second admin, so that both stay signed in.
 
 ## Check that it works
 
-Sign-in allows 10 tries a minute from one address, so a fast run through the list can be answered with 429. Wait a minute and go on.
+Start `./scripts/dev.sh` on an empty database. Sign-in allows 10 tries a minute from one address, so a fast run through the list can be answered with "too many requests". Wait a minute and go on.
 
-| # | Do this | Expect |
-|---|---|---|
-| 1 | Start `./scripts/dev.sh` on an empty database, then `POST /admin/auth/login` with the `Seed` email and password | `step` is `SignedIn`, with `accessToken` and the Owner's permissions |
-| 2 | `POST /admin/auth/refresh` | A new `accessToken` |
-| 3 | `POST /admin/auth/logout`, then call `GET /admin/auth/me` with the old token | 401 |
-| 4 | Sign in with a wrong password 5 times, then with the right one | `AUTH_INVALID_CREDENTIALS` five times, then `AUTH_LOCKED` for 15 minutes, also with the right password. A wrong 2FA code since the last finished sign-in counts too. `admin reset-password` unlocks at once |
-| 5 | As the Owner, `POST /admin/users` with role `OrdersStaff`, then sign in as the new admin | `step` is `NewPassword`, with a `challengeToken` and no `accessToken` |
-| 6 | `POST /admin/auth/password/first` with that `challengeToken` and a new password | `SignedIn` |
-| 7 | With the new admin's token, `GET /admin/users` | 403 `FORBIDDEN` |
-| 8 | As the Owner, `PUT /admin/security-settings` with `requireTwoFactorForAdmins: true` | `OWNER_TWO_FACTOR_NEEDED` |
-| 9 | `POST /admin/auth/2fa/setup`, add `key` to an authenticator app, then `POST /admin/auth/2fa/confirm` with its code | 10 recovery codes |
-| 10 | Sign in again | `step` is `TwoFactorCode`; `POST /admin/auth/2fa` with the next code finishes it. The same code a second time is refused |
-| 11 | Repeat step 8, then sign in as the admin from step 5 | `step` is `TwoFactorSetup` |
-| 12 | `GET /admin/audit-log` as the Owner, with and without `category=SignIn` | Every step above, with no password, code or token in it |
-| 13 | `PATCH /admin/users/{id}/active` with `isActive: false` for the admin from step 5, then use that admin's token | 401 at once |
-| 14 | `PUT /admin/auth/me` with a new name and `preferredTheme: "dark"` | The profile with the new values |
+| # | Story | Do this | Expect |
+|---|---|---|---|
+| 1 | 1 | Open `/en/settings/admins` without a session | The sign-in page. After signing in with the `Seed` email and password, the admins page opens |
+| 2 | 1 | Reload the page | She stays signed in |
+| 3 | 1 | Sign in 5 times with an email that has no account, then once more | "Email or password is incorrect", then "Sign-in is paused for now" with a countdown from 15 minutes. Another email can still sign in meanwhile. `admin reset-password` unlocks a real account at once |
+| 4 | 2 | As the Owner: Admins → Add admin, role Orders staff. Copy the temporary password | The new account is in the table with "Must change password" |
+| 5 | 2 | Sign in as the new admin in the second browser | "Choose a new password". After saving one, the dashboard opens with only the sections of her role |
+| 6 | 2 | As the new admin, open `/en/settings/admins` by its address | "You don't have access to this page" |
+| 7 | 2 | As the Owner, edit your own account | While you are the only Owner, the role and "Account is active" cannot be changed |
+| 8 | 3 | As the Owner, turn on "Require two-step verification for every admin" | Refused: set up your own first |
+| 9 | 3 | Profile → Turn on. Scan the code, enter the first 6 digits | 10 recovery codes, shown once. "Finish" works after ticking that they are saved |
+| 10 | 3 | Sign out and in again with a code from the app, then again with a recovery code | Both work. The same recovery code is refused a second time, and the profile shows "9 of 10 recovery codes left" and "On since" today |
+| 11 | 3 | Repeat step 8, then sign out and in as the new admin | The setup page comes before the dashboard. Finish it, then turn the rule off again as the Owner |
+| 12 | 2 | As the Owner, use "More actions" for the new admin: Reset password, then Turn off two-step verification | Each ends her session. The next sign-in asks for a new password, and for no code |
+| 13 | 4 | As the Owner, open Audit log, then filter by admin, item type and dates | Every step above with who, when (Cairo time) and the IP address, and old and new values for changes. No password, code or token. The filters are in the address |
+| 14 | 5 | Profile: change your name, language and theme, then sign in on another browser | The name, language and theme are the same there |
+| 15 | 5 | Profile: change your password | "Last changed" is today, and the other browser is signed out at its next request |
+| 16 | 2 | As the Owner, edit the new admin and switch "Account is active" off | Her open dashboard goes to the sign-in page at its next request |
+
+The same calls can be made in the API reference at https://localhost:7001/scalar: copy the `accessToken` from a sign-in into its "Authentication" field.
+
+The browser tests cover these checks too: see "The dashboard's sign-in tests" in [001's quickstart](../001-foundation/quickstart.md).
 
 ## Server commands
 

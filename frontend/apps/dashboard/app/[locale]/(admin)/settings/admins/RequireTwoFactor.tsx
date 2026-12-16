@@ -26,10 +26,8 @@ export function RequireTwoFactor({ admins }: { admins: Admin[] | undefined }) {
     },
   });
   const without = admins?.filter((admin) => !admin.twoFactorEnabled).length;
-  const count =
-    admins && without !== undefined
-      ? ` ${t("withoutTwoFactor", { count: without, shown: num(without), total: num(admins.length) })}`
-      : "";
+  const count = (having: number, total: number) =>
+    t("withoutTwoFactor", { count: having, shown: num(having), total: num(total) });
 
   return (
     <section className="grid gap-4">
@@ -39,12 +37,27 @@ export function RequireTwoFactor({ admins }: { admins: Admin[] | undefined }) {
         </span>
         <Switch
           label={t("requireTitle")}
-          description={<span className="text-ink">{t("requireText") + count}</span>}
-          checked={settings.data?.requireTwoFactorForAdmins ?? false}
-          disabled={!settings.data || save.isPending}
-          onChange={(event) =>
-            save.mutate({ body: { requireTwoFactorForAdmins: event.target.checked } })
+          description={
+            <span className="text-ink">
+              {t("requireText")}{" "}
+              {admins && without !== undefined ? (
+                count(without, admins.length)
+              ) : (
+                // Keeps the room of the sentence, which may need one more line.
+                <span aria-hidden className="invisible">
+                  {count(2, 3)}
+                </span>
+              )}
+            </span>
           }
+          checked={settings.data?.requireTwoFactorForAdmins ?? false}
+          disabled={!settings.data}
+          // Not "disabled" while saving: the switch would lose the focus.
+          aria-disabled={save.isPending || undefined}
+          onChange={(event) => {
+            if (save.isPending) return;
+            save.mutate({ body: { requireTwoFactorForAdmins: event.target.checked } });
+          }}
           className="flex-1"
         />
       </div>

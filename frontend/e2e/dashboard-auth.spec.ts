@@ -110,6 +110,7 @@ test("a locked account shows the time left and allows a new try when it ends", a
   }
 
   await expect(title(page)).toHaveText("تم إيقاف الدخول مؤقتاً");
+  await expect(title(page)).toBeFocused();
   const button = page.getByRole("button", { name: "دخول", exact: true });
   const status = page.getByRole("status").filter({ hasText: /\S/ });
   const timeLeft = page.getByText(/يمكن المحاولة مرة أخرى بعد [٠-٩]{2}:[٠-٩]{2} دقيقة/);

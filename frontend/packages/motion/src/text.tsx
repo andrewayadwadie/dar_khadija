@@ -12,6 +12,8 @@ export interface RevealTextProps {
   as?: keyof typeof textElements;
   id?: string;
   className?: string;
+  /** -1 lets a script move the focus to a title. */
+  tabIndex?: number;
   /** Plain text: it is split at the spaces, so Arabic letters stay joined. */
   children: string;
 }

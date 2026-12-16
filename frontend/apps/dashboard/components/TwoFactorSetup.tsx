@@ -53,6 +53,7 @@ export function TwoFactorSetup({
       <>
         <PageHeader
           key="codes"
+          takesFocus
           title={t("recoveryCodes.title")}
           lead={t("recoveryCodes.lead")}
           breadcrumbs={breadcrumbs}

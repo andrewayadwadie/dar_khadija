@@ -198,6 +198,31 @@ test("the form refuses a taken email and protects the last Owner", async ({ page
   await expect(active).toBeChecked();
 });
 
+test("nothing above the table moves when the admins arrive", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await signIn(page);
+
+  for (const [locale, filters] of [
+    ["ar", "تصفية حسب الحالة"],
+    ["en", "Filter by status"],
+  ] as const) {
+    let answer = () => {};
+    const asked = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/api/v1/admin/users?*", async (route) => {
+      await asked;
+      await route.continue();
+    });
+    await page.goto(`/${locale}/settings/admins`);
+    const group = page.getByRole("group", { name: filters });
+    await expect(page.getByRole("switch")).toBeEnabled();
+    const before = await group.boundingBox();
+    answer();
+    await expect(page.getByRole("table")).toHaveAttribute("aria-busy", "false");
+    expect(await group.boundingBox(), locale).toEqual(before);
+    await page.unroute("**/api/v1/admin/users?*");
+  }
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`the screens are accessible and fit every width in ${colorScheme}`, async ({
     page,

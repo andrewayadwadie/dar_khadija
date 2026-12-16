@@ -8,7 +8,7 @@ export function BackToSignIn() {
   return (
     <Link
       href={`/${useLocale()}/login`}
-      className="text-body text-ink-muted underline underline-offset-4 hover:text-ink"
+      className="inline-flex min-h-6 items-center text-body text-ink-muted underline underline-offset-4 hover:text-ink"
     >
       {t("backToSignIn")}
     </Link>

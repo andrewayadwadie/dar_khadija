@@ -55,7 +55,10 @@ export function Admins() {
           <div role="group" aria-label={t("filter")} className="flex flex-wrap gap-2">
             {(["all", ...statuses] as const).map((status) => (
               <Chip key={status} selected={status === filter} onClick={() => setFilter(status)}>
-                {t(status)} {admins && num(having(status).length)}
+                {t(status)} {/* While loading, only the room of the number. */}
+                <span className={admins ? undefined : "invisible"}>
+                  {num(having(status).length)}
+                </span>
               </Chip>
             ))}
           </div>

@@ -7,7 +7,9 @@ import messages from "../../../../../packages/i18n/src/messages/ar.json";
 import { SignInForm } from "./SignInForm";
 
 vi.mock("@dar-khadija/motion", () => ({
-  RevealWords: ({ children }: { children: string }) => <h1>{children}</h1>,
+  RevealWords: ({ children, tabIndex }: { children: string; tabIndex?: number }) => (
+    <h1 tabIndex={tabIndex}>{children}</h1>
+  ),
 }));
 vi.mock("@/lib/auth/use-sign-in", () => ({ useSignIn: () => vi.fn() }));
 
@@ -58,6 +60,7 @@ it("counts down to the end of the lockout, then allows a new try", async () => {
 
   expect(screen.getByText("يمكن المحاولة مرة أخرى بعد ١٤:٥٢ دقيقة")).toBeVisible();
   expect(button()).toBeDisabled();
+  expect(screen.getByRole("heading", { level: 1 }), "not lost with the button").toHaveFocus();
   const start = announced();
   expect(start).toBe("تم إيقاف الدخول مؤقتاً. يمكن المحاولة مرة أخرى بعد ١٥ دقيقة.");
 
