@@ -33,6 +33,8 @@ infra/ docker/ (Dockerfiles: api, storefront, dashboard), compose.prod.yml or Ia
 - `POST /products/{id}/notify-me` `{ variantId, phone }` → 202 (rate-limited; OTP not required, but phone normalised; max 20 active per phone)
 - Admin: order detail includes `notifications[]` (from NotificationLog) with "resend" action `POST /admin/orders/{id}/notifications/{type}/resend`
 
+- Admin sessions (deferred from 002): `GET /admin/auth/sessions` → `[{ id, device, ip, signedInAt, lastActiveAt, isCurrent }]` · `DELETE /admin/auth/sessions/{id}`. A session is a RefreshToken family (`FamilyId`), so no new table: sign-in time is its first token, last activity its newest. `device` is read from the stored `UserAgent`. `/admin/auth/sessions` is inside the refresh cookie's path, and access still needs the access token
+
 ## Notification templates (WhatsApp, utility)
 | Type | Params |
 |---|---|
@@ -61,7 +63,7 @@ infra/ docker/ (Dockerfiles: api, storefront, dashboard), compose.prod.yml or Ia
 - Containers for API, storefront, dashboard; migrations as a separate job (`dotnet ef migrations bundle`) before rollout; blue/green or rolling; CDN in front of storefront and R2 images.
 
 ## Testing
-- Integration: outbox retries produce exactly one Sent log; restock triggers subscriptions once.
+- Integration: outbox retries produce exactly one Sent log; restock triggers subscriptions once; admin sessions: own only, ending one refuses its next request, audited.
 - E2E: metadata/hreflang assertions; sitemap valid XML; Lighthouse CI.
 
 ## Complexity Tracking

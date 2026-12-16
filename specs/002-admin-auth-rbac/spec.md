@@ -15,6 +15,7 @@
 - Q: How long should audit log entries be kept? → A: Data changes are kept forever; sign-in activity is deleted automatically after 12 months.
 - Q: Can OrdersStaff see the catalogue? → A: Yes, view only, as in the permission matrix; every catalogue change is refused.
 - Q: If the only Owner forgets her password, how does she get back in? → A: A command run on the server sets a temporary password, ends her sessions and is audited.
+- Q: The designs show data that the API does not return. What belongs in this feature? → A: The number of recovery codes left, the dates 2FA was turned on and the password was last changed, and the end of a lockout for a live countdown. The list of active sessions moves to 016 and the counts in the menu to 015.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -28,7 +29,7 @@ An admin opens the dashboard, enters email and password, and lands on the dashbo
 **Acceptance Scenarios**:
 1. **Given** a valid active admin, **When** she signs in with the correct password, **Then** she reaches the dashboard home.
 2. **Given** a wrong password, **When** she submits, **Then** she sees one generic error ("Email or password is incorrect") without revealing which part is wrong.
-3. **Given** 5 failed attempts in 15 minutes for one email, **When** she tries again, **Then** the account is temporarily locked for 15 minutes and she is told to try later.
+3. **Given** 5 failed attempts in 15 minutes for one email, **When** she tries again, **Then** the account is temporarily locked for 15 minutes and she sees a live countdown to the moment she can try again. An email without an account gets the same answer and countdown.
 4. **Given** a signed-in admin, **When** the short session token expires, **Then** it is renewed silently while the long session is valid.
 5. **Given** a signed-in admin, **When** she logs out, **Then** her session is revoked on the server and protected pages require login again.
 6. **Given** an admin who uses the dashboard every day, **When** 30 days have passed since she signed in, **Then** her session is no longer renewed and she must sign in again.
@@ -80,6 +81,8 @@ She changes her name, password and preferred dashboard language/theme.
 1. **Given** a signed-in admin, **When** she saves a new name, language or theme, **Then** it applies at once and on her next sign-in from any device.
 2. **Given** a signed-in admin, **When** she changes her password with the correct current password, **Then** her other sessions are revoked and this one continues.
 3. **Given** a wrong current password, **When** she tries to change her password, **Then** the change is refused.
+4. **Given** an admin with 2FA on who has used 2 of her 10 recovery codes, **When** she opens her profile, **Then** she sees that 8 are left and since when 2FA is on.
+5. **Given** a signed-in admin, **When** she changes her password, **Then** her profile shows today as the date of the last change.
 
 ### Edge Cases
 - Stolen refresh token reused after rotation → the whole token family is revoked and the admin must sign in again.
@@ -94,7 +97,7 @@ She changes her name, password and preferred dashboard language/theme.
 
 ### Functional Requirements
 - **FR-001**: Admins MUST sign in with email + password; passwords MUST meet a policy (min 10 chars, not in a common-password list) and be stored with a strong adaptive hash.
-- **FR-002**: The system MUST lock an account for 15 minutes after 5 failed attempts within 15 minutes and rate-limit sign-in by IP. Wrong 2FA and recovery codes count as failed attempts, and only a completed sign-in resets the count.
+- **FR-002**: The system MUST lock an account for 15 minutes after 5 failed attempts within 15 minutes and rate-limit sign-in by IP. Wrong 2FA and recovery codes count as failed attempts, and only a completed sign-in resets the count. Every answer that refuses because of the lockout MUST say when it ends, in the same form whether or not the email has an account.
 - **FR-003**: Sessions MUST use a short-lived access token (15 min) and a rotating refresh token (7 days, sliding, never beyond 30 days from sign-in) held in a secure, HttpOnly cookie; refresh tokens MUST be stored hashed and reuse MUST revoke the token family, except within 30 seconds of the rotation, when two tabs may renew together.
 - **FR-004**: The system MUST support roles **Owner**, **Manager** and **OrdersStaff** with the permission matrix below, enforced on every API endpoint and reflected in the dashboard menu.
 - **FR-005**: The Owner MUST be able to create, edit, deactivate, reactivate admins, change roles and reset passwords; at least one active Owner MUST always exist.
@@ -107,6 +110,7 @@ She changes her name, password and preferred dashboard language/theme.
 - **FR-012**: The audit log MUST also record successful sign-ins, failed sign-ins, lockouts, sign-outs, and password and 2FA changes, with time and IP address. A failed sign-in for an unknown email is recorded without an admin and without the text that was typed. Passwords, 2FA codes, recovery codes, secrets and tokens, and their hashes, MUST never appear in an audit entry.
 - **FR-013**: Sign-in activity (successful and failed sign-ins, lockouts, sign-outs) MUST be deleted automatically after 12 months. All other entries, including password, 2FA and admin account changes, MUST be kept forever.
 - **FR-014**: A server-side command MUST be able to reset any admin's password, including the only Owner's. It MUST set a temporary password that follows the password policy and must be changed at the next sign-in (FR-010), revoke all of that admin's sessions, clear any lockout, leave her 2FA on, and create an audit entry without the password.
+- **FR-015**: An admin's own profile MUST show how many recovery codes she has left and when 2FA was turned on, while 2FA is on, and when her password was last set: by herself, by an Owner's reset or by the server command. A date that is not known is left out. The codes themselves are never shown again.
 
 **Permission matrix**
 
@@ -123,7 +127,7 @@ She changes her name, password and preferred dashboard language/theme.
 | Admins, audit log | ✓ | — | — |
 
 ### Key Entities
-- **AdminUser**: email, full name, role, password hash, 2FA secret and recovery codes (protected), active flag, must-change-password flag, failed attempts, lockout end, last login, preferred language and theme.
+- **AdminUser**: email, full name, role, password hash, 2FA secret and recovery codes (protected), active flag, must-change-password flag, failed attempts, lockout end, last login, when 2FA was turned on, when the password was last set, preferred language and theme.
 - **RefreshToken**: owner (admin), hash, family id, expiry, revoked/replaced info, device/IP.
 - **AuditLog**: admin (empty for a failed sign-in with an unknown email or a server command), action, entity type/id, changes, IP, time.
 - **SecuritySettings**: whether 2FA is required for all admins.
@@ -136,5 +140,6 @@ She changes her name, password and preferred dashboard language/theme.
 
 ## Assumptions
 - No self-registration for admins; the first Owner is seeded from secrets.
+- The list of active sessions, with ending a single one, is out of scope here and comes with 016; "sign out everywhere" covers the need until then. The counts in the menu come with 015.
 - Password reset by email is out of scope; the Owner resets passwords, or the server command in FR-014 does.
 - Dashboard is served on its own subdomain (e.g. `admin.`) of the same site as the API so cookies are same-site.

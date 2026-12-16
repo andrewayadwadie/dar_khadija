@@ -61,7 +61,9 @@ frontend/apps/dashboard/
 | Own account | `/users/{id}/2fa` and `/users/{id}/reset-password` refuse the Owner's own id with `ADMIN_OWN_ACCOUNT`; she uses her profile, which asks for proof |
 | Proxy addresses | Rate limits and audit entries need the real client IP. Trusted proxies are set when hosting is chosen; a launch check for 016 |
 | Own password change | Revokes her other sessions and keeps the current one |
-| Audit capture | `SaveChangesInterceptor` inspects `ChangeTracker` for entities marked `IAudited` (`IAuditable` from 001 only means created/updated times), writes AuditLog rows in the same transaction; reorder/status actions log a semantic action name. Properties marked `[NotAudited]` (hashes, secrets, recovery codes, and the sign-in fields LastLoginAt, FailedAttempts, FirstFailedAttemptAt, LockoutEndsAt, LastTwoFactorStep) are never written, and an update that touches only those leaves no entry. Entries for new rows are written after the save that gives them an Id, in the same transaction |
+| Audit capture | `SaveChangesInterceptor` inspects `ChangeTracker` for entities marked `IAudited` (`IAuditable` from 001 only means created/updated times), writes AuditLog rows in the same transaction; reorder/status actions log a semantic action name. Properties marked `[NotAudited]` (hashes, secrets, recovery codes, and the sign-in fields LastLoginAt, FailedAttempts, FirstFailedAttemptAt, LockoutEndsAt, LastTwoFactorStep, TwoFactorEnabledAt, PasswordChangedAt) are never written, and an update that touches only those leaves no entry. Entries for new rows are written after the save that gives them an Id, in the same transaction |
+| Lockout end | `AUTH_LOCKED` carries `lockoutEndsAt` (UTC, whole seconds) in the problem body, from every endpoint that can answer it. For an unknown email the end is stored in Redis when the lockout starts, not worked out from the remaining lifetime of the key on each request. Both kinds are rounded up to whole seconds. Otherwise the precision, or an end that moves between two tries, would reveal which emails have an account. The dashboard never counts down from more than 15 minutes, in case the device's clock is wrong |
+| Profile dates | `TwoFactorEnabledAt` is set when setup is confirmed and cleared when 2FA is turned off. `PasswordChangedAt` is set when an account is created and on every password change or reset. Both are `[NotAudited]`: the security entries already record these events. They stay empty for accounts from before the migration, and the profile then leaves the date out |
 | Audit retention | `AuditCleanupService` runs daily and deletes entries with Category = SignIn older than 12 months; nothing else can update or delete entries. The same run deletes refresh tokens whose session is over |
 | Token reuse in the log | Recorded with Category = Security, so it is kept forever |
 | Browser access | CORS policy `admin` allows only `Cors:AdminOrigins`. `Auth:CookieDomain` sets the shared parent domain of the marker cookie |
@@ -69,7 +71,7 @@ frontend/apps/dashboard/
 ## Phase 1 — Data model
 | Table | Columns |
 |---|---|
-| AdminUser | Id, Email (unique, normalised), FullName, Role tinyint, PasswordHash, MustChangePassword, IsActive, TwoFactorEnabled, TwoFactorSecretProtected?, RecoveryCodesHashJson?, FailedAttempts, FirstFailedAttemptAt?, LockoutEndsAt?, LastTwoFactorStep? (a used code is refused), PreferredLocale?, PreferredTheme?, LastLoginAt?, CreatedAt, UpdatedAt |
+| AdminUser | Id, Email (unique, normalised), FullName, Role tinyint, PasswordHash, MustChangePassword, IsActive, TwoFactorEnabled, TwoFactorSecretProtected?, RecoveryCodesHashJson?, FailedAttempts, FirstFailedAttemptAt?, LockoutEndsAt?, LastTwoFactorStep? (a used code is refused), TwoFactorEnabledAt?, PasswordChangedAt?, PreferredLocale?, PreferredTheme?, LastLoginAt?, CreatedAt, UpdatedAt |
 | RefreshToken | Id, AdminUserId (010 makes it optional and adds CustomerId), TokenHash (unique), FamilyId (Guid), ExpiresAt, SessionExpiresAt, CreatedAt, CreatedByIp, UserAgent, RevokedAt?, ReplacedByTokenHash?, RevokeReason? |
 | AuditLog | Id bigint, AdminUserId? (empty for an unknown email or a server command), Category tinyint (Change, Security, SignIn), Action nvarchar(100), EntityType, EntityId?, ChangesJson? nvarchar(max), Ip?, CreatedAt; index (CreatedAt desc), (Category, CreatedAt), (EntityType, EntityId), (AdminUserId, CreatedAt) |
 | SecuritySettings | Id = 1, RequireTwoFactorForAdmins bit, UpdatedAt. Its own table: 002 ships before SiteSettings (003), and it is Owner-only while Managers can view site settings |
@@ -81,7 +83,7 @@ frontend/apps/dashboard/
 | POST | /auth/2fa | `{ challengeToken, code | recoveryCode }` → same responses as login |
 | POST | /auth/refresh | cookie → `{ accessToken, expiresIn }` (rotates) |
 | POST | /auth/logout · /auth/logout-all | revoke |
-| GET | /auth/me | `{ id, fullName, email, role, permissions[], twoFactorEnabled, preferredLocale, preferredTheme }` |
+| GET | /auth/me | `{ id, fullName, email, role, permissions[], twoFactorEnabled, twoFactorEnabledAt?, recoveryCodesLeft?, passwordChangedAt?, preferredLocale, preferredTheme }`; the two 2FA values are null while 2FA is off |
 | PUT | /auth/me | `{ fullName, preferredLocale, preferredTheme }` |
 | POST | /auth/2fa/recovery-codes | `{ code }` → 10 new recovery codes; the old ones stop working |
 | PUT | /auth/password | `{ currentPassword, newPassword }`; signed in |
@@ -98,6 +100,8 @@ frontend/apps/dashboard/
 | GET | /audit-log | `?adminId&category&entityType&from&to&page&pageSize` (Owner) |
 
 Error codes: `AUTH_INVALID_CREDENTIALS`, `AUTH_LOCKED`, `AUTH_2FA_INVALID`, `AUTH_TOKEN_REUSED`, `AUTH_CHALLENGE_EXPIRED`, `ADMIN_LAST_OWNER`, `ADMIN_EMAIL_TAKEN`, `ADMIN_OWN_ACCOUNT`, `TWO_FACTOR_REQUIRED` (own 2FA cannot be turned off), `OWNER_TWO_FACTOR_NEEDED` (rule cannot be turned on), `FORBIDDEN`, `AUTH_SESSION_ENDED`, `AUTH_PASSWORD_WRONG`, `PASSWORD_TOO_SHORT`, `PASSWORD_TOO_LONG`, `PASSWORD_COMMON`, `PASSWORD_UNCHANGED`, `TWO_FACTOR_ALREADY_ON`, `TWO_FACTOR_NOT_STARTED`, `ADMIN_OWNER_EXISTS` (server command), `ADMIN_NOT_FOUND`. A unique-key clash that slips past the checks is `CONCURRENCY_CONFLICT`.
+
+`AUTH_LOCKED` adds `lockoutEndsAt` to the problem body (FR-002). No other error has it.
 
 Lists return `{ items, page, pageSize, total }`, 24 per page by default and 100 at most.
 
