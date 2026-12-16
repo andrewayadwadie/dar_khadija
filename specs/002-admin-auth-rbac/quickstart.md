@@ -13,7 +13,7 @@ Sign-in allows 10 tries a minute from one address, so a fast run through the lis
 | 1 | Start `./scripts/dev.sh` on an empty database, then `POST /admin/auth/login` with the `Seed` email and password | `step` is `SignedIn`, with `accessToken` and the Owner's permissions |
 | 2 | `POST /admin/auth/refresh` | A new `accessToken` |
 | 3 | `POST /admin/auth/logout`, then call `GET /admin/auth/me` with the old token | 401 |
-| 4 | Sign in with a wrong password 5 times, then with the right one | `AUTH_INVALID_CREDENTIALS` four times, then `AUTH_LOCKED` for 15 minutes, also with the right password. `admin reset-password` unlocks at once |
+| 4 | Sign in with a wrong password 5 times, then with the right one | `AUTH_INVALID_CREDENTIALS` five times, then `AUTH_LOCKED` for 15 minutes, also with the right password. A wrong 2FA code since the last finished sign-in counts too. `admin reset-password` unlocks at once |
 | 5 | As the Owner, `POST /admin/users` with role `OrdersStaff`, then sign in as the new admin | `step` is `NewPassword`, with a `challengeToken` and no `accessToken` |
 | 6 | `POST /admin/auth/password/first` with that `challengeToken` and a new password | `SignedIn` |
 | 7 | With the new admin's token, `GET /admin/users` | 403 `FORBIDDEN` |

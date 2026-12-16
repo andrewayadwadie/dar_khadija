@@ -1,3 +1,4 @@
+using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Domain.Admins;
 using DarKhadija.Domain.Auditing;
@@ -7,7 +8,7 @@ namespace DarKhadija.Application.Admins;
 
 /// <summary>A 6-digit code from the app, or one of the recovery codes.</summary>
 internal sealed class SecondFactor(
-    ITotpService totp, ISecurityJournal journal, IAdminLocks locks, SecurityLog log)
+    ITotpService totp, ISecurityJournal journal, IAdminLocks locks, SecurityLog log, IClock clock)
 {
     /// <summary>Returns the admin, locked, with the code used up. A wrong code counts as a failed attempt.</summary>
     /// <param name="snapshot">Read without tracking or locking.</param>
@@ -20,7 +21,18 @@ internal sealed class SecondFactor(
         }
 
         // Checked again under the lock, so two requests cannot both use the same code.
-        if (await locks.LockAsync(snapshot.Id, cancellationToken) is not { } admin || !TryUse(admin, code, recoveryCode))
+        if (await locks.LockAsync(snapshot.Id, cancellationToken) is not { } admin)
+        {
+            return AdminErrors.TwoFactorInvalid;
+        }
+
+        // Wrong guesses sent at the same moment may have locked the account since it was read.
+        if (admin.IsLocked(clock.UtcNow))
+        {
+            return AdminErrors.Locked;
+        }
+
+        if (!TryUse(admin, code, recoveryCode))
         {
             return AdminErrors.TwoFactorInvalid;
         }
