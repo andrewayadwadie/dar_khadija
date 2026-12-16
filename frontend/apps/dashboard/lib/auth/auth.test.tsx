@@ -151,6 +151,26 @@ describe("renewing the access token", () => {
     expect(network.mock.calls.map(([request]) => tokenOf(request))).toEqual([null]);
   });
 
+  it("is not tried for a required setup, which comes before the first session", async () => {
+    const setup = `${baseUrl}/api/v1/admin/auth/2fa/setup`;
+    serve({ [setup]: () => Response.json({ key: "KEY" }), [refresh]: () => problem(401, "X") });
+    const { api, session } = open();
+    session.setUnfinishedSignIn({
+      step: "TwoFactorSetup",
+      challengeToken: "open-step",
+      email: "mona@example.com",
+      returnTo: "/ar",
+    });
+
+    const { data } = await api.POST("/api/v1/admin/auth/2fa/setup", {
+      body: { challengeToken: "open-step" },
+    });
+
+    expect(data?.key).toBe("KEY");
+    expect(callsTo(refresh)).toHaveLength(0);
+    expect(onSignedOut).not.toHaveBeenCalled();
+  });
+
   it("goes to sign-in when the session is over", async () => {
     serve({ [refresh]: () => problem(401, "AUTH_SESSION_ENDED") });
     const { api } = open();

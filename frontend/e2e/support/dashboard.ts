@@ -22,6 +22,9 @@ const owner: AdminProfile = {
     "audit.read",
   ],
   twoFactorEnabled: false,
+  twoFactorEnabledAt: null,
+  recoveryCodesLeft: null,
+  passwordChangedAt: null,
   preferredLocale: null,
   preferredTheme: null,
 };

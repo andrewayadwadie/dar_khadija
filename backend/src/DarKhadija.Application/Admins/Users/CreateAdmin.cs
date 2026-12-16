@@ -20,7 +20,7 @@ internal sealed class CreateAdminValidator : AbstractValidator<CreateAdmin>
     }
 }
 
-internal sealed class CreateAdminHandler(IAppDbContext db, IPasswordHasher hasher)
+internal sealed class CreateAdminHandler(IAppDbContext db, IPasswordHasher hasher, IClock clock)
     : ICommandHandler<CreateAdmin, AdminDetails>
 {
     public async Task<Result<AdminDetails>> HandleAsync(CreateAdmin command, CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ internal sealed class CreateAdminHandler(IAppDbContext db, IPasswordHasher hashe
 
         var admin = new AdminUser(
             command.Email, command.FullName.Trim(), command.Role, hasher.Hash(command.TemporaryPassword),
-            mustChangePassword: true);
+            mustChangePassword: true, clock.UtcNow);
         db.AdminUsers.Add(admin);
         await db.SaveChangesAsync(cancellationToken);
         return AdminDetails.Of(admin);

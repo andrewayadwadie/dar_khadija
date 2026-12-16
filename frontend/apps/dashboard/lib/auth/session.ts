@@ -11,6 +11,9 @@ const WITHOUT_TOKEN = ["/login", "/2fa", "/password/first", "/refresh", "/logout
   (path) => AUTH + path,
 );
 
+/** Also used before the first session, when a sign-in waits for the setup. */
+const SETUP = ["/2fa/setup", "/2fa/confirm"].map((path) => AUTH + path);
+
 /** A sign-in that needs one more step. */
 export interface UnfinishedSignIn {
   step: SignInResponse["step"];
@@ -65,6 +68,9 @@ export function createSession({ baseUrl, onSignedOut }: Options) {
   async function fetchWithToken(request: Request): Promise<Response> {
     const { pathname } = new URL(request.url);
     if (!pathname.startsWith(ADMIN) || WITHOUT_TOKEN.includes(pathname)) return send(request);
+
+    const signingIn = token === null && unfinished?.step === "TwoFactorSetup";
+    if (signingIn && SETUP.includes(pathname)) return send(request);
 
     const renewed = token === null;
     if (renewed) await renew();

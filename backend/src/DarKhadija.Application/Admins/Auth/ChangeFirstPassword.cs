@@ -10,7 +10,7 @@ namespace DarKhadija.Application.Admins.Auth;
 public sealed record ChangeFirstPassword(string ChallengeToken, string NewPassword) : ICommand<SignInResult>;
 
 internal sealed class ChangeFirstPasswordHandler(
-    SignInFlow flow, IPasswordHasher hasher, IChallengeStore challenges, SecurityLog log)
+    SignInFlow flow, IPasswordHasher hasher, IChallengeStore challenges, SecurityLog log, IClock clock)
     : ICommandHandler<ChangeFirstPassword, SignInResult>
 {
     public async Task<Result<SignInResult>> HandleAsync(ChangeFirstPassword command, CancellationToken cancellationToken)
@@ -46,7 +46,7 @@ internal sealed class ChangeFirstPasswordHandler(
         }
 
         var admin = locked.Value;
-        admin.ChangePassword(newHash);
+        admin.ChangePassword(newHash, clock.UtcNow);
         log.Add(AuditCategory.Security, AuditActions.PasswordChanged, admin.Id, admin.Id);
         return await flow.ContinueAsync(admin, challenge.TwoFactorDone, cancellationToken);
     }

@@ -19,7 +19,7 @@ internal sealed class CreateFirstOwnerValidator : AbstractValidator<CreateFirstO
     }
 }
 
-internal sealed class CreateFirstOwnerHandler(IAppDbContext db, IPasswordHasher hasher)
+internal sealed class CreateFirstOwnerHandler(IAppDbContext db, IPasswordHasher hasher, IClock clock)
     : ICommandHandler<CreateFirstOwner, int>
 {
     public async Task<Result<int>> HandleAsync(CreateFirstOwner command, CancellationToken cancellationToken)
@@ -37,7 +37,7 @@ internal sealed class CreateFirstOwnerHandler(IAppDbContext db, IPasswordHasher 
         // She chose this password herself, so she does not have to change it.
         var owner = new AdminUser(
             command.Email, command.FullName.Trim(), AdminRole.Owner, hasher.Hash(command.Password),
-            mustChangePassword: false);
+            mustChangePassword: false, clock.UtcNow);
         db.AdminUsers.Add(owner);
         await db.SaveChangesAsync(cancellationToken);
         return owner.Id;

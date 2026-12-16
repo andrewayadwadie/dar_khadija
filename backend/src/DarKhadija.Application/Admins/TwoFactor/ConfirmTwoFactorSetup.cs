@@ -16,7 +16,7 @@ public sealed record TwoFactorTurnedOn(IReadOnlyList<string> RecoveryCodes, Sign
 
 internal sealed class ConfirmTwoFactorSetupHandler(
     IAppDbContext db, ICurrentAdmin current, SignInFlow flow, ITotpService totp, ISecurityJournal journal,
-    IChallengeStore challenges, SecurityLog log)
+    IChallengeStore challenges, SecurityLog log, IClock clock)
     : ICommandHandler<ConfirmTwoFactorSetup, TwoFactorTurnedOn>
 {
     public async Task<Result<TwoFactorTurnedOn>> HandleAsync(
@@ -58,7 +58,7 @@ internal sealed class ConfirmTwoFactorSetupHandler(
         }
 
         var codes = RecoveryCodes.Create();
-        admin.EnableTwoFactor(step, [.. codes.Select(RecoveryCodes.Hash)]);
+        admin.EnableTwoFactor(step, [.. codes.Select(RecoveryCodes.Hash)], clock.UtcNow);
         log.Add(AuditCategory.Security, AuditActions.TwoFactorTurnedOn, admin.Id, admin.Id);
 
         if (string.IsNullOrEmpty(command.ChallengeToken))

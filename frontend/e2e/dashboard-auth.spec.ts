@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import { expectAccessible } from "./support/admins";
 import { dashboardUrl, fillSignIn, ownerAccount, signIn } from "./support/dashboard";
 
 // These use the real API, so they run one at a time: see "dashboard-api" in playwright.config.ts.
@@ -119,7 +120,7 @@ test("a locked account shows the time left and allows a new try when it ends", a
   const first = await timeLeft.textContent();
   await page.clock.runFor(2000);
   await expect(timeLeft).not.toHaveText(first ?? "");
-  expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
+  await expectAccessible(page);
 
   const before = await button.boundingBox();
   await page.clock.fastForward("15:00");

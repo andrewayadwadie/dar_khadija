@@ -63,6 +63,20 @@ public sealed class ProfileTests(Backing backing) : IAsyncLifetime
         Assert.Single(await _api.AuditAsync(AuditActions.PasswordChanged));
     }
 
+    [Fact]
+    public async Task Profile_shows_when_the_password_was_last_set()
+    {
+        Assert.Equal("2026-12-15T08:30:00Z", (await _browser.GetAsync("/auth/me")).Text("passwordChangedAt"));
+        _api.Clock.Advance(TimeSpan.FromMinutes(5));
+
+        await _browser.PutAsync("/auth/password", new { currentPassword = "Wrong-Password-1", newPassword = Next });
+        Assert.Equal("2026-12-15T08:30:00Z", (await _browser.GetAsync("/auth/me")).Text("passwordChangedAt"));
+
+        (await _browser.PutAsync("/auth/password", new { currentPassword = AdminApi.Password, newPassword = Next })).Ok();
+        Assert.Equal("2026-12-15T08:35:00Z", (await _browser.GetAsync("/auth/me")).Text("passwordChangedAt"));
+        await _api.AssertNoProfileDatesInAuditAsync();
+    }
+
     [Theory]
     [InlineData("Wrong-Password-1", Next, "AUTH_PASSWORD_WRONG")]
     [InlineData(AdminApi.Password, "short", "PASSWORD_TOO_SHORT")]

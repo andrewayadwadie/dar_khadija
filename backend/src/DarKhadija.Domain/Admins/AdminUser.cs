@@ -20,13 +20,14 @@ public sealed class AdminUser : AuditableEntity<int>, IAggregateRoot, IAudited
     {
     }
 
-    public AdminUser(string email, string fullName, AdminRole role, string passwordHash, bool mustChangePassword)
+    public AdminUser(string email, string fullName, AdminRole role, string passwordHash, bool mustChangePassword, DateTime now)
     {
         Email = NormalizeEmail(email);
         FullName = fullName;
         Role = role;
         PasswordHash = passwordHash;
         MustChangePassword = mustChangePassword;
+        PasswordChangedAt = now;
         IsActive = true;
     }
 
@@ -45,8 +46,16 @@ public sealed class AdminUser : AuditableEntity<int>, IAggregateRoot, IAudited
     [NotAudited]
     public bool MustChangePassword { get; private set; }
 
+    /// <summary>When the password was last set, by anyone; null when not known.</summary>
+    [NotAudited]
+    public DateTime? PasswordChangedAt { get; private set; }
+
     [NotAudited]
     public bool TwoFactorEnabled { get; private set; }
+
+    /// <summary>Null while two-factor sign-in is off, and when not known.</summary>
+    [NotAudited]
+    public DateTime? TwoFactorEnabledAt { get; private set; }
 
     /// <summary>Encrypted. Set but not enabled while setup waits for the first code.</summary>
     [NotAudited]
@@ -120,17 +129,19 @@ public sealed class AdminUser : AuditableEntity<int>, IAggregateRoot, IAudited
         LastLoginAt = now;
     }
 
-    public void ChangePassword(string passwordHash)
+    public void ChangePassword(string passwordHash, DateTime now)
     {
         PasswordHash = passwordHash;
         MustChangePassword = false;
+        PasswordChangedAt = now;
     }
 
     /// <summary>Someone else chose this password, so she must replace it when she signs in.</summary>
-    public void ResetPassword(string temporaryPasswordHash)
+    public void ResetPassword(string temporaryPasswordHash, DateTime now)
     {
         PasswordHash = temporaryPasswordHash;
         MustChangePassword = true;
+        PasswordChangedAt = now;
         ClearFailures();
     }
 
@@ -157,9 +168,10 @@ public sealed class AdminUser : AuditableEntity<int>, IAggregateRoot, IAudited
         return Result.Success();
     }
 
-    public void EnableTwoFactor(long acceptedStep, IReadOnlyList<string> recoveryCodeHashes)
+    public void EnableTwoFactor(long acceptedStep, IReadOnlyList<string> recoveryCodeHashes, DateTime now)
     {
         TwoFactorEnabled = true;
+        TwoFactorEnabledAt = now;
         LastTwoFactorStep = acceptedStep;
         RecoveryCodeHashes = recoveryCodeHashes;
     }
@@ -169,6 +181,7 @@ public sealed class AdminUser : AuditableEntity<int>, IAggregateRoot, IAudited
     public void DisableTwoFactor()
     {
         TwoFactorEnabled = false;
+        TwoFactorEnabledAt = null;
         TwoFactorSecretProtected = null;
         RecoveryCodeHashes = [];
         LastTwoFactorStep = null;

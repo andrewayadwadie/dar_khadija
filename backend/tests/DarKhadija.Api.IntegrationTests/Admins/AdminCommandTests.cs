@@ -29,6 +29,7 @@ public sealed class AdminCommandTests(Backing backing) : IAsyncLifetime
         Assert.Equal(1, second.ExitCode);
         Assert.Contains("ADMIN_OWNER_EXISTS", second.Output);
 
+        Assert.Equal(_api.Clock.UtcNow, (await _api.FindAdminAsync(AdminApi.OwnerEmail)).PasswordChangedAt);
         await _api.SignInAsync(AdminApi.OwnerEmail); // With no password change: she chose it herself.
         var entry = Assert.Single(await _api.AuditAsync(AuditActions.Created));
         Assert.Null(entry.AdminUserId);
@@ -100,9 +101,12 @@ public sealed class AdminCommandTests(Backing backing) : IAsyncLifetime
             await _api.NewBrowser().LoginAsync(AdminApi.OwnerEmail, "Wrong-Password-1");
         }
 
+        _api.Clock.Advance(TimeSpan.FromMinutes(1));
         var result = await RunAsync(["reset-password", "--email", "OWNER@example.com"], Temporary);
 
         Assert.Equal(0, result.ExitCode);
+        Assert.Equal(_api.Clock.UtcNow, (await _api.FindAdminAsync(AdminApi.OwnerEmail)).PasswordChangedAt);
+        await _api.AssertNoProfileDatesInAuditAsync();
         Assert.DoesNotContain(Temporary, result.Output);
         (await owner.GetAsync("/auth/me")).Refused(HttpStatusCode.Unauthorized, "UNAUTHORIZED");
         var entry = Assert.Single(await _api.AuditAsync(AuditActions.PasswordReset));

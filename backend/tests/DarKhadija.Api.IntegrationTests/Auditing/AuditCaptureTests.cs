@@ -49,7 +49,7 @@ public sealed class AuditCaptureTests(Backing backing) : IAsyncLifetime
         await db.ExecuteInTransactionAsync<bool>(async _ =>
         {
             // The admin who acts below. Nobody is signed in yet.
-            var admin = new AdminUser("owner@example.com", "Owner", AdminRole.Owner, Secret, mustChangePassword: false);
+            var admin = new AdminUser("owner@example.com", "Owner", AdminRole.Owner, Secret, mustChangePassword: false, _clock.UtcNow);
             db.AdminUsers.Add(admin);
             await db.SaveChangesAsync(Token);
             id = admin.Id;

@@ -205,6 +205,28 @@ public sealed class TwoFactorTests(Backing backing) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Profile_shows_since_when_and_how_many_codes_are_left()
+    {
+        await AssertProfileAsync("", "");
+
+        var app = await _api.TurnOnTwoFactorAsync(_owner);
+        await AssertProfileAsync("2026-12-15T08:30:00Z", "10");
+
+        var (browser, challengeToken) = await OpenCodeStepAsync();
+        var signIn = await browser.ContinueAsync("/auth/2fa", new { challengeToken, recoveryCode = app.RecoveryCodes[0] });
+        Assert.Equal("9", signIn.Json.GetProperty("admin").GetProperty("recoveryCodesLeft").ToString());
+        await AssertProfileAsync("2026-12-15T08:30:00Z", "9");
+
+        (await _owner.PostAsync("/auth/2fa/recovery-codes", new { code = app.Code() })).Ok();
+        await AssertProfileAsync("2026-12-15T08:30:00Z", "10");
+
+        _api.Clock.Advance(TimeSpan.FromSeconds(30));
+        (await _owner.PostAsync("/auth/2fa/disable", new { code = app.Code() })).Ok();
+        await AssertProfileAsync("", "");
+        await _api.AssertNoProfileDatesInAuditAsync();
+    }
+
+    [Fact]
     public async Task Rule_for_all_waits_for_the_next_sign_in()
     {
         var (staff, _) = await AddStaffAsync();
@@ -278,6 +300,13 @@ public sealed class TwoFactorTests(Backing backing) : IAsyncLifetime
         await api.AddAdminAsync(StaffEmail, AdminRole.Manager, mustChangePassword: true);
 
         (await api.NewBrowser().LoginAsync(StaffEmail)).Refused(HttpStatusCode.ServiceUnavailable, "SERVICE_UNAVAILABLE");
+    }
+
+    /// <summary>An empty text means null.</summary>
+    private async Task AssertProfileAsync(string enabledAt, string codesLeft)
+    {
+        var me = (await _owner.GetAsync("/auth/me")).Ok();
+        Assert.Equal((enabledAt, codesLeft), (me.Text("twoFactorEnabledAt"), me.Text("recoveryCodesLeft")));
     }
 
     private async Task<(Browser Browser, int Id)> AddStaffAsync()

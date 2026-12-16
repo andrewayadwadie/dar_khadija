@@ -146,7 +146,7 @@ function ScanAndConfirm({
   return (
     <Card className="gap-6! lg:p-8!">
       <Steps current={setup.data ? 1 : 0} />
-      <div className="grid gap-8 lg:grid-cols-2 lg:divide-x lg:divide-line rtl:lg:divide-x-reverse">
+      <div className="grid gap-8 lg:grid-cols-2 lg:divide-x lg:divide-line">
         <section className="flex flex-col gap-3 lg:pe-8">
           <h2 className="font-display text-heading-3 text-ink-heading">{t("scanTitle")}</h2>
           <p className="text-body text-ink-muted">

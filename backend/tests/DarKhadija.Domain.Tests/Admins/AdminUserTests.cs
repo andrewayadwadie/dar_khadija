@@ -52,7 +52,7 @@ public class AdminUserTests
         Assert.Equal(Now, admin.LastLoginAt);
 
         Fail(admin, 5, Now);
-        admin.ResetPassword("new hash");
+        admin.ResetPassword("new hash", Now);
         Assert.False(admin.IsLocked(Now));
         Assert.True(admin.MustChangePassword);
     }
@@ -61,12 +61,13 @@ public class AdminUserTests
     public void Choosing_her_own_password_ends_the_forced_change()
     {
         var admin = NewAdmin();
-        admin.ResetPassword("temporary");
+        admin.ResetPassword("temporary", Now);
 
-        admin.ChangePassword("own");
+        admin.ChangePassword("own", Now.AddDays(1));
 
         Assert.False(admin.MustChangePassword);
         Assert.Equal("own", admin.PasswordHash);
+        Assert.Equal(Now.AddDays(1), admin.PasswordChangedAt);
     }
 
     [Theory]
@@ -83,7 +84,7 @@ public class AdminUserTests
         Assert.Equal("PASSWORD_TOO_LONG", PasswordPolicy.Check(new string('x', 129))?.Code);
 
     private static AdminUser NewAdmin(string email = "owner@dar.test") =>
-        new(email, "Khadija", AdminRole.Owner, "hash", mustChangePassword: false);
+        new(email, "Khadija", AdminRole.Owner, "hash", mustChangePassword: false, Now);
 
     private static void Fail(AdminUser admin, int times, DateTime now)
     {

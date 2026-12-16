@@ -2,45 +2,79 @@
 
 import { useApi } from "@dar-khadija/api-client";
 import { Alert, Button, CodeInput, TextField } from "@dar-khadija/ui";
-import { KeyRound, Smartphone } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { KeyRound, Lock, Smartphone } from "lucide-react";
+import { useLocale, useTranslations } from "next-intl";
 import { type SubmitEvent, useState } from "react";
 import { AuthTitle } from "@/components/auth/AuthTitle";
 import { BackToSignIn } from "@/components/auth/BackToSignIn";
+import { LockoutNotice } from "@/components/auth/LockoutNotice";
 import { FormError } from "@/components/FormError";
 import { CODE_LENGTH } from "@/lib/auth/code";
 import type { UnfinishedSignIn } from "@/lib/auth/session";
+import { useLockout } from "@/lib/auth/use-lockout";
 import { useSignIn } from "@/lib/auth/use-sign-in";
 import { useUnfinishedSignIn } from "@/lib/auth/use-unfinished-sign-in";
 
 export function TwoFactorForm() {
   const signIn = useUnfinishedSignIn("TwoFactorCode");
   const [withRecoveryCode, setWithRecoveryCode] = useState(false);
+  const { lockout, update } = useLockout();
+  const t = useTranslations("dashboard.auth");
+  const locale = useLocale();
 
   if (!signIn) return null;
-  return withRecoveryCode ? (
-    <RecoveryCodeForm signIn={signIn} onUseApp={() => setWithRecoveryCode(false)} />
+  const form = withRecoveryCode ? (
+    <RecoveryCodeForm
+      signIn={signIn}
+      onRefused={update}
+      onUseApp={() => setWithRecoveryCode(false)}
+    />
   ) : (
-    <AppCodeForm signIn={signIn} onUseRecoveryCode={() => setWithRecoveryCode(true)} />
+    <AppCodeForm
+      signIn={signIn}
+      onRefused={update}
+      onUseRecoveryCode={() => setWithRecoveryCode(true)}
+    />
+  );
+  return (
+    <>
+      {lockout && (
+        <AuthTitle icon={Lock} title={t("signIn.lockedTitle")}>
+          {t("signIn.lockedLead")}
+        </AuthTitle>
+      )}
+      <LockoutNotice lockout={lockout}>{t("signIn.lockedNotYou")}</LockoutNotice>
+      {/* This step expires long before the lockout ends, so she starts again with her password. */}
+      {lockout ? (
+        <Button size="lg" block href={`/${locale}/login`}>
+          {t("backToSignIn")}
+        </Button>
+      ) : (
+        form
+      )}
+    </>
   );
 }
 
-function useVerify(signIn: UnfinishedSignIn) {
+function useVerify(signIn: UnfinishedSignIn, onRefused: (error: unknown) => void) {
   const proceed = useSignIn();
   return useApi().useMutation("post", "/api/v1/admin/auth/2fa", {
     onSuccess: (response) => proceed(response, signIn.email, signIn.returnTo),
+    onError: onRefused,
   });
 }
 
 function AppCodeForm({
   signIn,
+  onRefused,
   onUseRecoveryCode,
 }: {
   signIn: UnfinishedSignIn;
+  onRefused: (error: unknown) => void;
   onUseRecoveryCode: () => void;
 }) {
   const t = useTranslations("dashboard.auth.code");
-  const verify = useVerify(signIn);
+  const verify = useVerify(signIn, onRefused);
   const [code, setCode] = useState("");
   const [incomplete, setIncomplete] = useState(false);
 
@@ -85,13 +119,15 @@ function AppCodeForm({
 
 function RecoveryCodeForm({
   signIn,
+  onRefused,
   onUseApp,
 }: {
   signIn: UnfinishedSignIn;
+  onRefused: (error: unknown) => void;
   onUseApp: () => void;
 }) {
   const t = useTranslations("dashboard.auth.recovery");
-  const verify = useVerify(signIn);
+  const verify = useVerify(signIn, onRefused);
   const [code, setCode] = useState("");
   const [empty, setEmpty] = useState(false);
 

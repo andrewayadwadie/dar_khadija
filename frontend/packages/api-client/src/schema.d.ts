@@ -393,6 +393,12 @@ export interface components {
             role: components["schemas"]["AdminRole"];
             permissions: string[];
             twoFactorEnabled: boolean;
+            /** Format: date-time */
+            twoFactorEnabledAt: null | string;
+            /** Format: int32 */
+            recoveryCodesLeft: null | number;
+            /** Format: date-time */
+            passwordChangedAt: null | string;
             preferredLocale: null | string;
             preferredTheme: null | string;
         };

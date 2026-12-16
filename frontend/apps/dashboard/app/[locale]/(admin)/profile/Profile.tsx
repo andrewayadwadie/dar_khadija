@@ -164,7 +164,7 @@ function ProfileOf({ admin }: { admin: AdminProfile }) {
         </form>
         <div className="grid gap-6">
           <PasswordCard email={admin.email} />
-          <SecurityCard twoFactorEnabled={admin.twoFactorEnabled} />
+          <SecurityCard admin={admin} />
         </div>
       </div>
     </>

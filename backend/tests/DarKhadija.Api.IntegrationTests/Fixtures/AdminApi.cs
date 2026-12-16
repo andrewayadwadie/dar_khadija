@@ -85,7 +85,7 @@ public sealed class AdminApi : IAsyncDisposable
         SaveAsync(async db =>
         {
             var hash = Services.GetRequiredService<IPasswordHasher>().Hash(Password);
-            var admin = new AdminUser(email, $"Name of {email}", role, hash, mustChangePassword);
+            var admin = new AdminUser(email, $"Name of {email}", role, hash, mustChangePassword, Clock.UtcNow);
             db.AdminUsers.Add(admin);
             await db.SaveChangesAsync(Token);
             return admin.Id;
@@ -132,6 +132,13 @@ public sealed class AdminApi : IAsyncDisposable
 
     public Task<List<AuditLog>> AuditAsync(string? action = null) => WithDbAsync(db => db.AuditLogs.AsNoTracking()
         .Where(entry => action == null || entry.Action == action).OrderBy(entry => entry.Id).ToListAsync(Token));
+
+    /// <summary>The security entries already tell when, so no entry repeats the dates of the profile.</summary>
+    public async Task AssertNoProfileDatesInAuditAsync() => Assert.All(await AuditAsync(), entry =>
+    {
+        Assert.DoesNotContain("passwordChangedAt", entry.ChangesJson ?? "", StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("twoFactorEnabledAt", entry.ChangesJson ?? "", StringComparison.OrdinalIgnoreCase);
+    });
 
     /// <summary>The test server has no network, so the address comes from a header.</summary>
     private sealed class CallerAddress : IStartupFilter

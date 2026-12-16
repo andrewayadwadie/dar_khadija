@@ -53,7 +53,7 @@ internal sealed class ChangePasswordHandler(
         }
 
         var admin = locked.Value;
-        admin.ChangePassword(newHash);
+        admin.ChangePassword(newHash, clock.UtcNow);
         await sessions.EndAllAsync(admin.Id, RevokeReason.PasswordChanged, cancellationToken, keep: current.SessionId);
         log.Add(AuditCategory.Security, AuditActions.PasswordChanged, admin.Id, admin.Id);
         await db.SaveChangesAsync(cancellationToken);

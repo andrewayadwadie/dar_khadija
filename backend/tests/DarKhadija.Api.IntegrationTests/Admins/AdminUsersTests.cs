@@ -102,6 +102,26 @@ public sealed class AdminUsersTests(Backing backing) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Password_date_follows_every_new_password()
+    {
+        var created = _api.Clock.UtcNow;
+        var id = (await CreateAsync(StaffEmail, "OrdersStaff")).Ok().Text("id");
+        Assert.Equal(created, (await _api.FindAdminAsync(StaffEmail)).PasswordChangedAt);
+
+        _api.Clock.Advance(TimeSpan.FromMinutes(1));
+        var browser = _api.NewBrowser();
+        var login = await browser.LoginAsync(StaffEmail, Temporary);
+        (await browser.ContinueAsync("/auth/password/first",
+            new { challengeToken = login.Text("challengeToken"), newPassword = "Chosen-By-Her-8" })).Ok();
+        Assert.Equal("2026-12-15T08:31:00Z", (await browser.GetAsync("/auth/me")).Text("passwordChangedAt"));
+
+        _api.Clock.Advance(TimeSpan.FromMinutes(1));
+        (await _owner.PostAsync($"/users/{id}/reset-password", new { temporaryPassword = Temporary })).Ok();
+        Assert.Equal(created.AddMinutes(2), (await _api.FindAdminAsync(StaffEmail)).PasswordChangedAt);
+        await _api.AssertNoProfileDatesInAuditAsync();
+    }
+
+    [Fact]
     public async Task Weak_temporary_password_changes_nothing()
     {
         var id = await _api.AddAdminAsync(StaffEmail, AdminRole.OrdersStaff);

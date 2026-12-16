@@ -1,6 +1,7 @@
 "use client";
 
-import { useApi } from "@dar-khadija/api-client";
+import { type components, useApi } from "@dar-khadija/api-client";
+import { formatNumber, formatShortDate } from "@dar-khadija/i18n";
 import { Button, CodeInput, Icon, Modal } from "@dar-khadija/ui";
 import { ShieldCheck } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
@@ -10,13 +11,14 @@ import { FormError } from "@/components/FormError";
 import { RecoveryCodes } from "@/components/RecoveryCodes";
 import { TwoFactorBadge } from "@/components/RoleBadge";
 import { useToast } from "@/components/ToastProvider";
-import { CODE_LENGTH } from "@/lib/auth/code";
+import { CODE_LENGTH, RECOVERY_CODE_COUNT } from "@/lib/auth/code";
 import { useSignOut } from "@/lib/auth/use-sign-out";
 import { useRefresh } from "@/lib/use-refresh";
 
 type Dialog = "newCodes" | "turnOff";
 
-export function SecurityCard({ twoFactorEnabled }: { twoFactorEnabled: boolean }) {
+export function SecurityCard({ admin }: { admin: components["schemas"]["AdminProfile"] }) {
+  const { twoFactorEnabled } = admin;
   const t = useTranslations("dashboard");
   const locale = useLocale();
   const { signOut, pending } = useSignOut();
@@ -47,9 +49,29 @@ export function SecurityCard({ twoFactorEnabled }: { twoFactorEnabled: boolean }
             <h3 className="text-label text-ink">{t("twoFactor.name")}</h3>
             <TwoFactorBadge enabled={twoFactorEnabled} />
           </div>
-          <p className="text-body-sm text-ink-muted">
-            {t(twoFactorEnabled ? "profile.twoFactorOn" : "profile.twoFactorOff")}
-          </p>
+          <div className="text-body-sm text-ink-muted">
+            {twoFactorEnabled ? (
+              <>
+                <p>
+                  {admin.recoveryCodesLeft
+                    ? t("profile.codesLeft", {
+                        left: formatNumber(admin.recoveryCodesLeft, locale),
+                        total: formatNumber(RECOVERY_CODE_COUNT, locale),
+                      })
+                    : t("profile.noCodesLeft")}
+                </p>
+                {admin.twoFactorEnabledAt && (
+                  <p>
+                    {t("profile.onSince", {
+                      date: formatShortDate(admin.twoFactorEnabledAt, locale),
+                    })}
+                  </p>
+                )}
+              </>
+            ) : (
+              <p>{t("profile.twoFactorOff")}</p>
+            )}
+          </div>
         </div>
         {twoFactorEnabled ? (
           <div className="flex gap-2">
@@ -86,7 +108,10 @@ export function SecurityCard({ twoFactorEnabled }: { twoFactorEnabled: boolean }
 
 function NewCodes({ onClose }: { onClose: () => void }) {
   const t = useTranslations("dashboard");
-  const create = useApi().useMutation("post", "/api/v1/admin/auth/2fa/recovery-codes");
+  const refresh = useRefresh();
+  const create = useApi().useMutation("post", "/api/v1/admin/auth/2fa/recovery-codes", {
+    onSuccess: () => refresh.me(),
+  });
 
   if (create.data) {
     return (
