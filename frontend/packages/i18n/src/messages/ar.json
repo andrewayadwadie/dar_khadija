@@ -313,7 +313,7 @@
       "server": "أمر من الخادم",
       "unknown": "بريد غير معروف",
       "empty": "لا توجد تغييرات بهذه الفلاتر.",
-      "range": "عرض {from}–{to} من {total}",
+      "range": "عرض {from}–{to} من {count, plural, one {تغيير واحد} two {تغييرين} few {{total} تغييرات} many {{total} تغييراً} other {{total} تغيير}}",
       "pages": "صفحات السجل",
       "previous": "السابق",
       "next": "التالي",
@@ -342,7 +342,7 @@
         "email": "البريد الإلكتروني",
         "fullName": "الاسم الكامل",
         "role": "الدور",
-        "isActive": "الحساب نشط",
+        "isActive": "حالة الحساب",
         "preferredLocale": "لغة لوحة التحكم",
         "preferredTheme": "المظهر",
         "requireTwoFactorForAdmins": "اشتراط التحقق بخطوتين"

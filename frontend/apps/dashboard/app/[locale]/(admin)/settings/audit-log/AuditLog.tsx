@@ -78,7 +78,12 @@ function Pages({
     <nav aria-label={t("pages")} className="flex flex-wrap items-center justify-between gap-4">
       <p role="status" className="text-body-sm text-ink-muted">
         {shown > 0 &&
-          t("range", { from: num(before + 1), to: num(before + shown), total: num(total) })}
+          t("range", {
+            from: num(before + 1),
+            to: num(before + shown),
+            count: total,
+            total: num(total),
+          })}
       </p>
       <div className="flex gap-2">
         <PageLink path={page > 1 ? pathOf(page - 1) : undefined}>{t("previous")}</PageLink>

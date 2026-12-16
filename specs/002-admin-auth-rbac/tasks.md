@@ -162,8 +162,8 @@
 
 - [X] T058 [P] [US4] Implement ListAuditLog in `backend/src/DarKhadija.Application/Admins/Audit/ListAuditLog.cs`, map `/audit-log` in `backend/src/DarKhadija.Api/Endpoints/Admin/AuditEndpoints.cs`, add its row to the endpoint sweep, and run `gen:api`
 - [X] T059 [P] [US4] Implement DeleteExpiredSignInEntries in `backend/src/DarKhadija.Application/Admins/Audit/` and the daily AuditCleanupService, deleting in batches, in `backend/src/DarKhadija.Infrastructure/Auth/AuditCleanupService.cs`
-- [ ] T060 [US4] Build the audit log page with filters kept in the address, readable action names and before and after values in `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/`, and add its link to `frontend/apps/dashboard/components/Sidebar.tsx` (depends on T058)
-- [ ] T061 [US4] Write `frontend/e2e/dashboard-audit-log.spec.ts`: a role change shows old and new values, filters work, a Manager sees "no access" (depends on T060)
+- [X] T060 [US4] Build the audit log page with filters kept in the address, readable action names and before and after values in `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/`, and add its link to `frontend/apps/dashboard/components/Sidebar.tsx` (depends on T058)
+- [X] T061 [US4] Write `frontend/e2e/dashboard-audit-log.spec.ts`: a role change shows old and new values, filters work, a Manager sees "no access" (depends on T060)
 
 **Checkpoint**: every change and sign-in so far can be found in the log.
 

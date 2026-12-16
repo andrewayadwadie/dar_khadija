@@ -139,7 +139,9 @@ function Summary({ entry: { action, changes } }: { entry: Entry }) {
     const [field, { old, new: next }] = first;
     return (
       <span className="flex flex-wrap items-center gap-1.5">
-        {texts.field(field)}: {texts.value(field, old)}
+        {/* "Active → Suspended" needs no name before it. */}
+        {field !== "isActive" && `${texts.field(field)}: `}
+        {texts.value(field, old)}
         <Icon name="arrow-end" size={16} label={t("audit.after")} className="text-ink-muted" />
         {texts.value(field, next)}
       </span>

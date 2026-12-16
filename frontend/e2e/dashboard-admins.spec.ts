@@ -72,7 +72,7 @@ test("a new OrdersStaff must change her password, then sees only what her role a
     await expect(hers.getByText(`403 • ${path}`)).toBeVisible();
   }
   expect(asked).not.toContain("/api/v1/admin/users");
-  expect(asked).not.toContain("/api/v1/admin/audit-logs");
+  expect(asked).not.toContain("/api/v1/admin/audit-log");
 
   // The API refuses her too, whatever the page shows.
   const renewal = await hers.request.post("/api/v1/admin/auth/refresh", {

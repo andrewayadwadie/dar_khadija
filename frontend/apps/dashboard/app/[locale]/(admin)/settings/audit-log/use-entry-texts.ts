@@ -22,6 +22,7 @@ export function useEntryTexts() {
     field: (name: string) => translated("audit.fields", name),
     value(field: string, value: unknown) {
       if (value === null || value === undefined || value === "") return t("common.none");
+      if (field === "isActive") return t(value ? "admins.active" : "admins.suspended");
       if (typeof value === "boolean") return t(value ? "common.yes" : "common.no");
       if (typeof value === "number") return num(value);
       const text = typeof value === "string" ? value : JSON.stringify(value);

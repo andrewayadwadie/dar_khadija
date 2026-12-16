@@ -313,7 +313,7 @@
       "server": "Server command",
       "unknown": "Unknown email",
       "empty": "Nothing matches these filters.",
-      "range": "Showing {from}–{to} of {total}",
+      "range": "Showing {from}–{to} of {count, plural, one {1 entry} other {{total} entries}}",
       "pages": "Audit log pages",
       "previous": "Previous",
       "next": "Next",
@@ -342,7 +342,7 @@
         "email": "Email",
         "fullName": "Full name",
         "role": "Role",
-        "isActive": "Account is active",
+        "isActive": "Account status",
         "preferredLocale": "Dashboard language",
         "preferredTheme": "Theme",
         "requireTwoFactorForAdmins": "Two-step verification required"

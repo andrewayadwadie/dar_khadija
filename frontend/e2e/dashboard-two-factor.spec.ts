@@ -8,6 +8,7 @@ import {
   expectToFitEveryWidth,
   finishedSignIn,
   row,
+  sidebar,
   toast,
 } from "./support/admins";
 import { Authenticator } from "./support/authenticator";
@@ -230,7 +231,9 @@ test("the rule for all asks for the setup at the next sign-in", async ({ page, b
 
     // Her open session continues, and the next sign-in asks.
     await hers.reload();
-    await expect(title(hers)).toBeVisible();
+    // The menu comes after the session is renewed. A renewal still on its way would bring the
+    // cookie back after it is cleared.
+    await expect(sidebar(hers).getByRole("link").first()).toBeVisible();
     await expect(hers).toHaveURL("/ar");
     await hers.context().clearCookies();
     await hers.goto("/ar");
