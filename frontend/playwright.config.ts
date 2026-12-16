@@ -2,7 +2,7 @@ import { defineConfig, devices } from "@playwright/test";
 
 const isCi = Boolean(process.env.CI);
 
-/** Runs against production builds: "pnpm build" first. */
+/** Runs against production builds: "API_PROXY_TARGET=https://localhost:7001 pnpm build" first. */
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
@@ -27,7 +27,10 @@ export default defineConfig({
     },
     {
       command: "pnpm --filter @dar-khadija/dashboard start",
-      url: "http://localhost:3001",
+      // It forwards /api to the API, whose development certificate only this machine trusts.
+      env: { NODE_OPTIONS: "--use-system-ca" },
+      // Not an address: without a session every page redirects.
+      port: 3001,
       reuseExistingServer: !isCi,
     },
   ],

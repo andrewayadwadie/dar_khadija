@@ -4,6 +4,11 @@ import { expect, type Page, test } from "@playwright/test";
 const storefront = "http://localhost:3000";
 test.use({ baseURL: "http://localhost:3001" });
 
+// The shell shows no data yet, so the cookie that opens its pages is enough.
+test.beforeEach(({ context }) =>
+  context.addCookies([{ name: "dk_admin_session", value: "1", url: "http://localhost:3001" }]),
+);
+
 const desktop = { width: 1440, height: 900 };
 const mobile = { width: 390, height: 844 };
 

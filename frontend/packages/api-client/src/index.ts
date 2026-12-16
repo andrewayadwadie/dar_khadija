@@ -1,4 +1,4 @@
-export { type Api, createApi } from "./client";
+export { type Api, createApi, type SendRequest } from "./client";
 export { ApiError, type Problem } from "./errors";
 export { usePing } from "./ping";
 export { ApiProvider, useApi } from "./provider";
