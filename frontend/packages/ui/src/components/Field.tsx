@@ -43,11 +43,11 @@ export function Field({
 
 const messageId = (id: string) => `${id}-message`;
 
-/** Connects the control with its message. */
+/** Connects the control with its message. Without one, the control keeps its own attributes. */
 export function fieldAria(id: string, { hint, error }: FieldProps) {
   return {
-    "aria-invalid": error ? true : undefined,
-    "aria-describedby": error || hint ? messageId(id) : undefined,
+    ...(error && { "aria-invalid": true }),
+    ...((error || hint) && { "aria-describedby": messageId(id) }),
   };
 }
 

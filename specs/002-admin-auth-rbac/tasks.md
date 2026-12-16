@@ -21,7 +21,7 @@
 
 **Purpose**: inputs checked, packages and local cookies ready.
 
-- [ ] T001 Confirm approved Claude Design exports exist in `docs/design/002/` for sign-in, 2FA code, 2FA setup with recovery codes, forced password change, admins (list, create and edit, reset password, turn off 2FA, "require 2FA for all"), audit log, profile and "no access", in Arabic light at minimum; if any is missing, ask Andrew and block only the screen tasks listed under Dependencies
+- [X] T001 Confirm approved Claude Design exports exist in `docs/design/002/` for sign-in, 2FA code, 2FA setup with recovery codes, forced password change, admins (list, create and edit, reset password, turn off 2FA, "require 2FA for all"), audit log, profile and "no access", in Arabic light at minimum; if any is missing, ask Andrew and block only the screen tasks listed under Dependencies
 - [X] T002 [P] Add JwtBearer, Otp.NET and QRCoder to `backend/Directory.Packages.props` and reference them from `backend/src/DarKhadija.Infrastructure/DarKhadija.Infrastructure.csproj` and `backend/src/DarKhadija.Api/DarKhadija.Api.csproj`
 - [X] T003 [P] Add React Hook Form, Zod 4 and its resolver to `frontend/pnpm-workspace.yaml` and `frontend/apps/dashboard/package.json`
 - [X] T004 Forward `/api` to `API_PROXY_TARGET` in `frontend/apps/dashboard/next.config.ts`, keep `/api` out of the `frontend/apps/dashboard/proxy.ts` matcher, point the dashboard's ApiProvider at its own address, and set the variable in `scripts/dev.sh`, `frontend/playwright.config.ts` and `.github/workflows/ci.yml` (plan.md, Research: Cookies on localhost)

@@ -1,11 +1,13 @@
 export { Alert, type AlertProps } from "./components/Alert";
 export { AnnouncementBar, type AnnouncementBarProps } from "./components/AnnouncementBar";
+export { Avatar, type AvatarProps } from "./components/Avatar";
 export { Badge, type BadgeProps } from "./components/Badge";
 export { Breadcrumbs, type BreadcrumbsProps } from "./components/Breadcrumbs";
 export { Button, type ButtonProps } from "./components/Button";
 export { CartItem, type CartItemProps } from "./components/CartItem";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox";
 export { Chip, type ChipProps } from "./components/Chip";
+export { CodeInput, type CodeInputProps } from "./components/CodeInput";
 export {
   ColorSwatches,
   type ColorOption,
@@ -18,6 +20,7 @@ export { Header, type HeaderProps, type NavLink } from "./components/Header";
 export { Icon, type IconName, iconNames, type IconProps } from "./components/Icon";
 export { IconButton, type IconButtonProps } from "./components/IconButton";
 export { LanguageSwitch, type LanguageSwitchProps } from "./components/LanguageSwitch";
+export { Menu, type MenuItem, type MenuProps } from "./components/Menu";
 export { Modal, type ModalProps } from "./components/Modal";
 export { OrderSummary, type OrderSummaryProps } from "./components/OrderSummary";
 export { Price, type PriceProps } from "./components/Price";
@@ -29,6 +32,7 @@ export { Select, type SelectProps } from "./components/Select";
 export { SizePicker, type SizePickerProps } from "./components/SizePicker";
 export { Skeleton } from "./components/Skeleton";
 export { SkipLink } from "./components/SkipLink";
+export { Switch, type SwitchProps } from "./components/Switch";
 export { Tabs, type TabsProps } from "./components/Tabs";
 export { TextField, type TextFieldProps } from "./components/TextField";
 export { ThemeToggle, type ThemeToggleProps } from "./components/ThemeToggle";

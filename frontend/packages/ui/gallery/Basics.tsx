@@ -3,6 +3,7 @@
 import { CalendarDays } from "lucide-react";
 import {
   AnnouncementBar,
+  Avatar,
   Badge,
   type BadgeProps,
   Button,
@@ -105,6 +106,11 @@ export function Basics() {
             {label}
           </Badge>
         ))}
+      </Example>
+      <Example name="Avatar" className={row}>
+        <Avatar name={text.person} size="sm" tone="accent" />
+        <Avatar name={text.person} />
+        <Avatar name={text.person} size="lg" />
       </Example>
       <Example name="Price" className="grid justify-items-start gap-3">
         <Price amount={890} size="sm" />

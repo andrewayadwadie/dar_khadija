@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { Skeleton } from "./Skeleton";
 
 export interface DataTableColumn<Row> {
@@ -16,12 +16,14 @@ export interface DataTableProps<Row> {
   /** Shown when there are no rows. */
   empty: ReactNode;
   loading?: boolean;
+  /** More about a row, shown under it. Nothing when the row is closed. */
+  details?: (row: Row) => ReactNode;
 }
 
 const LOADING_ROWS = 5;
 const cell = "px-4 py-3 text-start";
 
-/** The frame only. Sorting, filtering and paging arrive with the dashboard's lists. */
+/** The frame only. Filters and paging belong to the page around it. */
 export function DataTable<Row>({
   caption,
   columns,
@@ -29,6 +31,7 @@ export function DataTable<Row>({
   rowKey,
   empty,
   loading,
+  details,
 }: DataTableProps<Row>) {
   return (
     // Wide tables scroll inside this box, also with the keyboard.
@@ -36,7 +39,7 @@ export function DataTable<Row>({
       role="group"
       aria-label={caption}
       tabIndex={0}
-      className="overflow-x-auto rounded-md border border-line bg-surface-raised"
+      className="overflow-x-auto rounded-lg border border-line bg-surface-raised"
     >
       <table aria-busy={loading} className="w-full text-label font-normal text-ink">
         <caption className="sr-only">{caption}</caption>
@@ -67,15 +70,27 @@ export function DataTable<Row>({
               </td>
             </tr>
           ) : (
-            rows.map((row) => (
-              <tr key={rowKey(row)} className="hover:bg-surface-sunken/50">
-                {columns.map((column) => (
-                  <td key={column.id} className={cell}>
-                    {column.cell(row)}
-                  </td>
-                ))}
-              </tr>
-            ))
+            rows.map((row) => {
+              const more = details?.(row);
+              return (
+                <Fragment key={rowKey(row)}>
+                  <tr className={more ? "bg-surface-sunken" : "hover:bg-surface-sunken/50"}>
+                    {columns.map((column) => (
+                      <td key={column.id} className={cell}>
+                        {column.cell(row)}
+                      </td>
+                    ))}
+                  </tr>
+                  {more && (
+                    <tr className="border-t-0! bg-surface-sunken">
+                      <td colSpan={columns.length} className="px-4 pb-4">
+                        {more}
+                      </td>
+                    </tr>
+                  )}
+                </Fragment>
+              );
+            })
           )}
         </tbody>
       </table>

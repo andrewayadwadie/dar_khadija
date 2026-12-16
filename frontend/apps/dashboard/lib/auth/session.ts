@@ -1,6 +1,6 @@
 import { ApiError, type components } from "@dar-khadija/api-client";
 
-type SignInResponse = components["schemas"]["SignInResponse"];
+export type SignInResponse = components["schemas"]["SignInResponse"];
 type AccessToken = components["schemas"]["AccessTokenResponse"];
 
 const ADMIN = "/api/v1/admin/";
@@ -10,6 +10,15 @@ const AUTH = `${ADMIN}auth`;
 const WITHOUT_TOKEN = ["/login", "/2fa", "/password/first", "/refresh", "/logout"].map(
   (path) => AUTH + path,
 );
+
+/** A sign-in that needs one more step. */
+export interface UnfinishedSignIn {
+  step: SignInResponse["step"];
+  challengeToken: string;
+  email: string;
+  /** The page to open at the end. */
+  returnTo: string;
+}
 
 interface Options {
   baseUrl: string;
@@ -24,6 +33,7 @@ interface Options {
 export function createSession({ baseUrl, onSignedOut }: Options) {
   let token: string | null = null;
   let renewal: Promise<void> | null = null;
+  let unfinished: UnfinishedSignIn | null = null;
 
   const post = (path: string) =>
     new Request(new URL(baseUrl + AUTH + path, window.location.origin), {
@@ -79,6 +89,11 @@ export function createSession({ baseUrl, onSignedOut }: Options) {
     /** Takes the token from a finished sign-in. Any other step has none. */
     accept(response: SignInResponse) {
       token = response.accessToken;
+    },
+    /** Kept in memory only, so a reload starts the sign-in again. */
+    unfinishedSignIn: () => unfinished,
+    setUnfinishedSignIn(next: UnfinishedSignIn | null) {
+      unfinished = next;
     },
     signOut: () => signOutWith("/logout"),
     signOutEverywhere: () => signOutWith("/logout-all"),

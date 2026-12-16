@@ -1,28 +1,32 @@
 "use client";
 
+import { Icon } from "@dar-khadija/ui";
+import { useLocale, useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { ReactNode } from "react";
+import { usePermissions } from "@/lib/auth/use-permissions";
+import { type Section, sectionOf } from "@/lib/navigation";
 
-export interface SidebarLinkProps {
-  href: string;
-  /** Also marked as current on the pages below it, such as one order. */
-  includeSubpages?: boolean;
-  children: ReactNode;
-}
-
-export function SidebarLink({ href, includeSubpages = true, children }: SidebarLinkProps) {
-  const pathname = usePathname();
-  const current = pathname === href || (includeSubpages && pathname.startsWith(`${href}/`));
+export function SidebarLink({ section }: { section: Section }) {
+  const t = useTranslations("dashboard.nav");
+  const locale = useLocale();
+  const current = sectionOf(usePathname()) === section;
+  const { can } = usePermissions();
 
   return (
     <Link
-      href={href}
+      href={`/${locale}${section.path}`}
       prefetch={false}
       aria-current={current ? "page" : undefined}
-      className="flex items-center gap-2.5 rounded-sm px-3 py-2.25 text-label font-normal text-ink hover:bg-surface-sunken aria-[current]:bg-surface-brand aria-[current]:font-semibold aria-[current]:text-ink-heading"
+      className="flex h-11 items-center gap-3 rounded-pill px-3 text-title text-ink hover:bg-surface-sunken aria-[current]:bg-accent-soft aria-[current]:text-accent-text"
     >
-      {children}
+      <Icon name={section.icon} />
+      <span className="min-w-0 flex-1 truncate">{t(section.key)}</span>
+      {section.write && !can(section.write) && (
+        <span className="rounded-pill bg-surface-sunken px-2 py-0.5 text-caption text-ink-muted">
+          {t("viewOnly")}
+        </span>
+      )}
     </Link>
   );
 }

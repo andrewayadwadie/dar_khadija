@@ -6,10 +6,13 @@ import {
   Button,
   Checkbox,
   Chip,
+  CodeInput,
   ColorSwatches,
+  Menu,
   QuantityStepper,
   Select,
   SizePicker,
+  Switch,
   Tabs,
   TextField,
 } from "../src";
@@ -51,6 +54,13 @@ export function Forms() {
         <Checkbox label={text.seeNew} />
         <Checkbox label={text.disabled} disabled />
       </Example>
+      <Example name="Switch" className="grid gap-4">
+        <Switch label={text.saveAddress} description={text.saveAddressHint} defaultChecked />
+        <Switch label={text.seeNew} />
+      </Example>
+      <Example name="CodeInput" className="max-w-drawer">
+        <SampleCode label={text.code} />
+      </Example>
       <Example name="QuantityStepper" className={row}>
         <QuantityStepper defaultValue={2} />
         <QuantityStepper size="sm" />
@@ -81,6 +91,11 @@ export function Forms() {
   );
 }
 
+function SampleCode({ label }: { label: string }) {
+  const [code, setCode] = useState("4829");
+  return <CodeInput label={label} value={code} onChange={setCode} autoComplete="off" />;
+}
+
 function ToggleChip({ label }: { label: string }) {
   const [on, setOn] = useState(false);
   return (
@@ -102,6 +117,16 @@ export function Navigation() {
     <Group title={text.groups.navigation}>
       <Example name="Tabs">
         <Tabs tabs={text.tabs} />
+      </Example>
+      <Example name="Menu">
+        <Menu
+          trigger={text.seeAll}
+          className="rounded-pill border-[1.5px] border-line-strong px-4 py-2 text-label"
+          items={[
+            { label: text.seeNew, icon: "star", href: "#" },
+            { label: text.modalTitle, icon: "trash", tone: "danger" },
+          ]}
+        />
       </Example>
       <Example name="Breadcrumbs">
         <Breadcrumbs

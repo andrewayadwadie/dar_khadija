@@ -1,0 +1,63 @@
+import { cx } from "@dar-khadija/ui";
+import { useId } from "react";
+
+export interface ChoicesProps<Value extends string> {
+  label: string;
+  /** One bar with the choice raised, or separate chips. */
+  look: "bar" | "chips";
+  options: { value: Value; label: string; lang?: string }[];
+  value: Value;
+  onChange: (value: Value) => void;
+}
+
+const looks = {
+  bar: {
+    group: "flex gap-0.5 rounded-pill bg-surface-sunken p-0.75",
+    option:
+      "h-8.5 px-4 font-semibold text-ink-muted has-checked:bg-surface-raised has-checked:text-ink has-checked:shadow-xs",
+  },
+  chips: {
+    group: "flex flex-wrap gap-2",
+    option:
+      "h-11 border-[1.5px] border-line-strong px-4.5 text-ink hover:bg-surface-sunken has-checked:border-selected has-checked:bg-selected",
+  },
+};
+
+/** One of a few short options. They are radio buttons, so the arrow keys work. */
+export function Choices<Value extends string>({
+  label,
+  look,
+  options,
+  value,
+  onChange,
+}: ChoicesProps<Value>) {
+  const name = useId();
+
+  return (
+    <fieldset className="grid gap-1.5">
+      <legend className="mb-1.5 text-label text-ink">{label}</legend>
+      <div className={looks[look].group}>
+        {options.map((option) => (
+          <label
+            key={option.value}
+            lang={option.lang}
+            className={cx(
+              "relative inline-flex cursor-pointer items-center rounded-pill text-label transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
+              looks[look].option,
+            )}
+          >
+            <input
+              type="radio"
+              name={name}
+              value={option.value}
+              checked={option.value === value}
+              onChange={() => onChange(option.value)}
+              className="absolute inset-0 cursor-pointer opacity-0"
+            />
+            {option.label}
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
