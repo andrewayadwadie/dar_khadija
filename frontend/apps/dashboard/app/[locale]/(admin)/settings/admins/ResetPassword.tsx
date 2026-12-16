@@ -3,7 +3,7 @@
 import { useApi } from "@dar-khadija/api-client";
 import { Alert, Button, Modal } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useRef, useState } from "react";
 import { FormError } from "@/components/FormError";
 import { useToast } from "@/components/ToastProvider";
 import { createTemporaryPassword } from "@/lib/password";
@@ -12,6 +12,8 @@ import { errorCode, useErrorText } from "@/lib/use-error-text";
 import { useRefresh } from "@/lib/use-refresh";
 import type { Admin } from "./admin";
 import { TemporaryPassword } from "./TemporaryPassword";
+
+const isPasswordRefused = (error: unknown) => errorCode(error).startsWith("PASSWORD_");
 
 export function ResetPassword({ admin, dialog }: { admin: Admin; dialog: OpenDialog }) {
   const t = useTranslations("dashboard.admins.reset");
@@ -29,14 +31,18 @@ function ResetForm({ admin, onClose }: { admin: Admin; onClose: () => void }) {
   const toast = useToast();
   const refresh = useRefresh();
   const [password, setPassword] = useState(createTemporaryPassword);
+  const field = useRef<HTMLInputElement>(null);
   const reset = useApi().useMutation("post", "/api/v1/admin/users/{id}/reset-password", {
     onSuccess: () => {
       refresh.admins();
       toast("success", t("admins.reset.done", { name }));
       onClose();
     },
+    onError: (error) => {
+      if (isPasswordRefused(error)) field.current?.focus();
+    },
   });
-  const passwordRefused = reset.isError && errorCode(reset.error).startsWith("PASSWORD_");
+  const passwordRefused = reset.isError && isPasswordRefused(reset.error);
 
   function submit(event: SubmitEvent) {
     event.preventDefault();
@@ -48,6 +54,7 @@ function ResetForm({ admin, onClose }: { admin: Admin; onClose: () => void }) {
       <p className="text-ink-muted">{t("admins.reset.lead")}</p>
       {!passwordRefused && <FormError error={reset.error} />}
       <TemporaryPassword
+        ref={field}
         value={password}
         onChange={(value) => {
           setPassword(value);

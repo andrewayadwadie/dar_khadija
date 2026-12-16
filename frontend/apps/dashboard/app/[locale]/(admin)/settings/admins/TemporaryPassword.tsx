@@ -2,6 +2,7 @@
 
 import { Button, TextField } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
+import type { Ref } from "react";
 import { CopyButton } from "@/components/CopyButton";
 import { createTemporaryPassword } from "@/lib/password";
 
@@ -11,17 +12,20 @@ export function TemporaryPassword({
   onChange,
   hint,
   error,
+  ref,
 }: {
   value: string;
   onChange: (value: string) => void;
   hint?: string;
   error?: string;
+  ref?: Ref<HTMLInputElement>;
 }) {
   const t = useTranslations("dashboard.password");
 
   return (
     <div className="grid gap-2">
       <TextField
+        ref={ref}
         label={t("temporary")}
         dir="ltr"
         autoComplete="off"

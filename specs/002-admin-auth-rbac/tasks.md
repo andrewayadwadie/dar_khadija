@@ -108,10 +108,10 @@
 - [X] T038 [US2] Implement CreateAdmin, UpdateAdmin, SetAdminActive, ResetAdminPassword, ListAdmins and GetAdmin in `backend/src/DarKhadija.Application/Admins/Users/`, with the last-Owner rule in `backend/src/DarKhadija.Domain/Admins/` (plan.md, Research: Last Owner); implement ResetPasswordFromServer in `backend/src/DarKhadija.Application/Admins/Recovery/` with its command in `backend/src/DarKhadija.Api/Commands/AdminCommands.cs`, sharing the reset rules with ResetAdminPassword (FR-014)
 - [X] T039 [US2] Implement ChangeFirstPassword and the `mustChangePassword` step in `backend/src/DarKhadija.Application/Admins/Auth/`
 - [X] T040 [US2] Map `/users` and `/auth/password/first` in `backend/src/DarKhadija.Api/Endpoints/Admin/`, add their rows to the endpoint sweep, and run `gen:api` (depends on T038, T039)
-- [ ] T041 [P] [US2] Build the forced password change page in `frontend/apps/dashboard/app/[locale]/change-password/page.tsx` (depends on T040)
-- [ ] T042 [US2] Add `usePermissions` in `frontend/apps/dashboard/lib/auth/use-permissions.ts`, show only allowed links in `frontend/apps/dashboard/components/Sidebar.tsx` without layout shift, and add the "no access" view for pages opened by address (depends on T040)
-- [ ] T043 [US2] Build the admins list and its create, edit, deactivate and reset dialogs in `frontend/apps/dashboard/app/[locale]/(admin)/settings/admins/` (depends on T042)
-- [ ] T044 [US2] Write `frontend/e2e/dashboard-admins.spec.ts`: create an OrdersStaff, forced password change, her menu, "no access" by address (depends on T041, T043)
+- [X] T041 [P] [US2] Build the forced password change page in `frontend/apps/dashboard/app/[locale]/change-password/page.tsx` (depends on T040)
+- [X] T042 [US2] Add `usePermissions` in `frontend/apps/dashboard/lib/auth/use-permissions.ts`, show only allowed links in `frontend/apps/dashboard/components/Sidebar.tsx` without layout shift, and add the "no access" view for pages opened by address (depends on T040)
+- [X] T043 [US2] Build the admins list and its create, edit, deactivate and reset dialogs in `frontend/apps/dashboard/app/[locale]/(admin)/settings/admins/` (depends on T042)
+- [X] T044 [US2] Write `frontend/e2e/dashboard-admins.spec.ts`: create an OrdersStaff, forced password change, her menu, "no access" by address (depends on T041, T043)
 
 **Checkpoint**: roles work in the API and the menu.
 

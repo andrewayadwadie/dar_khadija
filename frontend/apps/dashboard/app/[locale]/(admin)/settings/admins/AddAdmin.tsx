@@ -4,6 +4,7 @@ import { useApi } from "@dar-khadija/api-client";
 import { Alert, TextField } from "@dar-khadija/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useTranslations } from "next-intl";
+import { useEffect } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { z } from "zod";
 import { FormError } from "@/components/FormError";
@@ -89,6 +90,12 @@ function AddForm({
   const refused = error ? errorCode(error) : "";
   const emailTaken = refused === "ADMIN_EMAIL_TAKEN";
   const passwordRefused = refused.startsWith("PASSWORD_");
+  const { setFocus } = form;
+
+  useEffect(() => {
+    if (emailTaken) setFocus("email");
+    if (passwordRefused) setFocus("temporaryPassword");
+  }, [emailTaken, passwordRefused, setFocus]);
 
   return (
     <form
@@ -123,6 +130,7 @@ function AddForm({
         name="temporaryPassword"
         render={({ field }) => (
           <TemporaryPassword
+            ref={field.ref}
             value={field.value}
             onChange={(value) => {
               field.onChange(value);

@@ -34,12 +34,13 @@ export function DataTable<Row>({
   details,
 }: DataTableProps<Row>) {
   return (
-    // Wide tables scroll inside this box, also with the keyboard.
+    // Wide tables scroll inside this box, also with the keyboard. It is "relative" so that it also
+    // clips the labels for screen readers, which would otherwise widen the page.
     <div
       role="group"
       aria-label={caption}
       tabIndex={0}
-      className="overflow-x-auto rounded-lg border border-line bg-surface-raised"
+      className="relative overflow-x-auto rounded-lg border border-line bg-surface-raised"
     >
       <table aria-busy={loading} className="w-full text-label font-normal text-ink">
         <caption className="sr-only">{caption}</caption>

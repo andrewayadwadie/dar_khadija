@@ -37,10 +37,9 @@ export function Modal({ open, onClose, title, icon, children, footer }: ModalPro
             <IconButton
               icon="close"
               size="sm"
-              variant="outline"
+              variant="quiet"
               label={t("close")}
               onClick={onClose}
-              className="border-line!"
             />
           )}
         </div>

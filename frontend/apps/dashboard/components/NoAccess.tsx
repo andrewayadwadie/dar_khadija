@@ -23,7 +23,7 @@ export function NoAccess({ section }: { section: Section }) {
       <div className="m-auto flex max-w-130 flex-col items-center gap-4 text-center">
         <div className="relative grid size-40 place-items-center rounded-full bg-surface-brand">
           <Image src={logoMark} alt="" height={108} className="h-27 w-auto" />
-          <span className="absolute -end-0 bottom-1.5 grid size-12 place-items-center rounded-full bg-surface-raised text-accent-text shadow-md">
+          <span className="absolute end-1.5 bottom-1.5 grid size-12 place-items-center rounded-full bg-surface-raised text-accent-text shadow-md">
             <Icon name={Lock} size={22} />
           </span>
         </div>

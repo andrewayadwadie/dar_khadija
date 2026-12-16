@@ -112,11 +112,11 @@ export function AuditTable({
                 <IconButton
                   icon="chevron-down"
                   size="sm"
-                  variant="outline"
+                  variant="quiet"
                   label={t(id === opened ? "hide" : "show")}
                   aria-expanded={id === opened}
                   onClick={() => setOpened(id === opened ? undefined : id)}
-                  className="border-line! bg-surface-raised aria-expanded:[&_svg]:rotate-180"
+                  className="bg-surface-raised aria-expanded:[&_svg]:rotate-180"
                 />
               </div>
             ),

@@ -9,7 +9,8 @@ import { Icon, type IconProps } from "./Icon";
 export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   icon: IconProps["name"];
   label: string;
-  variant?: "ghost" | "outline" | "soft";
+  /** "quiet" is for actions that repeat, such as those of a table row. */
+  variant?: "ghost" | "outline" | "quiet" | "soft";
   size?: "sm" | "md";
   count?: number;
   /** For on/off buttons such as the wishlist heart. */
@@ -22,6 +23,7 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
 const variants = {
   ghost: "border-transparent hover:bg-surface-sunken",
   outline: "border-line-strong hover:bg-surface-sunken",
+  quiet: "border-line hover:bg-surface-sunken",
   soft: "border-transparent shadow-sm",
 };
 
@@ -47,13 +49,17 @@ export function IconButton({
     "relative inline-grid flex-none place-items-center rounded-pill border-[1.5px] transition duration-fast",
     size === "sm" ? "size-9" : "size-11",
     variants[variant],
-    active ? "text-accent-text" : "text-ink",
+    active ? "text-accent-text" : variant === "quiet" ? "text-ink-muted" : "text-ink",
     variant === "soft" && (active ? "bg-accent-soft" : "bg-surface-raised"),
     className,
   );
   const content = (
     <>
-      <Icon name={icon} size={size === "sm" ? 18 : 22} filled={active && icon === "heart"} />
+      <Icon
+        name={icon}
+        size={size === "sm" ? 18 : variant === "quiet" ? 20 : 22}
+        filled={active && icon === "heart"}
+      />
       {count > 0 && (
         <span
           aria-hidden

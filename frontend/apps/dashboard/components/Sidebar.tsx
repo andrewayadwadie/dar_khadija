@@ -56,11 +56,11 @@ export function Sidebar() {
             <IconButton
               icon={LogOut}
               size="sm"
-              variant="outline"
+              variant="quiet"
               label={t("account.signOut")}
               disabled={pending}
               onClick={() => signOut()}
-              className="border-line! rtl:[&_svg]:-scale-x-100"
+              className="rtl:[&_svg]:-scale-x-100"
             />
           </>
         ) : (

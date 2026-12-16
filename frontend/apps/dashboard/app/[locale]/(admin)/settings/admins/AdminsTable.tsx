@@ -84,10 +84,9 @@ export function AdminsTable({ admins, onEdit, ...actions }: AdminsTableProps) {
             <div className="flex justify-end gap-2">
               <IconButton
                 icon={Pencil}
-                variant="outline"
+                variant="quiet"
                 label={t("edit", { name: admin.fullName })}
                 onClick={() => onEdit(admin)}
-                className="border-line!"
               />
               <MoreActions admin={admin} isMe={admin.id === me?.id} {...actions} />
             </div>
@@ -136,9 +135,9 @@ function MoreActions({
   return (
     <Menu
       label={t("more", { name: admin.fullName })}
-      trigger={<Icon name={EllipsisVertical} size={22} />}
+      trigger={<Icon name={EllipsisVertical} size={20} />}
       items={items}
-      className="grid size-11 flex-none place-items-center rounded-pill border-[1.5px] border-line text-ink transition duration-fast hover:bg-surface-sunken"
+      className="grid size-11 flex-none place-items-center rounded-pill border-[1.5px] border-line text-ink-muted transition duration-fast hover:bg-surface-sunken"
     />
   );
 }

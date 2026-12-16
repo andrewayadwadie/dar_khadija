@@ -28,13 +28,7 @@ export function AdminDrawer({
     <Drawer open={open} onClose={close} label={title} className="max-w-115!">
       <div className="flex flex-none items-center justify-between gap-4 border-b border-line px-6 py-4.5">
         <h2 className="font-display text-heading-3 text-ink-heading">{title}</h2>
-        <IconButton
-          icon="close"
-          variant="outline"
-          label={ui("close")}
-          onClick={close}
-          className="border-line!"
-        />
+        <IconButton icon="close" variant="quiet" label={ui("close")} onClick={close} />
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-6">{children}</div>
       <div className="flex flex-none flex-wrap gap-3 border-t border-line px-6 py-4">
