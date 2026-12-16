@@ -7,6 +7,7 @@ using DarKhadija.Application;
 using DarKhadija.Infrastructure;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.Extensions.FileProviders;
 using Scalar.AspNetCore;
 using Serilog;
 
@@ -61,6 +62,17 @@ app.UseCors();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
+
+if (app.Environment.IsDevelopment() && app.Services.LocalUploadsFolder() is { } uploads)
+{
+    // In production the images come from R2, never from this API.
+    app.UseStaticFiles(new StaticFileOptions
+    {
+        FileProvider = new PhysicalFileProvider(uploads),
+        RequestPath = "/uploads",
+        OnPrepareResponse = file => file.Context.Response.Headers.XContentTypeOptions = "nosniff",
+    });
+}
 
 app.MapHealth();
 app.MapEndpointGroups();

@@ -4,7 +4,7 @@ import { dashboardPort } from "./e2e/support/dashboard";
 const isCi = Boolean(process.env.CI);
 
 /** These change data in the real API, so they share one worker. The others need no API. */
-const withApi = /dashboard-(auth|admins|two-factor|audit-log|profile)\.spec\.ts/;
+const withApi = /(dashboard-(auth|admins|two-factor|audit-log|profile)|settings-contact)\.spec\.ts/;
 
 /** Runs against production builds: "API_PROXY_TARGET=https://localhost:7001 pnpm build" first. */
 export default defineConfig({
@@ -32,6 +32,12 @@ export default defineConfig({
   webServer: [
     {
       command: "pnpm --filter @dar-khadija/storefront start",
+      // It reads the settings from the API, and the API tells it when they change.
+      env: {
+        NODE_OPTIONS: "--use-system-ca",
+        API_URL: process.env.API_URL ?? process.env.API_PROXY_TARGET ?? "",
+        REVALIDATION_SECRET: process.env.Storefront__RevalidationSecret ?? "",
+      },
       url: "http://localhost:3000",
       reuseExistingServer: !isCi,
     },

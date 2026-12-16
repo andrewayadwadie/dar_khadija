@@ -8,6 +8,7 @@ public sealed class EndpointPolicyTests(Backing backing)
 {
     private static readonly AdminRole?[] Everybody = [null, AdminRole.OrdersStaff, AdminRole.Manager, AdminRole.Owner];
     private static readonly AdminRole?[] SignedIn = [AdminRole.OrdersStaff, AdminRole.Manager, AdminRole.Owner];
+    private static readonly AdminRole?[] ManagerUp = [AdminRole.Manager, AdminRole.Owner];
     private static readonly AdminRole?[] OwnerOnly = [AdminRole.Owner];
 
     private static readonly Dictionary<string, AdminRole?[]> Allowed = new()
@@ -35,6 +36,11 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["GET /security-settings"] = OwnerOnly,
         ["PUT /security-settings"] = OwnerOnly,
         ["GET /audit-log"] = OwnerOnly,
+        ["GET /settings"] = ManagerUp,
+        ["PUT /settings/contact"] = OwnerOnly,
+        ["GET /phones"] = ManagerUp,
+        ["GET /social-links"] = ManagerUp,
+        ["POST /uploads/images"] = OwnerOnly,
     };
 
     [Fact]

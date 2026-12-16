@@ -37,6 +37,15 @@ public sealed class Browser(HttpClient client, string ip)
 
     public Task<Answer> DeleteAsync(string path) => SendAsync(HttpMethod.Delete, path);
 
+    /// <summary>Sends a file as a browser's form does. Its name and type are only claims.</summary>
+    public async Task<Answer> UploadAsync(string path, byte[] file, string name, string contentType)
+    {
+        var part = new ByteArrayContent(file);
+        part.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+        using var form = new MultipartFormDataContent { { part, "file", name } };
+        return await SendAsync(HttpMethod.Post, path, form);
+    }
+
     public async Task<Answer> SendAsync(HttpMethod method, string path, object? body = null)
     {
         using var request = new HttpRequestMessage(method, "/api/v1/admin" + path);
@@ -54,7 +63,7 @@ public sealed class Browser(HttpClient client, string ip)
 
         if (body is not null)
         {
-            request.Content = JsonContent.Create(body);
+            request.Content = body as HttpContent ?? JsonContent.Create(body);
         }
 
         using var response = await client.SendAsync(request, TestContext.Current.CancellationToken);

@@ -67,6 +67,47 @@
         }
       }
     },
+    "/api/v1/settings/public": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Contact details and social links for every page, in one language",
+        "operationId": "getPublicSettings",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "tags": [
@@ -1002,6 +1043,192 @@
           }
         }
       }
+    },
+    "/api/v1/admin/settings": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Every store setting, in both languages",
+        "operationId": "getSettings",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings/contact": {
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Replaces the whole contact tab with its phone numbers and social links, or nothing",
+        "operationId": "updateContactSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateContact"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/phones": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Every phone number, in order",
+        "operationId": "listPhones",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PhoneView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/social-links": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Every social link, in order, with the inactive ones",
+        "operationId": "listSocialLinks",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SocialLinkView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/uploads/images": {
+      "post": {
+        "tags": [
+          "Uploads"
+        ],
+        "summary": "Stores a JPEG, PNG or WebP picture of at most 8 MB and 40 megapixels as WebP",
+        "operationId": "uploadImage",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "file": {
+                    "$ref": "#/components/schemas/IFormFile"
+                  }
+                }
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadedImage"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -1150,6 +1377,31 @@
           "Manager",
           "OrdersStaff"
         ]
+      },
+      "AdminSettings": {
+        "required": [
+          "contact",
+          "phones",
+          "socialLinks"
+        ],
+        "type": "object",
+        "properties": {
+          "contact": {
+            "$ref": "#/components/schemas/ContactSettings"
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhoneView"
+            }
+          },
+          "socialLinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocialLinkView"
+            }
+          }
+        }
       },
       "AuditCategory": {
         "enum": [
@@ -1313,6 +1565,75 @@
           }
         }
       },
+      "ContactSettings": {
+        "required": [
+          "brandEmail",
+          "addressAr",
+          "addressEn",
+          "mapUrl",
+          "workingHoursAr",
+          "workingHoursEn",
+          "version",
+          "savedAt",
+          "savedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "brandEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "addressAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "addressEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mapUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workingHoursAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workingHoursEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "savedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "savedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CreateAdmin": {
         "required": [
           "email",
@@ -1388,6 +1709,10 @@
           "Degraded",
           "Healthy"
         ]
+      },
+      "IFormFile": {
+        "type": "string",
+        "format": "binary"
       },
       "JsonElement": {},
       "Login": {
@@ -1477,6 +1802,78 @@
           }
         }
       },
+      "PhoneInput": {
+        "required": [
+          "id",
+          "labelAr",
+          "labelEn",
+          "number",
+          "isWhatsApp",
+          "isPrimaryWhatsApp"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "labelAr": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "isWhatsApp": {
+            "type": "boolean"
+          },
+          "isPrimaryWhatsApp": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PhoneView": {
+        "required": [
+          "id",
+          "labelAr",
+          "labelEn",
+          "number",
+          "isWhatsApp",
+          "isPrimaryWhatsApp",
+          "displayOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "labelAr": {
+            "type": "string"
+          },
+          "labelEn": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "isWhatsApp": {
+            "type": "boolean"
+          },
+          "isPrimaryWhatsApp": {
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "Ping": {
         "required": [
           "version",
@@ -1548,6 +1945,93 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "PublicPhone": {
+        "required": [
+          "label",
+          "number",
+          "isWhatsApp"
+        ],
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "number": {
+            "type": "string"
+          },
+          "isWhatsApp": {
+            "type": "boolean"
+          }
+        }
+      },
+      "PublicSettings": {
+        "required": [
+          "brandName",
+          "whatsApp",
+          "phones",
+          "address",
+          "mapUrl",
+          "workingHours",
+          "socialLinks"
+        ],
+        "type": "object",
+        "properties": {
+          "brandName": {
+            "type": "string"
+          },
+          "whatsApp": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicPhone"
+            }
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mapUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workingHours": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "socialLinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PublicSocialLink"
+            }
+          }
+        }
+      },
+      "PublicSocialLink": {
+        "required": [
+          "platform",
+          "url"
+        ],
+        "type": "object",
+        "properties": {
+          "platform": {
+            "$ref": "#/components/schemas/SocialPlatform"
+          },
+          "url": {
+            "type": "string"
           }
         }
       },
@@ -1647,6 +2131,75 @@
           "TwoFactorSetup"
         ]
       },
+      "SocialLinkInput": {
+        "required": [
+          "id",
+          "platform",
+          "url",
+          "isActive"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SocialPlatform"
+          },
+          "url": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          }
+        }
+      },
+      "SocialLinkView": {
+        "required": [
+          "id",
+          "platform",
+          "url",
+          "isActive",
+          "displayOrder"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "platform": {
+            "$ref": "#/components/schemas/SocialPlatform"
+          },
+          "url": {
+            "type": "string"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SocialPlatform": {
+        "enum": [
+          "Facebook",
+          "Instagram",
+          "TikTok",
+          "X",
+          "YouTube",
+          "Snapchat",
+          "Pinterest",
+          "Threads",
+          "Other"
+        ]
+      },
       "TwoFactorKey": {
         "required": [
           "key",
@@ -1706,6 +2259,74 @@
           }
         }
       },
+      "UpdateContact": {
+        "required": [
+          "brandEmail",
+          "addressAr",
+          "addressEn",
+          "mapUrl",
+          "workingHoursAr",
+          "workingHoursEn",
+          "phones",
+          "socialLinks",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "brandEmail": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "addressAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "addressEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "mapUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workingHoursAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "workingHoursEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phones": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PhoneInput"
+            }
+          },
+          "socialLinks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SocialLinkInput"
+            }
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UpdateMe": {
         "required": [
           "fullName"
@@ -1737,6 +2358,27 @@
         "properties": {
           "requireTwoFactorForAdmins": {
             "type": "boolean"
+          }
+        }
+      },
+      "UploadedImage": {
+        "required": [
+          "url",
+          "width",
+          "height"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -1776,7 +2418,13 @@
       "name": "Audit log"
     },
     {
+      "name": "Settings"
+    },
+    {
       "name": "System"
+    },
+    {
+      "name": "Uploads"
     }
   ]
 }

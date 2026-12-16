@@ -18,7 +18,7 @@ backend/src/Application/Storefront/Home/ GetHome (query) → HomeDto { sections:
 backend/src/Application/Storefront/Newsletter/ Subscribe
 backend/src/Api/Endpoints/Storefront/ HomeEndpoints, NewsletterEndpoints
 frontend/apps/storefront/
-├── app/[locale]/(shop)/layout.tsx        # AnnouncementBar, Header, main, Footer, WhatsApp FAB
+├── app/[locale]/(shop)/layout.tsx        # AnnouncementBar, Header, main; Footer and WhatsApp button reused from 003
 ├── app/[locale]/(shop)/page.tsx          # fetch /home, map section.type → component
 ├── app/[locale]/(shop)/best-sellers/page.tsx
 ├── components/home/ Hero, BestSellers, CategoryRow, NewIn, ReviewsCarousel, PromoBand, Newsletter

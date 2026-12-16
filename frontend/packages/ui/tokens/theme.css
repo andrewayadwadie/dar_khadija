@@ -12,6 +12,12 @@
   --color-surface-brand: var(--surface-brand);
   --color-surface-inverse: var(--surface-inverse);
   --color-on-inverse: var(--on-inverse);
+
+  /* Headings and icons on the inverse surface. The same sage in both themes. */
+  --color-on-inverse-accent: var(--sage);
+
+  /* Behind the burgundy logo on the inverse surface. */
+  --color-logo-tile: var(--mist);
   --color-ink: var(--ink);
   --color-ink-heading: var(--ink-heading);
   --color-ink-muted: var(--ink-muted);

@@ -113,6 +113,11 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 return () => _owner.DeleteAsync($"/users/{person.Id}/2fa");
             }),
 
+            ["PUT /settings/contact"] = (AuditActions.Updated, () => Task.FromResult(() => _owner.PutAsync("/settings/contact",
+                new ContactBody(BrandEmail: "hello@example.com")))),
+            ["POST /uploads/images"] = (AuditActions.ImageUploaded, () => Task.FromResult(
+                () => _owner.UploadAsync("/uploads/images", Pictures.Png(20, 10), "a.png", "image/png"))),
+
             // Last, because it changes how everyone signs in.
             ["PUT /security-settings"] = (AuditActions.Created, () => Task.FromResult(
                 () => _owner.PutAsync("/security-settings", new { requireTwoFactorForAdmins = true }))),

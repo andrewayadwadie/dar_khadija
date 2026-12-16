@@ -6,6 +6,7 @@ public static class AuditActions
     public const string Created = nameof(Created);
     public const string Updated = nameof(Updated);
     public const string Deleted = nameof(Deleted);
+    public const string ImageUploaded = nameof(ImageUploaded);
 
     public const string SignedIn = nameof(SignedIn);
     public const string SignInFailed = nameof(SignInFailed);

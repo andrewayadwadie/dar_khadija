@@ -1,11 +1,17 @@
 import { formatNumber, type Locale } from "@dar-khadija/i18n";
+import { Reveal } from "@dar-khadija/motion";
 import { AnnouncementBar, Footer, Header, SkipLink } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
+import { getPublicSettings } from "@/lib/api";
+import { OrderOnWhatsApp } from "./OrderOnWhatsApp";
 
 /** Announcement bar, header, main and footer. The categories come from the API in 004. */
 export async function Shell({ locale, children }: { locale: Locale; children: ReactNode }) {
-  const t = await getTranslations({ locale, namespace: "storefront" });
+  const [t, settings] = await Promise.all([
+    getTranslations({ locale, namespace: "storefront" }),
+    getPublicSettings(locale),
+  ]);
   const to = (path: string) => `/${locale}${path}`;
 
   const categories = [
@@ -39,29 +45,43 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
       <main id="content" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
-      <Footer
-        columns={[
-          { title: t("footer.shop"), links: [...categories, sale] },
-          {
-            title: t("footer.help"),
-            links: [
-              { label: t("footer.delivery"), href: to("/policies/delivery") },
-              { label: t("footer.returns"), href: to("/policies/returns") },
-              { label: t("footer.trackOrder"), href: to("/account/orders") },
-            ],
-          },
-          {
-            title: t("footer.brand"),
-            links: [
-              { label: t("footer.about"), href: to("/about") },
-              { label: t("footer.contact"), href: to("/contact") },
-              { label: t("footer.privacy"), href: to("/policies/privacy") },
-              { label: t("footer.terms"), href: to("/policies/terms") },
-            ],
-          },
-        ]}
-        legal={t("footer.legal", { year })}
-      />
+      <Reveal>
+        <Footer
+          columns={[
+            {
+              title: t("footer.shop"),
+              links: [
+                { label: t("footer.new"), href: to("/c/new") },
+                { label: t("footer.bestSellers"), href: to("/best-sellers") },
+                { label: t("footer.favorites"), href: to("/favorites") },
+              ],
+            },
+            {
+              title: t("footer.help"),
+              links: [
+                { label: t("footer.trackOrder"), href: to("/account/orders") },
+                { label: t("footer.account"), href: to("/account") },
+                { label: t("footer.about"), href: to("/about") },
+                { label: t("footer.contact"), href: to("/contact") },
+              ],
+            },
+            {
+              title: t("footer.policies"),
+              links: [
+                { label: t("footer.returns"), href: to("/policies/returns") },
+                { label: t("footer.delivery"), href: to("/policies/delivery") },
+                { label: t("footer.privacy"), href: to("/policies/privacy") },
+                { label: t("footer.terms"), href: to("/policies/terms") },
+              ],
+            },
+          ]}
+          contact={settings}
+          social={settings.socialLinks}
+          tagline={t("footer.tagline")}
+          legal={t("footer.legal", { year })}
+        />
+      </Reveal>
+      {settings.whatsApp && <OrderOnWhatsApp phone={settings.whatsApp} />}
     </div>
   );
 }

@@ -1,5 +1,6 @@
 <!--
 Sync Impact Report
+- Version: 1.0.1 (16 Dec 2026): SkiaSharp replaces ImageSharp in the Technology Baseline, because every patched ImageSharp release needs a licence key to build. Decided by Andrew in 003.
 - Version: 1.0.0 (initial ratification)
 - Principles added: I–XII
 - Templates to check after ratification: .specify/templates/plan-template.md (Constitution Check gates), spec-template.md, tasks-template.md
@@ -78,7 +79,7 @@ Dar Khadija (دار خديجة) is an e-commerce storefront and a full-control a
 | Runtime | .NET 11 (C# 15), ASP.NET Core 11, EF Core 11. .NET 10 LTS is the drop-in fallback (same support end: Nov 2028) |
 | Database | SQL Server 2025 (Azure SQL compatible), EF Core migrations |
 | Cache | Redis 8 via StackExchange.Redis + `Microsoft.Extensions.Caching.Hybrid` |
-| Backend libs | FluentValidation 12, Serilog, built-in OpenAPI + Scalar UI, built-in rate limiter, ImageSharp, MailKit |
+| Backend libs | FluentValidation 12, Serilog, built-in OpenAPI + Scalar UI, built-in rate limiter, SkiaSharp, MailKit |
 | Frontend | Node 26 LTS, pnpm, Turborepo, Next.js 16.5, React 19.3, TypeScript (latest stable), Tailwind CSS 4.3 mapped to design tokens |
 | Frontend libs | next-intl 4, Motion 15, TanStack Query 5, TanStack Table, React Hook Form + Zod 4, dnd-kit, openapi-typescript + openapi-fetch |
 | Testing | xUnit v3, Testcontainers, NSubstitute, Vitest, Testing Library, Playwright 1.66 |
@@ -90,4 +91,4 @@ Upgrading a major version of any of these is a spec'd change of its own.
 - Amendments: a pull request that edits this file, explains the reason, bumps the version (MAJOR: principle removed or redefined; MINOR: principle added; PATCH: wording) and updates dependent templates.
 - A plan that must break a principle records it in its Complexity Tracking table with the simpler alternative it rejected.
 
-**Version**: 1.0.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-15
+**Version**: 1.0.1 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-16

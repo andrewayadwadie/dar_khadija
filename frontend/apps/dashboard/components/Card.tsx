@@ -3,13 +3,15 @@ import type { ReactNode } from "react";
 
 export interface CardProps {
   title?: string;
+  /** Below the title. */
+  lead?: string;
   /** Beside the title. */
   action?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
-export function Card({ title, action, className, children }: CardProps) {
+export function Card({ title, lead, action, className, children }: CardProps) {
   return (
     <section
       className={cx(
@@ -19,7 +21,10 @@ export function Card({ title, action, className, children }: CardProps) {
     >
       {title && (
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-display text-heading-3 text-ink-heading">{title}</h2>
+          <div className="grid gap-0.5">
+            <h2 className="font-display text-heading-3 text-ink-heading">{title}</h2>
+            {lead && <p className="text-body-sm text-ink-muted">{lead}</p>}
+          </div>
           {action}
         </div>
       )}

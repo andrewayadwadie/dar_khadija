@@ -1,0 +1,38 @@
+"use client";
+
+import { cx } from "../cx";
+import { type Locale, useLocale } from "../locale/LocaleProvider";
+import { Icon } from "./Icon";
+
+export interface WhatsAppButtonProps {
+  /** International: "+201012345678". */
+  phone: string;
+  locale?: Locale;
+  className?: string;
+}
+
+/** Opens a chat with an international number. */
+export const whatsAppLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
+
+/** Floats over the page at the inline end. On a phone only its icon shows. */
+export function WhatsAppButton({ phone, locale, className }: WhatsAppButtonProps) {
+  const { t } = useLocale(locale);
+
+  return (
+    // A landmark of its own: it belongs to no other part of the page.
+    <aside aria-label={t("whatsApp")}>
+      <a
+        href={whatsAppLink(phone)}
+        target="_blank"
+        rel="noopener noreferrer"
+        className={cx(
+          "fixed end-4 bottom-4 z-sticky inline-flex size-15 items-center justify-center gap-3 rounded-pill bg-success text-title text-surface-raised shadow-lg transition duration-fast motion-safe:hover:-translate-y-0.5 md:end-8 md:bottom-6 md:w-auto md:px-6",
+          className,
+        )}
+      >
+        <Icon name="whatsapp" size={28} />
+        <span className="sr-only font-semibold md:not-sr-only">{t("orderOnWhatsApp")}</span>
+      </a>
+    </aside>
+  );
+}

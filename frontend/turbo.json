@@ -4,7 +4,7 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["NEXT_PUBLIC_*", "ENABLE_GALLERY", "API_PROXY_TARGET"],
+      "env": ["NEXT_PUBLIC_*", "ENABLE_GALLERY", "API_PROXY_TARGET", "IMAGES_ADDRESS"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/server/route-cache/**"]
     },
     "dev": {

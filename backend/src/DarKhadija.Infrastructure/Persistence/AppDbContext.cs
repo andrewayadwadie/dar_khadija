@@ -27,6 +27,12 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<SecuritySettings> SecuritySettings => Set<SecuritySettings>();
 
+    public DbSet<SiteSettings> SiteSettings => Set<SiteSettings>();
+
+    public DbSet<StorePhone> StorePhones => Set<StorePhone>();
+
+    public DbSet<SocialLink> SocialLinks => Set<SocialLink>();
+
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)
     {
@@ -69,6 +75,10 @@ public class AppDbContext : DbContext, IAppDbContext
             .HaveMaxLength(16).AreUnicode(false);
         configurationBuilder.Properties<Slug>().HaveConversion<SlugConverter>()
             .HaveMaxLength(Slug.MaxLength).AreUnicode(false);
+        configurationBuilder.Properties<EmailAddress>().HaveConversion<EmailAddressConverter>()
+            .HaveMaxLength(EmailAddress.MaxLength).AreUnicode(false);
+        configurationBuilder.Properties<WebAddress>().HaveConversion<WebAddressConverter>()
+            .HaveMaxLength(WebAddress.MaxLength);
         configurationBuilder.ComplexProperties<LocalizedText>();
         configurationBuilder.Conventions.Add(_ => new DomainModelConvention());
     }

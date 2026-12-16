@@ -2,6 +2,7 @@ import type { BrowserContext, Page } from "@playwright/test";
 import type { components } from "../../packages/api-client/src/schema";
 
 type AdminProfile = components["schemas"]["AdminProfile"];
+type AdminSettings = components["schemas"]["AdminSettings"];
 
 /** Another port lets the tests run beside a dashboard that is already open on 3001. */
 export const dashboardPort = Number(process.env.DASHBOARD_PORT ?? 3001);
@@ -29,6 +30,23 @@ const owner: AdminProfile = {
   preferredTheme: null,
 };
 
+/** A new store, so the overview also shows its warning about the brand email. */
+const settings: AdminSettings = {
+  contact: {
+    brandEmail: null,
+    addressAr: null,
+    addressEn: null,
+    mapUrl: null,
+    workingHoursAr: null,
+    workingHoursEn: null,
+    version: 1,
+    savedAt: null,
+    savedBy: null,
+  },
+  phones: [],
+  socialLinks: [],
+};
+
 /** Opens the dashboard without the API, for tests of what surrounds the data. */
 export async function pretendSignedIn(context: BrowserContext, admin: Partial<AdminProfile> = {}) {
   await context.addCookies([{ name: "dk_admin_session", value: "1", url: dashboardUrl }]);
@@ -40,6 +58,7 @@ export async function pretendSignedIn(context: BrowserContext, admin: Partial<Ad
   await context.route("**/api/v1/admin/auth/me", (route) =>
     route.fulfill({ json: { ...owner, ...admin } }),
   );
+  await context.route("**/api/v1/admin/settings", (route) => route.fulfill({ json: settings }));
 }
 
 /** The Owner that the running API made from the same two settings. */

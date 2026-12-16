@@ -19,6 +19,9 @@ obj/
 *.suo
 TestResults/
 
+# Images uploaded on this machine (Storage:LocalFolder)
+backend/src/DarKhadija.Api/uploads/
+
 # Frontend
 node_modules/
 .next/

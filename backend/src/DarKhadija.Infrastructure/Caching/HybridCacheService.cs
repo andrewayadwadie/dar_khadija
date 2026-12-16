@@ -9,12 +9,14 @@ internal sealed class HybridCacheService(HybridCache cache) : ICacheService
         string key,
         Func<CancellationToken, Task<T>> factory,
         IReadOnlyCollection<string> tags,
+        TimeSpan? expiration,
         CancellationToken cancellationToken) =>
         await cache.GetOrCreateAsync(
             key,
             factory,
             static async (create, token) => await create(token),
-            options: null,
+            // The copy in this API's own memory keeps its usual, shorter life.
+            expiration is null ? null : new HybridCacheEntryOptions { Expiration = expiration },
             tags,
             cancellationToken);
 

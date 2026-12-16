@@ -1,8 +1,11 @@
+using System.Net;
+using Amazon.Runtime;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Common;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
+using ErrorType = DarKhadija.Domain.Common.ErrorType;
 
 namespace DarKhadija.Infrastructure;
 
@@ -27,6 +30,7 @@ internal sealed class ExceptionTranslator : IExceptionTranslator
                     return Conflict;
                 case SqlException sql when IsConnectionFailure(sql):
                 case RedisConnectionException or RedisTimeoutException:
+                case AmazonServiceException { StatusCode: 0 or >= HttpStatusCode.InternalServerError }: // Image storage
                     return Unavailable;
             }
         }

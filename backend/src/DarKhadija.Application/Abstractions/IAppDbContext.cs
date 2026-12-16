@@ -17,6 +17,12 @@ public interface IAppDbContext
 
     DbSet<SecuritySettings> SecuritySettings { get; }
 
+    DbSet<SiteSettings> SiteSettings { get; }
+
+    DbSet<StorePhone> StorePhones { get; }
+
+    DbSet<SocialLink> SocialLinks { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 
     /// <summary>Commits when <paramref name="operation"/> succeeds; rolls back on a failed result or an exception.</summary>

@@ -108,8 +108,10 @@ jobs:
         run: |
           password="Aa1!$(openssl rand -hex 24)"
           owner_password="$(openssl rand -hex 24)"
+          revalidation_secret="$(openssl rand -hex 32)"
           echo "::add-mask::$password"
           echo "::add-mask::$owner_password"
+          echo "::add-mask::$revalidation_secret"
           {
             echo "MSSQL_SA_PASSWORD=$password"
             echo "ConnectionStrings__Database=Server=localhost,1433;Database=DarKhadija;User Id=sa;Password=$password;TrustServerCertificate=True"
@@ -119,6 +121,10 @@ jobs:
             # Every test signs in from the same address.
             echo "Auth__AttemptsPerMinute=1000"
             echo "API_PROXY_TARGET=https://localhost:7001"
+            # The storefront reads its settings here. Playwright gives it the same secret.
+            echo "API_URL=https://localhost:7001"
+            echo "IMAGES_ADDRESS=https://localhost:7001/uploads"
+            echo "Storefront__RevalidationSecret=$revalidation_secret"
           } >> "$GITHUB_ENV"
 
       - name: Start the database and cache

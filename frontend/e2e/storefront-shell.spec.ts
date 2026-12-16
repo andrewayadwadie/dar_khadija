@@ -5,6 +5,14 @@ const html = (page: Page) => page.locator("html");
 const themeButton = (page: Page) =>
   page.getByRole("contentinfo").getByRole("button", { name: /الوضع|mode/ });
 
+/** Shows the footer. It fades in when a fifth of it is in view, and until then its words have too little contrast. */
+async function showFooter(page: Page) {
+  const footer = page.getByRole("contentinfo");
+  await footer.scrollIntoViewIfNeeded();
+  await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await expect(page.locator("[data-reveal]").filter({ has: footer })).toHaveCSS("opacity", "1");
+}
+
 test.describe("language", () => {
   test.use({ locale: "en-US" });
 
@@ -70,7 +78,9 @@ test.describe("theme", () => {
 
     await recordThemes(page);
     await page.reload();
-    await page.waitForLoadState("networkidle");
+    // Not "networkidle": Chrome refreshes its copy of the home page by itself, and Playwright never hears
+    // that this has finished. The button is named after the theme once the page is running.
+    await expect(themeButton(page)).toHaveAccessibleName("التبديل إلى الوضع الداكن");
     expect(await seenThemes(page)).toEqual(["light"]);
   });
 
@@ -219,6 +229,7 @@ test.describe("accessibility", () => {
       test(`${path} has no problems in ${colorScheme}`, async ({ page }) => {
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
         await page.goto(path);
+        await showFooter(page);
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 
         await page.setViewportSize({ width: 390, height: 844 });

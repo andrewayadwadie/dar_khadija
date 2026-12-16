@@ -15,6 +15,8 @@ public sealed record LocalizedText
 
     public string En { get; private init; }
 
+    public string In(Language language) => language == Language.En ? En : Ar;
+
     public static Result<LocalizedText> Create(string? ar, string? en, int maxLength)
     {
         ar = ar?.Trim();
