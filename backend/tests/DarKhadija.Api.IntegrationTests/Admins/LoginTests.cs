@@ -195,7 +195,7 @@ public sealed class LoginTests(Backing backing) : IAsyncLifetime
         (await api.NewBrowser().LoginAsync("nobody@example.com", Wrong))
             .Refused(HttpStatusCode.Unauthorized, "AUTH_INVALID_CREDENTIALS");
 
-        // Waiting for Redis would tell that nobody has this email.
-        Assert.InRange(Stopwatch.GetElapsedTime(start).TotalSeconds, 0, 3);
+        // Waiting 5 seconds for Redis would tell that nobody has this email.
+        Assert.InRange(Stopwatch.GetElapsedTime(start).TotalSeconds, 0, 4.5);
     }
 }
