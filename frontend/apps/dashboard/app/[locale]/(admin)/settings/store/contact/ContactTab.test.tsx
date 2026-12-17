@@ -28,6 +28,14 @@ const settings: AdminSettings = {
     phone(3, "الخط الأرضي", "+20233456789", false),
   ],
   socialLinks: [link(11, "Instagram"), link(12, "Facebook")],
+  shipping: {
+    freeShippingThreshold: null,
+    lowStockThreshold: 5,
+    governorates: [],
+    version: 1,
+    savedAt: null,
+    savedBy: null,
+  },
   seo: {
     titleAr: null,
     titleEn: null,

@@ -35,6 +35,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<ContentPage> ContentPages => Set<ContentPage>();
 
+    public DbSet<Governorate> Governorates => Set<Governorate>();
+
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)
     {

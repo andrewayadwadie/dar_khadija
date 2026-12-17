@@ -45,6 +45,14 @@ const settings: AdminSettings = {
   },
   phones: [],
   socialLinks: [],
+  shipping: {
+    freeShippingThreshold: null,
+    lowStockThreshold: 5,
+    governorates: [],
+    version: 1,
+    savedAt: null,
+    savedBy: null,
+  },
   seo: {
     titleAr: null,
     titleEn: null,

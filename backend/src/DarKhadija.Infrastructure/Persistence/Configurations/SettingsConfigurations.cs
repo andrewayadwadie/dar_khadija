@@ -60,6 +60,14 @@ internal sealed class ContentPageConfiguration : IEntityTypeConfiguration<Conten
     }
 }
 
+internal sealed class GovernorateConfiguration : IEntityTypeConfiguration<Governorate>
+{
+    public void Configure(EntityTypeBuilder<Governorate> builder)
+    {
+        builder.ComplexProperty(governorate => governorate.Name, text => text.HasMaxLength(Governorate.MaxNameLength));
+    }
+}
+
 internal static class LocalizedTextColumns
 {
     /// <summary>The same limit for both languages.</summary>

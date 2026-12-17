@@ -18,6 +18,10 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
     public const int MaxSeoTitleLength = 70;
     public const int MaxSeoDescriptionLength = 200;
 
+    public const int MinLowStockThreshold = 1;
+
+    public const int MaxLowStockThreshold = 50;
+
     /// <summary>Receives messages from the contact form. Never shown to shoppers.</summary>
     public EmailAddress? BrandEmail { get; private set; }
 
@@ -65,6 +69,13 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
     [NotAudited]
     public int ShippingVersion { get; private set; } = 1;
 
+    /// <inheritdoc cref="ContactSavedAt"/>
+    [NotAudited]
+    public DateTime? ShippingSavedAt { get; private set; }
+
+    [NotAudited]
+    public int? ShippingSavedById { get; private set; }
+
     [NotAudited]
     public int AnnouncementVersion { get; private set; } = 1;
 
@@ -96,6 +107,35 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
         ContactVersion++;
         ContactSavedById = savedById;
         ContactSavedAt = savedAt;
+        return Result.Success();
+    }
+
+    /// <inheritdoc cref="UpdateContact"/>
+    /// <param name="freeShippingThreshold">More than zero, or null when no order ships free.</param>
+    public Result UpdateShipping(
+        int version, Money? freeShippingThreshold, byte lowStockThreshold, int? savedById, DateTime savedAt)
+    {
+        if (version != ShippingVersion)
+        {
+            return SettingsErrors.OldVersion;
+        }
+
+        if (lowStockThreshold is < MinLowStockThreshold or > MaxLowStockThreshold)
+        {
+            return SettingsErrors.Invalid(
+                "lowStockThreshold", $"From {MinLowStockThreshold} to {MaxLowStockThreshold}.");
+        }
+
+        if (freeShippingThreshold is { Amount: 0 })
+        {
+            return SettingsErrors.Invalid("freeShippingThreshold", "More than zero, or empty for none.");
+        }
+
+        FreeShippingThreshold = freeShippingThreshold;
+        LowStockThreshold = lowStockThreshold;
+        ShippingVersion++;
+        ShippingSavedById = savedById;
+        ShippingSavedAt = savedAt;
         return Result.Success();
     }
 

@@ -117,6 +117,14 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
 
             ["PUT /settings/contact"] = (AuditActions.Updated, () => Task.FromResult(() => _owner.PutAsync("/settings/contact",
                 new ContactBody(BrandEmail: "hello@example.com")))),
+            ["PUT /settings/shipping"] = (AuditActions.Updated, async () =>
+            {
+                var ids = (await _owner.GetAsync("/governorates")).Json.EnumerateArray().Select(row => row.GetProperty("id").GetInt32());
+                return () => _owner.PutAsync("/settings/shipping", new ShippingBody(LowStockThreshold: 6)
+                {
+                    Governorates = [.. ids.Select(id => new GovernorateBody(id))],
+                });
+            }),
             ["PUT /settings/seo"] = (AuditActions.Updated, () => Task.FromResult(() => _owner.PutAsync("/settings/seo",
                 new SeoBody(TitleAr: "دار خديجة", TitleEn: "Dar Khadija")))),
             ["PUT /pages/{key}/draft"] = (AuditActions.Updated, async () =>

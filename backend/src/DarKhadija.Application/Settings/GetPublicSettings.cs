@@ -13,6 +13,8 @@ namespace DarKhadija.Application.Settings;
 /// </summary>
 /// <param name="WhatsApp">The primary WhatsApp number. Null hides the floating button.</param>
 /// <param name="PublishedPages">The keys of the content pages that shoppers can open.</param>
+/// <param name="FreeShippingThreshold">From this subtotal after discounts, shipping is free. Null: never.</param>
+/// <param name="LowStockThreshold">Stock below this is shown as low.</param>
 public sealed record PublicSettings(
     string BrandName,
     string? WhatsApp,
@@ -22,6 +24,8 @@ public sealed record PublicSettings(
     string? WorkingHours,
     IReadOnlyList<PublicSocialLink> SocialLinks,
     IReadOnlyList<string> PublishedPages,
+    decimal? FreeShippingThreshold,
+    int LowStockThreshold,
     SeoDefaults SeoDefaults);
 
 public sealed record PublicPhone(string Label, string Number, bool IsWhatsApp);
@@ -66,6 +70,8 @@ internal sealed class GetPublicSettingsHandler(IAppDbContext db, ICacheService c
             settings.WorkingHours?.In(language),
             [.. links.Select(link => new PublicSocialLink(link.Platform, link.Url.Value))],
             pages,
+            settings.FreeShippingThreshold?.Amount,
+            settings.LowStockThreshold,
             new SeoDefaults(
                 settings.SeoTitle?.In(language), settings.SeoDescription?.In(language), settings.DefaultOgImageUrl?.Value));
     }

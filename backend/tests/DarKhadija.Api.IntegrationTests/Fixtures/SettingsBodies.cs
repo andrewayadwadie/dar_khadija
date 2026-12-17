@@ -24,3 +24,12 @@ public sealed record PageBody(
     string? BodyJsonAr = null, string? BodyJsonEn = null, string? HeroImageUrl = null,
     string? SeoTitleAr = null, string? SeoTitleEn = null, string? SeoDescriptionAr = null, string? SeoDescriptionEn = null,
     string? Version = null);
+
+public sealed record GovernorateBody(
+    int Id, decimal? ShippingFee = null, int? DeliveryDaysMin = null, int? DeliveryDaysMax = null, bool IsActive = false);
+
+/// <summary>The shipping tab. <see cref="Governorates"/> is every governorate, in the order shoppers see.</summary>
+public sealed record ShippingBody(decimal? FreeShippingThreshold = null, int LowStockThreshold = 5, int Version = 1)
+{
+    public IReadOnlyList<GovernorateBody?>? Governorates { get; init; } = [];
+}

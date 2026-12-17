@@ -121,16 +121,16 @@
 
 ### Tests for User Story 3
 
-- [ ] T043 [P] [US3] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Settings/ShippingTests.cs`: activation needs a fee and delivery days; a fee of 0 is valid; negative fees and min above max days are refused; clearing the fee of an active governorate is refused; shipping is free from exactly the threshold, on the subtotal after discounts, and never without a threshold; low stock is 1 to 50
-- [ ] T044 [P] [US3] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Settings/ShippingSettingsTests.cs`: 27 governorates exist after migration, inactive and without a fee; a bulk change is all or nothing and names the governorates it refuses; the public list has active ones only, in order; thresholds are saved
+- [X] T043 [P] [US3] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Settings/ShippingTests.cs`: activation needs a fee and delivery days; a fee of 0 is valid; negative fees and min above max days are refused; clearing the fee of an active governorate is refused; shipping is free from exactly the threshold, on the subtotal after discounts, and never without a threshold; low stock is 1 to 50
+- [X] T044 [P] [US3] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Settings/ShippingSettingsTests.cs`: 27 governorates exist after migration, inactive and without a fee; the tab's save is all or nothing and names the governorates it refuses; the public list has active ones only, in order; thresholds are saved
 
 ### Implementation for User Story 3
 
-- [ ] T045 [US3] Implement Governorate and the shipping fee rule (used by 009 and 011) in `backend/src/DarKhadija.Domain/Settings/`, and create the `Governorates` migration, which inserts the 27 with Arabic and English names (plan.md, Data model: Governorate) (depends on T043)
-- [ ] T046 [US3] Implement list, update, bulk update and reorder in `backend/src/DarKhadija.Application/Settings/Governorates/` and UpdateShipping (both thresholds) in `backend/src/DarKhadija.Application/Settings/UpdateShipping.cs`, and add the thresholds to GetPublicSettings (tags: plan.md, Caching and revalidation) (depends on T044, T045)
-- [ ] T047 [US3] Map the governorate routes, `PUT /admin/settings/shipping` and public `GET /governorates` in `backend/src/DarKhadija.Api/Endpoints/Admin/GovernoratesEndpoints.cs`, `backend/src/DarKhadija.Api/Endpoints/Admin/SettingsEndpoints.cs` and `backend/src/DarKhadija.Api/Endpoints/PublicSettingsEndpoints.cs` (depends on T046)
-- [ ] T048 [US3] Build the shipping tab in `STORE/shipping/`: both thresholds, and the governorates table with inline editing, selection for a shared fee and delivery days, on/off with the reason when it is refused, and order (depends on T017, T019, T047)
-- [ ] T049 [US3] Write `frontend/e2e/settings-shipping.spec.ts` against the real API: refused activation, bulk fee, activation, a fee of 0, and the public list (depends on T048)
+- [X] T045 [US3] Implement Governorate and the shipping fee rule (used by 009 and 011) in `backend/src/DarKhadija.Domain/Settings/`, and create the `Governorates` migration, which inserts the 27 with Arabic and English names (plan.md, Data model: Governorate) (depends on T043)
+- [X] T046 [US3] Implement the governorate lists in `backend/src/DarKhadija.Application/Settings/Governorates/` and UpdateShipping (both thresholds and every governorate, in order, as one save; plan.md, Contracts) in `backend/src/DarKhadija.Application/Settings/UpdateShipping.cs`, and add the thresholds to GetPublicSettings (tags: plan.md, Caching and revalidation) (depends on T044, T045)
+- [X] T047 [US3] Map `GET /admin/governorates`, `PUT /admin/settings/shipping` and public `GET /governorates` in `backend/src/DarKhadija.Api/Endpoints/Admin/SettingsEndpoints.cs` and `backend/src/DarKhadija.Api/Endpoints/PublicSettingsEndpoints.cs` (depends on T046)
+- [X] T048 [US3] Build the shipping tab in `STORE/shipping/`: both thresholds, and the governorates table with inline editing, selection for a shared fee and delivery days, on/off with the reason when it is refused, and order (depends on T017, T019, T047)
+- [X] T049 [US3] Write `frontend/e2e/settings-shipping.spec.ts` against the real API: refused activation, bulk fee, activation, a fee of 0, and the public list (depends on T048)
 
 **Checkpoint**: checkout (011) has everything it needs about delivery.
 

@@ -52,6 +52,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/governorates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The governorates shoppers can choose, in order, with their shipping fee and delivery days */
+        get: operations["listPublicGovernorates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/pages/{key}": {
         parameters: {
             query?: never;
@@ -498,6 +515,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/settings/shipping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces both thresholds and every governorate, in order, or nothing */
+        put: operations["updateShippingSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/settings/seo": {
         parameters: {
             query?: never;
@@ -541,6 +575,23 @@ export interface paths {
         };
         /** Every social link, in order, with the inactive ones */
         get: operations["listSocialLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/governorates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** All 27 governorates, in order, with the inactive ones */
+        get: operations["listGovernorates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -612,6 +663,7 @@ export interface components {
             contact: components["schemas"]["ContactSettings"];
             phones: components["schemas"]["PhoneView"][];
             socialLinks: components["schemas"]["SocialLinkView"][];
+            shipping: components["schemas"]["ShippingSettings"];
             seo: components["schemas"]["SeoSettings"];
         };
         /** @enum {unknown} */
@@ -674,6 +726,32 @@ export interface components {
         DisableTwoFactor: {
             code?: null | string;
             recoveryCode?: null | string;
+        };
+        GovernorateInput: {
+            /** Format: int32 */
+            id: number;
+            /** Format: double */
+            shippingFee: null | number;
+            /** Format: int32 */
+            deliveryDaysMin: null | number;
+            /** Format: int32 */
+            deliveryDaysMax: null | number;
+            isActive: boolean;
+        };
+        GovernorateView: {
+            /** Format: int32 */
+            id: number;
+            nameAr: string;
+            nameEn: string;
+            /** Format: double */
+            shippingFee: null | number;
+            /** Format: int32 */
+            deliveryDaysMin: null | number;
+            /** Format: int32 */
+            deliveryDaysMax: null | number;
+            isActive: boolean;
+            /** Format: int32 */
+            displayOrder: number;
         };
         Health: {
             status: components["schemas"]["HealthStatus"];
@@ -785,6 +863,17 @@ export interface components {
             /** Format: date-time */
             lockoutEndsAt?: null | string;
         };
+        PublicGovernorate: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            /** Format: double */
+            shippingFee: number;
+            /** Format: int32 */
+            deliveryDaysMin: number;
+            /** Format: int32 */
+            deliveryDaysMax: number;
+        };
         PublicPage: {
             key: string;
             title: string;
@@ -809,6 +898,10 @@ export interface components {
             workingHours: null | string;
             socialLinks: components["schemas"]["PublicSocialLink"][];
             publishedPages: string[];
+            /** Format: double */
+            freeShippingThreshold: null | number;
+            /** Format: int32 */
+            lowStockThreshold: number;
             seoDefaults: components["schemas"]["SeoDefaults"];
         };
         PublicSocialLink: {
@@ -860,6 +953,18 @@ export interface components {
         };
         SetAdminActiveRequest: {
             isActive: boolean;
+        };
+        ShippingSettings: {
+            /** Format: double */
+            freeShippingThreshold: null | number;
+            /** Format: int32 */
+            lowStockThreshold: number;
+            governorates: components["schemas"]["GovernorateView"][];
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            savedAt: null | string;
+            savedBy: null | string;
         };
         SignInResponse: {
             step: components["schemas"]["SignInStep"];
@@ -928,6 +1033,15 @@ export interface components {
             descriptionAr: null | string;
             descriptionEn: null | string;
             defaultImageUrl: null | string;
+            /** Format: int32 */
+            version: number;
+        };
+        UpdateShipping: {
+            /** Format: double */
+            freeShippingThreshold: null | number;
+            /** Format: int32 */
+            lowStockThreshold: number;
+            governorates: components["schemas"]["GovernorateInput"][];
             /** Format: int32 */
             version: number;
         };
@@ -1029,6 +1143,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPublicGovernorates: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicGovernorate"][];
                 };
             };
             /** @description Error */
@@ -2001,6 +2147,39 @@ export interface operations {
             };
         };
     };
+    updateShippingSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateShipping"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     updateSeoSettings: {
         parameters: {
             query?: never;
@@ -2079,6 +2258,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SocialLinkView"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listGovernorates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernorateView"][];
                 };
             };
             /** @description Error */

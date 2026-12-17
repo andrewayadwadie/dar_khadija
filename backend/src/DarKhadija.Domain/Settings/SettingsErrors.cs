@@ -43,6 +43,26 @@ public static class SettingsErrors
         Fields = Say(fields, $"At most {PageContent.MaxBodyLength} characters."),
     };
 
+    public static readonly Error GovernorateNotFound = new(
+        "GOVERNORATE_NOT_FOUND", "There is no such governorate.", ErrorType.NotFound);
+
+    public static readonly Error GovernorateNotServed = new(
+        "GOVERNORATE_NOT_SERVED", "There is no delivery to this governorate.", ErrorType.Validation);
+
+    /// <summary>An active governorate without a fee or delivery days. Names what is missing.</summary>
+    public static Error GovernorateIncomplete(IEnumerable<string> fields) => new(
+        "GOVERNORATE_INCOMPLETE", "An active governorate needs a shipping fee and delivery days.", ErrorType.Validation)
+    {
+        Fields = Say(fields, "Needed before the governorate can be active."),
+    };
+
+    /// <summary>The same code as a request the validator refuses.</summary>
+    public static Error Invalid(string field, string message) => new(
+        "VALIDATION_FAILED", "One or more fields are invalid.", ErrorType.Validation)
+    {
+        Fields = Say([field], message),
+    };
+
     private static Dictionary<string, string[]> Say(IEnumerable<string> fields, string message) =>
         fields.ToDictionary(field => field, _ => (string[])[message]);
 }

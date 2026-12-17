@@ -17,7 +17,7 @@
 | GET | /home | ordered home sections with their data (best sellers, category rows with N products each, featured reviews, new in) |
 | GET | /home-sections | visible home sections in order, without catalogue data |
 | GET | /pages/{key} | published about or policy page (about, returns, delivery, privacy, terms); 404 if never published |
-| GET | /governorates | active governorates, for checkout |
+| GET | /governorates | active governorates in order, with fee and delivery days, for checkout |
 | POST | /contact | `{ name, phone, message, captchaToken }` → saves + emails brand email; rate-limited |
 
 ### Catalogue
@@ -86,12 +86,12 @@
 | Reviews | GET /admin/reviews?status= · PATCH /admin/reviews/{id} `{ status, isFeatured }` |
 | Customers | GET /admin/customers · GET /admin/customers/{id} · PATCH /admin/customers/{id}/block |
 | Messages | GET /admin/messages · PATCH /admin/messages/{id} `{ status }` |
-| Settings | GET /admin/settings · PUT /admin/settings/contact, /shipping, /announcement, /seo · GET /admin/social-links · GET /admin/phones · GET /admin/pages · GET /admin/pages/{key} · PUT /admin/pages/{key}/draft · POST /admin/pages/{key}/publish · GET/PUT /admin/governorates[/{id}] · PUT /admin/governorates/bulk · PUT /admin/governorates/order · GET/PUT /admin/home-sections · POST /admin/uploads/images |
+| Settings | GET /admin/settings · PUT /admin/settings/contact, /shipping, /announcement, /seo · GET /admin/social-links · GET /admin/phones · GET /admin/pages · GET /admin/pages/{key} · PUT /admin/pages/{key}/draft · POST /admin/pages/{key}/publish · GET /admin/governorates · GET/PUT /admin/home-sections · POST /admin/uploads/images |
 | Admins | CRUD /admin/users (Owner only) · GET /admin/audit-log |
 
 Every admin write invalidates the related Redis cache tags and the storefront's Next.js revalidation tags (via a signed webhook `POST {storefront}/api/revalidate`).
 
-Settings (003): each `PUT /admin/settings/{tab}` carries that tab's own version, saving or publishing a page carries the page's row version, and `PUT /admin/home-sections` carries each section's row version; an old version is refused and nothing is saved. `PUT /admin/settings/contact` also carries the whole lists of phones and social links, in order, so the tab is saved as a whole or not at all. For governorates the last save wins.
+Settings (003): each `PUT /admin/settings/{tab}` carries that tab's own version, saving or publishing a page carries the page's row version, and `PUT /admin/home-sections` carries each section's row version; an old version is refused and nothing is saved. `PUT /admin/settings/contact` also carries the whole lists of phones and social links, in order, so the tab is saved as a whole or not at all. `PUT /admin/settings/shipping` likewise carries both thresholds and every governorate in order; a refused governorate is named by its place in the list (`governorates[4].shippingFee`).
 
 ## Admin sign-in (002)
 - Every answer of a sign-in step has `step`: `SignedIn` (with `accessToken`, `expiresIn` and `admin`), or `TwoFactorCode`, `NewPassword` or `TwoFactorSetup` (with a `challengeToken` for the next call).
