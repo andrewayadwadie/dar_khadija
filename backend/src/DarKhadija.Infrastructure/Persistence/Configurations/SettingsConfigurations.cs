@@ -1,5 +1,6 @@
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.ValueObjects;
+using DarKhadija.Infrastructure.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -65,6 +66,18 @@ internal sealed class GovernorateConfiguration : IEntityTypeConfiguration<Govern
     public void Configure(EntityTypeBuilder<Governorate> builder)
     {
         builder.ComplexProperty(governorate => governorate.Name, text => text.HasMaxLength(Governorate.MaxNameLength));
+    }
+}
+
+internal sealed class HomeSectionConfiguration : IEntityTypeConfiguration<HomeSection>
+{
+    public void Configure(EntityTypeBuilder<HomeSection> builder)
+    {
+        builder.HasIndex(section => section.Type).IsUnique();
+        builder.ComplexProperty(section => section.Title, text => text.HasMaxLength(HomeSection.MaxTitleLength));
+        builder.ComplexProperty(section => section.Subtitle, text => text.HasMaxLength(HomeSection.MaxSubtitleLength));
+        builder.Property(section => section.Config).HasColumnName("ConfigJson")
+            .HasConversion<HomeSectionConfigConverter>();
     }
 }
 

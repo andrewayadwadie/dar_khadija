@@ -53,6 +53,17 @@ const settings: AdminSettings = {
     savedAt: null,
     savedBy: null,
   },
+  announcement: {
+    textAr: null,
+    textEn: null,
+    link: null,
+    isActive: false,
+    startsAt: null,
+    endsAt: null,
+    version: 1,
+    savedAt: null,
+    savedBy: null,
+  },
   seo: {
     titleAr: null,
     titleEn: null,

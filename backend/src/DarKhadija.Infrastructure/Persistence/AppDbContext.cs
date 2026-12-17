@@ -37,6 +37,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<Governorate> Governorates => Set<Governorate>();
 
+    public DbSet<HomeSection> HomeSections => Set<HomeSection>();
+
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)
     {
@@ -82,6 +84,8 @@ public class AppDbContext : DbContext, IAppDbContext
         configurationBuilder.Properties<EmailAddress>().HaveConversion<EmailAddressConverter>()
             .HaveMaxLength(EmailAddress.MaxLength).AreUnicode(false);
         configurationBuilder.Properties<WebAddress>().HaveConversion<WebAddressConverter>()
+            .HaveMaxLength(WebAddress.MaxLength);
+        configurationBuilder.Properties<SiteLink>().HaveConversion<SiteLinkConverter>()
             .HaveMaxLength(WebAddress.MaxLength);
         configurationBuilder.ComplexProperties<LocalizedText>();
         configurationBuilder.Conventions.Add(_ => new DomainModelConvention());

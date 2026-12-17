@@ -10,6 +10,7 @@ const settings = {
   workingHours: null,
   socialLinks: [],
   publishedPages: ["about"],
+  announcement: null,
   seoDefaults: { title: "دار خديجة", description: null, imageUrl: null },
 };
 
@@ -65,6 +66,7 @@ it("gives empty settings when there is no API, as when CI builds", async () => {
     workingHours: null,
     socialLinks: [],
     publishedPages: [],
+    announcement: null,
     freeShippingThreshold: null,
     lowStockThreshold: 5,
     seoDefaults: { title: null, description: null, imageUrl: null },

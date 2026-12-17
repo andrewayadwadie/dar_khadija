@@ -144,17 +144,17 @@
 
 ### Tests for User Story 4
 
-- [ ] T050 [P] [US4] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Settings/HomeSectionTests.cs`: each type accepts only its own settings; product counts are 4 to 24; a button needs both texts and a link, and links are paths on our site or https; an active announcement needs both texts; its end is after its start
-- [ ] T051 [P] [US4] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Settings/HomeContentTests.cs`: seven sections exist after migration; order, visibility and settings are saved in one call; a missing, extra or repeated section is refused; hidden ones are not public; an announcement starts and ends on time although the answer is cached; an old row version is refused and nothing is saved; values over the limits in plan.md (Data model) are refused and name the field
+- [X] T050 [P] [US4] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Settings/HomeSectionTests.cs`: each type accepts only its own settings; product counts are 4 to 24; a button needs both texts and a link, and links are paths on our site or https; an active announcement needs both texts; its end is after its start
+- [X] T051 [P] [US4] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Settings/HomeContentTests.cs`: seven sections exist after migration; order, visibility and settings are saved in one call; a missing, extra or repeated section is refused; hidden ones are not public; an announcement starts and ends on time although the answer is cached; an old row version is refused and nothing is saved; values over the limits in plan.md (Data model) are refused and name the field
 
 ### Implementation for User Story 4
 
-- [ ] T052 [US4] Implement HomeSection, HomeSectionType and the typed settings records in `backend/src/DarKhadija.Domain/Settings/`, add the announcement rules to SiteSettings, and create the `HomeSections` migration, which inserts the seven sections in the order of `docs/03-design-system.md` (Home) (depends on T050)
-- [ ] T053 [US4] Implement reading and saving home sections in `backend/src/DarKhadija.Application/Settings/HomeSections/` (tag `home`) and UpdateAnnouncement in `backend/src/DarKhadija.Application/Settings/UpdateAnnouncement.cs`, and add the current announcement to GetPublicSettings, checking its dates outside the cache (tags: plan.md, Caching and revalidation) (depends on T051, T052)
-- [ ] T054 [US4] Map `GET/PUT /admin/home-sections`, `PUT /admin/settings/announcement` and public `GET /home-sections` in `backend/src/DarKhadija.Api/Endpoints/Admin/HomeSectionsEndpoints.cs`, `backend/src/DarKhadija.Api/Endpoints/Admin/SettingsEndpoints.cs` and `backend/src/DarKhadija.Api/Endpoints/PublicSettingsEndpoints.cs` (depends on T053)
-- [ ] T055 [P] [US4] Build the announcement tab in `STORE/announcement/` with a preview from the AnnouncementBar component, link, on/off, and start and end in Cairo time (depends on T019, T054)
-- [ ] T056 [US4] Build the home sections tab in `STORE/home-sections/` with drag order, show/hide and a drawer for each section's own settings (depends on T017, T018, T019, T054)
-- [ ] T057 [US4] Write `frontend/e2e/settings-home.spec.ts` against the real API: reorder by mouse and by keyboard, hide a section, edit the hero, and check the public API (depends on T055, T056)
+- [X] T052 [US4] Implement HomeSection, HomeSectionType and the typed settings records in `backend/src/DarKhadija.Domain/Settings/`, add the announcement rules to SiteSettings, and create the `HomeSections` migration, which inserts the seven sections in the order of `docs/03-design-system.md` (Home) (depends on T050)
+- [X] T053 [US4] Implement reading and saving home sections in `backend/src/DarKhadija.Application/Settings/HomeSections/` (tag `home`) and UpdateAnnouncement in `backend/src/DarKhadija.Application/Settings/UpdateAnnouncement.cs`, and add the current announcement to GetPublicSettings, checking its dates outside the cache (tags: plan.md, Caching and revalidation) (depends on T051, T052)
+- [X] T054 [US4] Map `GET/PUT /admin/home-sections`, `PUT /admin/settings/announcement` and public `GET /home-sections` in `backend/src/DarKhadija.Api/Endpoints/Admin/HomeSectionsEndpoints.cs`, `backend/src/DarKhadija.Api/Endpoints/Admin/SettingsEndpoints.cs` and `backend/src/DarKhadija.Api/Endpoints/PublicSettingsEndpoints.cs` (depends on T053)
+- [X] T055 [P] [US4] Build the announcement tab in `STORE/announcement/` with a preview from the AnnouncementBar component, link, on/off, and start and end in Cairo time (depends on T019, T054)
+- [X] T056 [US4] Build the home sections tab in `STORE/home-sections/` with drag order, show/hide and a drawer for each section's own settings (depends on T017, T018, T019, T054)
+- [X] T057 [US4] Write `frontend/e2e/settings-home.spec.ts` against the real API: reorder by mouse and by keyboard, hide a section, edit the hero, and check the public API (depends on T055, T056)
 
 **Checkpoint**: 005 can build the home page from real settings.
 

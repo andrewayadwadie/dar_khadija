@@ -152,6 +152,50 @@
         }
       }
     },
+    "/api/v1/home-sections": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "The shown home sections, in order, with their titles and settings in one language",
+        "operationId": "listPublicHomeSections",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PublicHomeSection"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/pages/{key}": {
       "get": {
         "tags": [
@@ -1245,6 +1289,76 @@
         }
       }
     },
+    "/api/v1/admin/home-sections": {
+      "get": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "All seven home sections, in order, in both languages, and who saved them last",
+        "operationId": "getHomeSections",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeSectionsSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Replaces every home section, in order, with its row version, or nothing",
+        "operationId": "updateHomeSections",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateHomeSections"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeSectionsSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/security-settings": {
       "get": {
         "tags": [
@@ -1399,6 +1513,47 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateShipping"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings/announcement": {
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Replaces the announcement bar: texts, link, on or off, and its dates",
+        "operationId": "updateAnnouncementSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateAnnouncement"
               }
             }
           },
@@ -1771,6 +1926,7 @@
           "phones",
           "socialLinks",
           "shipping",
+          "announcement",
           "seo"
         ],
         "type": "object",
@@ -1793,8 +1949,79 @@
           "shipping": {
             "$ref": "#/components/schemas/ShippingSettings"
           },
+          "announcement": {
+            "$ref": "#/components/schemas/AnnouncementSettings"
+          },
           "seo": {
             "$ref": "#/components/schemas/SeoSettings"
+          }
+        }
+      },
+      "AnnouncementSettings": {
+        "required": [
+          "textAr",
+          "textEn",
+          "link",
+          "isActive",
+          "startsAt",
+          "endsAt",
+          "version",
+          "savedAt",
+          "savedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "savedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "savedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2198,6 +2425,223 @@
           "Healthy"
         ]
       },
+      "HomeSectionInput": {
+        "required": [
+          "id",
+          "isVisible",
+          "version",
+          "titleAr",
+          "titleEn",
+          "subtitleAr",
+          "subtitleEn",
+          "imageUrl",
+          "buttonTextAr",
+          "buttonTextEn",
+          "buttonLink",
+          "itemCount"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          },
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subtitleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subtitleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buttonTextAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buttonTextEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buttonLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itemCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "HomeSectionsSettings": {
+        "required": [
+          "sections",
+          "savedAt",
+          "savedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeSectionView"
+            }
+          },
+          "savedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "savedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "HomeSectionType": {
+        "enum": [
+          "Hero",
+          "BestSellers",
+          "CategoryRows",
+          "NewIn",
+          "CustomerReviews",
+          "PromoBand",
+          "Newsletter"
+        ]
+      },
+      "HomeSectionView": {
+        "required": [
+          "id",
+          "type",
+          "isVisible",
+          "displayOrder",
+          "titleAr",
+          "titleEn",
+          "subtitleAr",
+          "subtitleEn",
+          "imageUrl",
+          "buttonTextAr",
+          "buttonTextEn",
+          "buttonLink",
+          "itemCount",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "$ref": "#/components/schemas/HomeSectionType"
+          },
+          "isVisible": {
+            "type": "boolean"
+          },
+          "displayOrder": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subtitleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subtitleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buttonTextAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buttonTextEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buttonLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itemCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "IFormFile": {
         "type": "string",
         "format": "binary"
@@ -2596,6 +3040,24 @@
           }
         }
       },
+      "PublicAnnouncement": {
+        "required": [
+          "text",
+          "link"
+        ],
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "PublicGovernorate": {
         "required": [
           "id",
@@ -2623,6 +3085,60 @@
           },
           "deliveryDaysMax": {
             "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PublicHomeSection": {
+        "required": [
+          "type",
+          "title",
+          "subtitle",
+          "imageUrl",
+          "buttonText",
+          "buttonLink",
+          "itemCount"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/HomeSectionType"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subtitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buttonText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buttonLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "itemCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           }
         }
@@ -2701,6 +3217,7 @@
           "workingHours",
           "socialLinks",
           "publishedPages",
+          "announcement",
           "freeShippingThreshold",
           "lowStockThreshold",
           "seoDefaults"
@@ -2751,6 +3268,16 @@
             "items": {
               "type": "string"
             }
+          },
+          "announcement": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PublicAnnouncement"
+              }
+            ]
           },
           "freeShippingThreshold": {
             "type": [
@@ -3243,6 +3770,59 @@
           }
         }
       },
+      "UpdateAnnouncement": {
+        "required": [
+          "textAr",
+          "textEn",
+          "link",
+          "isActive",
+          "startsAt",
+          "endsAt",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "textAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "textEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "link": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UpdateContact": {
         "required": [
           "brandEmail",
@@ -3308,6 +3888,20 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "UpdateHomeSections": {
+        "required": [
+          "sections"
+        ],
+        "type": "object",
+        "properties": {
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeSectionInput"
+            }
           }
         }
       },

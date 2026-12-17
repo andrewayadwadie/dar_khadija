@@ -33,3 +33,17 @@ public sealed record ShippingBody(decimal? FreeShippingThreshold = null, int Low
 {
     public IReadOnlyList<GovernorateBody?>? Governorates { get; init; } = [];
 }
+
+public sealed record AnnouncementBody(
+    string? TextAr = null, string? TextEn = null, string? Link = null, bool IsActive = false,
+    DateTime? StartsAt = null, DateTime? EndsAt = null, int Version = 1);
+
+/// <summary>One home section as the dashboard sends it. Only the fields of its own type may be filled in.</summary>
+public sealed record HomeSectionBody(
+    int Id, bool IsVisible, string Version,
+    string? TitleAr = null, string? TitleEn = null, string? SubtitleAr = null, string? SubtitleEn = null,
+    string? ImageUrl = null, string? ButtonTextAr = null, string? ButtonTextEn = null, string? ButtonLink = null,
+    int? ItemCount = null);
+
+/// <summary>The home sections tab: every section, in the order shoppers see.</summary>
+public sealed record HomeSectionsBody(IReadOnlyList<HomeSectionBody?>? Sections);

@@ -41,6 +41,13 @@ internal sealed class SettingsEndpoints : IEndpointGroup
             .WithSummary("Replaces both thresholds and every governorate, in order, or nothing")
             .Produces<AdminSettings>();
 
+        settings.MapPut("/announcement", async (UpdateAnnouncement body, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(body, token)).ToHttpResult())
+            .RequirePermission(Permissions.SettingsWrite)
+            .WithName("updateAnnouncementSettings")
+            .WithSummary("Replaces the announcement bar: texts, link, on or off, and its dates")
+            .Produces<AdminSettings>();
+
         settings.MapPut("/seo", async (UpdateSeo body, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(body, token)).ToHttpResult())
             .RequirePermission(Permissions.SettingsWrite)

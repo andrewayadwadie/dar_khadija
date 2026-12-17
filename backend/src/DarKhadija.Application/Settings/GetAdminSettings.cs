@@ -9,7 +9,7 @@ namespace DarKhadija.Application.Settings;
 /// <summary>Everything the settings area shows, in both languages. Each tab has its own part.</summary>
 public sealed record AdminSettings(
     ContactSettings Contact, IReadOnlyList<PhoneView> Phones, IReadOnlyList<SocialLinkView> SocialLinks,
-    ShippingSettings Shipping, SeoSettings Seo);
+    ShippingSettings Shipping, AnnouncementSettings Announcement, SeoSettings Seo);
 
 public sealed record GetAdminSettings : IQuery<AdminSettings>;
 
@@ -25,7 +25,7 @@ internal static class AdminSettingsQueries
         this IAppDbContext db, CancellationToken cancellationToken)
     {
         var settings = await db.SiteSettings.AsNoTracking().SingleAsync(cancellationToken);
-        var names = await db.ListNamesAsync([settings.ContactSavedById, settings.ShippingSavedById, settings.SeoSavedById], cancellationToken);
+        var names = await db.ListNamesAsync([settings.ContactSavedById, settings.ShippingSavedById, settings.AnnouncementSavedById, settings.SeoSavedById], cancellationToken);
         return new AdminSettings(
             ContactSettings.Of(settings, names.NameOf(settings.ContactSavedById)),
             await db.ListPhonesAsync(cancellationToken),
@@ -34,6 +34,7 @@ internal static class AdminSettingsQueries
                 settings.FreeShippingThreshold?.Amount, settings.LowStockThreshold,
                 await db.ListGovernoratesAsync(cancellationToken),
                 settings.ShippingVersion, settings.ShippingSavedAt, names.NameOf(settings.ShippingSavedById)),
+            AnnouncementSettings.Of(settings, names.NameOf(settings.AnnouncementSavedById)),
             SeoSettings.Of(settings, names.NameOf(settings.SeoSavedById)));
     }
 

@@ -39,6 +39,7 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["GET /settings"] = ManagerUp,
         ["PUT /settings/contact"] = OwnerOnly,
         ["PUT /settings/shipping"] = OwnerOnly,
+        ["PUT /settings/announcement"] = OwnerOnly,
         ["PUT /settings/seo"] = OwnerOnly,
         ["GET /pages"] = ManagerUp,
         ["GET /pages/{key}"] = ManagerUp,
@@ -46,6 +47,8 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["POST /pages/{key}/publish"] = OwnerOnly,
         ["GET /phones"] = ManagerUp,
         ["GET /governorates"] = ManagerUp,
+        ["GET /home-sections"] = ManagerUp,
+        ["PUT /home-sections"] = OwnerOnly,
         ["GET /social-links"] = ManagerUp,
         ["POST /uploads/images"] = OwnerOnly,
     };

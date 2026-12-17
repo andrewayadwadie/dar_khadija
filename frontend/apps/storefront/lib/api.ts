@@ -38,6 +38,7 @@ const emptySettings = (locale: Locale): PublicSettings => ({
   workingHours: null,
   socialLinks: [],
   publishedPages: [],
+  announcement: null,
   freeShippingThreshold: null,
   lowStockThreshold: 5,
   seoDefaults: { title: null, description: null, imageUrl: null },

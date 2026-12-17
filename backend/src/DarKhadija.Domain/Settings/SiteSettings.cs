@@ -42,7 +42,8 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
 
     public string? AnnouncementEn { get; private set; }
 
-    public WebAddress? AnnouncementUrl { get; private set; }
+    /// <summary>Where the bar leads, if anywhere.</summary>
+    public SiteLink? AnnouncementUrl { get; private set; }
 
     public bool AnnouncementActive { get; private set; }
 
@@ -78,6 +79,20 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
 
     [NotAudited]
     public int AnnouncementVersion { get; private set; } = 1;
+
+    /// <inheritdoc cref="ContactSavedAt"/>
+    [NotAudited]
+    public DateTime? AnnouncementSavedAt { get; private set; }
+
+    [NotAudited]
+    public int? AnnouncementSavedById { get; private set; }
+
+    /// <summary>The home sections have row versions of their own; this is only who saved them last.</summary>
+    [NotAudited]
+    public DateTime? HomeSectionsSavedAt { get; private set; }
+
+    [NotAudited]
+    public int? HomeSectionsSavedById { get; private set; }
 
     [NotAudited]
     public int SeoVersion { get; private set; } = 1;
@@ -157,4 +172,59 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
         SeoSavedAt = savedAt;
         return Result.Success();
     }
+
+    /// <inheritdoc cref="UpdateContact"/>
+    /// <remarks>
+    /// An inactive announcement may be half written. An active one needs a text in both languages; its dates
+    /// are optional, and the end comes after the start.
+    /// </remarks>
+    public Result UpdateAnnouncement(
+        int version, string? textAr, string? textEn, SiteLink? link, bool isActive, DateTime? startsAt, DateTime? endsAt,
+        int? savedById, DateTime savedAt)
+    {
+        if (version != AnnouncementVersion)
+        {
+            return SettingsErrors.OldVersion;
+        }
+
+        (textAr, textEn) = (Trimmed(textAr), Trimmed(textEn));
+        var tooLong = new[] { ("textAr", textAr), ("textEn", textEn) }
+            .Where(text => text.Item2?.Length > MaxAnnouncementLength).Select(text => text.Item1).ToList();
+        if (tooLong.Count > 0)
+        {
+            return SettingsErrors.Invalid(tooLong, $"At most {MaxAnnouncementLength} characters.");
+        }
+
+        var missing = new[] { ("textAr", textAr), ("textEn", textEn) }
+            .Where(text => text.Item2 is null).Select(text => text.Item1).ToList();
+        if (isActive && missing.Count > 0)
+        {
+            return SettingsErrors.Invalid(missing, "Needed before the announcement can be shown.");
+        }
+
+        if (startsAt is not null && endsAt is not null && endsAt <= startsAt)
+        {
+            return SettingsErrors.Invalid("endsAt", "The end comes after the start.");
+        }
+
+        AnnouncementAr = textAr;
+        AnnouncementEn = textEn;
+        AnnouncementUrl = link;
+        AnnouncementActive = isActive;
+        AnnouncementStartsAt = startsAt;
+        AnnouncementEndsAt = endsAt;
+        AnnouncementVersion++;
+        AnnouncementSavedById = savedById;
+        AnnouncementSavedAt = savedAt;
+        return Result.Success();
+    }
+
+    /// <summary>Shown to the next admin who opens the home sections.</summary>
+    public void HomeSectionsSaved(int? savedById, DateTime savedAt)
+    {
+        HomeSectionsSavedById = savedById;
+        HomeSectionsSavedAt = savedAt;
+    }
+
+    private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

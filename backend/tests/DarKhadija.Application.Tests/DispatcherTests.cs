@@ -225,6 +225,8 @@ public sealed class DispatcherTests : IDisposable
 
         public DbSet<Governorate> Governorates => throw new NotSupportedException();
 
+        public DbSet<HomeSection> HomeSections => throw new NotSupportedException();
+
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(0);
 
         public async Task<Result<T>> ExecuteInTransactionAsync<T>(

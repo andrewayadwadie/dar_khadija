@@ -16,10 +16,18 @@ public interface IPublicSettingsChange : IPublicChange
     IReadOnlyCollection<string> IPublicChange.ChangedTags => [CacheTags.Settings];
 }
 
+/// <summary>A change to GET /home-sections.</summary>
+public interface IPublicHomeChange : IPublicChange
+{
+    IReadOnlyCollection<string> IPublicChange.ChangedTags => [CacheTags.Home];
+}
+
 /// <summary>Shared with the storefront: frontend/apps/storefront/app/api/revalidate accepts only these.</summary>
 public static class CacheTags
 {
     public const string Settings = "settings";
+
+    public const string Home = "home";
 
     /// <summary>One content page, by its key.</summary>
     public static string Content(string key) => $"content:{key}";
