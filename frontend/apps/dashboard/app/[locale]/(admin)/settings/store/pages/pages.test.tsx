@@ -7,6 +7,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import messages from "../../../../../../../../packages/i18n/src/messages/ar.json";
 import { standInForLayout } from "@/components/editor/testing";
 import { ToastProvider } from "@/components/ToastProvider";
+import { ReadOnlyForTests } from "../read-only";
 import { PageEditor } from "./[key]/PageEditor";
 import { excerpts, missingIn, type PageDetails, plainText, toValues } from "./pages";
 import { PagesList } from "./PagesList";
@@ -141,6 +142,35 @@ describe("the editor", () => {
       "href",
       "http://localhost:3000/ar/about",
     );
+  });
+
+  it("shows the draft to an admin who may only look, with nothing to change", async () => {
+    stored = {
+      ...stored,
+      draft: { ...stored.draft, titleAr: "قصتنا الجديدة", heroImageUrl: "https://cdn.test/a.webp" },
+      hasUnpublishedChanges: true,
+    };
+    show(
+      <ReadOnlyForTests>
+        <PageEditor page="about" />
+      </ReadOnlyForTests>,
+    );
+
+    const text = await body();
+    expect(title()).toHaveValue("قصتنا الجديدة");
+    expect(title()).toHaveAttribute("readonly");
+    expect(text).toHaveAttribute("contenteditable", "false");
+    expect(text).toHaveAttribute("aria-readonly", "true");
+    expect(screen.queryByRole("toolbar")).not.toBeInTheDocument();
+    expect(screen.getByText(t.pages.stateDraft)).toBeVisible();
+    // No way to save, publish, upload or remove.
+    expect(screen.queryByRole("button", { name: t.pages.saveDraft })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: t.pages.publish })).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(new RegExp(messages.dashboard.image.replace))).toBeNull();
+    expect(screen.queryByRole("button", { name: messages.dashboard.image.remove })).toBeNull();
+    // The other language can still be read.
+    await choose(/English/);
+    expect(title()).toHaveValue("Our story");
   });
 
   it("keeps what is typed in one language while the other is open", async () => {

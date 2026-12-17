@@ -13,6 +13,7 @@ import { LoadError } from "@/components/PageGuard";
 import { useToast } from "@/components/ToastProvider";
 import { useSettingsForm } from "@/lib/use-settings-form";
 import { Conflict, type Difference } from "../Conflict";
+import { useReadOnly } from "../read-only";
 import { SaveBar } from "../SaveBar";
 import { GovernoratesCard } from "./GovernoratesCard";
 import {
@@ -46,6 +47,7 @@ function ShippingForm({ settings }: { settings: AdminSettings }) {
   const t = useTranslations("dashboard.store.shipping");
   const tStore = useTranslations("dashboard.store");
   const { num, lang } = useLocale();
+  const readOnly = useReadOnly();
   const toast = useToast();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -113,6 +115,7 @@ function ShippingForm({ settings }: { settings: AdminSettings }) {
           <div className="grid items-start gap-x-6 gap-y-5 md:grid-cols-2">
             <TextField
               {...form.register("lowStockThreshold")}
+              readOnly={readOnly}
               inputMode="numeric"
               label={t("lowStock")}
               hint={t("lowStockHint", {
@@ -123,6 +126,7 @@ function ShippingForm({ settings }: { settings: AdminSettings }) {
             />
             <TextField
               {...form.register("freeShippingThreshold")}
+              readOnly={readOnly}
               inputMode="decimal"
               label={t("freeShipping")}
               hint={t("freeShippingHint")}
@@ -133,13 +137,17 @@ function ShippingForm({ settings }: { settings: AdminSettings }) {
 
         <GovernoratesCard reveal={reveal} />
 
-        <SaveBar
-          state={conflict ? "conflict" : errorCount > 0 ? "errors" : isDirty ? "unsaved" : "saved"}
-          saving={isSaving}
-          savedAt={base.shipping.savedAt}
-          savedBy={base.shipping.savedBy}
-          onDiscard={discard}
-        />
+        {!readOnly && (
+          <SaveBar
+            state={
+              conflict ? "conflict" : errorCount > 0 ? "errors" : isDirty ? "unsaved" : "saved"
+            }
+            saving={isSaving}
+            savedAt={base.shipping.savedAt}
+            savedBy={base.shipping.savedBy}
+            onDiscard={discard}
+          />
+        )}
       </form>
     </FormProvider>
   );

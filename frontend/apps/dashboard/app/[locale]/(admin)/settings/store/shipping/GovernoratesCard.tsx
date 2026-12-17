@@ -9,6 +9,7 @@ import { Card } from "@/components/Card";
 import { Choices } from "@/components/Choices";
 import { SortableList } from "@/components/SortableList";
 import { useToast } from "@/components/ToastProvider";
+import { useReadOnly } from "../read-only";
 import {
   FIRST_ROWS,
   type GovernorateRow,
@@ -39,6 +40,7 @@ export function GovernoratesCard({ reveal }: { reveal: number }) {
   const t = useTranslations("dashboard.store.shipping");
   const { num, lang } = useLocale();
   const { control, setValue } = useFormContext<ShippingValues>();
+  const readOnly = useReadOnly();
   const rows = useWatch({ control, name: "governorates" });
   const [filter, setFilter] = useState<Filter>("all");
   const [search, setSearch] = useState("");
@@ -107,13 +109,18 @@ export function GovernoratesCard({ reveal }: { reveal: number }) {
         <div className="flex items-center gap-2 border-b border-line bg-surface-sunken py-3 pe-3 text-label text-ink-muted max-sm:ps-3">
           <span className="w-11 flex-none max-sm:hidden" />
           <div className={cx(columns, "flex-1")}>
-            <Checkbox
-              label={<span className="sr-only">{t("selectAll")}</span>}
-              checked={allVisibleSelected}
-              disabled={visible.length === 0}
-              onChange={(event) => toggleAll(event.target.checked)}
-              className="gap-0!"
-            />
+            {/* Read-only, there is nothing to do with a selection. */}
+            {readOnly ? (
+              <span />
+            ) : (
+              <Checkbox
+                label={<span className="sr-only">{t("selectAll")}</span>}
+                checked={allVisibleSelected}
+                disabled={visible.length === 0}
+                onChange={(event) => toggleAll(event.target.checked)}
+                className="gap-0!"
+              />
+            )}
             <span aria-hidden>{t("name")}</span>
             <span aria-hidden className="max-md:hidden">
               {t("fee")}
@@ -134,6 +141,7 @@ export function GovernoratesCard({ reveal }: { reveal: number }) {
             label={t("governorates")}
             nameOf={nameOf}
             look="lines"
+            disabled={readOnly}
             onReorder={(moved) =>
               setValue("governorates", reorderWithin(rows, moved), { shouldDirty: true })
             }
@@ -160,10 +168,12 @@ export function GovernoratesCard({ reveal }: { reveal: number }) {
           </div>
         )}
       </div>
-      <p className="flex max-w-narrow items-start gap-2 text-body-sm text-ink-muted">
-        <Icon name={GripVertical} size={18} className="mt-px" />
-        {t("orderNote")}
-      </p>
+      {!readOnly && (
+        <p className="flex max-w-narrow items-start gap-2 text-body-sm text-ink-muted">
+          <Icon name={GripVertical} size={18} className="mt-px" />
+          {t("orderNote")}
+        </p>
+      )}
     </Card>
   );
 }
@@ -180,6 +190,7 @@ function Row({ index, name, isSelected, onSelect }: RowProps) {
   const { control, register, setError, setFocus, clearErrors, getValues, formState } =
     useFormContext<ShippingValues>();
   const messageId = useId();
+  const readOnly = useReadOnly();
   const path = `governorates.${index}` as const;
   const errors = formState.errors.governorates?.[index];
   const isActive = useWatch({ control, name: `${path}.isActive` });
@@ -205,6 +216,7 @@ function Row({ index, name, isSelected, onSelect }: RowProps) {
         aria-describedby={isInvalid ? messageId : undefined}
         inputMode={field === "shippingFee" ? "decimal" : "numeric"}
         aria-label={label}
+        readOnly={readOnly}
         className={cx(width, isInvalid && "border-danger!")}
       />
     );
@@ -213,12 +225,16 @@ function Row({ index, name, isSelected, onSelect }: RowProps) {
   return (
     <div role="group" aria-label={name} className="grid gap-2">
       <div className={columns}>
-        <Checkbox
-          label={<span className="sr-only">{t("select", { name })}</span>}
-          checked={isSelected}
-          onChange={(event) => onSelect(event.target.checked)}
-          className="gap-0!"
-        />
+        {readOnly ? (
+          <span />
+        ) : (
+          <Checkbox
+            label={<span className="sr-only">{t("select", { name })}</span>}
+            checked={isSelected}
+            onChange={(event) => onSelect(event.target.checked)}
+            className="gap-0!"
+          />
+        )}
         <span className="text-label text-ink">{name}</span>
         <div className="flex items-center gap-2 max-md:order-3 max-md:col-span-full">
           {number("shippingFee", t("feeOf", { name }), "w-24")}
@@ -239,6 +255,7 @@ function Row({ index, name, isSelected, onSelect }: RowProps) {
             <Switch
               name={field.name}
               checked={field.value}
+              disabled={readOnly}
               onBlur={field.onBlur}
               onChange={(event) => {
                 if (event.target.checked) {

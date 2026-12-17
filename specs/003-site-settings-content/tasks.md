@@ -166,8 +166,8 @@
 
 **Independent Test**: sign in as a Manager, open each tab, find no way to save, and get 403 from every write.
 
-- [ ] T058 [US5] Make every tab in `STORE/` read-only without `settings.write`: values shown as text or disabled fields, no save, upload, drag or delete, and a note that says why; a draft is readable (depends on T025, T038, T039, T048, T055, T056)
-- [ ] T059 [US5] Write `frontend/e2e/settings-manager.spec.ts`: a Manager on every tab, and OrdersStaff who gets the "no access" page (depends on T058)
+- [X] T058 [US5] Make every tab in `STORE/` read-only without `settings.write`: values shown as text or disabled fields, no save, upload, drag or delete, and a note that says why; a draft is readable (depends on T025, T038, T039, T048, T055, T056)
+- [X] T059 [US5] Write `frontend/e2e/settings-manager.spec.ts`: a Manager on every tab, and OrdersStaff who gets the "no access" page (depends on T058)
 
 **Checkpoint**: all five stories work.
 

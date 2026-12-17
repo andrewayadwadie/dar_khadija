@@ -17,12 +17,14 @@ import { useTranslations } from "next-intl";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
 import { Card } from "@/components/Card";
 import { SortableList } from "@/components/SortableList";
+import { useReadOnly } from "../read-only";
 import { type ContactValues, emptyLink, isWebAddress, MAX_LINKS, newId } from "./contact";
 
 export function SocialLinksCard() {
   const t = useTranslations("dashboard.store.contact");
   const { num } = useLocale();
   const nameOf = useSocialName();
+  const readOnly = useReadOnly();
   const { control, register, setValue, getValues, setError, formState } =
     useFormContext<ContactValues>();
   const { append, remove } = useFieldArray({ control, name: "socialLinks", keyName: "key" });
@@ -42,10 +44,14 @@ export function SocialLinksCard() {
 
   return (
     <Card title={t("links")} lead={t("linksLead")}>
+      {readOnly && links.length === 0 && (
+        <p className="text-body-sm text-ink-muted">{t("noLinks")}</p>
+      )}
       {links.length > 0 && (
         <SortableList
           items={links}
           label={t("links")}
+          disabled={readOnly}
           nameOf={(link) => nameOf(link.platform)}
           onReorder={(next) => setValue("socialLinks", next, { shouldDirty: true })}
         >
@@ -69,11 +75,13 @@ export function SocialLinksCard() {
                     {...register(`socialLinks.${index}.url`)}
                     type="url"
                     aria-label={t("urlOf", { name })}
+                    readOnly={readOnly}
                     error={errors.socialLinks?.[index]?.url?.message}
                   />
                 </div>
                 <Switch
                   {...register(`socialLinks.${index}.isActive`)}
+                  disabled={readOnly}
                   className="flex-row-reverse justify-end gap-2! max-md:order-3 max-md:col-span-full md:justify-between"
                   label={
                     <span className="inline-block min-w-10 text-body-sm font-normal text-ink-muted">
@@ -82,23 +90,27 @@ export function SocialLinksCard() {
                     </span>
                   }
                 />
-                <IconButton
-                  icon="trash"
-                  variant="quiet"
-                  label={t("deleteRow", { name })}
-                  className="text-danger!"
-                  onClick={() => remove(index)}
-                />
+                {!readOnly && (
+                  <IconButton
+                    icon="trash"
+                    variant="quiet"
+                    label={t("deleteRow", { name })}
+                    className="text-danger!"
+                    onClick={() => remove(index)}
+                  />
+                )}
               </div>
             );
           }}
         </SortableList>
       )}
-      <p className="flex max-w-narrow items-start gap-2 text-body-sm text-ink-muted">
-        <Icon name={GripVertical} size={18} className="mt-px" />
-        {t("linksNote")}
-      </p>
-      {isFull ? (
+      {readOnly ? null : (
+        <p className="flex max-w-narrow items-start gap-2 text-body-sm text-ink-muted">
+          <Icon name={GripVertical} size={18} className="mt-px" />
+          {t("linksNote")}
+        </p>
+      )}
+      {readOnly ? null : isFull ? (
         <p className="text-body-sm text-ink-muted">{t("linkLimit", { max: num(MAX_LINKS) })}</p>
       ) : (
         <div className="grid items-start gap-3 md:grid-cols-[13rem_minmax(0,1fr)_auto]">

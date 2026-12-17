@@ -472,6 +472,10 @@
         "homeSections": "Home sections",
         "seo": "Search engines"
       },
+      "readOnly": {
+        "title": "View only",
+        "text": "Only the Owner can change the store settings. If something needs changing, ask the Owner."
+      },
       "saved": "Changes saved.",
       "invalid": "This value was not accepted. Check it.",
       "leave": "You have unsaved changes. Leave the page without saving them?",
@@ -526,6 +530,8 @@
         "notAvailable": "Not available",
         "newPhone": "New number",
         "addPhone": "Add a number",
+        "noPhones": "No numbers yet.",
+        "noLinks": "No links yet.",
         "phoneLimit": "At most {max} numbers.",
         "phonesNote": "The primary WhatsApp number is the one that the floating “Order on WhatsApp” button opens. If several numbers are on WhatsApp, only the primary one is used.",
         "noPrimary": "There is no primary WhatsApp number, so the WhatsApp button does not show in the store.",
@@ -696,6 +702,8 @@
         "hide": "Hide {name}",
         "edit": "Edit",
         "editOf": "Edit {name}",
+        "view": "View",
+        "viewOf": "View {name} settings",
         "heroImage": "Hero picture",
         "promoImage": "Band picture",
         "imagePlaceholder": "{name} • {size} px",
@@ -718,6 +726,7 @@
         "hiddenNote": "Hidden: not shown on the home page.",
         "settingsOf": "{name} settings",
         "done": "Done",
+        "close": "Close",
         "doneNote": "Save the changes from the bar at the bottom of the page.",
         "mistakes": "This section's settings have mistakes."
       },
@@ -739,6 +748,7 @@
     },
     "image": {
       "empty": "Drag a picture here, or press to upload",
+      "none": "No picture",
       "choose": "Choose a picture",
       "replace": "Change the picture",
       "remove": "Remove the picture",

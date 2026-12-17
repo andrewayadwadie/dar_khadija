@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it } from "vitest";
 import messages from "../../../../../../../../packages/i18n/src/messages/ar.json";
 import { ToastProvider } from "@/components/ToastProvider";
+import { ReadOnlyForTests } from "../read-only";
 import { type AdminSettings, cleanPhone, isPhone, isWebAddress, merge, toValues } from "./contact";
 import { ContactTab } from "./ContactTab";
 
@@ -85,7 +86,14 @@ beforeEach(() => {
   refuseNext = null;
 });
 
-async function open() {
+async function open({ readOnly = false } = {}) {
+  const tab = readOnly ? (
+    <ReadOnlyForTests>
+      <ContactTab />
+    </ReadOnlyForTests>
+  ) : (
+    <ContactTab />
+  );
   render(
     <NextIntlClientProvider locale="ar" messages={messages}>
       <ToastProvider>
@@ -103,7 +111,7 @@ async function open() {
             return Response.json(stored);
           }}
         >
-          <ContactTab />
+          {tab}
         </ApiProvider>
       </ToastProvider>
     </NextIntlClientProvider>,
@@ -123,6 +131,23 @@ it("shows what is saved and who saved it, with nothing to save", async () => {
   expect(screen.getByText(/بواسطة ندى السيد/)).toBeVisible();
   expect(screen.getByRole("button", { name: t.bar.save })).toBeDisabled();
   expect(screen.queryByText(t.contact.noPrimary)).not.toBeInTheDocument();
+});
+
+it("shows everything to an admin who may only look, with no way to change it", async () => {
+  await open({ readOnly: true });
+
+  expect(email()).toHaveValue("hello@example.com");
+  expect(email()).toHaveAttribute("readonly");
+  const customerService = row("خدمة العملاء");
+  expect(customerService.getByLabelText(t.contact.number)).toHaveAttribute("readonly");
+  expect(customerService.getByRole("checkbox")).toBeDisabled();
+  expect(customerService.getByRole("radio")).toBeDisabled();
+  for (const toggle of screen.getAllByRole("switch")) expect(toggle).toBeDisabled();
+  for (const name of [t.bar.save, t.bar.discard, t.contact.addPhone, t.contact.addLink]) {
+    expect(screen.queryByRole("button", { name })).not.toBeInTheDocument();
+  }
+  expect(screen.queryByRole("button", { name: /حذف|تغيير مكان/ })).not.toBeInTheDocument();
+  expect(saves).toEqual([]);
 });
 
 it("saves the whole tab at once, under its version", async () => {

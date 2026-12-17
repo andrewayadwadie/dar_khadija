@@ -2,6 +2,7 @@ import { isLocale } from "@dar-khadija/i18n";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { Page } from "@/components/Page";
+import { SettingsAccess } from "./read-only";
 import { StoreTabs } from "./StoreTabs";
 
 export default async function StoreLayout({
@@ -16,7 +17,7 @@ export default async function StoreLayout({
   return (
     <Page title={t("title")} lead={t("lead")}>
       <StoreTabs />
-      {children}
+      <SettingsAccess>{children}</SettingsAccess>
     </Page>
   );
 }

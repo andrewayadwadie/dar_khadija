@@ -36,6 +36,7 @@ import { SortableList } from "@/components/SortableList";
 import { useToast } from "@/components/ToastProvider";
 import { useSettingsForm } from "@/lib/use-settings-form";
 import { Conflict } from "../Conflict";
+import { useReadOnly } from "../read-only";
 import { SaveBar } from "../SaveBar";
 import {
   buttonFields,
@@ -93,6 +94,7 @@ function HomeSectionsForm({ saved }: { saved: HomeSectionsSettings }) {
   const queryClient = useQueryClient();
   const query = api.queryOptions("get", SECTIONS);
   const { mutateAsync } = api.useMutation("put", SECTIONS);
+  const readOnly = useReadOnly();
   /** The section whose settings are in the drawer, by id. Kept while the drawer closes. */
   const [editing, setEditing] = useState<{ id: number; open: boolean } | null>(null);
 
@@ -185,10 +187,11 @@ function HomeSectionsForm({ saved }: { saved: HomeSectionsSettings }) {
         )}
         <FormError error={error} />
 
-        <Card title={t("title")} lead={t("lead")}>
+        <Card title={t("title")} lead={readOnly ? undefined : t("lead")}>
           <SortableList
             items={rows}
             label={t("order")}
+            disabled={readOnly}
             nameOf={nameOf}
             onReorder={(moved) => form.setValue("sections", moved, { shouldDirty: true })}
           >
@@ -207,13 +210,17 @@ function HomeSectionsForm({ saved }: { saved: HomeSectionsSettings }) {
           onClose={() => setEditing((now) => now && { ...now, open: false })}
         />
 
-        <SaveBar
-          state={conflict ? "conflict" : errorCount > 0 ? "errors" : isDirty ? "unsaved" : "saved"}
-          saving={isSaving}
-          savedAt={base.savedAt}
-          savedBy={base.savedBy}
-          onDiscard={discard}
-        />
+        {!readOnly && (
+          <SaveBar
+            state={
+              conflict ? "conflict" : errorCount > 0 ? "errors" : isDirty ? "unsaved" : "saved"
+            }
+            saving={isSaving}
+            savedAt={base.savedAt}
+            savedBy={base.savedBy}
+            onDiscard={discard}
+          />
+        )}
       </form>
     </FormProvider>
   );
@@ -229,6 +236,7 @@ function Section({ index, onEdit }: SectionProps) {
   const t = useTranslations("dashboard.store.homeSections");
   const { num } = useLocale();
   const { control, setValue, formState } = useFormContext<HomeSectionsValues>();
+  const readOnly = useReadOnly();
   const row = useWatch({ control, name: `sections.${index}` });
   const hasMistakes = formState.errors.sections?.[index] !== undefined;
   const name = t(`types.${row.type}`);
@@ -261,22 +269,24 @@ function Section({ index, onEdit }: SectionProps) {
         </div>
         <div className="ms-auto flex items-center gap-2">
           {!row.isVisible && <span className="text-label text-ink-muted">{t("hidden")}</span>}
-          <IconButton
-            icon={row.isVisible ? Eye : EyeOff}
-            label={t(row.isVisible ? "hide" : "show", { name })}
-            variant="outline"
-            onClick={() =>
-              setValue(`sections.${index}.isVisible`, !row.isVisible, { shouldDirty: true })
-            }
-          />
+          {!readOnly && (
+            <IconButton
+              icon={row.isVisible ? Eye : EyeOff}
+              label={t(row.isVisible ? "hide" : "show", { name })}
+              variant="outline"
+              onClick={() =>
+                setValue(`sections.${index}.isVisible`, !row.isVisible, { shouldDirty: true })
+              }
+            />
+          )}
           <Button
             size="sm"
             variant="outline"
             aria-haspopup="dialog"
-            aria-label={t("editOf", { name })}
+            aria-label={t(readOnly ? "viewOf" : "editOf", { name })}
             onClick={onEdit}
           >
-            {t("edit")}
+            {t(readOnly ? "view" : "edit")}
           </Button>
         </div>
       </div>
@@ -296,6 +306,7 @@ function SettingsDrawer({
 }) {
   const t = useTranslations("dashboard.store.homeSections");
   const { t: ui } = useLocale();
+  const readOnly = useReadOnly();
   const { control } = useFormContext<HomeSectionsValues>();
   const row = useWatch({ control, name: `sections.${index}` }) as SectionRow | undefined;
   const title = row ? t("settingsOf", { name: t(`types.${row.type}`) }) : "";
@@ -311,9 +322,9 @@ function SettingsDrawer({
       </div>
       <div className="flex flex-none flex-wrap items-center gap-3 border-t border-line px-6 py-4">
         <Button variant="secondary" onClick={onClose}>
-          {t("done")}
+          {t(readOnly ? "close" : "done")}
         </Button>
-        <p className="text-body-sm text-ink-muted">{t("doneNote")}</p>
+        {!readOnly && <p className="text-body-sm text-ink-muted">{t("doneNote")}</p>}
       </div>
     </Drawer>
   );
@@ -324,6 +335,7 @@ function Settings({ index, row }: { index: number; row: SectionRow }) {
   const t = useTranslations("dashboard.store.homeSections");
   const tStore = useTranslations("dashboard.store");
   const { num } = useLocale();
+  const readOnly = useReadOnly();
   const { register, control, formState } = useFormContext<HomeSectionsValues>();
   const errors = formState.errors.sections?.[index];
   const kind = kindOf(row.type);
@@ -335,6 +347,7 @@ function Settings({ index, row }: { index: number; row: SectionRow }) {
     <TextField
       key={name}
       {...register(`${path}.${name}` as Path<HomeSectionsValues>)}
+      readOnly={readOnly}
       label={t(name as "titleAr")}
       hint={counter(String(row[name] ?? ""), max)}
       error={errors?.[name]?.message}
@@ -363,6 +376,7 @@ function Settings({ index, row }: { index: number; row: SectionRow }) {
                 value={field.value}
                 onChange={(url) => field.onChange(url)}
                 error={fieldState.error?.message}
+                readOnly={readOnly}
                 className="w-full"
               />
             );
@@ -376,6 +390,7 @@ function Settings({ index, row }: { index: number; row: SectionRow }) {
             {buttonFields.map(text)}
             <TextField
               {...register(`${path}.buttonLink`)}
+              readOnly={readOnly}
               label={t("buttonLink")}
               hint={t("linkHint")}
               error={errors?.buttonLink?.message}
@@ -388,6 +403,7 @@ function Settings({ index, row }: { index: number; row: SectionRow }) {
         {kind === "list" && (
           <TextField
             {...register(`${path}.itemCount`)}
+            readOnly={readOnly}
             label={t(
               row.type === "CustomerReviews"
                 ? "reviewCount"

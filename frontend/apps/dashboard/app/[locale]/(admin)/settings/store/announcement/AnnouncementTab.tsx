@@ -12,6 +12,7 @@ import { LoadError } from "@/components/PageGuard";
 import { useToast } from "@/components/ToastProvider";
 import { mergeFields, useSettingsForm } from "@/lib/use-settings-form";
 import { Conflict } from "../Conflict";
+import { useReadOnly } from "../read-only";
 import { SaveBar } from "../SaveBar";
 import {
   ANNOUNCEMENT_MAX,
@@ -50,6 +51,7 @@ function AnnouncementForm({ settings }: { settings: AdminSettings }) {
   const t = useTranslations("dashboard.store.announcement");
   const tStore = useTranslations("dashboard.store");
   const { num } = useLocale();
+  const readOnly = useReadOnly();
   const toast = useToast();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -131,13 +133,21 @@ function AnnouncementForm({ settings }: { settings: AdminSettings }) {
       <Card
         title={t("title")}
         lead={t("lead")}
-        action={<Switch {...form.register("isActive")} label={t("active")} className="gap-3" />}
+        action={
+          <Switch
+            {...form.register("isActive")}
+            disabled={readOnly}
+            label={t("active")}
+            className="gap-3"
+          />
+        }
       >
         <div className="grid gap-x-6 gap-y-5 md:grid-cols-2">
           {textFields.map(({ name, lang, max }) => (
             <TextField
               key={name}
               {...form.register(name)}
+              readOnly={readOnly}
               label={t(name)}
               hint={hint(name, max)}
               error={errors[name]?.message}
@@ -147,6 +157,7 @@ function AnnouncementForm({ settings }: { settings: AdminSettings }) {
           ))}
           <TextField
             {...form.register("link")}
+            readOnly={readOnly}
             label={t("link")}
             hint={t("linkHint")}
             error={errors.link?.message}
@@ -157,6 +168,7 @@ function AnnouncementForm({ settings }: { settings: AdminSettings }) {
           <div className="hidden md:block" />
           <TextField
             {...form.register("startsAt")}
+            readOnly={readOnly}
             type="datetime-local"
             label={t("startsAt")}
             hint={t("datesHint")}
@@ -164,6 +176,7 @@ function AnnouncementForm({ settings }: { settings: AdminSettings }) {
           />
           <TextField
             {...form.register("endsAt")}
+            readOnly={readOnly}
             type="datetime-local"
             label={t("endsAt")}
             hint={t("datesHint")}
@@ -176,13 +189,15 @@ function AnnouncementForm({ settings }: { settings: AdminSettings }) {
         <Preview values={values} />
       </Card>
 
-      <SaveBar
-        state={conflict ? "conflict" : errorCount > 0 ? "errors" : isDirty ? "unsaved" : "saved"}
-        saving={isSaving}
-        savedAt={base.announcement.savedAt}
-        savedBy={base.announcement.savedBy}
-        onDiscard={discard}
-      />
+      {!readOnly && (
+        <SaveBar
+          state={conflict ? "conflict" : errorCount > 0 ? "errors" : isDirty ? "unsaved" : "saved"}
+          saving={isSaving}
+          savedAt={base.announcement.savedAt}
+          savedBy={base.announcement.savedBy}
+          onDiscard={discard}
+        />
+      )}
     </form>
   );
 }

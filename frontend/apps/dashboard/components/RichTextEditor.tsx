@@ -25,6 +25,8 @@ export interface RichTextEditorProps {
   value: RichText;
   onChange: (value: RichText) => void;
   ref?: Ref<{ focus: () => void }>;
+  /** The text can be read and copied, not changed, and there is no toolbar. */
+  readOnly?: boolean;
 }
 
 /** The look of the storefront's text, as far as it helps while writing. */
@@ -46,6 +48,7 @@ export function RichTextEditor({
   value,
   onChange,
   ref,
+  readOnly = false,
 }: RichTextEditorProps) {
   const id = useId();
   const link = useDialogState<true>();
@@ -61,6 +64,7 @@ export function RichTextEditor({
   const editor = useEditor({
     extensions,
     content: contentOf(value),
+    editable: !readOnly,
     immediatelyRender: false,
     editorProps: {
       attributes: {
@@ -69,6 +73,7 @@ export function RichTextEditor({
         dir: lang === "ar" ? "rtl" : "ltr",
         role: "textbox",
         "aria-multiline": "true",
+        ...(readOnly && { "aria-readonly": "true" }),
         "aria-labelledby": `${id}-label`,
         ...((error || hint) && { "aria-describedby": `${id}-message` }),
         ...(error && { "aria-invalid": "true" }),
@@ -126,12 +131,14 @@ export function RichTextEditor({
       >
         {editor && (
           <>
-            <Toolbar
-              editor={editor}
-              controls={id}
-              onLink={() => link.show(true)}
-              onPicture={() => picture.show(true)}
-            />
+            {!readOnly && (
+              <Toolbar
+                editor={editor}
+                controls={id}
+                onLink={() => link.show(true)}
+                onPicture={() => picture.show(true)}
+              />
+            )}
             <EditorContent editor={editor} />
           </>
         )}
