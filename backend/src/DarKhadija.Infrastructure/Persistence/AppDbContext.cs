@@ -33,6 +33,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<SocialLink> SocialLinks => Set<SocialLink>();
 
+    public DbSet<ContentPage> ContentPages => Set<ContentPage>();
+
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)
     {

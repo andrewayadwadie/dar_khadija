@@ -71,6 +71,13 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
     [NotAudited]
     public int SeoVersion { get; private set; } = 1;
 
+    /// <inheritdoc cref="ContactSavedAt"/>
+    [NotAudited]
+    public DateTime? SeoSavedAt { get; private set; }
+
+    [NotAudited]
+    public int? SeoSavedById { get; private set; }
+
     /// <param name="version">The version the admin was looking at. An older one is refused.</param>
     /// <param name="savedById">Shown to the next admin, who may be saving over this.</param>
     public Result UpdateContact(
@@ -89,6 +96,25 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
         ContactVersion++;
         ContactSavedById = savedById;
         ContactSavedAt = savedAt;
+        return Result.Success();
+    }
+
+    /// <inheritdoc cref="UpdateContact"/>
+    public Result UpdateSeo(
+        int version, LocalizedText? title, LocalizedText? description, WebAddress? defaultImageUrl,
+        int? savedById, DateTime savedAt)
+    {
+        if (version != SeoVersion)
+        {
+            return SettingsErrors.OldVersion;
+        }
+
+        SeoTitle = title;
+        SeoDescription = description;
+        DefaultOgImageUrl = defaultImageUrl;
+        SeoVersion++;
+        SeoSavedById = savedById;
+        SeoSavedAt = savedAt;
         return Result.Success();
     }
 }

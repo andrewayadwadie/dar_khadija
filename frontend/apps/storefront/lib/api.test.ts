@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const settings = {
   brandName: "دار خديجة",
@@ -9,6 +9,8 @@ const settings = {
   mapUrl: null,
   workingHours: null,
   socialLinks: [],
+  publishedPages: ["about"],
+  seoDefaults: { title: "دار خديجة", description: null, imageUrl: null },
 };
 
 const network = vi.fn<(request: Request, options: RequestInit) => Promise<Response>>();
@@ -62,6 +64,8 @@ it("gives empty settings when there is no API, as when CI builds", async () => {
     mapUrl: null,
     workingHours: null,
     socialLinks: [],
+    publishedPages: [],
+    seoDefaults: { title: null, description: null, imageUrl: null },
   });
 });
 
@@ -88,4 +92,45 @@ it("does not wait forever for an API that hangs", async () => {
   await getPublicSettings("ar");
 
   expect(firstCall()[1].signal).toBeInstanceOf(AbortSignal);
+});
+
+describe("a page", () => {
+  const page = { key: "terms", title: "الشروط", bodyHtml: "<p>نص</p>" };
+  const missing = async () =>
+    Response.json({ code: "PAGE_NOT_FOUND", status: 404, title: "" }, { status: 404 });
+  const broken = async () => Response.json({}, { status: 503 });
+
+  it("is asked for in its language and kept under its own tag", async () => {
+    network.mockImplementation(async () => Response.json(page));
+    const { getPublicPage } = await open();
+
+    expect(await getPublicPage("terms", "ar")).toEqual(page);
+    const [request, options] = firstCall();
+    expect(request.url).toBe("https://api.test/api/v1/pages/terms?lang=ar");
+    expect(options).toMatchObject({ next: { tags: ["content:terms"], revalidate: 60 } });
+  });
+
+  it("is nothing when it was never published", async () => {
+    network.mockImplementation(missing);
+    const { getPublicPage } = await open();
+
+    expect(await getPublicPage("terms", "ar")).toBeNull();
+  });
+
+  it("stays when a refresh fails, and is never mistaken for one that does not exist", async () => {
+    network.mockImplementationOnce(async () => Response.json(page)).mockImplementation(broken);
+    const { getPublicPage } = await open();
+    await getPublicPage("terms", "ar");
+
+    expect(await getPublicPage("terms", "ar")).toEqual(page);
+    await expect(getPublicPage("terms", "en")).rejects.toThrow();
+  });
+
+  it("is nothing while building without an API, as CI does", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    network.mockRejectedValue(new TypeError("fetch failed"));
+    const { getPublicPage } = await open();
+
+    expect(await getPublicPage("terms", "ar")).toBeNull();
+  });
 });

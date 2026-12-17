@@ -46,6 +46,13 @@
       "lead": "The link may have changed, or the item may have sold out. Try searching or go back to the home page.",
       "home": "Back to home",
       "shop": "Shop new in"
+    },
+    "page": {
+      "updated": "Last updated: {date}",
+      "shop": "Shop new arrivals",
+      "helpTitle": "Have a question about your order?",
+      "helpLead": "Message us on WhatsApp and we’ll reply as soon as we can.",
+      "helpAction": "Message us on WhatsApp"
     }
   },
   "dashboard": {
@@ -436,7 +443,9 @@
       "IMAGE_TYPE_NOT_SUPPORTED": "Choose a JPEG, PNG or WebP picture.",
       "IMAGE_DAMAGED": "The picture could not be opened. Choose another file.",
       "PHONE_LIMIT_REACHED": "You have reached the highest number of phone numbers.",
-      "SOCIAL_LINK_LIMIT_REACHED": "You have reached the highest number of links."
+      "SOCIAL_LINK_LIMIT_REACHED": "You have reached the highest number of links.",
+      "PAGE_NOT_FOUND": "There is no such page.",
+      "PAGE_INCOMPLETE": "Publishing needs a title and text in both languages."
     },
     "sortable": {
       "role": "sortable item",
@@ -534,6 +543,70 @@
         "labelNeeded": "Enter a name",
         "tooLong": "The text is longer than {max} characters.",
         "bothLanguages": "Enter it in both languages"
+      },
+      "pages": {
+        "list": "Store pages",
+        "back": "All pages",
+        "chooseTitle": "Choose a page to edit",
+        "chooseLead": "A page that isn’t published has no link in the footer, and its address shows “not found”.",
+        "names": {
+          "about": "About us",
+          "returns": "Exchanges and returns",
+          "delivery": "Shipping and delivery",
+          "privacy": "Privacy policy",
+          "terms": "Terms and conditions"
+        },
+        "published": "Published",
+        "draft": "Draft",
+        "unpublished": "Not published",
+        "lead": "The content shows at {ar} and {en}. Text pasted from Word is cleaned, and only the allowed formatting stays.",
+        "language": "Content language",
+        "missing": "Incomplete",
+        "mistakes": "Has mistakes",
+        "viewInStore": "View in the store",
+        "opensNewTab": "opens in a new tab",
+        "missingTitle": "{language, select, ar {The Arabic version is incomplete} en {The English version is incomplete} other {Both versions are incomplete}}",
+        "missingLead": "Publishing needs a title and text in both languages. You can save it as a draft until it is complete.",
+        "title": "Page title",
+        "heroImage": "Cover picture",
+        "body": "Content",
+        "bodyHint": "Add pictures with the picture button. Pictures pasted from elsewhere are not kept.",
+        "bodyTooLong": "The content is longer than allowed. Split or shorten it.",
+        "seoTitle": "SEO title",
+        "seoDescription": "SEO description",
+        "neededToPublish": "Needed before publishing.",
+        "titleIn": "Page title ({language})",
+        "bodyIn": "Content ({language})",
+        "seoTitleIn": "SEO title ({language})",
+        "seoDescriptionIn": "SEO description ({language})",
+        "refusedTitle": "The page was not published",
+        "lastPublished": "Last published: {when}",
+        "lastPublishedBy": "Last published: {when} by {name}",
+        "neverPublished": "Not published yet",
+        "draftSavedAt": "Draft saved: {when}",
+        "stateDraft": "Saved draft, not published",
+        "statePublished": "The published version is the latest",
+        "saveDraft": "Save as draft",
+        "publish": "Publish",
+        "draftSaved": "Draft saved.",
+        "publishDone": "Page published."
+      },
+      "counter": "{count} of {max} characters",
+      "tooLong": "The text is longer than {max} characters.",
+      "seo": {
+        "title": "Search engine defaults",
+        "lead": "Used for any page that has no title or description of its own.",
+        "titleAr": "Title in Arabic",
+        "titleEn": "Title in English",
+        "descriptionAr": "Description in Arabic",
+        "descriptionEn": "Description in English",
+        "image": "Default sharing picture",
+        "imageHint": "Shown when a link to the store is shared on WhatsApp or Facebook.",
+        "imagePlaceholder": "Sharing picture • 1200×630 pixels",
+        "bothLanguages": "Enter it in both languages",
+        "preview": "Preview in search results",
+        "previewTitle": "No title yet",
+        "previewDescription": "While the title or description is empty, the store uses its original text."
       }
     },
     "image": {
@@ -543,6 +616,35 @@
       "remove": "Remove the picture",
       "uploading": "Uploading the picture",
       "hint": "JPEG, PNG or WebP, up to 8 MB."
+    },
+    "editor": {
+      "toolbar": "Text formatting",
+      "heading2": "Heading",
+      "heading2Short": "H2",
+      "heading3": "Subheading",
+      "heading3Short": "H3",
+      "bold": "Bold",
+      "italic": "Italic",
+      "bullets": "Bulleted list",
+      "numbers": "Numbered list",
+      "link": "Link",
+      "picture": "Picture",
+      "undo": "Undo",
+      "linkTitle": "Link in the text",
+      "linkText": "Text to show",
+      "linkTextNeeded": "Write the text that shoppers press.",
+      "linkUrl": "Link address",
+      "linkUrlHint": "A page of the store such as /en/about, or an address that starts with https://, mailto: or tel:",
+      "linkInvalid": "Write an address that starts with https://, mailto: or tel:, or a page of the store that starts with /",
+      "linkSave": "Save the link",
+      "linkRemove": "Remove the link",
+      "pictureTitle": "Picture in the text",
+      "pictureFile": "Picture",
+      "pictureNeeded": "Choose a picture first.",
+      "alt": "Picture description",
+      "altHint": "Screen readers read it to shoppers who can’t see the picture.",
+      "altNeeded": "Write a short description of what the picture shows.",
+      "pictureSave": "Put the picture in the text"
     }
   }
 }

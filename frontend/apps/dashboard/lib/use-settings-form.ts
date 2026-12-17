@@ -13,26 +13,34 @@ import {
 } from "react-hook-form";
 import { errorCode } from "./use-error-text";
 
-interface Options<Values extends FieldValues, Saved> {
+/** A number that grows, or a text of a fixed length that sorts in the order of the saves. */
+type Version = string | number;
+
+interface Options<Values extends FieldValues, Saved, V extends Version> {
   /** What the server has. A newer copy replaces the form only while she has changed nothing. */
   saved: Saved;
-  versionOf: (saved: Saved) => number;
+  versionOf: (saved: Saved) => V;
   toValues: (saved: Saved) => Values;
   resolver: Resolver<Values>;
   /** Saves under the version that was open and answers with what is saved now. */
-  save: (values: Values, version: number) => Promise<Saved>;
+  save: (values: Values, version: V) => Promise<Saved>;
   /** Asks the server again, after someone else has saved. */
   loadLatest: () => Promise<Saved>;
   /** Puts what she changed since `base` on top of `latest`. */
   merge: (base: Values, mine: Values, latest: Values) => Values;
-  onSaved: (saved: Saved) => void;
+  /** `done` says that the second step of `submitThen` has succeeded too. */
+  onSaved: (saved: Saved, done: boolean) => void;
+  /** The field of the form that the API means, if it has another name there. */
+  fieldOf?: (field: string) => string;
+  /** Brings a field with a mistake into view. Without it, the first one gets the focus. */
+  onMistakes?: (fields: string[]) => void;
 }
 
 /**
  * The form of one settings tab, saved as a whole. It warns before unsaved changes are lost, and when
  * someone else has saved the same tab it keeps what she typed until she chooses what to do.
  */
-export function useSettingsForm<Values extends FieldValues, Saved>({
+export function useSettingsForm<Values extends FieldValues, Saved, V extends Version = number>({
   saved,
   versionOf,
   toValues,
@@ -41,15 +49,20 @@ export function useSettingsForm<Values extends FieldValues, Saved>({
   loadLatest,
   merge,
   onSaved,
-}: Options<Values, Saved>) {
+  fieldOf = formPath,
+  onMistakes,
+}: Options<Values, Saved, V>) {
   const t = useTranslations("dashboard.store");
   const [base, setBase] = useState(saved);
   const [conflict, setConflict] = useState<Saved | null>(null);
   const [error, setError] = useState<unknown>(null);
   /** The version whose values are in the form. */
   const shown = useRef(versionOf(saved));
+  /** The second step of `submitThen` starts after the form has been sent. */
+  const [busy, setBusy] = useState(false);
   const form = useForm<Values>({
     resolver,
+    shouldFocusError: !onMistakes,
     defaultValues: toValues(saved) as DefaultValues<Values>,
   });
   // Read while drawing: react-hook-form only follows what is used.
@@ -64,7 +77,7 @@ export function useSettingsForm<Values extends FieldValues, Saved>({
   }
 
   // A newer copy has arrived and nothing is typed: start again from that one.
-  if (!isDirty && !isSubmitting && versionOf(saved) > versionOf(base)) setBase(saved);
+  if (!isDirty && !isSubmitting && !busy && versionOf(saved) > versionOf(base)) setBase(saved);
   const showBase = useEffectEvent(() => {
     if (shown.current === versionOf(base)) return;
     shown.current = versionOf(base);
@@ -74,34 +87,63 @@ export function useSettingsForm<Values extends FieldValues, Saved>({
 
   useUnsavedWarning(isDirty, t("leave"));
 
-  async function send(values: Values) {
+  async function send(values: Values, then?: (version: V) => Promise<Saved>) {
     setError(null);
+    setBusy(true);
+    let next = base;
     try {
-      const next = await save(values, versionOf(base));
-      adopt(next);
-      onSaved(next);
-    } catch (failure) {
-      if (errorCode(failure) === "CONCURRENCY_CONFLICT") {
+      if (!then || isDirty) next = await save(values, versionOf(base));
+      if (then) {
         try {
-          setConflict(await loadLatest());
-        } catch (lost) {
-          setError(lost);
+          next = await then(versionOf(next));
+        } catch (failure) {
+          // Her changes are saved all the same.
+          if (next !== base) {
+            adopt(next);
+            onSaved(next, false);
+          }
+          throw failure;
         }
-        return;
       }
-      const fields = Object.keys((failure instanceof ApiError && failure.errors) || {});
-      for (const field of fields) {
-        form.setError(formPath(field) as Path<Values>, { type: "server", message: t("invalid") });
-      }
-      if (fields.length === 0) setError(failure);
+      adopt(next);
+      onSaved(next, then !== undefined);
+    } catch (failure) {
+      await explain(failure);
+    } finally {
+      setBusy(false);
     }
   }
 
+  async function explain(failure: unknown) {
+    if (errorCode(failure) === "CONCURRENCY_CONFLICT") {
+      try {
+        setConflict(await loadLatest());
+      } catch (lost) {
+        setError(lost);
+      }
+      return;
+    }
+    const fields = Object.keys((failure instanceof ApiError && failure.errors) || {}).map(fieldOf);
+    for (const field of fields) {
+      form.setError(field as Path<Values>, { type: "server", message: t("invalid") });
+    }
+    if (fields.length === 0) setError(failure);
+    else onMistakes?.(fields);
+  }
+
+  const submitWith = (then?: (version: V) => Promise<Saved>) =>
+    form.handleSubmit(
+      (values) => send(values, then),
+      (mistakes) => onMistakes?.(Object.keys(mistakes)),
+    );
+
   return {
     form,
-    submit: (event: BaseSyntheticEvent) => void form.handleSubmit(send)(event),
+    submit: (event: BaseSyntheticEvent) => void submitWith()(event),
+    /** Saves what she changed, if anything, and then does something with the version that is saved. */
+    submitThen: (then: (version: V) => Promise<Saved>) => void submitWith(then)(),
     isDirty,
-    isSaving: isSubmitting,
+    isSaving: isSubmitting || busy,
     /** A failure that belongs to no field. */
     error,
     errorCount: countErrors(errors),

@@ -1,6 +1,15 @@
 "use client";
 
-import { Alert, Badge, Button, Checkbox, Icon, IconButton, TextField } from "@dar-khadija/ui";
+import {
+  Alert,
+  Badge,
+  Button,
+  Checkbox,
+  Icon,
+  IconButton,
+  TextField,
+  useLocale,
+} from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { useId } from "react";
 import { useFieldArray, useFormContext, useWatch } from "react-hook-form";
@@ -13,6 +22,7 @@ const columns = "lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1.1fr)_minmax(0,1.3fr)_6
 
 export function PhonesCard() {
   const t = useTranslations("dashboard.store.contact");
+  const { num } = useLocale();
   const group = useId();
   const { control, register, setValue, getValues, formState } = useFormContext<ContactValues>();
   const { append, remove } = useFieldArray({ control, name: "phones", keyName: "key" });
@@ -144,7 +154,7 @@ export function PhonesCard() {
         </Button>
         {phones.length >= MAX_PHONES && (
           <span className="text-body-sm text-ink-muted">
-            {t("phoneLimit", { max: MAX_PHONES })}
+            {t("phoneLimit", { max: num(MAX_PHONES) })}
           </span>
         )}
       </div>

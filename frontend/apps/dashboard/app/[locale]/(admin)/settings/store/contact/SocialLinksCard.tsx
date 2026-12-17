@@ -9,6 +9,7 @@ import {
   socialPlatforms,
   Switch,
   TextField,
+  useLocale,
   useSocialName,
 } from "@dar-khadija/ui";
 import { GripVertical } from "lucide-react";
@@ -20,6 +21,7 @@ import { type ContactValues, emptyLink, isWebAddress, MAX_LINKS, newId } from ".
 
 export function SocialLinksCard() {
   const t = useTranslations("dashboard.store.contact");
+  const { num } = useLocale();
   const nameOf = useSocialName();
   const { control, register, setValue, getValues, setError, formState } =
     useFormContext<ContactValues>();
@@ -97,7 +99,7 @@ export function SocialLinksCard() {
         {t("linksNote")}
       </p>
       {isFull ? (
-        <p className="text-body-sm text-ink-muted">{t("linkLimit", { max: MAX_LINKS })}</p>
+        <p className="text-body-sm text-ink-muted">{t("linkLimit", { max: num(MAX_LINKS) })}</p>
       ) : (
         <div className="grid items-start gap-3 md:grid-cols-[13rem_minmax(0,1fr)_auto]">
           <Select

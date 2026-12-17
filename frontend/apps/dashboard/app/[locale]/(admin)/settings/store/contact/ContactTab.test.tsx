@@ -28,6 +28,16 @@ const settings: AdminSettings = {
     phone(3, "الخط الأرضي", "+20233456789", false),
   ],
   socialLinks: [link(11, "Instagram"), link(12, "Facebook")],
+  seo: {
+    titleAr: null,
+    titleEn: null,
+    descriptionAr: null,
+    descriptionEn: null,
+    defaultImageUrl: null,
+    version: 1,
+    savedAt: null,
+    savedBy: null,
+  },
 };
 
 function phone(

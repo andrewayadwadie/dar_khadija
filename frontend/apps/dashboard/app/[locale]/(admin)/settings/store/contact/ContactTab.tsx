@@ -1,7 +1,7 @@
 "use client";
 
 import { type components, useApi } from "@dar-khadija/api-client";
-import { Alert, Skeleton, TextField, useSocialName } from "@dar-khadija/ui";
+import { Alert, Skeleton, TextField, useLocale, useSocialName } from "@dar-khadija/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -42,6 +42,7 @@ export function ContactTab() {
 
 function ContactForm({ settings }: { settings: components["schemas"]["AdminSettings"] }) {
   const t = useTranslations("dashboard.store.contact");
+  const { num } = useLocale();
   const tStore = useTranslations("dashboard.store");
   const nameOf = useSocialName();
   const toast = useToast();
@@ -66,7 +67,7 @@ function ContactForm({ settings }: { settings: components["schemas"]["AdminSetti
     saved: settings,
     versionOf: ({ contact }) => contact.version,
     toValues,
-    resolver: zodResolver(contactSchema(t)),
+    resolver: zodResolver(contactSchema(t, num)),
     save: (values, version) => mutateAsync({ body: toRequest(values, version) }),
     loadLatest: () => queryClient.fetchQuery({ ...query, staleTime: 0 }),
     merge,

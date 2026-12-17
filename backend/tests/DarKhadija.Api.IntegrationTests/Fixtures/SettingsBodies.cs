@@ -14,3 +14,13 @@ public sealed record ContactBody(
 
     public IReadOnlyList<LinkBody?>? SocialLinks { get; init; } = [];
 }
+
+public sealed record SeoBody(
+    string? TitleAr = null, string? TitleEn = null, string? DescriptionAr = null, string? DescriptionEn = null,
+    string? DefaultImageUrl = null, int Version = 1);
+
+public sealed record PageBody(
+    string? TitleAr = null, string? TitleEn = null, string? BodyHtmlAr = null, string? BodyHtmlEn = null,
+    string? BodyJsonAr = null, string? BodyJsonEn = null, string? HeroImageUrl = null,
+    string? SeoTitleAr = null, string? SeoTitleEn = null, string? SeoDescriptionAr = null, string? SeoDescriptionEn = null,
+    string? Version = null);

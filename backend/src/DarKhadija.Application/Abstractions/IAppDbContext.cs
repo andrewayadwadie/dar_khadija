@@ -23,6 +23,8 @@ public interface IAppDbContext
 
     DbSet<SocialLink> SocialLinks { get; }
 
+    DbSet<ContentPage> ContentPages { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 
     /// <summary>Commits when <paramref name="operation"/> succeeds; rolls back on a failed result or an exception.</summary>

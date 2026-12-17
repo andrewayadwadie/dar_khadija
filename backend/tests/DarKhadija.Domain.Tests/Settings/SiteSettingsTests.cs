@@ -46,6 +46,20 @@ public class SiteSettingsTests
         Assert.Equal(old + 1, _settings.ContactVersion);
     }
 
+    [Fact]
+    public void Saving_the_search_engine_tab_raises_only_its_own_version()
+    {
+        var (contact, seo) = (_settings.ContactVersion, _settings.SeoVersion);
+        var title = LocalizedText.Create("دار خديجة", "Dar Khadija", SiteSettings.MaxSeoTitleLength).Value;
+
+        Assert.True(_settings.UpdateSeo(seo, title, null, null, savedById: 7, Now).IsSuccess);
+        Assert.Equal("CONCURRENCY_CONFLICT", _settings.UpdateSeo(seo, null, null, null, savedById: 8, Now).Error.Code);
+
+        Assert.Equal(title, _settings.SeoTitle);
+        Assert.Equal((contact, seo + 1), (_settings.ContactVersion, _settings.SeoVersion));
+        Assert.Equal((7, Now), (_settings.SeoSavedById, _settings.SeoSavedAt));
+    }
+
     private Domain.Common.Result Save(int version) => _settings.UpdateContact(
         version, EmailAddress.Create("hello@darkhadija.com").Value, address: null, mapUrl: null, workingHours: null,
         savedById: 7, Now);

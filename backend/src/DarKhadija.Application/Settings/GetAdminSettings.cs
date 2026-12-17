@@ -7,7 +7,8 @@ namespace DarKhadija.Application.Settings;
 
 /// <summary>Everything the settings area shows, in both languages. Each tab has its own part.</summary>
 public sealed record AdminSettings(
-    ContactSettings Contact, IReadOnlyList<PhoneView> Phones, IReadOnlyList<SocialLinkView> SocialLinks);
+    ContactSettings Contact, IReadOnlyList<PhoneView> Phones, IReadOnlyList<SocialLinkView> SocialLinks,
+    SeoSettings Seo);
 
 public sealed record GetAdminSettings : IQuery<AdminSettings>;
 
@@ -23,11 +24,20 @@ internal static class AdminSettingsQueries
         this IAppDbContext db, CancellationToken cancellationToken)
     {
         var settings = await db.SiteSettings.AsNoTracking().SingleAsync(cancellationToken);
-        var savedBy = await db.AdminUsers.Where(admin => admin.Id == settings.ContactSavedById)
-            .Select(admin => admin.FullName).SingleOrDefaultAsync(cancellationToken);
+        var names = await db.ListNamesAsync([settings.ContactSavedById, settings.SeoSavedById], cancellationToken);
         return new AdminSettings(
-            ContactSettings.Of(settings, savedBy),
+            ContactSettings.Of(settings, names.NameOf(settings.ContactSavedById)),
             await db.ListPhonesAsync(cancellationToken),
-            await db.ListSocialLinksAsync(cancellationToken));
+            await db.ListSocialLinksAsync(cancellationToken),
+            SeoSettings.Of(settings, names.NameOf(settings.SeoSavedById)));
     }
+
+    /// <summary>Who saved something, by id.</summary>
+    public static Task<Dictionary<int, string>> ListNamesAsync(
+        this IAppDbContext db, int?[] ids, CancellationToken cancellationToken) =>
+        db.AdminUsers.Where(admin => ids.Contains(admin.Id))
+            .ToDictionaryAsync(admin => admin.Id, admin => admin.FullName, cancellationToken);
+
+    public static string? NameOf(this Dictionary<int, string> names, int? id) =>
+        id is { } known ? names.GetValueOrDefault(known) : null;
 }

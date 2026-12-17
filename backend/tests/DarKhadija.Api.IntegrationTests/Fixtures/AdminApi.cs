@@ -112,6 +112,15 @@ public sealed class AdminApi : IAsyncDisposable
         return JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync(Token));
     }
 
+    /// <summary>The same, for an address that answers with an error.</summary>
+    public async Task<(HttpStatusCode Status, string? Code)> ReadPublicFailureAsync(string path)
+    {
+        using var client = _factory.Server.CreateClient();
+        using var response = await client.GetAsync(new Uri("/api/v1" + path, UriKind.Relative), Token);
+        var problem = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync(Token));
+        return (response.StatusCode, problem.GetProperty("code").GetString());
+    }
+
     public Task<int> AddOwnerAsync() => AddAdminAsync(OwnerEmail, AdminRole.Owner);
 
     /// <summary>Straight into the database, with <see cref="Password"/>.</summary>

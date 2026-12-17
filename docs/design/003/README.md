@@ -26,3 +26,4 @@ Where a design and the spec differ:
 - The footer does not show the brand email: the spec keeps it private.
 - The newsletter form in the footer belongs to a later feature.
 - Texts that speak to a man («تحفظه») are written to a woman («تحفظينه»), as in the rest of the dashboard.
+- Search titles and descriptions count to 70 and 200 characters, the limits in the spec, not to 60 and 160 as drawn.

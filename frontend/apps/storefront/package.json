@@ -14,6 +14,7 @@
     "@dar-khadija/i18n": "workspace:*",
     "@dar-khadija/motion": "workspace:*",
     "@dar-khadija/ui": "workspace:*",
+    "htmlparser2": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",

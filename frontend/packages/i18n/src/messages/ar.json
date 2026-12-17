@@ -46,6 +46,13 @@
       "lead": "يمكن الرابط اتغير أو المنتج خلص. جربي تبحثي أو ارجعي للرئيسية.",
       "home": "الرجوع للرئيسية",
       "shop": "تسوّقي الجديد"
+    },
+    "page": {
+      "updated": "آخر تحديث: {date}",
+      "shop": "تسوّقي الجديد",
+      "helpTitle": "عندك سؤال عن طلبك؟",
+      "helpLead": "كلّمينا على واتساب وهنرد عليكي في أسرع وقت.",
+      "helpAction": "تواصلي على واتساب"
     }
   },
   "dashboard": {
@@ -436,7 +443,9 @@
       "IMAGE_TYPE_NOT_SUPPORTED": "اختاري صورة JPEG أو PNG أو WebP.",
       "IMAGE_DAMAGED": "تعذّر فتح الصورة. اختاري ملفاً آخر.",
       "PHONE_LIMIT_REACHED": "وصلتِ إلى الحد الأقصى لعدد الأرقام.",
-      "SOCIAL_LINK_LIMIT_REACHED": "وصلتِ إلى الحد الأقصى لعدد الروابط."
+      "SOCIAL_LINK_LIMIT_REACHED": "وصلتِ إلى الحد الأقصى لعدد الروابط.",
+      "PAGE_NOT_FOUND": "هذه الصفحة غير موجودة.",
+      "PAGE_INCOMPLETE": "النشر يحتاج عنواناً ومحتوى باللغتين."
     },
     "sortable": {
       "role": "عنصر قابل للترتيب",
@@ -534,6 +543,70 @@
         "labelNeeded": "اكتبي الاسم",
         "tooLong": "النص أطول من {max} حرفاً.",
         "bothLanguages": "اكتبيه باللغتين"
+      },
+      "pages": {
+        "list": "صفحات المتجر",
+        "back": "كل الصفحات",
+        "chooseTitle": "اختاري صفحة لتعديلها",
+        "chooseLead": "الصفحة غير المنشورة لا يظهر رابطها في الفوتر، وعنوانها يفتح «الصفحة غير موجودة».",
+        "names": {
+          "about": "من نحن",
+          "returns": "الاستبدال والاسترجاع",
+          "delivery": "التوصيل والشحن",
+          "privacy": "سياسة الخصوصية",
+          "terms": "الشروط والأحكام"
+        },
+        "published": "منشورة",
+        "draft": "مسودة",
+        "unpublished": "غير منشورة",
+        "lead": "المحتوى يظهر في ⁦{ar}⁩ و ⁦{en}⁩. اللصق من Word يُنظَّف تلقائياً ويُحتفظ بالتنسيق المسموح فقط.",
+        "language": "لغة المحتوى",
+        "missing": "ناقص",
+        "mistakes": "به أخطاء",
+        "viewInStore": "عرض في المتجر",
+        "opensNewTab": "يفتح في نافذة جديدة",
+        "missingTitle": "{language, select, ar {النسخة العربية ناقصة} en {النسخة الإنجليزية ناقصة} other {النسختان ناقصتان}}",
+        "missingLead": "النشر يحتاج عنواناً ومحتوى باللغتين. يمكنك حفظها كمسودة حتى تكتمل.",
+        "title": "عنوان الصفحة",
+        "heroImage": "صورة الغلاف",
+        "body": "المحتوى",
+        "bodyHint": "أضيفي الصور من زر الصورة، فالصور الملصوقة من مكان آخر لا تُحفظ.",
+        "bodyTooLong": "المحتوى أطول من المسموح. قسّميه أو اختصريه.",
+        "seoTitle": "عنوان SEO",
+        "seoDescription": "وصف SEO",
+        "neededToPublish": "مطلوب قبل النشر.",
+        "titleIn": "عنوان الصفحة ({language})",
+        "bodyIn": "المحتوى ({language})",
+        "seoTitleIn": "عنوان SEO ({language})",
+        "seoDescriptionIn": "وصف SEO ({language})",
+        "refusedTitle": "لم تُنشر الصفحة",
+        "lastPublished": "آخر نشر: {when}",
+        "lastPublishedBy": "آخر نشر: {when} بواسطة {name}",
+        "neverPublished": "لم تُنشر بعد",
+        "draftSavedAt": "المسودة محفوظة: {when}",
+        "stateDraft": "مسودة محفوظة لم تُنشر",
+        "statePublished": "المنشور هو آخر نسخة",
+        "saveDraft": "حفظ كمسودة",
+        "publish": "نشر",
+        "draftSaved": "تم حفظ المسودة.",
+        "publishDone": "تم نشر الصفحة."
+      },
+      "counter": "{count} من {max} حرف",
+      "tooLong": "النص أطول من {max} حرفاً.",
+      "seo": {
+        "title": "الإعدادات الافتراضية لمحركات البحث",
+        "lead": "تُستخدم لأي صفحة ليس لها عنوان أو وصف خاص بها.",
+        "titleAr": "العنوان بالعربي",
+        "titleEn": "العنوان بالإنجليزي",
+        "descriptionAr": "الوصف بالعربي",
+        "descriptionEn": "الوصف بالإنجليزي",
+        "image": "صورة المشاركة الافتراضية",
+        "imageHint": "تظهر عند مشاركة رابط المتجر على واتساب وفيسبوك.",
+        "imagePlaceholder": "صورة المشاركة • 1200×630 بكسل",
+        "bothLanguages": "اكتبيه باللغتين",
+        "preview": "معاينة في نتائج البحث",
+        "previewTitle": "لا يوجد عنوان بعد",
+        "previewDescription": "ما دام العنوان أو الوصف فارغًا، يستخدم المتجر نصه الأصلي."
       }
     },
     "image": {
@@ -543,6 +616,35 @@
       "remove": "إزالة الصورة",
       "uploading": "جاري رفع الصورة",
       "hint": "JPEG أو PNG أو WebP، حتى ٨ ميجابايت."
+    },
+    "editor": {
+      "toolbar": "تنسيق النص",
+      "heading2": "عنوان رئيسي",
+      "heading2Short": "ع٢",
+      "heading3": "عنوان فرعي",
+      "heading3Short": "ع٣",
+      "bold": "خط عريض",
+      "italic": "خط مائل",
+      "bullets": "قائمة نقطية",
+      "numbers": "قائمة مرقمة",
+      "link": "رابط",
+      "picture": "صورة",
+      "undo": "تراجع",
+      "linkTitle": "رابط في النص",
+      "linkText": "النص الظاهر",
+      "linkTextNeeded": "اكتبي النص الذي تضغط عليه العميلة.",
+      "linkUrl": "عنوان الرابط",
+      "linkUrlHint": "صفحة في المتجر مثل ⁦/ar/about⁩، أو رابط يبدأ بـ ⁦https://⁩ أو ⁦mailto:⁩ أو ⁦tel:⁩",
+      "linkInvalid": "اكتبي رابطاً يبدأ بـ ⁦https://⁩ أو ⁦mailto:⁩ أو ⁦tel:⁩، أو صفحة في المتجر تبدأ بـ ⁦/⁩",
+      "linkSave": "حفظ الرابط",
+      "linkRemove": "إزالة الرابط",
+      "pictureTitle": "صورة داخل المحتوى",
+      "pictureFile": "الصورة",
+      "pictureNeeded": "اختاري صورة أولاً.",
+      "alt": "وصف الصورة",
+      "altHint": "يقرؤه قارئ الشاشة لمن لا ترى الصورة.",
+      "altNeeded": "اكتبي وصفاً قصيراً لما في الصورة.",
+      "pictureSave": "وضع الصورة في المحتوى"
     }
   }
 }

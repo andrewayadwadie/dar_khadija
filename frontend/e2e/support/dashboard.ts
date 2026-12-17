@@ -45,6 +45,16 @@ const settings: AdminSettings = {
   },
   phones: [],
   socialLinks: [],
+  seo: {
+    titleAr: null,
+    titleEn: null,
+    descriptionAr: null,
+    descriptionEn: null,
+    defaultImageUrl: null,
+    version: 1,
+    savedAt: null,
+    savedBy: null,
+  },
 };
 
 /** Opens the dashboard without the API, for tests of what surrounds the data. */

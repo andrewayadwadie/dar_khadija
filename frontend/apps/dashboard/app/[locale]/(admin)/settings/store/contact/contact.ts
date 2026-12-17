@@ -76,8 +76,12 @@ export function isWebAddress(typed: string) {
   return URL.canParse(address) && address.length <= MAX.url;
 }
 
-export function contactSchema(t: T) {
-  const text = (max: number) => z.string().trim().max(max, t("tooLong", { max }));
+export function contactSchema(t: T, num: (value: number) => string) {
+  const text = (max: number) =>
+    z
+      .string()
+      .trim()
+      .max(max, t("tooLong", { max: num(max) }));
   const label = text(MAX.label).min(1, t("labelNeeded"));
   const address = z.string().refine(isWebAddress, t("urlInvalid"));
   const optionalAddress = z.string().refine((url) => !url.trim() || isWebAddress(url), {

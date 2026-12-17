@@ -12,6 +12,7 @@ namespace DarKhadija.Application.Settings;
 /// never be added.
 /// </summary>
 /// <param name="WhatsApp">The primary WhatsApp number. Null hides the floating button.</param>
+/// <param name="PublishedPages">The keys of the content pages that shoppers can open.</param>
 public sealed record PublicSettings(
     string BrandName,
     string? WhatsApp,
@@ -19,11 +20,16 @@ public sealed record PublicSettings(
     string? Address,
     string? MapUrl,
     string? WorkingHours,
-    IReadOnlyList<PublicSocialLink> SocialLinks);
+    IReadOnlyList<PublicSocialLink> SocialLinks,
+    IReadOnlyList<string> PublishedPages,
+    SeoDefaults SeoDefaults);
 
 public sealed record PublicPhone(string Label, string Number, bool IsWhatsApp);
 
 public sealed record PublicSocialLink(SocialPlatform Platform, string Url);
+
+/// <summary>For pages that have no title, description or picture of their own.</summary>
+public sealed record SeoDefaults(string? Title, string? Description, string? ImageUrl);
 
 public sealed record GetPublicSettings(Language Language) : IQuery<PublicSettings>;
 
@@ -48,6 +54,8 @@ internal sealed class GetPublicSettingsHandler(IAppDbContext db, ICacheService c
         var phones = await db.StorePhones.AsNoTracking().InOrder().ToListAsync(cancellationToken);
         var links = await db.SocialLinks.AsNoTracking().Where(link => link.IsActive)
             .InOrder().ToListAsync(cancellationToken);
+        var pages = await db.ContentPages.Where(page => page.PublishedAt != null)
+            .OrderBy(page => page.Id).Select(page => page.Key).ToListAsync(cancellationToken);
 
         return new PublicSettings(
             BrandName.In(language),
@@ -56,6 +64,9 @@ internal sealed class GetPublicSettingsHandler(IAppDbContext db, ICacheService c
             settings.Address?.In(language),
             settings.MapUrl?.Value,
             settings.WorkingHours?.In(language),
-            [.. links.Select(link => new PublicSocialLink(link.Platform, link.Url.Value))]);
+            [.. links.Select(link => new PublicSocialLink(link.Platform, link.Url.Value))],
+            pages,
+            new SeoDefaults(
+                settings.SeoTitle?.In(language), settings.SeoDescription?.In(language), settings.DefaultOgImageUrl?.Value));
     }
 }

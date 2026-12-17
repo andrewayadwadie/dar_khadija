@@ -1,11 +1,10 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { expectAccessible, expectToFitEveryWidth, toast } from "./support/admins";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { inStore } from "./support/storefront";
 
 /** On the real API, so each test starts by replacing the whole tab with data of its own. */
 const contactPage = `${dashboardUrl}/ar/settings/store/contact`;
-/** A lost call to the storefront costs at most this long. */
-const IN_STORE = { timeout: 60_000 };
 
 const group = (page: Page, name: string) => page.getByRole("group", { name, exact: true });
 const saveButton = (page: Page) => page.getByRole("button", { name: "حفظ التغييرات" });
@@ -79,14 +78,6 @@ const socialNames = (page: Page) =>
   footer(page)
     .locator('a[target="_blank"][aria-label]')
     .evaluateAll((links) => links.map((link) => link.getAttribute("aria-label")));
-
-/** Opens the page again until the change is there. */
-async function inStore(page: Page, path: string, check: () => Promise<void>) {
-  await expect(async () => {
-    await page.goto(path);
-    await check();
-  }).toPass(IN_STORE);
-}
 
 async function moveUp(page: Page, handle: Locator) {
   await handle.focus();

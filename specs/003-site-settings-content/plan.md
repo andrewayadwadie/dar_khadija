@@ -31,10 +31,10 @@ frontend/apps/storefront/
 ## Data model
 | Table | Columns |
 |---|---|
-| SiteSettings | Id=1, BrandEmail?, AddressAr/En?, MapUrl?, WorkingHoursAr/En?, LowStockThreshold tinyint=5, FreeShippingThreshold decimal?, AnnouncementAr/En?, AnnouncementUrl?, AnnouncementActive, AnnouncementStartsAt?/EndsAt?, SeoTitleAr/En, SeoDescriptionAr/En, DefaultOgImageUrl?, ContactSavedAt?, ContactSavedById?, ContactVersion, ShippingVersion, AnnouncementVersion, SeoVersion (int; a save locks the row, then checks and raises only its own tab's version. Not EF concurrency tokens, because EF would check all four on every save) |
+| SiteSettings | Id=1, BrandEmail?, AddressAr/En?, MapUrl?, WorkingHoursAr/En?, LowStockThreshold tinyint=5, FreeShippingThreshold decimal?, AnnouncementAr/En?, AnnouncementUrl?, AnnouncementActive, AnnouncementStartsAt?/EndsAt?, SeoTitleAr/En, SeoDescriptionAr/En, DefaultOgImageUrl?, ContactSavedAt?, ContactSavedById?, SeoSavedAt?, SeoSavedById?, ContactVersion, ShippingVersion, AnnouncementVersion, SeoVersion (int; a save locks the row, then checks and raises only its own tab's version. Not EF concurrency tokens, because EF would check all four on every save) |
 | StorePhone | Id, LabelAr, LabelEn, NumberE164, IsWhatsApp, IsPrimaryWhatsApp (at most one, filtered unique index; requires IsWhatsApp), DisplayOrder |
 | SocialLink | Id, Platform tinyint, Url, IsActive, DisplayOrder |
-| ContentPage | Id, Key (about/returns/delivery/privacy/terms, unique), PublishedAt?, RowVersion; draft and published copies of: TitleAr/En?, BodyHtmlAr/En?, BodyJsonAr/En?, HeroImageUrl?, SeoTitleAr/En?, SeoDescriptionAr/En? (seeded 5, unpublished) |
+| ContentPage | Id, Key (about/returns/delivery/privacy/terms, unique), DraftSavedAt?, DraftSavedById?, PublishedAt?, PublishedById?, RowVersion; draft and published copies of: TitleAr/En?, BodyHtmlAr/En?, BodyJsonAr/En?, HeroImageUrl?, SeoTitleAr/En?, SeoDescriptionAr/En? (seeded 5, unpublished) |
 | Governorate | Id, NameAr, NameEn, ShippingFee?, DeliveryDaysMin?, DeliveryDaysMax?, IsActive, DisplayOrder (seeded 27, inactive, no fee; activation requires fee and days) |
 | HomeSection | Id, Type tinyint, IsVisible, DisplayOrder, TitleAr/En?, SubtitleAr/En?, ConfigJson (typed per section via `HomeSectionConfig` discriminated records), RowVersion |
 
@@ -86,7 +86,7 @@ Reorder payload for governorates: `[{ id, displayOrder }]`, applied in one trans
 ## Storefront UI
 - Footer (surface-inverse): logo, short about, link columns (shop, help, policies), contact (phones LTR in `<bdi>`), social icons, language + theme switch; enters with Reveal.
 - Floating WhatsApp button (inline-end bottom), hidden on checkout.
-- About page: hero on surface-brand with pattern, sections from rich content, RevealLines for paragraphs.
+- About page: hero on surface-brand with pattern, sections from rich content, each entering with Reveal (cards with Stagger).
 
 ## Testing
 - Sanitiser removes `script`, event handlers, `javascript:` URLs.

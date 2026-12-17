@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.ValueObjects;
 using FluentValidation;
@@ -16,6 +17,16 @@ internal static class SettingsRules
         .Must(value => string.IsNullOrWhiteSpace(value) || WebAddress.Create(value).IsSuccess)
         .WithMessage("The address must be a full https address.");
 
+    /// <summary>A picture that was uploaded here, or none.</summary>
+    public static void OptionalPicture<T>(this IRuleBuilder<T, string?> rule, IFileStorage storage) => rule
+        .Must(value => string.IsNullOrWhiteSpace(value) || (WebAddress.Create(value).IsSuccess && storage.Owns(value)))
+        .WithMessage("The picture must be one that was uploaded here.");
+
+    /// <summary>SQL Server's eight bytes as they were handed out, in hexadecimal.</summary>
+    public static void RowVersion<T>(this IRuleBuilder<T, string> rule) => rule
+        .Must(value => value is { Length: 16 } && value.All(char.IsAsciiHexDigit))
+        .WithMessage("The version is not one that this API gave.");
+
     /// <summary>Both languages or neither, each within the limit.</summary>
     public static void OptionalText<T>(
         this AbstractValidator<T> validator,
@@ -31,6 +42,9 @@ internal static class SettingsRules
     /// <summary>Null for an empty field. Only for values a validator has accepted.</summary>
     public static LocalizedText? TextOrNull(string? ar, string? en, int maxLength) =>
         string.IsNullOrWhiteSpace(ar) && string.IsNullOrWhiteSpace(en) ? null : LocalizedText.Create(ar, en, maxLength).Value;
+
+    /// <summary>Trimmed, or null for an empty field.</summary>
+    public static string? TrimmedOrNull(string? input) => string.IsNullOrWhiteSpace(input) ? null : input.Trim();
 
     /// <inheritdoc cref="TextOrNull"/>
     public static T? ValueOrNull<T>(string? input, Func<string?, Result<T>> create)

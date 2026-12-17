@@ -221,6 +221,8 @@ public sealed class DispatcherTests : IDisposable
 
         public DbSet<SocialLink> SocialLinks => throw new NotSupportedException();
 
+        public DbSet<ContentPage> ContentPages => throw new NotSupportedException();
+
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(0);
 
         public async Task<Result<T>> ExecuteInTransactionAsync<T>(

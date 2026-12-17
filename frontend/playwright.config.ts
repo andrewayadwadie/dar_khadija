@@ -4,7 +4,8 @@ import { dashboardPort } from "./e2e/support/dashboard";
 const isCi = Boolean(process.env.CI);
 
 /** These change data in the real API, so they share one worker. The others need no API. */
-const withApi = /(dashboard-(auth|admins|two-factor|audit-log|profile)|settings-contact)\.spec\.ts/;
+const withApi =
+  /(dashboard-(auth|admins|two-factor|audit-log|profile)|settings-(contact|pages))\.spec\.ts/;
 
 /** Runs against production builds: "API_PROXY_TARGET=https://localhost:7001 pnpm build" first. */
 export default defineConfig({

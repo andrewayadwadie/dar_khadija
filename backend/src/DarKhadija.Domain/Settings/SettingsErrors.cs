@@ -27,4 +27,22 @@ public static class SettingsErrors
 
     public static readonly Error SocialLinkLimitReached = new(
         "SOCIAL_LINK_LIMIT_REACHED", $"At most {SocialLink.MaxCount} social links.", ErrorType.Conflict);
+
+    public static readonly Error PageNotFound = new("PAGE_NOT_FOUND", "There is no such page.", ErrorType.NotFound);
+
+    public static Error PageIncomplete(IEnumerable<string> fields) => new(
+        "PAGE_INCOMPLETE", "Publishing needs a title and text in both languages.", ErrorType.Validation)
+    {
+        Fields = Say(fields, "Needed before the page can be published."),
+    };
+
+    /// <summary>The same code as any other value over its limit. This one is known only after cleaning.</summary>
+    public static Error BodyTooLong(IEnumerable<string> fields) => new(
+        "VALIDATION_FAILED", "One or more fields are invalid.", ErrorType.Validation)
+    {
+        Fields = Say(fields, $"At most {PageContent.MaxBodyLength} characters."),
+    };
+
+    private static Dictionary<string, string[]> Say(IEnumerable<string> fields, string message) =>
+        fields.ToDictionary(field => field, _ => (string[])[message]);
 }

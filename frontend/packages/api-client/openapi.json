@@ -72,7 +72,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "Contact details and social links for every page, in one language",
+        "summary": "What every page of the storefront needs, in one language",
         "operationId": "getPublicSettings",
         "parameters": [
           {
@@ -91,6 +91,56 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/PublicSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/pages/{key}": {
+      "get": {
+        "tags": [
+          "Pages"
+        ],
+        "summary": "The published about page or a policy, in one language; 404 if it was never published",
+        "operationId": "getPublicPage",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "description": "about, returns, delivery, privacy or terms",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicPage"
                 }
               }
             }
@@ -974,6 +1024,183 @@
         }
       }
     },
+    "/api/v1/admin/pages": {
+      "get": {
+        "tags": [
+          "Pages"
+        ],
+        "summary": "The five pages, published or not",
+        "operationId": "listPages",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PageSummary"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pages/{key}": {
+      "get": {
+        "tags": [
+          "Pages"
+        ],
+        "summary": "The draft of one page, in both languages",
+        "operationId": "getPage",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pages/{key}/draft": {
+      "put": {
+        "tags": [
+          "Pages"
+        ],
+        "summary": "Replaces the draft, which may be incomplete; shoppers see no difference",
+        "operationId": "savePageDraft",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePageDraftRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/pages/{key}/publish": {
+      "post": {
+        "tags": [
+          "Pages"
+        ],
+        "summary": "Shows the saved draft to shoppers; it needs title and text in both languages",
+        "operationId": "publishPage",
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishPageRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PageDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/security-settings": {
       "get": {
         "tags": [
@@ -1087,6 +1314,47 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/UpdateContact"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSettings"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/settings/seo": {
+      "put": {
+        "tags": [
+          "Settings"
+        ],
+        "summary": "Replaces the title, description and picture that pages without their own use",
+        "operationId": "updateSeoSettings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateSeo"
               }
             }
           },
@@ -1382,7 +1650,8 @@
         "required": [
           "contact",
           "phones",
-          "socialLinks"
+          "socialLinks",
+          "seo"
         ],
         "type": "object",
         "properties": {
@@ -1400,6 +1669,9 @@
             "items": {
               "$ref": "#/components/schemas/SocialLinkView"
             }
+          },
+          "seo": {
+            "$ref": "#/components/schemas/SeoSettings"
           }
         }
       },
@@ -1744,6 +2016,59 @@
           }
         }
       },
+      "PageDetails": {
+        "required": [
+          "key",
+          "draft",
+          "savedAt",
+          "savedBy",
+          "publishedAt",
+          "publishedBy",
+          "hasUnpublishedChanges",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "draft": {
+            "$ref": "#/components/schemas/PageDraft"
+          },
+          "savedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "savedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "publishedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "hasUnpublishedChanges": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "PagedListOfAdminDetails": {
         "required": [
           "items",
@@ -1799,6 +2124,113 @@
           "total": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "PageDraft": {
+        "required": [
+          "titleAr",
+          "titleEn",
+          "bodyHtmlAr",
+          "bodyHtmlEn",
+          "bodyJsonAr",
+          "bodyJsonEn",
+          "heroImageUrl",
+          "seoTitleAr",
+          "seoTitleEn",
+          "seoDescriptionAr",
+          "seoDescriptionEn"
+        ],
+        "type": "object",
+        "properties": {
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyHtmlAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyHtmlEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyJsonAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyJsonEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "heroImageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seoTitleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seoTitleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seoDescriptionAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seoDescriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PageSummary": {
+        "required": [
+          "key",
+          "publishedAt",
+          "hasUnpublishedChanges"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "publishedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "hasUnpublishedChanges": {
+            "type": "boolean"
           }
         }
       },
@@ -1948,6 +2380,51 @@
           }
         }
       },
+      "PublicPage": {
+        "required": [
+          "key",
+          "title",
+          "bodyHtml",
+          "heroImageUrl",
+          "seoTitle",
+          "seoDescription",
+          "publishedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "bodyHtml": {
+            "type": "string"
+          },
+          "heroImageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seoTitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seoDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "publishedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "PublicPhone": {
         "required": [
           "label",
@@ -1975,7 +2452,9 @@
           "address",
           "mapUrl",
           "workingHours",
-          "socialLinks"
+          "socialLinks",
+          "publishedPages",
+          "seoDefaults"
         ],
         "type": "object",
         "properties": {
@@ -2017,6 +2496,15 @@
             "items": {
               "$ref": "#/components/schemas/PublicSocialLink"
             }
+          },
+          "publishedPages": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "seoDefaults": {
+            "$ref": "#/components/schemas/SeoDefaults"
           }
         }
       },
@@ -2031,6 +2519,17 @@
             "$ref": "#/components/schemas/SocialPlatform"
           },
           "url": {
+            "type": "string"
+          }
+        }
+      },
+      "PublishPageRequest": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
             "type": "string"
           }
         }
@@ -2057,6 +2556,94 @@
           }
         }
       },
+      "SavePageDraftRequest": {
+        "required": [
+          "titleAr",
+          "titleEn",
+          "bodyHtmlAr",
+          "bodyHtmlEn",
+          "bodyJsonAr",
+          "bodyJsonEn",
+          "heroImageUrl",
+          "seoTitleAr",
+          "seoTitleEn",
+          "seoDescriptionAr",
+          "seoDescriptionEn",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyHtmlAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyHtmlEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyJsonAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "bodyJsonEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "heroImageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seoTitleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seoTitleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seoDescriptionAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "seoDescriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "SecuritySettingsView": {
         "required": [
           "requireTwoFactorForAdmins"
@@ -2065,6 +2652,96 @@
         "properties": {
           "requireTwoFactorForAdmins": {
             "type": "boolean"
+          }
+        }
+      },
+      "SeoDefaults": {
+        "required": [
+          "title",
+          "description",
+          "imageUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "SeoSettings": {
+        "required": [
+          "titleAr",
+          "titleEn",
+          "descriptionAr",
+          "descriptionEn",
+          "defaultImageUrl",
+          "version",
+          "savedAt",
+          "savedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "defaultImageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "savedAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "savedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -2361,6 +3038,53 @@
           }
         }
       },
+      "UpdateSeo": {
+        "required": [
+          "titleAr",
+          "titleEn",
+          "descriptionAr",
+          "descriptionEn",
+          "defaultImageUrl",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "defaultImageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "version": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "UploadedImage": {
         "required": [
           "url",
@@ -2416,6 +3140,9 @@
     },
     {
       "name": "Audit log"
+    },
+    {
+      "name": "Pages"
     },
     {
       "name": "Settings"

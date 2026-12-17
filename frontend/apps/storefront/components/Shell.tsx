@@ -4,6 +4,7 @@ import { AnnouncementBar, Footer, Header, SkipLink } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { getPublicSettings } from "@/lib/api";
+import { type PageKey, pagePath, policyKeys } from "@/lib/tags";
 import { OrderOnWhatsApp } from "./OrderOnWhatsApp";
 
 /** Announcement bar, header, main and footer. The categories come from the API in 004. */
@@ -21,6 +22,12 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
     { label: t("nav.shoes"), href: to("/c/shoes") },
   ];
   const sale = { label: t("nav.sale"), href: to("/c/sale") };
+  /** A page that is not published would only lead to "not found". */
+  const pages = (...keys: PageKey[]) =>
+    keys
+      .filter((key) => settings.publishedPages.includes(key))
+      .map((key) => ({ label: t(`footer.${key}`), href: to(pagePath(key)) }));
+  const policies = pages(...policyKeys);
   const year = formatNumber(new Date().getFullYear(), locale, { useGrouping: false });
 
   return (
@@ -61,19 +68,11 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
               links: [
                 { label: t("footer.trackOrder"), href: to("/account/orders") },
                 { label: t("footer.account"), href: to("/account") },
-                { label: t("footer.about"), href: to("/about") },
+                ...pages("about"),
                 { label: t("footer.contact"), href: to("/contact") },
               ],
             },
-            {
-              title: t("footer.policies"),
-              links: [
-                { label: t("footer.returns"), href: to("/policies/returns") },
-                { label: t("footer.delivery"), href: to("/policies/delivery") },
-                { label: t("footer.privacy"), href: to("/policies/privacy") },
-                { label: t("footer.terms"), href: to("/policies/terms") },
-              ],
-            },
+            ...(policies.length > 0 ? [{ title: t("footer.policies"), links: policies }] : []),
           ]}
           contact={settings}
           social={settings.socialLinks}

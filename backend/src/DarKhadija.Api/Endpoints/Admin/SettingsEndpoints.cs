@@ -31,6 +31,13 @@ internal sealed class SettingsEndpoints : IEndpointGroup
             .WithName("updateContactSettings")
             .WithSummary("Replaces the whole contact tab with its phone numbers and social links, or nothing")
             .Produces<AdminSettings>();
+
+        settings.MapPut("/seo", async (UpdateSeo body, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(body, token)).ToHttpResult())
+            .RequirePermission(Permissions.SettingsWrite)
+            .WithName("updateSeoSettings")
+            .WithSummary("Replaces the title, description and picture that pages without their own use")
+            .Produces<AdminSettings>();
     }
 
     private static void MapPhones(RouteGroupBuilder phones)

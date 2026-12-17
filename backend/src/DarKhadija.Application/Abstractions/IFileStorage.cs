@@ -8,4 +8,12 @@ public interface IFileStorage
 
     /// <summary>The address a browser can open.</summary>
     string UrlOf(string path);
+
+    /// <summary>
+    /// Whether the address is of a file kept here. Other pictures are refused: their owner could change them
+    /// later, or see who looks at them.
+    /// </summary>
+    bool Owns(string? address) =>
+        Uri.TryCreate(address, UriKind.Absolute, out var found)
+        && found.AbsoluteUri.StartsWith(UrlOf(""), StringComparison.Ordinal);
 }

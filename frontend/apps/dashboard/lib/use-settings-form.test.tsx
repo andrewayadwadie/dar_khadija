@@ -14,6 +14,8 @@ interface Saved {
 
 const first: Saved = { version: 1, email: "old@example.com", address: "Old street" };
 const save = vi.fn<(values: Omit<Saved, "version">, version: number) => Promise<Saved>>();
+const publish = vi.fn<(version: number) => Promise<Saved>>();
+const onSaved = vi.fn<(saved: Saved, done: boolean) => void>();
 const loadLatest = vi.fn<() => Promise<Saved>>();
 
 const problem = (code: string, errors?: Record<string, string[]>) =>
@@ -28,7 +30,7 @@ function Example({ saved }: { saved: Saved }) {
     save,
     loadLatest,
     merge: mergeFields,
-    onSaved: () => {},
+    onSaved,
   });
   return (
     <form onSubmit={tab.submit}>
@@ -39,6 +41,9 @@ function Example({ saved }: { saved: Saved }) {
       {tab.error ? <p>failed</p> : null}
       {tab.conflict && <p>conflict with version {tab.conflict.version}</p>}
       <button>Save</button>
+      <button type="button" onClick={() => tab.submitThen(publish)}>
+        Publish
+      </button>
       <button type="button" onClick={tab.applyMine}>
         Apply mine
       </button>
@@ -74,6 +79,8 @@ const closingAsks = () => !fireEvent(window, new Event("beforeunload", { cancela
 
 beforeEach(() => {
   save.mockReset();
+  publish.mockReset();
+  onSaved.mockReset();
   loadLatest.mockReset();
 });
 afterEach(() => vi.restoreAllMocks());
@@ -245,5 +252,61 @@ describe("mergeRows", () => {
     ],
   ])("keeps %s", (_name, base, mine, latest, expected) => {
     expect(merge(base, mine, latest)).toEqual(expected);
+  });
+});
+
+describe("saving and then something more", () => {
+  const saved2 = { version: 2, email: "new@example.com", address: "Old street" };
+  const saved3 = { ...saved2, version: 3 };
+
+  it("saves what she changed first, and goes on with the new version", async () => {
+    save.mockResolvedValue(saved2);
+    publish.mockResolvedValue(saved3);
+    render(page(first));
+    await retype(email(), "new@example.com");
+    await press("Publish");
+
+    expect(save).toHaveBeenCalledTimes(1);
+    expect(publish).toHaveBeenCalledWith(2);
+    expect(onSaved.mock.calls).toEqual([[saved3, true]]);
+    await waitFor(() => expect(state()).toHaveTextContent(/^saved$/));
+  });
+
+  it("saves nothing when nothing has changed", async () => {
+    publish.mockResolvedValue({ ...first, version: 2 });
+    render(page(first));
+    await press("Publish");
+
+    expect(save).not.toHaveBeenCalled();
+    expect(publish).toHaveBeenCalledWith(1);
+  });
+
+  it("keeps what is saved when the second step fails", async () => {
+    save.mockResolvedValue(saved2);
+    publish.mockRejectedValue(problem("SOMETHING_ELSE"));
+    render(page(first));
+    await retype(email(), "new@example.com");
+    await press("Publish");
+
+    expect(await screen.findByText("failed")).toBeVisible();
+    expect(onSaved.mock.calls).toEqual([[saved2, false]]);
+    expect(state()).toHaveTextContent(/^saved$/);
+
+    publish.mockResolvedValue(saved3);
+    await press("Publish");
+    expect(publish).toHaveBeenLastCalledWith(2);
+    expect(save).toHaveBeenCalledTimes(1);
+  });
+
+  it("stops at a conflict and keeps what she typed", async () => {
+    save.mockRejectedValue(problem("CONCURRENCY_CONFLICT"));
+    loadLatest.mockResolvedValue({ ...first, version: 5 });
+    render(page(first));
+    await retype(email(), "new@example.com");
+    await press("Publish");
+
+    expect(await screen.findByText("conflict with version 5")).toBeVisible();
+    expect(publish).not.toHaveBeenCalled();
+    expect(email()).toHaveValue("new@example.com");
   });
 });

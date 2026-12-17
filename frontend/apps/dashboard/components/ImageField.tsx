@@ -14,7 +14,8 @@ export interface ImageFieldProps {
   placeholder?: string;
   /** The address of the stored picture. */
   value: string | null;
-  onChange: (url: string | null) => void;
+  /** The size comes with a new picture. */
+  onChange: (url: string | null, size?: { width: number; height: number }) => void;
   /** From the form, such as "choose a picture". A failed upload shows its own. */
   error?: string;
   className?: string;
@@ -55,7 +56,7 @@ export function ImageField({
       // The generated type calls a file "IFormFile"; FormData is what is really sent.
       { body: body as never },
       {
-        onSuccess: ({ url }) => onChange(url),
+        onSuccess: ({ url, width, height }) => onChange(url, { width, height }),
         onSettled: () => {
           setChosen(null);
           URL.revokeObjectURL(preview);

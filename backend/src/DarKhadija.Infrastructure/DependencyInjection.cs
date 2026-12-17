@@ -2,6 +2,7 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Infrastructure.Auth;
 using DarKhadija.Infrastructure.Caching;
+using DarKhadija.Infrastructure.Content;
 using DarKhadija.Infrastructure.Health;
 using DarKhadija.Infrastructure.Persistence;
 using DarKhadija.Infrastructure.Persistence.Interceptors;
@@ -93,6 +94,7 @@ public static class DependencyInjection
     private static void AddSettings(IServiceCollection services)
     {
         services.AddScoped<ISettingsLock, SettingsLock>();
+        services.AddSingleton<IHtmlSanitizer, HtmlSanitizerAdapter>();
         services.AddSingleton<StorefrontRevalidator>();
         services.AddSingleton<IStorefrontRevalidator>(provider => provider.GetRequiredService<StorefrontRevalidator>());
         services.AddHostedService(provider => provider.GetRequiredService<StorefrontRevalidator>());

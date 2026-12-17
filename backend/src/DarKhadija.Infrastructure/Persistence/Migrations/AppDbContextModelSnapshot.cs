@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216155032_ContactSavedBy";
+    public override string LastMigrationId => "20261216165933_ContentPages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -241,6 +241,164 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("AuditLogs");
             });
 
+        modelBuilder.Entity("DarKhadija.Domain.Settings.ContentPage", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("DraftSavedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("DraftSavedById")
+                    .HasColumnType("int");
+
+                b.Property<string>("Key")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(20)");
+
+                b.Property<DateTime?>("PublishedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("PublishedById")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Draft", "DarKhadija.Domain.Settings.ContentPage.Draft#PageContent", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("BodyHtmlAr")
+                            .HasColumnType("nvarchar(max)")
+                            .HasColumnName("DraftBodyHtmlAr");
+
+                        b1.Property<string>("BodyHtmlEn")
+                            .HasColumnType("nvarchar(max)")
+                            .HasColumnName("DraftBodyHtmlEn");
+
+                        b1.Property<string>("BodyJsonAr")
+                            .HasColumnType("nvarchar(max)")
+                            .HasColumnName("DraftBodyJsonAr");
+
+                        b1.Property<string>("BodyJsonEn")
+                            .HasColumnType("nvarchar(max)")
+                            .HasColumnName("DraftBodyJsonEn");
+
+                        b1.Property<string>("HeroImageUrl")
+                            .HasMaxLength(2048)
+                            .HasColumnType("nvarchar(2048)")
+                            .HasColumnName("DraftHeroImageUrl");
+
+                        b1.Property<string>("SeoDescriptionAr")
+                            .HasMaxLength(200)
+                            .HasColumnType("nvarchar(200)")
+                            .HasColumnName("DraftSeoDescriptionAr");
+
+                        b1.Property<string>("SeoDescriptionEn")
+                            .HasMaxLength(200)
+                            .HasColumnType("nvarchar(200)")
+                            .HasColumnName("DraftSeoDescriptionEn");
+
+                        b1.Property<string>("SeoTitleAr")
+                            .HasMaxLength(70)
+                            .HasColumnType("nvarchar(70)")
+                            .HasColumnName("DraftSeoTitleAr");
+
+                        b1.Property<string>("SeoTitleEn")
+                            .HasMaxLength(70)
+                            .HasColumnType("nvarchar(70)")
+                            .HasColumnName("DraftSeoTitleEn");
+
+                        b1.Property<string>("TitleAr")
+                            .HasMaxLength(150)
+                            .HasColumnType("nvarchar(150)")
+                            .HasColumnName("DraftTitleAr");
+
+                        b1.Property<string>("TitleEn")
+                            .HasMaxLength(150)
+                            .HasColumnType("nvarchar(150)")
+                            .HasColumnName("DraftTitleEn");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Published", "DarKhadija.Domain.Settings.ContentPage.Published#PageContent", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("BodyHtmlAr")
+                            .HasColumnType("nvarchar(max)")
+                            .HasColumnName("PublishedBodyHtmlAr");
+
+                        b1.Property<string>("BodyHtmlEn")
+                            .HasColumnType("nvarchar(max)")
+                            .HasColumnName("PublishedBodyHtmlEn");
+
+                        b1.Property<string>("BodyJsonAr")
+                            .HasColumnType("nvarchar(max)")
+                            .HasColumnName("PublishedBodyJsonAr");
+
+                        b1.Property<string>("BodyJsonEn")
+                            .HasColumnType("nvarchar(max)")
+                            .HasColumnName("PublishedBodyJsonEn");
+
+                        b1.Property<string>("HeroImageUrl")
+                            .HasMaxLength(2048)
+                            .HasColumnType("nvarchar(2048)")
+                            .HasColumnName("PublishedHeroImageUrl");
+
+                        b1.Property<string>("SeoDescriptionAr")
+                            .HasMaxLength(200)
+                            .HasColumnType("nvarchar(200)")
+                            .HasColumnName("PublishedSeoDescriptionAr");
+
+                        b1.Property<string>("SeoDescriptionEn")
+                            .HasMaxLength(200)
+                            .HasColumnType("nvarchar(200)")
+                            .HasColumnName("PublishedSeoDescriptionEn");
+
+                        b1.Property<string>("SeoTitleAr")
+                            .HasMaxLength(70)
+                            .HasColumnType("nvarchar(70)")
+                            .HasColumnName("PublishedSeoTitleAr");
+
+                        b1.Property<string>("SeoTitleEn")
+                            .HasMaxLength(70)
+                            .HasColumnType("nvarchar(70)")
+                            .HasColumnName("PublishedSeoTitleEn");
+
+                        b1.Property<string>("TitleAr")
+                            .HasMaxLength(150)
+                            .HasColumnType("nvarchar(150)")
+                            .HasColumnName("PublishedTitleAr");
+
+                        b1.Property<string>("TitleEn")
+                            .HasMaxLength(150)
+                            .HasColumnType("nvarchar(150)")
+                            .HasColumnName("PublishedTitleEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("Key")
+                    .IsUnique();
+
+                b.ToTable("ContentPages");
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Settings.SecuritySettings", b =>
             {
                 b.Property<int>("Id")
@@ -320,6 +478,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("MapUrl")
                     .HasMaxLength(2048)
                     .HasColumnType("nvarchar(2048)");
+
+                b.Property<DateTime?>("SeoSavedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("SeoSavedById")
+                    .HasColumnType("int");
 
                 b.Property<int>("SeoVersion")
                     .HasColumnType("int");

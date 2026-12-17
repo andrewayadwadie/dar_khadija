@@ -33,6 +33,33 @@ internal sealed class StorePhoneConfiguration : IEntityTypeConfiguration<StorePh
     }
 }
 
+internal sealed class ContentPageConfiguration : IEntityTypeConfiguration<ContentPage>
+{
+    public void Configure(EntityTypeBuilder<ContentPage> builder)
+    {
+        builder.Property(page => page.Key).HasMaxLength(20).IsUnicode(false);
+        builder.HasIndex(page => page.Key).IsUnique();
+        builder.ComplexProperty(page => page.Draft, content => Configure(content, nameof(ContentPage.Draft)));
+        builder.ComplexProperty(page => page.Published, content => Configure(content, nameof(ContentPage.Published)));
+    }
+
+    /// <summary>The same columns twice: DraftTitleAr and PublishedTitleAr.</summary>
+    private static void Configure(ComplexPropertyBuilder<PageContent> content, string prefix)
+    {
+        content.Property(page => page.TitleAr).HasMaxLength(PageContent.MaxTitleLength);
+        content.Property(page => page.TitleEn).HasMaxLength(PageContent.MaxTitleLength);
+        content.Property(page => page.SeoTitleAr).HasMaxLength(PageContent.MaxSeoTitleLength);
+        content.Property(page => page.SeoTitleEn).HasMaxLength(PageContent.MaxSeoTitleLength);
+        content.Property(page => page.SeoDescriptionAr).HasMaxLength(PageContent.MaxSeoDescriptionLength);
+        content.Property(page => page.SeoDescriptionEn).HasMaxLength(PageContent.MaxSeoDescriptionLength);
+        content.Property(page => page.HeroImageUrl);
+        foreach (var property in content.Metadata.ComplexType.GetProperties())
+        {
+            property.SetColumnName(prefix + property.Name);
+        }
+    }
+}
+
 internal static class LocalizedTextColumns
 {
     /// <summary>The same limit for both languages.</summary>

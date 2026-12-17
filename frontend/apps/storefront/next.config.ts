@@ -14,6 +14,8 @@ const images: NextConfig["images"] = imagesAddress
 
 const config: NextConfig = {
   images,
+  // For StoredImage, which has to know what was set when building.
+  env: { IMAGES_ADDRESS: imagesAddress ?? "" },
   poweredByHeader: false,
   // Our rules are in CLAUDE.md; without these two, "next dev" adds its own AGENTS.md.
   agentRules: false,
