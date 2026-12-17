@@ -1,7 +1,21 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
+/** Where uploaded images are: R2, or the API of a developer's machine. Read when building. */
+const imagesAddress = process.env.IMAGES_ADDRESS?.replace(/\/$/, "");
+
+const images: NextConfig["images"] = imagesAddress
+  ? {
+      remotePatterns: [new URL(`${imagesAddress}/**`)],
+      // Next.js refuses private addresses, which protects servers. Only a developer's machine needs one.
+      dangerouslyAllowLocalIP: new URL(imagesAddress).hostname === "localhost",
+    }
+  : undefined;
+
 const config: NextConfig = {
+  images,
+  // For StoredImage, which has to know what was set when building.
+  env: { IMAGES_ADDRESS: imagesAddress ?? "" },
   poweredByHeader: false,
   // Our rules are in CLAUDE.md; without these two, "next dev" adds its own AGENTS.md.
   agentRules: false,

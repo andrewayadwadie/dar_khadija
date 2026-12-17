@@ -16,6 +16,9 @@ public sealed class ApiFactory(string sql, string redis) : WebApplicationFactory
 
     public string EnvironmentName { get; init; } = Environments.Development;
 
+    /// <summary>Configuration of one test, such as "Storefront:Address".</summary>
+    public IReadOnlyDictionary<string, string> Settings { get; init; } = new Dictionary<string, string>();
+
     public Action<IServiceCollection> TestServices { get; init; } = _ => { };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -28,6 +31,11 @@ public sealed class ApiFactory(string sql, string redis) : WebApplicationFactory
 
         // Empty, so an Owner from a developer's own secrets never appears in a test database.
         builder.UseSetting("Seed:OwnerEmail", "");
+        foreach (var (name, value) in Settings)
+        {
+            builder.UseSetting(name, value);
+        }
+
         builder.ConfigureTestServices(TestServices);
     }
 

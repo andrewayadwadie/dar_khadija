@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
-import { proxy } from "./proxy";
+import { config, proxy } from "./proxy";
 
 function open(path: string, headers: Record<string, string> = {}) {
   return proxy(new NextRequest(`http://localhost:3000${path}`, { headers }));
@@ -61,5 +61,17 @@ describe("an address without a supported language", () => {
       "http://localhost:3000/ar/-/not-found",
     );
     expect(response.headers.get("x-middleware-request-x-dk-locale")).toBe("ar");
+  });
+});
+
+describe("the addresses it looks at", () => {
+  const matches = (path: string) => new RegExp(`^${config.matcher[0]}$`).test(path);
+
+  it.each(["/", "/ar", "/api-design", "/en/api/x"])("includes %s", (path) => {
+    expect(matches(path)).toBe(true);
+  });
+
+  it.each(["/api/revalidate", "/_next/static/a.js"])("leaves %s alone", (path) => {
+    expect(matches(path)).toBe(false);
   });
 });

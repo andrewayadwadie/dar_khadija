@@ -2,10 +2,14 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Infrastructure.Auth;
 using DarKhadija.Infrastructure.Caching;
+using DarKhadija.Infrastructure.Content;
 using DarKhadija.Infrastructure.Health;
 using DarKhadija.Infrastructure.Persistence;
 using DarKhadija.Infrastructure.Persistence.Interceptors;
 using DarKhadija.Infrastructure.Persistence.Seeding;
+using DarKhadija.Infrastructure.Revalidation;
+using DarKhadija.Infrastructure.Settings;
+using DarKhadija.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -29,6 +33,8 @@ public static class DependencyInjection
         AddDatabase(services);
         AddCache(services);
         AddAuth(services);
+        AddSettings(services);
+        AddStorage(services);
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: HealthTimeout)
@@ -44,6 +50,13 @@ public static class DependencyInjection
 
     /// <summary>Stops a production start without its secrets, instead of failing at the first sign-in.</summary>
     public static void CheckAuthKeys(this IServiceProvider services) => services.GetRequiredService<AuthKeys>();
+
+    /// <summary>Where uploaded images are on this machine. Null when they are kept in R2.</summary>
+    public static string? LocalUploadsFolder(this IServiceProvider services)
+    {
+        var options = services.GetRequiredService<StorageOptions>();
+        return options.IsLocal ? Directory.CreateDirectory(options.LocalFolder).FullName : null;
+    }
 
     /// <summary>SQL Server with this project's interceptors. Shared with the tests' own context.</summary>
     public static void UseAppDatabase(this DbContextOptionsBuilder options, IServiceProvider services) => options
@@ -76,6 +89,27 @@ public static class DependencyInjection
         services.AddScoped<ISecurityJournal, SecurityJournal>();
         services.TryAddSingleton<ICurrentAdmin, NoCurrentAdmin>(); // The API adds the one that reads the request.
         services.AddHostedService<AuditCleanupService>();
+    }
+
+    private static void AddSettings(IServiceCollection services)
+    {
+        services.AddScoped<ISettingsLock, SettingsLock>();
+        services.AddSingleton<IHtmlSanitizer, HtmlSanitizerAdapter>();
+        services.AddSingleton<StorefrontRevalidator>();
+        services.AddSingleton<IStorefrontRevalidator>(provider => provider.GetRequiredService<StorefrontRevalidator>());
+        services.AddHostedService(provider => provider.GetRequiredService<StorefrontRevalidator>());
+        services.AddHttpClient(StorefrontRevalidator.HttpClientName).AddStandardResilienceHandler();
+    }
+
+    private static void AddStorage(IServiceCollection services)
+    {
+        services.AddSingleton<StorageOptions>();
+        services.AddSingleton<IImageProcessor, ImageProcessor>();
+        services.AddSingleton<IFileStorage>(provider =>
+        {
+            var options = provider.GetRequiredService<StorageOptions>();
+            return options.IsLocal ? new LocalFileStorage(options) : new R2FileStorage(options);
+        });
     }
 
     private static void AddCache(IServiceCollection services)

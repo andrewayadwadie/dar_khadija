@@ -15,3 +15,9 @@ internal sealed class PhoneNumberConverter() : ValueConverter<PhoneNumber, strin
 
 internal sealed class SlugConverter() : ValueConverter<Slug, string>(
     slug => slug.Value, value => Slug.Create(value).Value);
+
+internal sealed class EmailAddressConverter() : ValueConverter<EmailAddress, string>(
+    email => email.Value, value => EmailAddress.Create(value).Value);
+
+internal sealed class WebAddressConverter() : ValueConverter<WebAddress, string>(
+    address => address.Value, value => WebAddress.Create(value).Value);

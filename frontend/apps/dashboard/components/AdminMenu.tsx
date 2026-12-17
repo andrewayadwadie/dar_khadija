@@ -5,8 +5,7 @@ import { ExternalLink, LogOut, MonitorX } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { usePermissions } from "@/lib/auth/use-permissions";
 import { useSignOut } from "@/lib/auth/use-sign-out";
-
-const storefrontUrl = process.env.NEXT_PUBLIC_STOREFRONT_URL ?? "http://localhost:3000";
+import { storefrontUrl } from "@/lib/storefront";
 
 /** The signed-in admin's name, with what she can do about her own account. */
 export function AdminMenu() {

@@ -23,6 +23,7 @@ test.describe("sidebar", () => {
     await expect(page).toHaveTitle(/لوحة تحكم دار خديجة/);
     await expect(page.getByRole("heading", { level: 1, name: "نظرة عامة" })).toBeVisible();
     await expect(menuButton(page)).toBeHidden();
+    await expect(page.getByText("البريد الإلكتروني للبراند غير مضبوط")).toBeVisible();
     const logo = page.getByRole("complementary").locator("img");
     await expect
       .poll(() => logo.evaluate((img: HTMLImageElement) => img.naturalWidth))

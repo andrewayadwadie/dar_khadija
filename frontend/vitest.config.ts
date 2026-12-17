@@ -9,6 +9,8 @@ export default defineConfig({
     environment: "jsdom",
     include: ["{apps,packages}/**/*.test.{ts,tsx}"],
     exclude: ["**/node_modules/**", "**/.next/**"],
+    // The sign-in tests count a lockout down second by second, which takes a while on a busy machine.
+    testTimeout: 20_000,
     setupFiles: ["./vitest.setup.ts"],
   },
 });

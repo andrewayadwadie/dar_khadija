@@ -34,6 +34,19 @@ const ar = {
   orderSummary: "ملخص الطلب",
   total: "الإجمالي",
   checkout: "إتمام الشراء",
+  contact: "تواصلي معنا",
+  whatsApp: "واتساب",
+  openMap: "افتحي الخريطة",
+  orderOnWhatsApp: "اطلبي على واتساب",
+  facebook: "فيسبوك",
+  instagram: "إنستجرام",
+  tiktok: "تيك توك",
+  x: "إكس",
+  youtube: "يوتيوب",
+  snapchat: "سناب شات",
+  pinterest: "بينتريست",
+  threads: "ثريدز",
+  otherSite: "موقع آخر",
 };
 
 export type StringKey = keyof typeof ar;
@@ -73,6 +86,19 @@ const en: Record<StringKey, string> = {
   orderSummary: "Order summary",
   total: "Total",
   checkout: "Checkout",
+  contact: "Contact us",
+  whatsApp: "WhatsApp",
+  openMap: "Open the map",
+  orderOnWhatsApp: "Order on WhatsApp",
+  facebook: "Facebook",
+  instagram: "Instagram",
+  tiktok: "TikTok",
+  x: "X",
+  youtube: "YouTube",
+  snapchat: "Snapchat",
+  pinterest: "Pinterest",
+  threads: "Threads",
+  otherSite: "Other website",
 };
 
 export const strings = { ar, en };

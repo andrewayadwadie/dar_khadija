@@ -25,8 +25,9 @@ public static class DependencyInjection
             .AsImplementedInterfaces()
             .WithScopedLifetime());
 
-        // The last one added is the outermost: logging → validation → transaction → handler.
+        // The last one added is the outermost: logging → validation → public changes → transaction → handler.
         services.TryDecorate(typeof(ICommandHandler<,>), typeof(TransactionDecorator<,>));
+        services.TryDecorate(typeof(ICommandHandler<,>), typeof(PublicChangesDecorator<,>));
         services.TryDecorate(typeof(ICommandHandler<,>), typeof(ValidationDecorator.Command<,>));
         services.TryDecorate(typeof(ICommandHandler<,>), typeof(LoggingDecorator.Command<,>));
         services.TryDecorate(typeof(IQueryHandler<,>), typeof(ValidationDecorator.Query<,>));

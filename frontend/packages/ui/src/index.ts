@@ -15,7 +15,7 @@ export {
 } from "./components/ColorSwatches";
 export { DataTable, type DataTableColumn, type DataTableProps } from "./components/DataTable";
 export { Drawer, type DrawerProps } from "./components/Drawer";
-export { Footer, type FooterProps } from "./components/Footer";
+export { Footer, type FooterContact, type FooterProps } from "./components/Footer";
 export { Header, type HeaderProps, type NavLink } from "./components/Header";
 export { Icon, type IconName, iconNames, type IconProps } from "./components/Icon";
 export { IconButton, type IconButtonProps } from "./components/IconButton";
@@ -32,11 +32,23 @@ export { Select, type SelectProps } from "./components/Select";
 export { SizePicker, type SizePickerProps } from "./components/SizePicker";
 export { Skeleton } from "./components/Skeleton";
 export { SkipLink } from "./components/SkipLink";
+export {
+  SocialIcon,
+  type SocialIconProps,
+  type SocialPlatform,
+  socialPlatforms,
+  useSocialName,
+} from "./components/SocialIcon";
 export { Switch, type SwitchProps } from "./components/Switch";
 export { Tabs, type TabsProps } from "./components/Tabs";
 export { TextField, type TextFieldProps } from "./components/TextField";
 export { ThemeToggle, type ThemeToggleProps } from "./components/ThemeToggle";
 export { Toast, type ToastProps } from "./components/Toast";
+export {
+  WhatsAppButton,
+  type WhatsAppButtonProps,
+  whatsAppLink,
+} from "./components/WhatsAppButton";
 export {
   LocaleProvider,
   type LocaleProviderProps,

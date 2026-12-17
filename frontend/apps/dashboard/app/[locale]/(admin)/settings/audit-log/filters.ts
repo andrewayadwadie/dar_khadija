@@ -9,7 +9,14 @@ export interface Filters {
 }
 
 /** Everything that the dashboard can change so far. Later features add theirs. */
-export const entityTypes = ["AdminUser", "SecuritySettings"] as const;
+export const entityTypes = [
+  "AdminUser",
+  "SecuritySettings",
+  "SiteSettings",
+  "StorePhone",
+  "SocialLink",
+  "Image",
+] as const;
 
 const isDay = (text: string | null) =>
   text !== null && /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(text));

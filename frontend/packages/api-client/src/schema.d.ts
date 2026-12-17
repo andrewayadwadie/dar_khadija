@@ -35,6 +35,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/settings/public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What every page of the storefront needs, in one language */
+        get: operations["getPublicSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/pages/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The published about page or a policy, in one language; 404 if it was never published */
+        get: operations["getPublicPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -344,6 +378,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/pages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The five pages, published or not */
+        get: operations["listPages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{key}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The draft of one page, in both languages */
+        get: operations["getPage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{key}/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces the draft, which may be incomplete; shoppers see no difference */
+        put: operations["savePageDraft"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/pages/{key}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shows the saved draft to shoppers; it needs title and text in both languages */
+        post: operations["publishPage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/security-settings": {
         parameters: {
             query?: never;
@@ -356,6 +458,108 @@ export interface paths {
         /** Requires two-factor sign-in for every admin, or stops requiring it */
         put: operations["updateSecuritySettings"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every store setting, in both languages */
+        get: operations["getSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces the whole contact tab with its phone numbers and social links, or nothing */
+        put: operations["updateContactSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/settings/seo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces the title, description and picture that pages without their own use */
+        put: operations["updateSeoSettings"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/phones": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every phone number, in order */
+        get: operations["listPhones"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/social-links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every social link, in order, with the inactive ones */
+        get: operations["listSocialLinks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/uploads/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stores a JPEG, PNG or WebP picture of at most 8 MB and 40 megapixels as WebP */
+        post: operations["uploadImage"];
         delete?: never;
         options?: never;
         head?: never;
@@ -404,6 +608,12 @@ export interface components {
         };
         /** @enum {unknown} */
         AdminRole: "Owner" | "Manager" | "OrdersStaff";
+        AdminSettings: {
+            contact: components["schemas"]["ContactSettings"];
+            phones: components["schemas"]["PhoneView"][];
+            socialLinks: components["schemas"]["SocialLinkView"][];
+            seo: components["schemas"]["SeoSettings"];
+        };
         /** @enum {unknown} */
         AuditCategory: "Change" | "Security" | "SignIn";
         AuditChange: {
@@ -442,6 +652,19 @@ export interface components {
             code: string;
             challengeToken?: null | string;
         };
+        ContactSettings: {
+            brandEmail: null | string;
+            addressAr: null | string;
+            addressEn: null | string;
+            mapUrl: null | string;
+            workingHoursAr: null | string;
+            workingHoursEn: null | string;
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            savedAt: null | string;
+            savedBy: null | string;
+        };
         CreateAdmin: {
             email: string;
             fullName: string;
@@ -463,6 +686,8 @@ export interface components {
         };
         /** @enum {unknown} */
         HealthStatus: "Unhealthy" | "Degraded" | "Healthy";
+        /** Format: binary */
+        IFormFile: string;
         JsonElement: unknown;
         Login: {
             email: string;
@@ -470,6 +695,18 @@ export interface components {
         };
         NewRecoveryCodes: {
             recoveryCodes: string[];
+        };
+        PageDetails: {
+            key: string;
+            draft: components["schemas"]["PageDraft"];
+            /** Format: date-time */
+            savedAt: null | string;
+            savedBy: null | string;
+            /** Format: date-time */
+            publishedAt: null | string;
+            publishedBy: null | string;
+            hasUnpublishedChanges: boolean;
+            version: string;
         };
         PagedListOfAdminDetails: {
             items: components["schemas"]["AdminDetails"][];
@@ -488,6 +725,45 @@ export interface components {
             pageSize: number;
             /** Format: int32 */
             total: number;
+        };
+        PageDraft: {
+            titleAr: null | string;
+            titleEn: null | string;
+            bodyHtmlAr: null | string;
+            bodyHtmlEn: null | string;
+            bodyJsonAr: null | string;
+            bodyJsonEn: null | string;
+            heroImageUrl: null | string;
+            seoTitleAr: null | string;
+            seoTitleEn: null | string;
+            seoDescriptionAr: null | string;
+            seoDescriptionEn: null | string;
+        };
+        PageSummary: {
+            key: string;
+            /** Format: date-time */
+            publishedAt: null | string;
+            hasUnpublishedChanges: boolean;
+        };
+        PhoneInput: {
+            /** Format: int32 */
+            id: null | number;
+            labelAr: string;
+            labelEn: string;
+            number: string;
+            isWhatsApp: boolean;
+            isPrimaryWhatsApp: boolean;
+        };
+        PhoneView: {
+            /** Format: int32 */
+            id: number;
+            labelAr: string;
+            labelEn: string;
+            number: string;
+            isWhatsApp: boolean;
+            isPrimaryWhatsApp: boolean;
+            /** Format: int32 */
+            displayOrder: number;
         };
         Ping: {
             version: string;
@@ -509,14 +785,78 @@ export interface components {
             /** Format: date-time */
             lockoutEndsAt?: null | string;
         };
+        PublicPage: {
+            key: string;
+            title: string;
+            bodyHtml: string;
+            heroImageUrl: null | string;
+            seoTitle: null | string;
+            seoDescription: null | string;
+            /** Format: date-time */
+            publishedAt: string;
+        };
+        PublicPhone: {
+            label: string;
+            number: string;
+            isWhatsApp: boolean;
+        };
+        PublicSettings: {
+            brandName: string;
+            whatsApp: null | string;
+            phones: components["schemas"]["PublicPhone"][];
+            address: null | string;
+            mapUrl: null | string;
+            workingHours: null | string;
+            socialLinks: components["schemas"]["PublicSocialLink"][];
+            publishedPages: string[];
+            seoDefaults: components["schemas"]["SeoDefaults"];
+        };
+        PublicSocialLink: {
+            platform: components["schemas"]["SocialPlatform"];
+            url: string;
+        };
+        PublishPageRequest: {
+            version: string;
+        };
         RegenerateRecoveryCodes: {
             code: string;
         };
         ResetAdminPasswordRequest: {
             temporaryPassword: string;
         };
+        SavePageDraftRequest: {
+            titleAr: null | string;
+            titleEn: null | string;
+            bodyHtmlAr: null | string;
+            bodyHtmlEn: null | string;
+            bodyJsonAr: null | string;
+            bodyJsonEn: null | string;
+            heroImageUrl: null | string;
+            seoTitleAr: null | string;
+            seoTitleEn: null | string;
+            seoDescriptionAr: null | string;
+            seoDescriptionEn: null | string;
+            version: string;
+        };
         SecuritySettingsView: {
             requireTwoFactorForAdmins: boolean;
+        };
+        SeoDefaults: {
+            title: null | string;
+            description: null | string;
+            imageUrl: null | string;
+        };
+        SeoSettings: {
+            titleAr: null | string;
+            titleEn: null | string;
+            descriptionAr: null | string;
+            descriptionEn: null | string;
+            defaultImageUrl: null | string;
+            /** Format: int32 */
+            version: number;
+            /** Format: date-time */
+            savedAt: null | string;
+            savedBy: null | string;
         };
         SetAdminActiveRequest: {
             isActive: boolean;
@@ -531,6 +871,24 @@ export interface components {
         };
         /** @enum {unknown} */
         SignInStep: "SignedIn" | "TwoFactorCode" | "NewPassword" | "TwoFactorSetup";
+        SocialLinkInput: {
+            /** Format: int32 */
+            id: null | number;
+            platform: components["schemas"]["SocialPlatform"];
+            url: string;
+            isActive: boolean;
+        };
+        SocialLinkView: {
+            /** Format: int32 */
+            id: number;
+            platform: components["schemas"]["SocialPlatform"];
+            url: string;
+            isActive: boolean;
+            /** Format: int32 */
+            displayOrder: number;
+        };
+        /** @enum {unknown} */
+        SocialPlatform: "Facebook" | "Instagram" | "TikTok" | "X" | "YouTube" | "Snapchat" | "Pinterest" | "Threads" | "Other";
         TwoFactorKey: {
             key: string;
             otpAuthUri: string;
@@ -544,6 +902,18 @@ export interface components {
             fullName: string;
             role: components["schemas"]["AdminRole"];
         };
+        UpdateContact: {
+            brandEmail: null | string;
+            addressAr: null | string;
+            addressEn: null | string;
+            mapUrl: null | string;
+            workingHoursAr: null | string;
+            workingHoursEn: null | string;
+            phones: components["schemas"]["PhoneInput"][];
+            socialLinks: components["schemas"]["SocialLinkInput"][];
+            /** Format: int32 */
+            version: number;
+        };
         UpdateMe: {
             fullName: string;
             preferredLocale?: null | string;
@@ -551,6 +921,22 @@ export interface components {
         };
         UpdateSecuritySettings: {
             requireTwoFactorForAdmins: boolean;
+        };
+        UpdateSeo: {
+            titleAr: null | string;
+            titleEn: null | string;
+            descriptionAr: null | string;
+            descriptionEn: null | string;
+            defaultImageUrl: null | string;
+            /** Format: int32 */
+            version: number;
+        };
+        UploadedImage: {
+            url: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
         };
         VerifyTwoFactor: {
             challengeToken: string;
@@ -611,6 +997,73 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ping"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPublicSettings: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPublicPage: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                /** @description about, returns, delivery, privacy or terms */
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicPage"];
                 };
             };
             /** @description Error */
@@ -1294,6 +1747,136 @@ export interface operations {
             };
         };
     };
+    listPages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageSummary"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    savePageDraft: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePageDraftRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    publishPage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishPageRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PageDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getSecuritySettings: {
         parameters: {
             query?: never;
@@ -1343,6 +1926,194 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SecuritySettingsView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateContactSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateContact"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateSeoSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateSeo"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPhones: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhoneView"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listSocialLinks: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SocialLinkView"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    uploadImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    file?: components["schemas"]["IFormFile"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadedImage"];
                 };
             };
             /** @description Error */

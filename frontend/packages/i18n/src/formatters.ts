@@ -66,5 +66,5 @@ export function cairoDay(date: Date | string) {
 
 /** Takes E.164. Show the result with <Phone>, which keeps it left-to-right. */
 export function formatPhone(phone: string) {
-  return phone.replace(/^\+20(1\d)(\d{4})(\d{4})$/, "+20 $1 $2 $3");
+  return phone.replace(/^\+20(1\d|2)(\d{4})(\d{4})$/, "+20 $1 $2 $3");
 }

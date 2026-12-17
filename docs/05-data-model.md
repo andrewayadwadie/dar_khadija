@@ -42,7 +42,7 @@ Conventions: `Id` = `int` identity unless noted (`Guid` for public tokens), all 
 OTP codes live in Redis only (no table).
 
 ## Orders
-**Governorate** — Id, NameAr, NameEn, ShippingFee, IsActive, DisplayOrder
+**Governorate** — Id, NameAr, NameEn, ShippingFee?, IsActive, DisplayOrder (seeded 27, inactive with no fee; activation requires a fee and delivery days)
 
 **Order** — Id, OrderNumber (unique, `DK-YYMMDD-XXXX`), CustomerId, Status (Pending, Confirmed, Preparing, Shipped, Delivered, Cancelled, Returned), PaymentMethod (CashOnDelivery), Subtotal, DiscountTotal, ShippingFee, ShippingDiscount, Total, CouponId?, CouponCode?, CouponType?, CouponValue? (snapshot), IdempotencyKey (unique), ConfirmedAt?, ShippedAt?, ReturnedAt?, ShippingAddress (owned/snapshot columns: name, phone, governorate, city, street, building, floor, apartment, landmark), CustomerNote?, AdminNote?, Locale, PlacedAt, DeliveredAt?, CancelledAt?, RowVersion
 
@@ -67,15 +67,15 @@ OTP codes live in Redis only (no table).
 - `GuestSequence` comes from a SQL sequence `ReviewGuestSeq`.
 
 ## Content and settings
-**SiteSettings** (single row, or key-value) — BrandEmail, WhatsAppNumber, LowStockThreshold (5), FreeShippingThreshold?, AnnouncementAr/En?, AddressAr/En, MapUrl?, DefaultSeoTitleAr/En, DefaultSeoDescriptionAr/En, ReturnPolicyAr/En
+**SiteSettings** (single row, or key-value) — BrandEmail, LowStockThreshold (5), FreeShippingThreshold?, AnnouncementAr/En?, AddressAr/En, MapUrl?, DefaultSeoTitleAr/En, DefaultSeoDescriptionAr/En, ReturnPolicyAr/En
 
-**PhoneNumber** — Id, LabelAr/En, Number, IsWhatsApp, DisplayOrder
+**StorePhone** — Id, LabelAr/En, Number, IsWhatsApp, IsPrimaryWhatsApp (at most one; the floating WhatsApp button uses it), DisplayOrder
 
 **SocialLink** — Id, Platform (Facebook, Instagram, TikTok, X, YouTube, Snapchat, Pinterest, Threads, Other), Url, DisplayOrder, IsActive
 
 **AboutPage** — ContentAr, ContentEn (rich text / blocks), ImageUrls
 
-**HomeSection** — Id, Type (Hero, BestSellers, CategoryRows, NewIn, Reviews, Promo, Newsletter), IsVisible, DisplayOrder, ConfigJson
+**HomeSection** — Id, Type (Hero, BestSellers, CategoryRows, NewIn, Reviews, Promo, Newsletter), IsVisible, DisplayOrder, TitleAr/En?, SubtitleAr/En?, ConfigJson, RowVersion
 
 **ContactMessage** — Id, Name, Phone, Message, Status (New, Replied, Closed), EmailSentAt?, Ip, Locale
 
@@ -93,7 +93,7 @@ Product (CategoryId, IsActive, DisplayOrder) · Product (IsBestSeller, BestSelle
 - **AgeGroup**, **Material**, **Occasion** (+ ProductOccasion), **Season**, **Fit** lookups replace the free `ProductAttribute` for filterable attributes (004). Product gains AgeGroupId, MaterialId?, FitId?, SeasonId?, ShortDescriptionAr/En?, CostPrice?, Status (Draft/Active/Archived), WeightGrams?, SearchKeywordsAr/En?, EffectivePrice (persisted), Rating1..5Count.
 - **SlugRedirect** — Id, EntityType, OldSlug, EntityId (004).
 - **StockMovement** gains QuantityAfter; reasons Restock, Damage, Correction, Return, Order, OrderCancel (004).
-- **ContentPage** replaces AboutPage (keys: about, returns, delivery, privacy, terms) (003). Governorate gains DeliveryDaysMin/Max. SiteSettings gains WorkingHoursAr/En, AnnouncementUrl/StartsAt/EndsAt, DefaultOgImageUrl, MaxCodOrderTotal.
+- **ContentPage** replaces AboutPage (keys: about, returns, delivery, privacy, terms) and SiteSettings.ReturnPolicyAr/En (003). Each page keeps a draft and a published copy of its content, plus PublishedAt? (null = never published, hidden from shoppers), PublishedById?, DraftSavedAt? and DraftSavedById?. Governorate gains DeliveryDaysMin?/Max?. SiteSettings gains WorkingHoursAr/En, AnnouncementUrl/StartsAt/EndsAt, DefaultOgImageUrl, MaxCodOrderTotal, ContactSavedAt?/ContactSavedById? and SeoSavedAt?/SeoSavedById? (who saved that tab last), and ContactVersion, ShippingVersion, AnnouncementVersion and SeoVersion (one per settings tab, so a save in one tab never conflicts with another). Maximum lengths, and the limits of 10 phones and 20 social links, are in `specs/003-site-settings-content/plan.md` → Data model.
 - **AdminUser** gains MustChangePassword, TwoFactorEnabled, TwoFactorSecretProtected, RecoveryCodesHashJson, FailedAttempts, FirstFailedAttemptAt, LockoutEndsAt, LastTwoFactorStep, TwoFactorEnabledAt? (null while 2FA is off), PasswordChangedAt? (set by every change, reset and server command), PreferredLocale, PreferredTheme. Both dates are null for accounts older than the columns, and neither appears in an audit entry. The number of recovery codes left is counted, not stored. **RefreshToken** gains FamilyId, SessionExpiresAt, RevokeReason (002). **AuditLog** gains Category (Change, Security, SignIn) and Ip; AdminUserId, EntityId and ChangesJson are optional; SignIn entries are deleted after 12 months, the rest are kept (002). **RefreshToken** has only AdminUserId until 010 adds CustomerId.
 - **SecuritySettings** — Id (always 1), RequireTwoFactorForAdmins, UpdatedAt (002).
 - **CustomerAddress** gains RecipientName, RecipientPhoneE164, Notes. Customer gains BlockedReason, DeletedAt (010).

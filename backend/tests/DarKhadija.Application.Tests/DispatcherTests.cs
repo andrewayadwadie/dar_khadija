@@ -27,6 +27,8 @@ public sealed class DispatcherTests : IDisposable
             .AddLogging(logging => logging.AddProvider(_logs))
             .AddSingleton<IAppDbContext>(_db)
             .AddSingleton<IExceptionTranslator>(new FakeTranslator())
+            .AddSingleton<ICacheService, UnusedCache>()
+            .AddSingleton<IStorefrontRevalidator, UnusedStorefront>()
             .AddSingleton(_calls)
             .AddApplication(typeof(DispatcherTests).Assembly)
             .BuildServiceProvider(new ServiceProviderOptions { ValidateScopes = true });
@@ -185,6 +187,22 @@ public sealed class DispatcherTests : IDisposable
             : null;
     }
 
+    /// <summary>No command here changes anything public. PublicChangesTests covers those that do.</summary>
+    private sealed class UnusedCache : ICacheService
+    {
+        public Task<T> GetOrCreateAsync<T>(
+            string key, Func<CancellationToken, Task<T>> factory, IReadOnlyCollection<string> tags, TimeSpan? expiration,
+            CancellationToken cancellationToken) => throw new NotSupportedException();
+
+        public Task InvalidateTagsAsync(IReadOnlyCollection<string> tags, CancellationToken cancellationToken) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class UnusedStorefront : IStorefrontRevalidator
+    {
+        public void Queue(IReadOnlyCollection<string> tags) => throw new NotSupportedException();
+    }
+
     private sealed class FakeDbContext : IAppDbContext
     {
         public List<string> Events { get; } = [];
@@ -196,6 +214,14 @@ public sealed class DispatcherTests : IDisposable
         public DbSet<AuditLog> AuditLogs => throw new NotSupportedException();
 
         public DbSet<SecuritySettings> SecuritySettings => throw new NotSupportedException();
+
+        public DbSet<SiteSettings> SiteSettings => throw new NotSupportedException();
+
+        public DbSet<StorePhone> StorePhones => throw new NotSupportedException();
+
+        public DbSet<SocialLink> SocialLinks => throw new NotSupportedException();
+
+        public DbSet<ContentPage> ContentPages => throw new NotSupportedException();
 
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(0);
 

@@ -16,12 +16,17 @@ import {
   LanguageSwitch,
   Price,
   Rating,
+  SocialIcon,
+  socialPlatforms,
   ThemeToggle,
+  useSocialName,
+  WhatsAppButton,
 } from "../src";
 import { Example, Group, row, useSample } from "./Example";
 
 export function Layout() {
   const text = useSample();
+  const nameOf = useSocialName();
   const links = text.nav.map((label, index) => ({ label, href: `#link-${index}` }));
 
   return (
@@ -46,8 +51,28 @@ export function Layout() {
             { title: text.groups.shop, links },
             { title: text.help, links: [{ label: text.delivery, href: "#" }] },
           ]}
+          contact={{
+            whatsApp: "+201012345678",
+            phones: [
+              { label: text.help, number: "+201012345678" },
+              { label: text.phoneOrders, number: "+201123456789" },
+              { label: text.landline, number: "+20233456789" },
+            ],
+            address: text.address,
+            mapUrl: "https://maps.google.com",
+            workingHours: text.hours,
+          }}
+          social={socialPlatforms.map((platform) => ({ platform, url: `#${platform}` }))}
           legal={text.legal}
         />
+      </Example>
+      <Example name="WhatsAppButton">
+        <WhatsAppButton phone="+201012345678" className="static!" />
+      </Example>
+      <Example name="SocialIcon" className={row}>
+        {socialPlatforms.map((platform) => (
+          <SocialIcon key={platform} platform={platform} label={nameOf(platform)} size={24} />
+        ))}
       </Example>
     </Group>
   );

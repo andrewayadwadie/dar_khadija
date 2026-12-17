@@ -8,6 +8,7 @@ public sealed class EndpointPolicyTests(Backing backing)
 {
     private static readonly AdminRole?[] Everybody = [null, AdminRole.OrdersStaff, AdminRole.Manager, AdminRole.Owner];
     private static readonly AdminRole?[] SignedIn = [AdminRole.OrdersStaff, AdminRole.Manager, AdminRole.Owner];
+    private static readonly AdminRole?[] ManagerUp = [AdminRole.Manager, AdminRole.Owner];
     private static readonly AdminRole?[] OwnerOnly = [AdminRole.Owner];
 
     private static readonly Dictionary<string, AdminRole?[]> Allowed = new()
@@ -35,6 +36,16 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["GET /security-settings"] = OwnerOnly,
         ["PUT /security-settings"] = OwnerOnly,
         ["GET /audit-log"] = OwnerOnly,
+        ["GET /settings"] = ManagerUp,
+        ["PUT /settings/contact"] = OwnerOnly,
+        ["PUT /settings/seo"] = OwnerOnly,
+        ["GET /pages"] = ManagerUp,
+        ["GET /pages/{key}"] = ManagerUp,
+        ["PUT /pages/{key}/draft"] = OwnerOnly,
+        ["POST /pages/{key}/publish"] = OwnerOnly,
+        ["GET /phones"] = ManagerUp,
+        ["GET /social-links"] = ManagerUp,
+        ["POST /uploads/images"] = OwnerOnly,
     };
 
     [Fact]
@@ -59,7 +70,8 @@ public sealed class EndpointPolicyTests(Backing backing)
 
                 // Without a body: refused before anything runs, or let in and answered with a 400.
                 var answer = await browser.SendAsync(
-                    new HttpMethod(method), path.Replace("{id:int}", "999", StringComparison.Ordinal));
+                    new HttpMethod(method), path
+                        .Replace("{id:int}", "999", StringComparison.Ordinal).Replace("{key}", "about", StringComparison.Ordinal));
 
                 var expected = allowed.Contains(role) ? null : role is null ? "UNAUTHORIZED" : "FORBIDDEN";
                 var refusal = answer.Code is "UNAUTHORIZED" or "FORBIDDEN" ? answer.Code : null;

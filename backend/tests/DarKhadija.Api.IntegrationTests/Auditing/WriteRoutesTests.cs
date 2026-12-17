@@ -16,6 +16,8 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
         "POST /auth/2fa/setup", // Nothing is on until it is confirmed.
     ];
 
+    private static readonly PageBody Page = new("عنوان", "Title", "<p>نص</p>", "<p>Text</p>");
+
     private AdminApi _api = null!;
     private Browser _owner = null!;
     private Authenticator _ownerApp = null!;
@@ -112,6 +114,24 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 await _api.TurnOnTwoFactorAsync(await _api.SignInAsync(person.Email));
                 return () => _owner.DeleteAsync($"/users/{person.Id}/2fa");
             }),
+
+            ["PUT /settings/contact"] = (AuditActions.Updated, () => Task.FromResult(() => _owner.PutAsync("/settings/contact",
+                new ContactBody(BrandEmail: "hello@example.com")))),
+            ["PUT /settings/seo"] = (AuditActions.Updated, () => Task.FromResult(() => _owner.PutAsync("/settings/seo",
+                new SeoBody(TitleAr: "دار خديجة", TitleEn: "Dar Khadija")))),
+            ["PUT /pages/{key}/draft"] = (AuditActions.Updated, async () =>
+            {
+                var version = (await _owner.GetAsync("/pages/about")).Text("version");
+                return () => _owner.PutAsync("/pages/about/draft", Page with { Version = version });
+            }),
+            ["POST /pages/{key}/publish"] = (AuditActions.Updated, async () =>
+            {
+                var version = (await _owner.GetAsync("/pages/terms")).Text("version");
+                version = (await _owner.PutAsync("/pages/terms/draft", Page with { Version = version })).Text("version");
+                return () => _owner.PostAsync("/pages/terms/publish", new { version });
+            }),
+            ["POST /uploads/images"] = (AuditActions.ImageUploaded, () => Task.FromResult(
+                () => _owner.UploadAsync("/uploads/images", Pictures.Png(20, 10), "a.png", "image/png"))),
 
             // Last, because it changes how everyone signs in.
             ["PUT /security-settings"] = (AuditActions.Created, () => Task.FromResult(

@@ -4,7 +4,7 @@
 
 - JSON, camelCase. Localised fields are returned for the request locale (`Accept-Language: ar|en` or `?lang=`); admin endpoints return both `nameAr` and `nameEn`.
 - Errors: RFC 7807 ProblemDetails + `code` (e.g. `OTP_INVALID`, `OUT_OF_STOCK`, `PRICE_CHANGED`).
-- Paging: `?page=1&pageSize=24` → `{ items, page, pageSize, total }`.
+- Paging: `?page=1&pageSize=24` → `{ items, page, pageSize, total }`. Exception (003): governorates, content pages, phones, social links and home sections are short, bounded lists and are returned whole.
 - Auth: `Authorization: Bearer <access>`; refresh via HttpOnly cookie. Guests identified by `guest_id` cookie.
 - OpenAPI at `/openapi/v1.json`; TypeScript client generated into `frontend/packages/api-client`.
 
@@ -13,10 +13,11 @@
 ### Settings and content
 | Method | Path | Notes |
 |---|---|---|
-| GET | /settings/public | contact info, social links, WhatsApp, announcement, free-shipping threshold, low-stock threshold |
+| GET | /settings/public | contact info, social links, primary WhatsApp number, published page keys, announcement, free-shipping threshold, low-stock threshold |
 | GET | /home | ordered home sections with their data (best sellers, category rows with N products each, featured reviews, new in) |
-| GET | /about | about content |
-| GET | /governorates | for checkout |
+| GET | /home-sections | visible home sections in order, without catalogue data |
+| GET | /pages/{key} | published about or policy page (about, returns, delivery, privacy, terms); 404 if never published |
+| GET | /governorates | active governorates, for checkout |
 | POST | /contact | `{ name, phone, message, captchaToken }` → saves + emails brand email; rate-limited |
 
 ### Catalogue
@@ -78,17 +79,19 @@
 | Overview | GET /admin/overview (KPIs, low stock, pending reviews, new messages, top products, top/zero-result searches) |
 | Categories | GET/POST /admin/categories · GET/PUT/DELETE /admin/categories/{id} · PUT /admin/categories/order `[{id, parentId, displayOrder}]` |
 | Products | GET/POST /admin/products · GET/PUT/DELETE /admin/products/{id} · POST /admin/products/{id}/duplicate · PUT /admin/products/{id}/variants (matrix) · POST /admin/products/{id}/images (multipart) · PUT /admin/products/{id}/images/order · DELETE /admin/products/{id}/images/{imageId} · PUT /admin/categories/{id}/products/order · PUT /admin/best-sellers/order · PATCH /admin/products/{id}/best-seller `{ isBestSeller }` |
-| Lookups | CRUD /admin/product-types, /admin/colors, /admin/sizes, /admin/tags, /admin/size-guides, /admin/governorates |
+| Lookups | CRUD /admin/product-types, /admin/colors, /admin/sizes, /admin/tags, /admin/size-guides |
 | Stock | POST /admin/variants/{id}/stock-adjust `{ change, reason, note }` · GET /admin/stock/low |
 | Orders | GET /admin/orders (filters: status, date range, q) · GET /admin/orders/{id} · PATCH /admin/orders/{id}/status `{ status, note }` · GET /admin/orders/export.csv |
 | Coupons | GET/POST /admin/coupons · GET/PUT/DELETE /admin/coupons/{id} (DELETE archives when used) · PATCH /admin/coupons/{id}/active · POST /admin/coupons/{id}/duplicate · GET /admin/coupons/check-code · POST /admin/coupons/generate-code · POST /admin/coupons/batches · GET /admin/coupons/batches/{id}[/export.csv] · GET /admin/coupons/{id}/report · GET /admin/coupons/{id}/redemptions[/export.csv] |
 | Reviews | GET /admin/reviews?status= · PATCH /admin/reviews/{id} `{ status, isFeatured }` |
 | Customers | GET /admin/customers · GET /admin/customers/{id} · PATCH /admin/customers/{id}/block |
 | Messages | GET /admin/messages · PATCH /admin/messages/{id} `{ status }` |
-| Settings | GET/PUT /admin/settings · CRUD /admin/social-links (+ order) · CRUD /admin/phones · GET/PUT /admin/about · GET/PUT /admin/home-sections |
+| Settings | GET /admin/settings · PUT /admin/settings/contact, /shipping, /announcement, /seo · GET /admin/social-links · GET /admin/phones · GET /admin/pages · GET /admin/pages/{key} · PUT /admin/pages/{key}/draft · POST /admin/pages/{key}/publish · GET/PUT /admin/governorates[/{id}] · PUT /admin/governorates/bulk · PUT /admin/governorates/order · GET/PUT /admin/home-sections · POST /admin/uploads/images |
 | Admins | CRUD /admin/users (Owner only) · GET /admin/audit-log |
 
 Every admin write invalidates the related Redis cache tags and the storefront's Next.js revalidation tags (via a signed webhook `POST {storefront}/api/revalidate`).
+
+Settings (003): each `PUT /admin/settings/{tab}` carries that tab's own version, saving or publishing a page carries the page's row version, and `PUT /admin/home-sections` carries each section's row version; an old version is refused and nothing is saved. `PUT /admin/settings/contact` also carries the whole lists of phones and social links, in order, so the tab is saved as a whole or not at all. For governorates the last save wins.
 
 ## Admin sign-in (002)
 - Every answer of a sign-in step has `step`: `SignedIn` (with `accessToken`, `expiresIn` and `admin`), or `TwoFactorCode`, `NewPassword` or `TwoFactorSetup` (with a `challengeToken` for the next call).

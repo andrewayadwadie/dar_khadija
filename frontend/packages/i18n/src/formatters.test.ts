@@ -52,6 +52,10 @@ describe("formatPhone", () => {
     expect(formatPhone("+201012345678")).toBe("+20 10 1234 5678");
   });
 
+  it("groups Cairo's landlines", () => {
+    expect(formatPhone("+20233456789")).toBe("+20 2 3345 6789");
+  });
+
   it("leaves other numbers as they are", () => {
     expect(formatPhone("+442071838750")).toBe("+442071838750");
   });

@@ -1,11 +1,13 @@
 import { cx } from "@dar-khadija/ui";
-import { useId } from "react";
+import { type ReactNode, useId } from "react";
 
 export interface ChoicesProps<Value extends string> {
   label: string;
+  /** Read out, but not shown. */
+  hideLabel?: boolean;
   /** One bar with the choice raised, or separate chips. */
   look: "bar" | "chips";
-  options: { value: Value; label: string; lang?: string }[];
+  options: { value: Value; label: string; lang?: string; badge?: ReactNode }[];
   value: Value;
   onChange: (value: Value) => void;
 }
@@ -26,6 +28,7 @@ const looks = {
 /** One of a few short options. They are radio buttons, so the arrow keys work. */
 export function Choices<Value extends string>({
   label,
+  hideLabel,
   look,
   options,
   value,
@@ -35,14 +38,13 @@ export function Choices<Value extends string>({
 
   return (
     <fieldset className="grid gap-1.5">
-      <legend className="mb-1.5 text-label text-ink">{label}</legend>
+      <legend className={hideLabel ? "sr-only" : "mb-1.5 text-label text-ink"}>{label}</legend>
       <div className={looks[look].group}>
         {options.map((option) => (
           <label
             key={option.value}
-            lang={option.lang}
             className={cx(
-              "relative inline-flex cursor-pointer items-center rounded-pill text-label transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
+              "relative inline-flex cursor-pointer items-center gap-2 rounded-pill text-label transition-colors has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus",
               looks[look].option,
             )}
           >
@@ -54,7 +56,8 @@ export function Choices<Value extends string>({
               onChange={() => onChange(option.value)}
               className="absolute inset-0 cursor-pointer opacity-0"
             />
-            {option.label}
+            <span lang={option.lang}>{option.label}</span>
+            {option.badge}
           </label>
         ))}
       </div>

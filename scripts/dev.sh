@@ -39,6 +39,7 @@ elif [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 26 ]; then
   problem "Node 26 or newer is needed. Installed: $(node --version)"
 fi
 
+has openssl || problem "openssl is missing. It makes the key that the API and the storefront share."
 has pnpm || problem "pnpm is missing. Install it: https://pnpm.io/installation"
 
 if ! has docker; then
@@ -130,11 +131,17 @@ any_left() {
 trap stop_all EXIT
 trap 'stop_all; exit 0' INT TERM
 
-dotnet watch --non-interactive --project "$API" run --launch-profile https </dev/null &
+# The API signs its calls to the storefront with it. A new one each time, known only to these programs.
+revalidation_secret="$(openssl rand -hex 32)"
+
+Storefront__RevalidationSecret="$revalidation_secret" \
+  dotnet watch --non-interactive --project "$API" run --launch-profile https </dev/null &
 pids+=($!)
 
 # Node uses its own certificate list unless told to trust this machine's.
-API_PROXY_TARGET=https://localhost:7001 NODE_OPTIONS="${NODE_OPTIONS:-} --use-system-ca" pnpm -C frontend dev </dev/null &
+API_PROXY_TARGET=https://localhost:7001 API_URL=https://localhost:7001 \
+  IMAGES_ADDRESS=https://localhost:7001/uploads REVALIDATION_SECRET="$revalidation_secret" \
+  NODE_OPTIONS="${NODE_OPTIONS:-} --use-system-ca" pnpm -C frontend dev </dev/null &
 pids+=($!)
 
 cat <<'TEXT'

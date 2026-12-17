@@ -3,10 +3,10 @@
 **Branch**: `004-catalog-management` | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
 
 ## Summary
-Catalogue aggregates in Domain (Category, Product with Variants/Images as children), lookups, admin CRUD + ordering endpoints, image pipeline (ImageSharp → WebP sizes → R2), stock movements ledger, search-text builder hook (used by 008), and the dashboard catalogue screens (category tree, product editor with variant matrix, sortable lists).
+Catalogue aggregates in Domain (Category, Product with Variants/Images as children), lookups, admin CRUD + ordering endpoints, image pipeline (SkiaSharp → WebP sizes → R2), stock movements ledger, search-text builder hook (used by 008), and the dashboard catalogue screens (category tree, product editor with variant matrix, sortable lists).
 
 ## Technical Context
-**Primary Dependencies**: EF Core 11, SixLabors.ImageSharp, AWSSDK.S3 (R2), dnd-kit (sortable + tree), TanStack Table, React Hook Form + Zod, Tiptap (descriptions)
+**Primary Dependencies**: EF Core 11, SkiaSharp, AWSSDK.S3 (R2), dnd-kit (sortable + tree), TanStack Table, React Hook Form + Zod, Tiptap (descriptions)
 **Storage**: SQL Server; R2 bucket `dk-media` (`products/{productId}/{imageId}-{w}.webp`); Redis tags `catalog`, `category:{id}`, `product:{id}`, `best-sellers`, `home`
 **Performance Goals**: reorder 100 items < 1 s; product editor load < 500 ms
 
@@ -70,7 +70,7 @@ Error codes: `SLUG_TAKEN`, `CATEGORY_DEPTH_EXCEEDED`, `CATEGORY_HAS_PRODUCTS`, `
 - **Best sellers**: `MarkBestSeller(true)` sets `BestSellerOrder = max+1`; false sets null.
 - **Variant matrix save**: diff existing vs submitted; removed variants with order history are deactivated, not deleted; stock changes go through `AdjustStock` so the ledger stays complete (reason `Correction`).
 - **SKU**: `DK-{productId}-{colorSlug3}-{sizeCode}` when empty.
-- **Images**: upload → validate magic bytes → ImageSharp → sizes 400/800/1200/1600 WebP + AVIF + 16px LQIP base64 → R2 → row. Delete removes objects in a background job.
+- **Images**: upload → validate magic bytes → SkiaSharp → sizes 400/800/1200/1600 WebP + AVIF + 16px LQIP base64 → R2 → row. Delete removes objects in a background job.
 - **Cache**: product write → tags `product:{id}`, `category:{catId}`, `catalog`, plus `best-sellers`/`home` when relevant; revalidate storefront tags with the same names.
 - **SearchText** rebuilt on every product/tag/colour change by `SearchTextBuilder` (normaliser described in 008).
 

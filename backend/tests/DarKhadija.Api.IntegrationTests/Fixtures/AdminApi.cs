@@ -8,6 +8,7 @@ using DarKhadija.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using OtpNet;
@@ -28,26 +29,39 @@ public sealed class AdminApi : IAsyncDisposable
 
     public const string OwnerEmail = "owner@example.com";
 
+    public const string ImagesAddress = "https://images.example.com";
+
     private readonly TestDatabase _database;
     private readonly ApiFactory _factory;
     private int _browsers;
 
-    private AdminApi(TestDatabase database, string redis, Action<IServiceCollection>? services)
+    private AdminApi(
+        TestDatabase database, string redis, Action<IServiceCollection>? services, Dictionary<string, string>? settings)
     {
         _database = database;
         _factory = new ApiFactory(database.ConnectionString, redis)
         {
             EnvironmentName = Environments.Production,
+            Settings = new Dictionary<string, string>(settings ?? [])
+            {
+                ["Storage:LocalFolder"] = UploadsFolder,
+                ["Storage:PublicAddress"] = ImagesAddress,
+            },
             TestServices = all =>
             {
                 all.AddSingleton<IClock>(Clock);
                 all.AddSingleton<IStartupFilter, CallerAddress>();
+
+                // Tests share one Redis, but each has its own database and so its own answers.
+                all.PostConfigure<RedisCacheOptions>(options => options.InstanceName = $"dk:{Guid.NewGuid():N}:");
                 services?.Invoke(all);
             },
         };
     }
 
     public FakeClock Clock { get; } = new();
+
+    public string UploadsFolder { get; } = Path.Combine(Path.GetTempPath(), $"dk-uploads-{Guid.NewGuid():N}");
 
     public string ConnectionString => _database.ConnectionString;
 
@@ -56,10 +70,11 @@ public sealed class AdminApi : IAsyncDisposable
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public static async Task<AdminApi> StartAsync(
-        Backing backing, string? redis = null, Action<IServiceCollection>? services = null)
+        Backing backing, string? redis = null, Action<IServiceCollection>? services = null,
+        Dictionary<string, string>? settings = null)
     {
         ArgumentNullException.ThrowIfNull(backing);
-        var api = new AdminApi(backing.NewDatabase(), redis ?? backing.Redis, services);
+        var api = new AdminApi(backing.NewDatabase(), redis ?? backing.Redis, services, settings);
         await api.WithDbAsync(async db =>
         {
             await db.Database.MigrateAsync(Token);
@@ -72,11 +87,39 @@ public sealed class AdminApi : IAsyncDisposable
     {
         await _factory.DisposeAsync();
         await _database.DisposeAsync();
+        if (Directory.Exists(UploadsFolder))
+        {
+            Directory.Delete(UploadsFolder, recursive: true);
+        }
     }
 
     /// <summary>A caller with its own cookies and, unless given, its own address.</summary>
     public Browser NewBrowser(string? ip = null) =>
         new(_factory.Server.CreateClient(), ip ?? $"10.0.{Interlocked.Increment(ref _browsers)}.1");
+
+    /// <summary>GET /api/v1… as a shopper, whom nobody knows.</summary>
+    public async Task<JsonElement> ReadPublicAsync(string path, string? acceptLanguage = null)
+    {
+        using var client = _factory.Server.CreateClient();
+        using var request = new HttpRequestMessage(HttpMethod.Get, "/api/v1" + path);
+        if (acceptLanguage is not null)
+        {
+            request.Headers.Add("Accept-Language", acceptLanguage);
+        }
+
+        using var response = await client.SendAsync(request, Token);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        return JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync(Token));
+    }
+
+    /// <summary>The same, for an address that answers with an error.</summary>
+    public async Task<(HttpStatusCode Status, string? Code)> ReadPublicFailureAsync(string path)
+    {
+        using var client = _factory.Server.CreateClient();
+        using var response = await client.GetAsync(new Uri("/api/v1" + path, UriKind.Relative), Token);
+        var problem = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync(Token));
+        return (response.StatusCode, problem.GetProperty("code").GetString());
+    }
 
     public Task<int> AddOwnerAsync() => AddAdminAsync(OwnerEmail, AdminRole.Owner);
 
