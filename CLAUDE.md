@@ -53,4 +53,8 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 - Open at most one design image, only for the screen being built now.
 - Pipe build/test/install output through `tail -n 40` or `grep -E "error|fail"`.
 - Use a subagent (Explore) for searching the codebase instead of reading many files.
+- Generated files (`openapi.json`, `schema.d.ts`, `Migrations/*`): grep for the part you need, never read them whole.
+- Failing tests: rerun only the failing test or file, and show only the failure, not the whole run.
+- In the browser, read pages with `get_page_text` / `find`; take a screenshot only to check layout, scaled to 0.5.
+- Load extra tools (browser, artifacts, sessions) only when the step needs them.
 - After finishing each phase in tasks.md, stop and tell me so I can /clear.
