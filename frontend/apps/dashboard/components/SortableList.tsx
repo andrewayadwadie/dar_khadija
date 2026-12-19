@@ -17,6 +17,7 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
+  rectSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { cx, Icon, useLocale } from "@dar-khadija/ui";
@@ -34,7 +35,7 @@ export interface SortableListProps<T extends { id: number }> {
   onReorder: (items: T[]) => void;
   /** For admins who may only look: the same list without handles. */
   disabled?: boolean;
-  /** Separate cards, or the lines of a table. */
+  /** Separate cards, the lines of a table, or tiles in rows, such as pictures. */
   look?: keyof typeof looks;
   children: (item: T) => ReactNode;
 }
@@ -50,7 +51,15 @@ const looks = {
     item: "bg-surface-raised py-3",
     lifted: "rounded-md outline outline-accent-text",
   },
+  grid: {
+    list: "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6",
+    item: "relative",
+    lifted: "rounded-md outline-2 outline-accent-text",
+  },
 };
+
+/** Tiles move in two directions; a list only up and down. */
+const isGrid = (look: keyof typeof looks) => look === "grid";
 
 /** A list that is put in order with a handle: by mouse, touch or keyboard. */
 export function SortableList<T extends { id: number }>({
@@ -106,7 +115,11 @@ export function SortableList<T extends { id: number }>({
         screenReaderInstructions: { draggable: t("instructions") },
       }}
     >
-      <SortableContext items={items} strategy={verticalListSortingStrategy} disabled={disabled}>
+      <SortableContext
+        items={items}
+        strategy={isGrid(look) ? rectSortingStrategy : verticalListSortingStrategy}
+        disabled={disabled}
+      >
         <div className="relative">
           {lifted && (
             // Over what is above the list, so that nothing moves. Screen readers hear it already.
@@ -164,8 +177,15 @@ function SortableItem({ id, name, disabled, look, children }: SortableItemProps)
   return (
     <li
       ref={setNodeRef}
-      // Only up and down: a list has no other direction, in Arabic or in English.
-      style={{ transform: transform ? `translateY(${transform.y}px)` : undefined, transition }}
+      // A list only up and down, in Arabic or in English; tiles also sideways.
+      style={{
+        transform: !transform
+          ? undefined
+          : isGrid(look)
+            ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
+            : `translateY(${transform.y}px)`,
+        transition,
+      }}
       className={cx(
         "flex items-start gap-2 motion-reduce:transition-none!",
         looks[look].item,
@@ -183,6 +203,8 @@ function SortableItem({ id, name, disabled, look, children }: SortableItemProps)
           // touch-none: on a phone the handle drags the item and does not scroll the page.
           className={cx(
             "grid size-11 flex-none touch-none place-items-center rounded-pill text-ink-muted transition duration-fast hover:bg-surface-sunken",
+            // Over the corner of the tile, which is all picture.
+            isGrid(look) && "absolute start-2 bottom-2 z-1 size-9 bg-surface-raised shadow-xs",
             isDragging ? "cursor-grabbing bg-accent-soft text-accent-text" : "cursor-grab",
           )}
         >

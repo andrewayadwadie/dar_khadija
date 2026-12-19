@@ -504,7 +504,15 @@
       "HOME_SECTION_SETTINGS_MISMATCH": "This setting does not belong to this section.",
       "PRODUCT_NOT_FOUND": "This product does not exist. It may have been deleted.",
       "PRODUCT_NOT_PUBLISHABLE": "The product is missing what shoppers need to see.",
-      "CATEGORY_NOT_FOUND": "This category does not exist."
+      "CATEGORY_NOT_FOUND": "This category does not exist.",
+      "IMAGE_INVALID": "The file is not a JPEG, PNG or WebP picture, or it is larger than 10 MB.",
+      "IMAGE_NOT_FOUND": "This picture no longer exists. Reload the page.",
+      "SKU_TAKEN": "This SKU belongs to another variant. Pick another or leave it empty.",
+      "SLUG_TAKEN": "This link is used by another product.",
+      "COMPARE_PRICE_INVALID": "The price before discount must be higher than the price.",
+      "STOCK_NEGATIVE": "A quantity cannot be below zero.",
+      "VARIANT_NOT_FOUND": "This variant no longer exists. Reload the page.",
+      "LOOKUP_NOT_FOUND": "One of the choices no longer exists. Reload the page."
     },
     "sortable": {
       "role": "sortable item",
@@ -942,6 +950,75 @@
         "bestSellerMark": "Best seller",
         "selectMatching": "Select all {total}",
         "more": "More for {name}"
+      },
+      "variants": {
+        "title": "Colours and sizes",
+        "lead": "Pick the colours and sizes and the table builds itself: every colour × every size.",
+        "formula": "{colors} × {sizes} = {total}",
+        "count": "{count, plural, one {{n} variant} other {{n} variants}}",
+        "colors": "Colours",
+        "sizes": "Sizes",
+        "sizeGroup": "Size group",
+        "groups": {
+          "Clothing": "Clothing",
+          "Shoes": "Shoes",
+          "Bags": "Bags",
+          "OneSize": "One size"
+        },
+        "noColors": "No active colours yet.",
+        "noSizes": "No active sizes in this group.",
+        "single": "One variant with no colour or size. Pick colours or sizes to split it.",
+        "setAll": "Set every quantity to",
+        "apply": "Apply",
+        "total": "Total: {pieces} in {variants}",
+        "pieces": "{count, plural, one {{n} piece} other {{n} pieces}}",
+        "columns": {
+          "color": "Colour",
+          "size": "Size",
+          "quantity": "Quantity",
+          "sku": "SKU",
+          "active": "Active"
+        },
+        "everything": "all pieces",
+        "quantityOf": "Quantity of",
+        "decrease": "Decrease",
+        "increase": "Increase",
+        "skuOf": "SKU of",
+        "activeOf": "Active:",
+        "low": "Low",
+        "out": "Out",
+        "note": "A quantity of zero means this colour and size is out of stock. A change here is recorded in the stock history as a stock-take correction. An empty SKU is filled in for you.",
+        "history": "Stock history",
+        "rowsLabel": "Variants"
+      },
+      "images": {
+        "title": "Pictures",
+        "lead": "Drag a picture to change the order. Link each picture to its colour.",
+        "count": "{count, plural, one {{n} picture} other {{n} pictures}}",
+        "drop": "Drop pictures here or choose them from your device",
+        "formats": "JPEG, PNG or WebP, up to 10 MB each. The first picture is the cover; the second shows when the card is hovered.",
+        "choose": "Choose pictures",
+        "saveFirst": "Save the draft first, then add pictures.",
+        "refused": "{count, plural, one {{n} file was not uploaded} other {{n} files were not uploaded}}",
+        "badType": "This format is not supported. Use JPEG, PNG or WebP.",
+        "tooBig": "The file is larger than 10 MB.",
+        "uploading": "Uploading {name}",
+        "cover": "Cover",
+        "hover": "Hover picture",
+        "allColors": "All colours",
+        "picture": "Picture {n}",
+        "edit": "Edit {name}",
+        "remove": "Delete {name}",
+        "removeTitle": "Delete the picture?",
+        "removeLead": "It is removed from the product and the store at once. This cannot be undone.",
+        "removeConfirm": "Delete picture",
+        "removed": "Picture deleted.",
+        "colorOf": "Colour of {name}",
+        "colorHint": "Shown when a shopper picks this colour.",
+        "altAr": "Alt text in Arabic",
+        "altEn": "Alt text in English",
+        "empty": "No pictures yet.",
+        "list": "Product pictures"
       }
     },
     "table": {
@@ -952,6 +1029,10 @@
       "previous": "Previous",
       "next": "Next",
       "page": "Page {page}"
+    },
+    "bilingual": {
+      "complete": "complete",
+      "missing": "{count, plural, one {{n} field missing} other {{n} fields missing}}"
     }
   }
 }
