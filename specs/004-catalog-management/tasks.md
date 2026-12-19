@@ -23,7 +23,7 @@
 
 **Purpose**: designs checked, packages ready, image formats settled.
 
-- [ ] T001 Confirm approved light Arabic designs exist in `docs/design/004/`, with a `README.md` like the one in `docs/design/003/`, for the category tree with its edit drawer, product list with bulk bar, product editor (with variant matrix and image manager), arrange-in-category view, best sellers, lookups list and form, size guide editor, stock history with the adjust dialog, and the low-stock list (desktop and mobile); if any is missing, ask Andrew and block only the screen tasks listed under Dependencies
+- [X] T001 Confirm approved light Arabic designs exist in `docs/design/004/`, with a `README.md` like the one in `docs/design/003/`, for the category tree with its edit drawer, product list with bulk bar, product editor (with variant matrix and image manager), arrange-in-category view, best sellers, lookups list and form, size guide editor, stock history with the adjust dialog, and the low-stock list (desktop and mobile); if any is missing, ask Andrew and block only the screen tasks listed under Dependencies
 - [X] T002 [P] Add `@tanstack/react-table` to `frontend/pnpm-workspace.yaml` and `frontend/apps/dashboard/package.json`
 - [X] T003 [P] Check whether the SkiaSharp build decodes AVIF with a small fixture in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/Fixtures/` and a test in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/AvifDecodeTests.cs`; record the result under Key design points: Images in `specs/004-catalog-management/plan.md`; if it does not decode, remove AVIF from FR-006 in `specs/004-catalog-management/spec.md` and refuse it with `IMAGE_INVALID`
 
@@ -47,7 +47,7 @@
 
 - [X] T011 Add a Catalogue section (categories, products, best sellers, lookups, low stock) under `/catalog/` for `catalog.read` to `frontend/apps/dashboard/lib/navigation.ts`, with `CATALOG/layout.tsx` and WriteAccess in `frontend/apps/dashboard/lib/write-access.tsx` (the 003 settings read-only context, made shared) that drives the read-only mode; write failing tests first in `frontend/apps/dashboard/lib/write-access.test.tsx`
 - [ ] T012 [P] Build BilingualFields (AR | EN tabs per field group with completeness dots, writing direction by content language) in `frontend/apps/dashboard/components/BilingualFields.tsx`; write failing tests first in `frontend/apps/dashboard/components/BilingualFields.test.tsx`: tab switching by keyboard, a dot for each empty required field, direction per language (depends on T001)
-- [ ] T013 [P] Build DataTable on TanStack Table (sorting, paging in the API's `{ items, page, pageSize, total }` shape, row selection, loading, empty and error states, Arabic-Indic digits in Arabic) in `frontend/apps/dashboard/components/DataTable.tsx`; write failing tests first in `frontend/apps/dashboard/components/DataTable.test.tsx` (depends on T001, T002)
+- [X] T013 [P] Build DataTable on TanStack Table (sorting, paging in the API's `{ items, page, pageSize, total }` shape, row selection, loading, empty and error states, Arabic-Indic digits in Arabic) in `frontend/apps/dashboard/components/DataTable.tsx`; write failing tests first in `frontend/apps/dashboard/components/DataTable.test.tsx` (depends on T001, T002)
 
 **Checkpoint**: lookups exist and can be managed through the API; a test change clears the new tags on the storefront.
 
@@ -189,7 +189,7 @@
 ### Implementation for User Story 6
 
 - [x] T058 [US6] Implement ListAdmin, Duplicate and BulkUpdate in `backend/src/DarKhadija.Application/Catalog/Products/` and map them (plan.md, Contracts: Products) in `backend/src/DarKhadija.Api/Endpoints/Admin/ProductsEndpoints.cs` (depends on T031, T040, T057)
-- [ ] T059 [US6] Build the product list in `CATALOG/products/page.tsx`: DataTable with cover, name, category, price, stock and status, search, filters kept in the address, selection with a bulk bar (activate, deactivate, move, best seller), a result summary that lists skipped products and why, and duplicate (depends on T013, T036, T058)
+- [X] T059 [US6] Build the product list in `CATALOG/products/page.tsx`: DataTable with cover, name, category, price, stock and status, search, filters kept in the address, selection with a bulk bar (activate, deactivate, move, best seller), a result summary that lists skipped products and why, and duplicate (depends on T013, T036, T058)
 - [ ] T060 [US6] Write `frontend/e2e/catalog-product-list.spec.ts` against the real API: search in Arabic, filter by low stock, duplicate, and both bulk cases above (depends on T059)
 
 **Checkpoint**: all six stories work.

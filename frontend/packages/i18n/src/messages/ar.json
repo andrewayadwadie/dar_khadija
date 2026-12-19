@@ -501,7 +501,10 @@
       "GOVERNORATE_INCOMPLETE": "المحافظة المتاحة تحتاج سعر شحن ومدة توصيل.",
       "GOVERNORATE_NOT_FOUND": "إحدى المحافظات لم تعد موجودة. أعيدي تحميل الصفحة.",
       "ORDER_OUT_OF_DATE": "تغيّرت القائمة أثناء الترتيب. أعيدي تحميل الصفحة ورتّبيها مرة أخرى.",
-      "HOME_SECTION_SETTINGS_MISMATCH": "هذا الإعداد لا يخص هذا القسم."
+      "HOME_SECTION_SETTINGS_MISMATCH": "هذا الإعداد لا يخص هذا القسم.",
+      "PRODUCT_NOT_FOUND": "هذا المنتج غير موجود، ربما اتحذف.",
+      "PRODUCT_NOT_PUBLISHABLE": "المنتج ناقصه بيانات قبل ما يظهر للعميلات.",
+      "CATEGORY_NOT_FOUND": "هذا القسم غير موجود."
     },
     "sortable": {
       "role": "عنصر قابل للترتيب",
@@ -840,7 +843,115 @@
       "readOnly": {
         "title": "عرض فقط",
         "text": "تعديل الكتالوج متاح للمدير والمالك. لو محتاجة تغيير، اطلبيه من أحدهما."
+      },
+      "products": {
+        "title": "المنتجات",
+        "lead": "{count, plural, zero {لا توجد منتجات} one {منتج واحد} two {منتجان} few {{shown} منتجات} many {{shown} منتجاً} other {{shown} منتج}} في {categories, plural, zero {لا أقسام} one {قسم واحد} two {قسمين} few {{cats} أقسام} many {{cats} قسماً} other {{cats} قسم}}. الترتيب داخل كل قسم من شاشة «ترتيب المنتجات».",
+        "new": "منتج جديد",
+        "filters": "الفلاتر",
+        "search": "بحث",
+        "searchPlaceholder": "اسم المنتج أو الكود أو الوسم",
+        "category": "القسم",
+        "bestSeller": "الأكثر مبيعاً",
+        "sort": "الترتيب",
+        "all": "الكل",
+        "clear": "مسح الفلاتر",
+        "bestSellerOptions": {
+          "all": "الأكثر مبيعاً: الكل",
+          "yes": "الأكثر مبيعاً فقط",
+          "no": "غير الأكثر مبيعاً"
+        },
+        "sorts": {
+          "Newest": "الأحدث",
+          "Oldest": "الأقدم",
+          "Name": "الاسم",
+          "PriceAsc": "السعر: من الأقل",
+          "PriceDesc": "السعر: من الأعلى",
+          "StockAsc": "المخزون: من الأقل",
+          "Updated": "آخر تعديل"
+        },
+        "statuses": {
+          "Draft": "مسودة",
+          "Active": "منشور",
+          "Archived": "مؤرشف"
+        },
+        "columns": {
+          "cover": "الصورة",
+          "name": "المنتج",
+          "category": "القسم",
+          "price": "السعر",
+          "stock": "المخزون",
+          "status": "الحالة",
+          "actions": "إجراءات"
+        },
+        "untitled": "منتج بدون اسم",
+        "out": "نفد",
+        "empty": "لا توجد منتجات بهذه الفلاتر.",
+        "actionsFor": "إجراءات {name}",
+        "edit": "تعديل",
+        "stockPage": "المخزون والحركة",
+        "duplicate": "عمل نسخة",
+        "duplicated": "اتعملت نسخة من {name} كمسودة.",
+        "selected": "{count, plural, one {منتج واحد محدد} two {منتجان محددان} few {{shown} منتجات محددة} many {{shown} منتجاً محدداً} other {{shown} منتج محدد}}",
+        "bulk": {
+          "label": "إجراءات على المنتجات المحددة",
+          "activate": "تفعيل",
+          "deactivate": "إيقاف",
+          "move": "نقل لقسم",
+          "bestSeller": "الأكثر مبيعاً",
+          "addBestSeller": "إضافة للأكثر مبيعاً",
+          "removeBestSeller": "إزالة من الأكثر مبيعاً",
+          "clear": "إلغاء التحديد"
+        },
+        "move": {
+          "title": "نقل المنتجات المحددة",
+          "text": "المنتجات تنزل في آخر القسم الجديد.",
+          "to": "القسم الجديد",
+          "choose": "اختاري القسم",
+          "confirm": "نقل"
+        },
+        "result": {
+          "updated": "{count, plural, zero {لم يتغيّر أي منتج.} one {اتحدّث منتج واحد.} two {اتحدّث منتجان.} few {اتحدّثت {shown} منتجات.} many {اتحدّث {shown} منتجاً.} other {اتحدّث {shown} منتج.}}",
+          "skipped": "{count, plural, one {منتج واحد لم يتغيّر:} two {منتجان لم يتغيّرا:} few {{shown} منتجات لم تتغيّر:} many {{shown} منتجاً لم يتغيّر:} other {{shown} منتج لم يتغيّر:}}",
+          "notFound": "المنتج اتحذف",
+          "missing": "ناقص: {items}",
+          "other": "لم يتغيّر"
+        },
+        "missing": {
+          "nameAr": "الاسم بالعربي",
+          "nameEn": "الاسم بالإنجليزي",
+          "descriptionAr": "الوصف بالعربي",
+          "descriptionEn": "الوصف بالإنجليزي",
+          "price": "سعر أكبر من صفر",
+          "image": "صورة واحدة على الأقل",
+          "variant": "مقاس أو لون متاح واحد على الأقل"
+        },
+        "allCategories": "كل الأقسام",
+        "chips": {
+          "all": "الكل",
+          "Active": "منشور",
+          "Draft": "مسودة",
+          "Archived": "مؤرشف",
+          "Low": "مخزون قليل",
+          "Out": "نفد"
+        },
+        "chipsLabel": "الحالة والمخزون",
+        "left": "باقي {count}",
+        "pieces": "{count, plural, one {قطعة واحدة} two {قطعتان} few {{shown} قطع} many {{shown} قطعة} other {{shown} قطعة}}",
+        "variants": "{count, plural, zero {بدون متغيرات} one {متغير واحد} two {متغيران} few {{shown} متغيرات} many {{shown} متغيراً} other {{shown} متغير}}",
+        "bestSellerMark": "ضمن الأكثر مبيعاً",
+        "selectMatching": "تحديد كل الـ {total}",
+        "more": "المزيد عن {name}"
       }
+    },
+    "table": {
+      "selectAll": "تحديد كل صفوف الصفحة",
+      "selectRow": "تحديد {name}",
+      "range": "عرض {from}–{to} من {total}",
+      "pages": "صفحات الجدول",
+      "previous": "السابق",
+      "next": "التالي",
+      "page": "الصفحة {page}"
     }
   }
 }

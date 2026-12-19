@@ -501,7 +501,10 @@
       "GOVERNORATE_INCOMPLETE": "An available governorate needs a shipping fee and a delivery time.",
       "GOVERNORATE_NOT_FOUND": "One of the governorates no longer exists. Reload the page.",
       "ORDER_OUT_OF_DATE": "The list changed while you were ordering it. Reload the page and order it again.",
-      "HOME_SECTION_SETTINGS_MISMATCH": "This setting does not belong to this section."
+      "HOME_SECTION_SETTINGS_MISMATCH": "This setting does not belong to this section.",
+      "PRODUCT_NOT_FOUND": "This product does not exist. It may have been deleted.",
+      "PRODUCT_NOT_PUBLISHABLE": "The product is missing what shoppers need to see.",
+      "CATEGORY_NOT_FOUND": "This category does not exist."
     },
     "sortable": {
       "role": "sortable item",
@@ -840,7 +843,115 @@
       "readOnly": {
         "title": "View only",
         "text": "Only a Manager or the Owner can change the catalogue. If something needs changing, ask one of them."
+      },
+      "products": {
+        "title": "Products",
+        "lead": "{count, plural, =0 {No products} one {1 product} other {{shown} products}} in {categories, plural, =0 {no categories} one {1 category} other {{cats} categories}}. Arrange each category from the “Arrange products” screen.",
+        "new": "New product",
+        "filters": "Filters",
+        "search": "Search",
+        "searchPlaceholder": "Product name, SKU or tag",
+        "category": "Category",
+        "bestSeller": "Best sellers",
+        "sort": "Sort by",
+        "all": "All",
+        "clear": "Clear filters",
+        "bestSellerOptions": {
+          "all": "Best sellers: all",
+          "yes": "Best sellers only",
+          "no": "Not best sellers"
+        },
+        "sorts": {
+          "Newest": "Newest",
+          "Oldest": "Oldest",
+          "Name": "Name",
+          "PriceAsc": "Price: low to high",
+          "PriceDesc": "Price: high to low",
+          "StockAsc": "Stock: lowest first",
+          "Updated": "Last changed"
+        },
+        "statuses": {
+          "Draft": "Draft",
+          "Active": "Published",
+          "Archived": "Archived"
+        },
+        "columns": {
+          "cover": "Picture",
+          "name": "Product",
+          "category": "Category",
+          "price": "Price",
+          "stock": "Stock",
+          "status": "Status",
+          "actions": "Actions"
+        },
+        "untitled": "Untitled product",
+        "out": "Out",
+        "empty": "No products match these filters.",
+        "actionsFor": "Actions for {name}",
+        "edit": "Edit",
+        "stockPage": "Stock and history",
+        "duplicate": "Duplicate",
+        "duplicated": "A draft copy of {name} was made.",
+        "selected": "{count, plural, one {1 product selected} other {{shown} products selected}}",
+        "bulk": {
+          "label": "Actions for the selected products",
+          "activate": "Activate",
+          "deactivate": "Deactivate",
+          "move": "Move to category",
+          "bestSeller": "Best sellers",
+          "addBestSeller": "Add to best sellers",
+          "removeBestSeller": "Remove from best sellers",
+          "clear": "Clear selection"
+        },
+        "move": {
+          "title": "Move the selected products",
+          "text": "They go to the end of the new category.",
+          "to": "New category",
+          "choose": "Choose a category",
+          "confirm": "Move"
+        },
+        "result": {
+          "updated": "{count, plural, =0 {No product was changed.} one {1 product was updated.} other {{shown} products were updated.}}",
+          "skipped": "{count, plural, one {1 product was not changed:} other {{shown} products were not changed:}}",
+          "notFound": "it was deleted",
+          "missing": "missing {items}",
+          "other": "not changed"
+        },
+        "missing": {
+          "nameAr": "the Arabic name",
+          "nameEn": "the English name",
+          "descriptionAr": "the Arabic description",
+          "descriptionEn": "the English description",
+          "price": "a price above 0",
+          "image": "at least one image",
+          "variant": "at least one active size or colour"
+        },
+        "allCategories": "All categories",
+        "chips": {
+          "all": "All",
+          "Active": "Published",
+          "Draft": "Draft",
+          "Archived": "Archived",
+          "Low": "Low stock",
+          "Out": "Out of stock"
+        },
+        "chipsLabel": "Status and stock",
+        "left": "{count} left",
+        "pieces": "{count, plural, one {1 piece} other {{shown} pieces}}",
+        "variants": "{count, plural, =0 {No variants} one {1 variant} other {{shown} variants}}",
+        "bestSellerMark": "Best seller",
+        "selectMatching": "Select all {total}",
+        "more": "More for {name}"
       }
+    },
+    "table": {
+      "selectAll": "Select every row on this page",
+      "selectRow": "Select {name}",
+      "range": "Showing {from}–{to} of {total}",
+      "pages": "Table pages",
+      "previous": "Previous",
+      "next": "Next",
+      "page": "Page {page}"
     }
   }
 }
