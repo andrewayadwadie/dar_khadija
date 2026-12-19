@@ -236,6 +236,30 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 var image = CatalogSetup.Id(product.GetProperty("images")[0]);
                 return () => _owner.DeleteAsync($"/products/{CatalogSetup.Id(product)}/images/{image}");
             }),
+            ["PUT /categories/{id:int}/products/order"] = (AuditActions.Updated, async () =>
+            {
+                var catalog = await CatalogAsync();
+                var first = CatalogSetup.Id(await catalog.CreateAsync(catalog.Body("First") with { Slug = "order-first" }));
+                var second = CatalogSetup.Id(await catalog.CreateAsync(catalog.Body("Second") with { Slug = "order-second" }));
+                return () => _owner.PutAsync($"/categories/{catalog.CategoryId}/products/order", new { ids = new[] { second, first } });
+            }),
+            ["PATCH /products/{id:int}/best-seller"] = (AuditActions.Updated, async () =>
+            {
+                var (_, product) = await ProductAsync();
+                return () => _owner.PatchAsync($"/products/{CatalogSetup.Id(product)}/best-seller", new { isBestSeller = true });
+            }),
+            ["PUT /best-sellers/order"] = (AuditActions.Updated, async () =>
+            {
+                var (catalog, _) = await ProductAsync();
+                foreach (var name in (string[])["Best one", "Best two"])
+                {
+                    var id = CatalogSetup.Id(await catalog.CreateAsync(catalog.Body(name) with { Slug = name.Replace(' ', '-').ToLowerInvariant() }));
+                    (await _owner.PatchAsync($"/products/{id}/best-seller", new { isBestSeller = true })).Ok();
+                }
+
+                var all = (await _owner.GetAsync("/best-sellers/order")).Json.EnumerateArray().Select(CatalogSetup.Id).Reverse();
+                return () => _owner.PutAsync("/best-sellers/order", new { ids = all.ToArray() });
+            }),
             ["POST /uploads/images"] = (AuditActions.ImageUploaded, () => Task.FromResult(
                 () => _owner.UploadAsync("/uploads/images", Pictures.Png(20, 10), "a.png", "image/png"))),
 

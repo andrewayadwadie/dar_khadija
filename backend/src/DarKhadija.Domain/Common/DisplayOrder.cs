@@ -26,9 +26,8 @@ public static class DisplayOrder
         ArgumentNullException.ThrowIfNull(positions);
 
         var byId = items.ToDictionary(item => item.Id);
-        if (positions.Count != byId.Count
-            || positions.Select(position => position.DisplayOrder).Distinct().Count() != positions.Count
-            || !byId.Keys.ToHashSet().SetEquals(positions.Select(position => position.Id)))
+        if (positions.Select(position => position.DisplayOrder).Distinct().Count() != positions.Count
+            || !NamesEach(byId.Keys, [.. positions.Select(position => position.Id)]))
         {
             return OutOfDate;
         }
@@ -40,6 +39,14 @@ public static class DisplayOrder
         }
 
         return Result.Success();
+    }
+
+    /// <summary>True when <paramref name="ids"/> names every one of <paramref name="itemIds"/> exactly once.</summary>
+    public static bool NamesEach(IEnumerable<int> itemIds, IReadOnlyCollection<int> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var items = itemIds.ToHashSet();
+        return ids.Count == items.Count && ids.Distinct().Count() == ids.Count && items.SetEquals(ids);
     }
 
     /// <summary>The place of a new item: after all others.</summary>

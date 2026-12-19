@@ -11,22 +11,22 @@ public class ProductTests
     private static readonly Dictionary<int, string> NoColors = [];
     private static readonly Dictionary<int, string> NoSizes = [];
 
-    private static Money Egp(decimal amount) => Money.Create(amount).Value;
+    internal static Money Egp(decimal amount) => Money.Create(amount).Value;
 
-    private static ProductPrices Prices(decimal price, decimal? compareAt = null) =>
+    internal static ProductPrices Prices(decimal price, decimal? compareAt = null) =>
         new(Egp(price), compareAt is { } was ? Egp(was) : null, null);
 
-    private static ProductContent Content(
+    internal static ProductContent Content(
         string? nameAr = "فستان سهرة", string? nameEn = "Evening dress",
         string? descriptionAr = "<p>قماش ناعم</p>", string? descriptionEn = "<p>Soft fabric</p>", int categoryId = 1) =>
         new(nameAr, nameEn, null, null, descriptionAr, descriptionEn, categoryId, 1, 1, null, null, null,
             null, null, null, null, null, null, null, null, null, null, null, null, null, [], []);
 
-    private static Product Draft(ProductContent? content = null, decimal price = 1200) =>
+    internal static Product Draft(ProductContent? content = null, decimal price = 1200) =>
         Product.Create(content ?? Content(), Slug.Create("evening-dress").Value, Prices(price), 1).Value;
 
     /// <summary>Ids come from the database, so tests give them by hand.</summary>
-    private static T WithId<T>(T entity, int id)
+    internal static T WithId<T>(T entity, int id)
     {
         var type = typeof(T);
         while (type.GetProperty("Id", System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly) is null)

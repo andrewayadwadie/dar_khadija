@@ -72,6 +72,11 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["PUT /products/{id:int}/images/order"] = ManagerUp,
         ["PATCH /products/{id:int}/images/{imageId:int}"] = ManagerUp,
         ["DELETE /products/{id:int}/images/{imageId:int}"] = ManagerUp,
+        ["GET /categories/{id:int}/products/order"] = SignedIn,
+        ["PUT /categories/{id:int}/products/order"] = ManagerUp,
+        ["GET /best-sellers/order"] = SignedIn,
+        ["PUT /best-sellers/order"] = ManagerUp,
+        ["PATCH /products/{id:int}/best-seller"] = ManagerUp,
     };
 
     [Fact]

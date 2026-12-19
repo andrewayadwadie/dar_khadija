@@ -63,7 +63,7 @@ public sealed class ProductOccasion
 /// A product with its variants and pictures (FR-004 to FR-006). It is shown to shoppers only when Active and
 /// its category and that category's parent are active (FR-001a). Deleting only marks it.
 /// </summary>
-public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAudited, ISoftDelete
+public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAudited, ISoftDelete, IOrdered
 {
     public const int MaxNameLength = 150;
     public const int MaxShortDescriptionLength = 300;
@@ -255,6 +255,25 @@ public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAud
 
     /// <summary>Hides it from shoppers; it keeps its best-seller place (FR-015).</summary>
     public void Archive() => Status = ProductStatus.Archived;
+
+    /// <summary>
+    /// Flagged, it goes to <paramref name="nextPlace"/>, the end of the best sellers; unflagged, it leaves the list.
+    /// Asking again for what it already is changes nothing, so it keeps its place.
+    /// </summary>
+    public void MarkBestSeller(bool isBestSeller, int nextPlace)
+    {
+        if (isBestSeller == IsBestSeller)
+        {
+            return;
+        }
+
+        IsBestSeller = isBestSeller;
+        BestSellerOrder = isBestSeller ? nextPlace : null;
+    }
+
+    void IOrdered.MoveTo(int position) => DisplayOrder = position;
+
+    internal void PlaceAmongBestSellers(int place) => BestSellerOrder = place;
 
     public void UpdateSearchText(string searchText) => SearchText = searchText ?? "";
 
