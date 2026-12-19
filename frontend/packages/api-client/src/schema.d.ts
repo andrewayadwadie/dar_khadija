@@ -412,6 +412,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every category in order, children under their parent, inactive ones included */
+        get: operations["listCategoryTree"];
+        put?: never;
+        /** Adds a category at the end of its parent's list; the slug is made from the English name when empty */
+        post: operations["createCategory"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categories/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Arranges the whole tree, two levels at most, or changes nothing */
+        put: operations["reorderCategories"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categories/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One category with all its fields */
+        get: operations["getCategory"];
+        /** Replaces a category's fields; turning it off hides it, its children and their products from shoppers */
+        put: operations["updateCategory"];
+        post?: never;
+        /** Marks a category deleted; refused while it has child categories or products */
+        delete: operations["deleteCategory"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/pages": {
         parameters: {
             query?: never;
@@ -811,6 +865,69 @@ export interface components {
         };
         BeginTwoFactorSetup: {
             challengeToken?: null | string;
+        };
+        CategoryBody: {
+            nameAr: null | string;
+            nameEn: null | string;
+            slug: null | string;
+            /** Format: int32 */
+            parentId: null | number;
+            descriptionAr: null | string;
+            descriptionEn: null | string;
+            imageUrl: null | string;
+            bannerImageUrl: null | string;
+            showOnHome: boolean;
+            /** Format: int32 */
+            homeProductsCount: null | number;
+            isActive: boolean;
+            seoTitleAr: null | string;
+            seoTitleEn: null | string;
+            seoDescriptionAr: null | string;
+            seoDescriptionEn: null | string;
+        };
+        CategoryNode: {
+            /** Format: int32 */
+            id: number;
+            nameAr: string;
+            nameEn: string;
+            slug: string;
+            imageUrl: null | string;
+            /** Format: int32 */
+            displayOrder: number;
+            showOnHome: boolean;
+            isActive: boolean;
+            children: components["schemas"]["CategoryNode"][];
+        };
+        CategoryOrderItem: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            parentId: null | number;
+            /** Format: int32 */
+            displayOrder: number;
+        };
+        CategoryView: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            parentId: null | number;
+            nameAr: string;
+            nameEn: string;
+            slug: string;
+            descriptionAr: null | string;
+            descriptionEn: null | string;
+            imageUrl: null | string;
+            bannerImageUrl: null | string;
+            /** Format: int32 */
+            displayOrder: number;
+            showOnHome: boolean;
+            /** Format: int32 */
+            homeProductsCount: number;
+            isActive: boolean;
+            seoTitleAr: null | string;
+            seoTitleEn: null | string;
+            seoDescriptionAr: null | string;
+            seoDescriptionEn: null | string;
         };
         ChangeFirstPassword: {
             challengeToken: string;
@@ -2141,6 +2258,196 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["PagedListOfAuditEntry"];
                 };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listCategoryTree: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryNode"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reorderCategories: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryOrderItem"][];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryNode"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CategoryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteCategory: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Error */
             default: {

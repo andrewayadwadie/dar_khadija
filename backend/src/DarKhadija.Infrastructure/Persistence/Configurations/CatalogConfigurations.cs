@@ -67,3 +67,22 @@ internal sealed class SizeConfiguration : IEntityTypeConfiguration<Size>
         builder.HasIndex(size => new { size.Group, size.DisplayOrder });
     }
 }
+
+internal sealed class CategoryConfiguration : IEntityTypeConfiguration<Category>
+{
+    public void Configure(EntityTypeBuilder<Category> builder)
+    {
+        builder.ComplexProperty(category => category.Name, text => text.HasMaxLength(Category.MaxNameLength));
+        builder.ComplexProperty(category => category.Description, text => text.HasMaxLength(Category.MaxDescriptionLength));
+        builder.ComplexProperty(category => category.SeoTitle, text => text.HasMaxLength(Category.MaxSeoTitleLength));
+        builder.ComplexProperty(category => category.SeoDescription, text => text.HasMaxLength(Category.MaxSeoDescriptionLength));
+        builder.HasOne<Category>().WithMany().HasForeignKey(category => category.ParentId).OnDelete(DeleteBehavior.Restrict);
+
+        // A deleted category gives its slug back.
+        builder.HasIndex(category => category.Slug).IsUnique().HasFilter("[IsDeleted] = 0");
+        builder.HasIndex(category => new { category.ParentId, category.DisplayOrder });
+        builder.ToTable(table => table.HasCheckConstraint(
+            "CK_Categories_HomeProductsCount",
+            $"HomeProductsCount BETWEEN {Category.MinHomeProductsCount} AND {Category.MaxHomeProductsCount}"));
+    }
+}

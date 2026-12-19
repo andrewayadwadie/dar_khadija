@@ -20,6 +20,18 @@ public static class CatalogErrors
         Fields = new Dictionary<string, string[]> { ["code"] = ["This size already exists in this group."] },
     };
 
+    public static readonly Error CategoryNotFound = new("CATEGORY_NOT_FOUND", "There is no such category.", ErrorType.NotFound);
+
+    public static readonly Error CategoryDepthExceeded = new(
+        "CATEGORY_DEPTH_EXCEEDED", "Categories go two levels deep at most.", ErrorType.Conflict)
+    {
+        Fields = new Dictionary<string, string[]> { ["parentId"] = ["Categories go two levels deep at most."] },
+    };
+
+    /// <summary>Deleting would leave products or child categories without a home; deactivating is offered instead.</summary>
+    public static readonly Error CategoryHasProducts = new(
+        "CATEGORY_HAS_PRODUCTS", "Move its products and child categories out, or deactivate it instead.", ErrorType.Conflict);
+
     /// <summary>The same code as a request the validator refuses.</summary>
     public static Error Invalid(string field, string message) => new(
         "VALIDATION_FAILED", "One or more fields are invalid.", ErrorType.Validation)

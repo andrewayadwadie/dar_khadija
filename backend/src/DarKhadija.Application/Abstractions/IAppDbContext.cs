@@ -51,6 +51,8 @@ public interface IAppDbContext
 
     DbSet<Fit> Fits { get; }
 
+    DbSet<Category> Categories { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 
     /// <summary>Commits when <paramref name="operation"/> succeeds; rolls back on a failed result or an exception.</summary>

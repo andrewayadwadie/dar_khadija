@@ -50,11 +50,17 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["GET /home-sections"] = ManagerUp,
         ["PUT /home-sections"] = OwnerOnly,
         ["GET /social-links"] = ManagerUp,
-        ["POST /uploads/images"] = OwnerOnly,
+        ["POST /uploads/images"] = ManagerUp, // Settings (Owner) or catalogue (Manager up) pictures.
         ["GET /lookups/{kind}"] = SignedIn,
         ["POST /lookups/{kind}"] = ManagerUp,
         ["PUT /lookups/{kind}/order"] = ManagerUp,
         ["PUT /lookups/{kind}/{id:int}"] = ManagerUp,
+        ["GET /categories"] = SignedIn,
+        ["POST /categories"] = ManagerUp,
+        ["PUT /categories/order"] = ManagerUp,
+        ["GET /categories/{id:int}"] = SignedIn,
+        ["PUT /categories/{id:int}"] = ManagerUp,
+        ["DELETE /categories/{id:int}"] = ManagerUp,
     };
 
     [Fact]

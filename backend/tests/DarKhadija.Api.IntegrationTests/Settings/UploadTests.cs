@@ -129,15 +129,18 @@ public sealed class UploadTests(Backing backing) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Manager_may_not_upload()
+    public async Task Orders_staff_may_not_upload_and_a_manager_may_for_the_catalogue()
     {
+        await _api.AddAdminAsync("staff@example.com", AdminRole.OrdersStaff);
         await _api.AddAdminAsync("manager@example.com", AdminRole.Manager);
+        var staff = await _api.SignInAsync("staff@example.com");
         var manager = await _api.SignInAsync("manager@example.com");
 
-        (await manager.UploadAsync(Path, Pictures.Png(10, 10), "a.png", "image/png"))
+        (await staff.UploadAsync(Path, Pictures.Png(10, 10), "a.png", "image/png"))
             .Refused(HttpStatusCode.Forbidden, "FORBIDDEN");
-
         Assert.Empty(Stored());
+
+        (await manager.UploadAsync(Path, Pictures.Png(10, 10), "a.png", "image/png")).Ok(); // T018: catalog.write.
     }
 
     [Fact]

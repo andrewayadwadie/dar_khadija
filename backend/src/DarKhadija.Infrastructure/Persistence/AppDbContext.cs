@@ -61,6 +61,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<Fit> Fits => Set<Fit>();
 
+    public DbSet<Category> Categories => Set<Category>();
+
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)
     {

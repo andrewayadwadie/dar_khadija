@@ -9,7 +9,9 @@ namespace DarKhadija.Api.Endpoints.Admin;
 internal sealed class UploadsEndpoints : IEndpointGroup
 {
     public void Map(IEndpointRouteBuilder api) => api
-        .MapAdminGroup("/uploads").WithTags("Uploads").RequirePermission(Permissions.SettingsWrite)
+        .MapAdminGroup("/uploads").WithTags("Uploads")
+        // Settings pictures (003) and category and product pictures (004).
+        .RequireAnyPermission(Permissions.SettingsWrite, Permissions.CatalogWrite)
         .MapPost("/images", async (IFormFile? file, IDispatcher dispatcher, CancellationToken token) =>
         {
             await using var content = file?.OpenReadStream() ?? Stream.Null;

@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219123620_CatalogLookups";
+    public override string LastMigrationId => "20261219130434_Categories";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -239,6 +239,128 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EntityType", "EntityId");
 
                 b.ToTable("AuditLogs");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Category", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("BannerImageUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("nvarchar(2048)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<int>("HomeProductsCount")
+                    .HasColumnType("int");
+
+                b.Property<string>("ImageUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("nvarchar(2048)");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<int?>("ParentId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("ShowOnHome")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Description", "DarKhadija.Domain.Catalog.Category.Description#LocalizedText", b1 =>
+                    {
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(1000)
+                            .HasColumnType("nvarchar(1000)")
+                            .HasColumnName("DescriptionAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(1000)
+                            .HasColumnType("nvarchar(1000)")
+                            .HasColumnName("DescriptionEn");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "DarKhadija.Domain.Catalog.Category.Name#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "SeoDescription", "DarKhadija.Domain.Catalog.Category.SeoDescription#LocalizedText", b1 =>
+                    {
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(200)
+                            .HasColumnType("nvarchar(200)")
+                            .HasColumnName("SeoDescriptionAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(200)
+                            .HasColumnType("nvarchar(200)")
+                            .HasColumnName("SeoDescriptionEn");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "SeoTitle", "DarKhadija.Domain.Catalog.Category.SeoTitle#LocalizedText", b1 =>
+                    {
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(70)
+                            .HasColumnType("nvarchar(70)")
+                            .HasColumnName("SeoTitleAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(70)
+                            .HasColumnType("nvarchar(70)")
+                            .HasColumnName("SeoTitleEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
+
+                b.HasIndex("ParentId", "DisplayOrder");
+
+                b.ToTable("Categories", t =>
+                    {
+                        t.HasCheckConstraint("CK_Categories_HomeProductsCount", "HomeProductsCount BETWEEN 4 AND 24");
+                    });
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.AgeGroup", b =>
@@ -1319,6 +1441,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("DarKhadija.Domain.Admins.AdminUser", null)
                     .WithMany()
                     .HasForeignKey("AdminUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Category", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.Category", null)
+                    .WithMany()
+                    .HasForeignKey("ParentId")
                     .OnDelete(DeleteBehavior.Restrict);
             });
 #pragma warning restore 612, 618

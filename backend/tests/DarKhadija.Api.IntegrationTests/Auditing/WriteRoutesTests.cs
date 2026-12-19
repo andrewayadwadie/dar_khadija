@@ -161,6 +161,23 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 var ids = (await _owner.GetAsync("/lookups/seasons")).Json.EnumerateArray().Select(row => row.GetProperty("id").GetInt32());
                 return () => _owner.PutAsync("/lookups/seasons/order", new LookupOrderBody([.. ids.Reverse()]));
             }),
+            ["POST /categories"] = (AuditActions.Created, () => Task.FromResult(
+                () => _owner.PostAsync("/categories", new CategoryBody("فساتين", "Dresses")))),
+            ["PUT /categories/{id:int}"] = (AuditActions.Updated, async () =>
+            {
+                var id = (await _owner.PostAsync("/categories", new CategoryBody("عبايات", "Abayas"))).Json.GetProperty("id").GetInt32();
+                return () => _owner.PutAsync($"/categories/{id}", new CategoryBody("عبايات", "Abayas", IsActive: false));
+            }),
+            ["PUT /categories/order"] = (AuditActions.Updated, async () =>
+            {
+                var ids = (await _owner.GetAsync("/categories")).Json.EnumerateArray().Select(row => row.GetProperty("id").GetInt32()).ToList();
+                return () => _owner.PutAsync("/categories/order", ids.Select((id, index) => new CategoryOrderItem(id, null, ids.Count - index)));
+            }),
+            ["DELETE /categories/{id:int}"] = (AuditActions.Deleted, async () =>
+            {
+                var id = (await _owner.PostAsync("/categories", new CategoryBody("مؤقت", "Temporary"))).Json.GetProperty("id").GetInt32();
+                return () => _owner.DeleteAsync($"/categories/{id}");
+            }),
             ["POST /uploads/images"] = (AuditActions.ImageUploaded, () => Task.FromResult(
                 () => _owner.UploadAsync("/uploads/images", Pictures.Png(20, 10), "a.png", "image/png"))),
 

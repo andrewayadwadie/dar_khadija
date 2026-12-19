@@ -37,6 +37,11 @@ internal static class AdminAuth
         where TBuilder : IEndpointConventionBuilder =>
         endpoint.RequireAuthorization(policy => policy.RequireClaim(Permissions.ClaimType, permission));
 
+    /// <summary>Allowed with any one of <paramref name="permissions"/>.</summary>
+    public static TBuilder RequireAnyPermission<TBuilder>(this TBuilder endpoint, params string[] permissions)
+        where TBuilder : IEndpointConventionBuilder =>
+        endpoint.RequireAuthorization(policy => policy.RequireClaim(Permissions.ClaimType, permissions));
+
     /// <summary>The signature is valid; now the session and the role are read from the database.</summary>
     private static async Task CheckSessionAsync(TokenValidatedContext context)
     {

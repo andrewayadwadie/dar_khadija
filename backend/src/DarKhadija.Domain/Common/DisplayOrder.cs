@@ -14,7 +14,8 @@ public sealed record ItemPosition(int Id, int DisplayOrder);
 /// <summary>The one rule for every list that can be reordered.</summary>
 public static class DisplayOrder
 {
-    private static readonly Error OutOfDate = new(
+    /// <summary>Also for lists with their own rules, such as the category tree.</summary>
+    public static readonly Error OutOfDate = new(
         "ORDER_OUT_OF_DATE", "The list has changed, or the order does not name every item once.", ErrorType.Conflict);
 
     /// <summary>Moves every item, or none when <paramref name="positions"/> is not exactly the same set.</summary>
