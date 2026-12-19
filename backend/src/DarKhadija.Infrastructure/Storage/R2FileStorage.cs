@@ -45,6 +45,17 @@ internal sealed class R2FileStorage(StorageOptions options) : IFileStorage, IDis
         await _client.PutObjectAsync(request, cancellationToken);
     }
 
+    /// <summary>Copied inside the bucket, with its type and cache header.</summary>
+    public async Task CopyAsync(string fromPath, string toPath, CancellationToken cancellationToken) =>
+        await _client.CopyObjectAsync(new CopyObjectRequest
+        {
+            SourceBucket = _bucket,
+            SourceKey = fromPath,
+            DestinationBucket = _bucket,
+            DestinationKey = toPath,
+            MetadataDirective = S3MetadataDirective.COPY,
+        }, cancellationToken);
+
     public async Task DeleteAsync(string path, CancellationToken cancellationToken) =>
         await _client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = _bucket, Key = path }, cancellationToken);
 

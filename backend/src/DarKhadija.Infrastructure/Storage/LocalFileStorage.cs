@@ -13,6 +13,14 @@ internal sealed class LocalFileStorage(StorageOptions options) : IFileStorage
         await File.WriteAllBytesAsync(file, content, cancellationToken);
     }
 
+    public Task CopyAsync(string fromPath, string toPath, CancellationToken cancellationToken)
+    {
+        var file = Path.Combine(options.LocalFolder, toPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+        File.Copy(Path.Combine(options.LocalFolder, fromPath), file);
+        return Task.CompletedTask;
+    }
+
     public Task DeleteAsync(string path, CancellationToken cancellationToken)
     {
         File.Delete(Path.Combine(options.LocalFolder, path)); // Nothing happens when it is not there.

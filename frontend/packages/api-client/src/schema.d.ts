@@ -598,10 +598,238 @@ export interface paths {
         /** Replaces an item's fields; an inactive item stays on its products but is no longer offered */
         put: operations["updateLookup"];
         post?: never;
+        /** Deletes an item no product uses; one in use gives 409 LOOKUP_IN_USE with productCount */
+        delete: operations["deleteLookup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/categories/{id}/products/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every product of the category in its order, drafts and archived ones included */
+        get: operations["getCategoryProductOrder"];
+        /** Puts every product of the category in this order, or none (409 ORDER_OUT_OF_DATE) */
+        put: operations["reorderCategoryProducts"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/best-sellers/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every best seller, from any category, in their own order */
+        get: operations["getBestSellerOrder"];
+        /** Puts every best seller in this order, or none (409 ORDER_OUT_OF_DATE) */
+        put: operations["reorderBestSellers"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/best-seller": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Flags the product as a best seller, last in their list, or takes it out */
+        patch: operations["setBestSeller"];
+        trace?: never;
+    };
+    "/api/v1/admin/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The product list: search in Arabic however it is written or by SKU, filters, sorting and pages */
+        get: operations["listProducts"];
+        put?: never;
+        /** Adds a draft at the end of its category; the slug is made from the English name when empty */
+        post: operations["createProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** A draft copy last in the same category, with a new slug, copied pictures and new variants without stock */
+        post: operations["duplicateProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/bulk": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Activates, deactivates, moves or sets best seller on each product on its own; lists the ones skipped and why */
+        post: operations["bulkUpdateProducts"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One product with its variants and pictures; the cost price only for admins who may change the catalogue */
+        get: operations["getProduct"];
+        /** Replaces a product's fields; 409 CONCURRENCY_CONFLICT when someone changed it since rowVersion */
+        put: operations["updateProduct"];
+        post?: never;
+        /** Marks a product deleted */
+        delete: operations["deleteProduct"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Shows a product to shoppers; PRODUCT_NOT_PUBLISHABLE lists what is missing */
+        post: operations["publishProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Hides a product from shoppers */
+        post: operations["archiveProduct"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/variants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces the colour and size matrix with its stock; 409 CONCURRENCY_CONFLICT when the product changed */
+        put: operations["saveProductVariants"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds up to 10 JPEG, PNG or WebP pictures of at most 10 MB each, stored as WebP; IMAGE_INVALID otherwise */
+        post: operations["uploadProductImages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/images/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Puts every picture in this order, the cover first; 409 ORDER_OUT_OF_DATE or CONCURRENCY_CONFLICT */
+        put: operations["reorderProductImages"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/products/{id}/images/{imageId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Takes a picture off; its files are deleted in the background */
+        delete: operations["deleteProductImage"];
+        options?: never;
+        head?: never;
+        /** Saves a picture's alt text and the colour it shows */
+        patch: operations["describeProductImage"];
         trace?: never;
     };
     "/api/v1/admin/security-settings": {
@@ -758,6 +986,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/size-guides": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every size guide */
+        get: operations["listSizeGuides"];
+        put?: never;
+        /** Adds the guide of a category or a product type (409 SIZE_GUIDE_TAKEN when it has one) */
+        post: operations["createSizeGuide"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/size-guides/find": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The guide a product shows: its category's, else the parent category's, else its type's */
+        get: operations["findSizeGuide"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/size-guides/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["getSizeGuide"];
+        put: operations["updateSizeGuide"];
+        post?: never;
+        delete: operations["deleteSizeGuide"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/variants/{id}/stock-adjust": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Adds to or takes from a variant's stock with a reason (400 STOCK_NEGATIVE) */
+        post: operations["adjustStock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/variants/{id}/stock-history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every stock movement of the variant, newest first */
+        get: operations["getStockHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/stock/low": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Variants still offered with less stock than the shop's threshold, out of stock first */
+        get: operations["listLowStock"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/uploads/images": {
         parameters: {
             query?: never;
@@ -866,6 +1196,28 @@ export interface components {
         BeginTwoFactorSetup: {
             challengeToken?: null | string;
         };
+        BestSellerBody: {
+            isBestSeller: boolean;
+        };
+        /** @enum {unknown} */
+        BulkProductAction: "Activate" | "Deactivate" | "Move" | "BestSeller";
+        BulkProductsBody: {
+            ids: number[];
+            action: components["schemas"]["BulkProductAction"];
+            /** Format: int32 */
+            categoryId?: null | number;
+            isBestSeller?: null | boolean;
+        };
+        BulkProductsResult: {
+            updated: number[];
+            skipped: components["schemas"]["BulkSkip"][];
+        };
+        BulkSkip: {
+            /** Format: int32 */
+            id: number;
+            code: string;
+            missing: string[];
+        };
         CategoryBody: {
             nameAr: null | string;
             nameEn: null | string;
@@ -960,6 +1312,12 @@ export interface components {
             role: components["schemas"]["AdminRole"];
             temporaryPassword: string;
         };
+        DescribeImageBody: {
+            altAr: null | string;
+            altEn: null | string;
+            /** Format: int32 */
+            colorId: null | number;
+        };
         DisableTwoFactor: {
             code?: null | string;
             recoveryCode?: null | string;
@@ -1046,6 +1404,7 @@ export interface components {
         };
         /** Format: binary */
         IFormFile: string;
+        IFormFileCollection: components["schemas"]["IFormFile"][];
         JsonElement: unknown;
         Login: {
             email: string;
@@ -1084,8 +1443,41 @@ export interface components {
             code: null | string;
             group: null | components["schemas"]["SizeGroup"];
         };
+        LowStockItem: {
+            /** Format: int32 */
+            variantId: number;
+            /** Format: int32 */
+            productId: number;
+            productNameAr: null | string;
+            productNameEn: null | string;
+            productStatus: components["schemas"]["ProductStatus"];
+            sku: null | string;
+            /** Format: int32 */
+            colorId: null | number;
+            colorNameAr: null | string;
+            colorNameEn: null | string;
+            /** Format: int32 */
+            sizeId: null | number;
+            sizeCode: null | string;
+            /** Format: int32 */
+            stockQuantity: number;
+        };
         NewRecoveryCodes: {
             recoveryCodes: string[];
+        };
+        OrderedProduct: {
+            /** Format: int32 */
+            id: number;
+            nameAr: null | string;
+            nameEn: null | string;
+            slug: string;
+            status: components["schemas"]["ProductStatus"];
+            /** Format: double */
+            price: number;
+            /** Format: int32 */
+            categoryId: number;
+            isBestSeller: boolean;
+            cover: null | components["schemas"]["ProductImageView"];
         };
         PageDetails: {
             key: string;
@@ -1110,6 +1502,33 @@ export interface components {
         };
         PagedListOfAuditEntry: {
             items: components["schemas"]["AuditEntry"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
+        PagedListOfLowStockItem: {
+            items: components["schemas"]["LowStockItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
+        PagedListOfProductListItem: {
+            items: components["schemas"]["ProductListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
+        PagedListOfStockMovementView: {
+            items: components["schemas"]["StockMovementView"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -1175,6 +1594,175 @@ export interface components {
             };
             /** Format: date-time */
             lockoutEndsAt?: null | string;
+            missing?: null | string[];
+            /** Format: int32 */
+            productCount?: null | number;
+        };
+        ProductBody: {
+            nameAr: null | string;
+            nameEn: null | string;
+            slug: null | string;
+            shortDescriptionAr: null | string;
+            shortDescriptionEn: null | string;
+            descriptionHtmlAr: null | string;
+            descriptionHtmlEn: null | string;
+            /** Format: int32 */
+            categoryId: number;
+            /** Format: int32 */
+            productTypeId: number;
+            /** Format: int32 */
+            ageGroupId: number;
+            /** Format: int32 */
+            materialId: null | number;
+            /** Format: int32 */
+            fitId: null | number;
+            /** Format: int32 */
+            seasonId: null | number;
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            compareAtPrice: null | number;
+            /** Format: double */
+            costPrice: null | number;
+            /** Format: date */
+            newUntil: null | string;
+            careAr: null | string;
+            careEn: null | string;
+            modelInfoAr: null | string;
+            modelInfoEn: null | string;
+            videoUrl: null | string;
+            /** Format: int32 */
+            weightGrams: null | number;
+            searchKeywordsAr: null | string;
+            searchKeywordsEn: null | string;
+            seoTitleAr: null | string;
+            seoTitleEn: null | string;
+            seoDescriptionAr: null | string;
+            seoDescriptionEn: null | string;
+            tagIds: null | number[];
+            occasionIds: null | number[];
+            rowVersion: null | string;
+        };
+        ProductImageView: {
+            /** Format: int32 */
+            id: number;
+            url: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            widths: number[];
+            lqip: string;
+            altAr: null | string;
+            altEn: null | string;
+            /** Format: int32 */
+            colorId: null | number;
+            /** Format: int32 */
+            displayOrder: number;
+        };
+        ProductListItem: {
+            /** Format: int32 */
+            id: number;
+            nameAr: null | string;
+            nameEn: null | string;
+            slug: string;
+            status: components["schemas"]["ProductStatus"];
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            compareAtPrice: null | number;
+            /** Format: int32 */
+            categoryId: number;
+            categoryNameAr: string;
+            categoryNameEn: string;
+            isBestSeller: boolean;
+            /** Format: int32 */
+            stock: number;
+            isLowStock: boolean;
+            /** Format: int32 */
+            variantCount: number;
+            cover: null | components["schemas"]["ProductImageView"];
+            /** Format: date-time */
+            publishedAt: null | string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        ProductOrderBody: {
+            ids: number[];
+        };
+        /** @enum {unknown} */
+        ProductSort: "Newest" | "Oldest" | "Name" | "PriceAsc" | "PriceDesc" | "StockAsc" | "Updated";
+        /** @enum {unknown} */
+        ProductStatus: "Draft" | "Active" | "Archived";
+        /** @enum {unknown} */
+        ProductStockFilter: "Low" | "Out";
+        ProductVariantView: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            colorId: null | number;
+            /** Format: int32 */
+            sizeId: null | number;
+            sku: null | string;
+            /** Format: int32 */
+            stockQuantity: number;
+            isActive: boolean;
+        };
+        ProductView: {
+            /** Format: int32 */
+            id: number;
+            status: components["schemas"]["ProductStatus"];
+            nameAr: null | string;
+            nameEn: null | string;
+            slug: string;
+            shortDescriptionAr: null | string;
+            shortDescriptionEn: null | string;
+            descriptionHtmlAr: null | string;
+            descriptionHtmlEn: null | string;
+            /** Format: int32 */
+            categoryId: number;
+            /** Format: int32 */
+            productTypeId: number;
+            /** Format: int32 */
+            ageGroupId: number;
+            /** Format: int32 */
+            materialId: null | number;
+            /** Format: int32 */
+            fitId: null | number;
+            /** Format: int32 */
+            seasonId: null | number;
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            compareAtPrice: null | number;
+            /** Format: double */
+            costPrice: null | number;
+            /** Format: date-time */
+            publishedAt: null | string;
+            /** Format: date */
+            newUntil: null | string;
+            isBestSeller: boolean;
+            /** Format: int32 */
+            displayOrder: number;
+            careAr: null | string;
+            careEn: null | string;
+            modelInfoAr: null | string;
+            modelInfoEn: null | string;
+            videoUrl: null | string;
+            /** Format: int32 */
+            weightGrams: null | number;
+            searchKeywordsAr: null | string;
+            searchKeywordsEn: null | string;
+            seoTitleAr: null | string;
+            seoTitleEn: null | string;
+            seoDescriptionAr: null | string;
+            seoDescriptionEn: null | string;
+            tagIds: number[];
+            occasionIds: number[];
+            variants: components["schemas"]["ProductVariantView"][];
+            images: components["schemas"]["ProductImageView"][];
+            missingForPublish: string[];
+            rowVersion: string;
         };
         PublicAnnouncement: {
             text: string;
@@ -1242,6 +1830,10 @@ export interface components {
         RegenerateRecoveryCodes: {
             code: string;
         };
+        ReorderImagesBody: {
+            rowVersion: null | string;
+            ids: null | number[];
+        };
         ResetAdminPasswordRequest: {
             temporaryPassword: string;
         };
@@ -1258,6 +1850,12 @@ export interface components {
             seoDescriptionAr: null | string;
             seoDescriptionEn: null | string;
             version: string;
+        };
+        SaveVariantsBody: {
+            rowVersion: null | string;
+            colorIds: null | number[];
+            sizeIds: null | number[];
+            rows: null | components["schemas"]["VariantRowInput"][];
         };
         SecuritySettingsView: {
             requireTwoFactorForAdmins: boolean;
@@ -1306,6 +1904,36 @@ export interface components {
         SignInStep: "SignedIn" | "TwoFactorCode" | "NewPassword" | "TwoFactorSetup";
         /** @enum {unknown} */
         SizeGroup: "Clothing" | "Shoes" | "Bags" | "OneSize" | null;
+        SizeGuideBody: {
+            /** Format: int32 */
+            categoryId: null | number;
+            /** Format: int32 */
+            productTypeId: null | number;
+            titleAr: null | string;
+            titleEn: null | string;
+            columns: null | components["schemas"]["SizeGuideHeader"][];
+            rows: null | string[][];
+            notesAr?: null | string;
+            notesEn?: null | string;
+        };
+        SizeGuideHeader: {
+            headerAr: null | string;
+            headerEn: null | string;
+        };
+        SizeGuideView: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            categoryId: null | number;
+            /** Format: int32 */
+            productTypeId: null | number;
+            titleAr: string;
+            titleEn: string;
+            columns: components["schemas"]["SizeGuideHeader"][];
+            rows: string[][];
+            notesAr: null | string;
+            notesEn: null | string;
+        };
         SocialLinkInput: {
             /** Format: int32 */
             id: null | number;
@@ -1324,6 +1952,40 @@ export interface components {
         };
         /** @enum {unknown} */
         SocialPlatform: "Facebook" | "Instagram" | "TikTok" | "X" | "YouTube" | "Snapchat" | "Pinterest" | "Threads" | "Other";
+        StockAdjustBody: {
+            /** Format: int32 */
+            change: number;
+            reason: components["schemas"]["StockReason"];
+            note: null | string;
+        };
+        StockAdjusted: {
+            /** Format: int32 */
+            variantId: number;
+            /** Format: int32 */
+            productId: number;
+            /** Format: int32 */
+            stockQuantity: number;
+            movement: components["schemas"]["StockMovementView"];
+        };
+        StockMovementView: {
+            /** Format: int64 */
+            id: number;
+            /** Format: int32 */
+            change: number;
+            /** Format: int32 */
+            quantityAfter: number;
+            reason: components["schemas"]["StockReason"];
+            note: null | string;
+            /** Format: int32 */
+            orderId: null | number;
+            /** Format: int32 */
+            adminUserId: null | number;
+            adminName: null | string;
+            /** Format: date-time */
+            createdAt: string;
+        };
+        /** @enum {unknown} */
+        StockReason: "Restock" | "Damage" | "Correction" | "Return" | "Order" | "OrderCancel";
         TwoFactorKey: {
             key: string;
             otpAuthUri: string;
@@ -1396,6 +2058,16 @@ export interface components {
             width: number;
             /** Format: int32 */
             height: number;
+        };
+        VariantRowInput: {
+            /** Format: int32 */
+            colorId: null | number;
+            /** Format: int32 */
+            sizeId: null | number;
+            sku: null | string;
+            /** Format: int32 */
+            stockQuantity: number;
+            isActive: boolean;
         };
         VerifyTwoFactor: {
             challengeToken: string;
@@ -2789,6 +3461,666 @@ export interface operations {
             };
         };
     };
+    deleteLookup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCategoryProductOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderedProduct"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reorderCategoryProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductOrderBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderedProduct"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getBestSellerOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderedProduct"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reorderBestSellers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductOrderBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderedProduct"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setBestSeller: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BestSellerBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderedProduct"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listProducts: {
+        parameters: {
+            query?: {
+                q?: string;
+                categoryId?: number;
+                status?: components["schemas"]["ProductStatus"];
+                isBestSeller?: boolean;
+                stock?: components["schemas"]["ProductStockFilter"];
+                sort?: components["schemas"]["ProductSort"];
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfProductListItem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    duplicateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    bulkUpdateProducts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BulkProductsBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BulkProductsResult"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProductBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    publishProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    archiveProduct: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveProductVariants: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveVariantsBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    uploadProductImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    files: components["schemas"]["IFormFileCollection"];
+                };
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reorderProductImages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderImagesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteProductImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                imageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    describeProductImage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                imageId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DescribeImageBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getSecuritySettings: {
         parameters: {
             query?: never;
@@ -3086,6 +4418,296 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GovernorateView"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listSizeGuides: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SizeGuideView"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createSizeGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SizeGuideBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SizeGuideView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    findSizeGuide: {
+        parameters: {
+            query?: {
+                categoryId?: number;
+                productTypeId?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SizeGuideView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSizeGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SizeGuideView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateSizeGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SizeGuideBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SizeGuideView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteSizeGuide: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adjustStock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockAdjustBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockAdjusted"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getStockHistory: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfStockMovementView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listLowStock: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfLowStockItem"];
                 };
             };
             /** @description Error */

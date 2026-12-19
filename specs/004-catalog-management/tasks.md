@@ -184,11 +184,11 @@
 
 ### Tests for User Story 6
 
-- [ ] T057 [P] [US6] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/ProductListTests.cs`: search finds Arabic text however alef and taa marbuta are written; filters by category, status, best seller, low stock and out of stock; sorting and paging; duplicate gives a Draft with a new slug, no publish date, copied images, and variants with new SKUs and zero stock; bulk deactivate sets Archived and keeps the slug, stock and best-seller place; bulk activate skips products that fail the publish checks and returns `{ updated[], skipped[{ id, code, missing[] }] }` (FR-015); bulk move puts the products last in the new category; bulk best seller adds them last
+- [x] T057 [P] [US6] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/ProductListTests.cs`: search finds Arabic text however alef and taa marbuta are written; filters by category, status, best seller, low stock and out of stock; sorting and paging; duplicate gives a Draft with a new slug, no publish date, copied images, and variants with new SKUs and zero stock; bulk deactivate sets Archived and keeps the slug, stock and best-seller place; bulk activate skips products that fail the publish checks and returns `{ updated[], skipped[{ id, code, missing[] }] }` (FR-015); bulk move puts the products last in the new category; bulk best seller adds them last
 
 ### Implementation for User Story 6
 
-- [ ] T058 [US6] Implement ListAdmin, Duplicate and BulkUpdate in `backend/src/DarKhadija.Application/Catalog/Products/` and map them (plan.md, Contracts: Products) in `backend/src/DarKhadija.Api/Endpoints/Admin/ProductsEndpoints.cs` (depends on T031, T040, T057)
+- [x] T058 [US6] Implement ListAdmin, Duplicate and BulkUpdate in `backend/src/DarKhadija.Application/Catalog/Products/` and map them (plan.md, Contracts: Products) in `backend/src/DarKhadija.Api/Endpoints/Admin/ProductsEndpoints.cs` (depends on T031, T040, T057)
 - [ ] T059 [US6] Build the product list in `CATALOG/products/page.tsx`: DataTable with cover, name, category, price, stock and status, search, filters kept in the address, selection with a bulk bar (activate, deactivate, move, best seller), a result summary that lists skipped products and why, and duplicate (depends on T013, T036, T058)
 - [ ] T060 [US6] Write `frontend/e2e/catalog-product-list.spec.ts` against the real API: search in Arabic, filter by low stock, duplicate, and both bulk cases above (depends on T059)
 
