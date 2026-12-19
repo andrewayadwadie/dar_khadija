@@ -15,12 +15,25 @@ export const isPolicyKey = (key: string): key is (typeof policyKeys)[number] =>
 /** Its address, after the language. */
 export const pagePath = (key: PageKey) => (key === "about" ? "/about" : `/policies/${key}`);
 
-export type Tag = "settings" | "home" | `content:${PageKey}`;
+export type Tag =
+  | "settings"
+  | "home"
+  | "catalog"
+  | "best-sellers"
+  | `content:${PageKey}`
+  | `category:${number}`
+  | `product:${number}`;
 
 const tags: ReadonlySet<string> = new Set<Tag>([
   "settings",
   "home",
+  "catalog",
+  "best-sellers",
   ...pageKeys.map((key) => `content:${key}` as const),
 ]);
 
-export const isTag = (value: unknown): value is Tag => typeof value === "string" && tags.has(value);
+/** One category or product, by its id: a whole number from 1, without leading zeros. */
+const oneItem = /^(category|product):[1-9][0-9]{0,9}$/;
+
+export const isTag = (value: unknown): value is Tag =>
+  typeof value === "string" && (tags.has(value) || oneItem.test(value));

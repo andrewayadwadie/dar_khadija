@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261217091327_HomeSections";
+    public override string LastMigrationId => "20261219123620_CatalogLookups";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -239,6 +239,521 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EntityType", "EntityId");
 
                 b.ToTable("AuditLogs");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.AgeGroup", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<int?>("MaxAge")
+                    .HasColumnType("int");
+
+                b.Property<int?>("MinAge")
+                    .HasColumnType("int");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "DarKhadija.Domain.Catalog.Lookups.AgeGroup.Name#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("DisplayOrder");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("AgeGroups", t =>
+                    {
+                        t.HasCheckConstraint("CK_AgeGroups_Ages", "(MinAge IS NULL OR MinAge BETWEEN 0 AND 99) AND (MaxAge IS NULL OR MaxAge BETWEEN 0 AND 99) AND (MinAge IS NULL OR MaxAge IS NULL OR MinAge <= MaxAge)");
+                    });
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.Color", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<string>("Hex")
+                    .IsRequired()
+                    .HasMaxLength(7)
+                    .IsUnicode(false)
+                    .HasColumnType("char(7)")
+                    .IsFixedLength();
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "DarKhadija.Domain.Catalog.Lookups.Color.Name#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("DisplayOrder");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("Colors");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.Fit", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "DarKhadija.Domain.Catalog.Lookups.Fit.Name#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("DisplayOrder");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("Fits");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.Material", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "DarKhadija.Domain.Catalog.Lookups.Material.Name#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("DisplayOrder");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("Materials");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.Occasion", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "DarKhadija.Domain.Catalog.Lookups.Occasion.Name#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("DisplayOrder");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("Occasions");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.ProductType", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "DarKhadija.Domain.Catalog.Lookups.ProductType.Name#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("DisplayOrder");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("ProductTypes");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.Season", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "DarKhadija.Domain.Catalog.Lookups.Season.Name#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("DisplayOrder");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("Seasons");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.Size", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(10)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(10)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<int>("Group")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Group", "Code")
+                    .IsUnique();
+
+                b.HasIndex("Group", "DisplayOrder");
+
+                b.ToTable("Sizes");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.Tag", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "DarKhadija.Domain.Catalog.Lookups.Tag.Name#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(80)
+                            .HasColumnType("nvarchar(80)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("DisplayOrder");
+
+                b.HasIndex("Slug")
+                    .IsUnique();
+
+                b.ToTable("Tags");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.SlugRedirect", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("EntityId")
+                    .HasColumnType("int");
+
+                b.Property<string>("OldSlug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<int>("Owner")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Owner", "EntityId");
+
+                b.HasIndex("Owner", "OldSlug")
+                    .IsUnique();
+
+                b.ToTable("SlugRedirects");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Settings.ContentPage", b =>

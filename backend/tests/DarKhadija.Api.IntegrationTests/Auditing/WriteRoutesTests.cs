@@ -149,6 +149,18 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 version = (await _owner.PutAsync("/pages/terms/draft", Page with { Version = version })).Text("version");
                 return () => _owner.PostAsync("/pages/terms/publish", new { version });
             }),
+            ["POST /lookups/{kind}"] = (AuditActions.Created, () => Task.FromResult(
+                () => _owner.PostAsync("/lookups/tags", new LookupBody("جديد", "New in")))),
+            ["PUT /lookups/{kind}/{id:int}"] = (AuditActions.Updated, async () =>
+            {
+                var fit = (await _owner.GetAsync("/lookups/fits")).Json[0];
+                return () => _owner.PutAsync($"/lookups/fits/{fit.GetProperty("id").GetInt32()}", new LookupBody("عادية", "Classic"));
+            }),
+            ["PUT /lookups/{kind}/order"] = (AuditActions.Updated, async () =>
+            {
+                var ids = (await _owner.GetAsync("/lookups/seasons")).Json.EnumerateArray().Select(row => row.GetProperty("id").GetInt32());
+                return () => _owner.PutAsync("/lookups/seasons/order", new LookupOrderBody([.. ids.Reverse()]));
+            }),
             ["POST /uploads/images"] = (AuditActions.ImageUploaded, () => Task.FromResult(
                 () => _owner.UploadAsync("/uploads/images", Pictures.Png(20, 10), "a.png", "image/png"))),
 
