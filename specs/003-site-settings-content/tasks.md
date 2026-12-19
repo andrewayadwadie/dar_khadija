@@ -175,12 +175,12 @@
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T060 [P] Give every new audit action and field a readable name in both languages in `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/use-entry-texts.ts`, and keep long page content from breaking `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/AuditTable.tsx`
-- [ ] T061 [P] Measure the time from save to storefront (SC-001: under 60 seconds, target 5) with the webhook on and off, and p95 of the public reads against 300 ms; record the results in `specs/003-site-settings-content/quickstart.md`
-- [ ] T062 [P] Run `/security-review` on the branch: rich content, uploads, link addresses, the webhook, and that the brand email and secrets stay out of public answers and logs; fix findings in `backend/src/` and `frontend/apps/`
-- [ ] T063 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, reduced motion, no layout shift; fix in `frontend/apps/dashboard/` and `frontend/apps/storefront/`
-- [ ] T064 [P] Align `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
-- [ ] T065 Write `specs/003-site-settings-content/quickstart.md` with a manual check per story, the storage and webhook settings for production, and a timed pass of SC-002 (all contact details in under 3 minutes), then follow it from a clean database
+- [x] T060 [P] Give every new audit action and field a readable name in both languages in `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/use-entry-texts.ts`, and keep long page content from breaking `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/AuditTable.tsx`
+- [x] T061 [P] Measure the time from save to storefront (SC-001: under 60 seconds, target 5) with the webhook on and off, and p95 of the public reads against 300 ms; record the results in `specs/003-site-settings-content/quickstart.md`
+- [x] T062 [P] Run `/security-review` on the branch: rich content, uploads, link addresses, the webhook, and that the brand email and secrets stay out of public answers and logs; fix findings in `backend/src/` and `frontend/apps/`
+- [x] T063 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, reduced motion, no layout shift; fix in `frontend/apps/dashboard/` and `frontend/apps/storefront/`
+- [x] T064 [P] Align `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
+- [x] T065 Write `specs/003-site-settings-content/quickstart.md` with a manual check per story, the storage and webhook settings for production, and a timed pass of SC-002 (all contact details in under 3 minutes), then follow it from a clean database
 
 ---
 

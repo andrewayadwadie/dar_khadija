@@ -202,7 +202,8 @@ function PageForm({ page, saved }: { page: PageKey; saved: PageDetails }) {
           en: `/en${storePath(page)}`,
         })}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* A container, so that the language bar stacks when it cannot fit on a phone. */}
+        <div className="@container flex flex-wrap items-center justify-between gap-3">
           <Choices
             label={t("language")}
             hideLabel

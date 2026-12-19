@@ -14,7 +14,8 @@ import { readSections, takeLead } from "@/lib/rich-content";
 
 type Props = PageProps<"/[locale]/about">;
 
-export const revalidate = 60;
+/** REFRESH_SECONDS in lib/api.ts. Next.js reads only a number written here. */
+export const revalidate = 25;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;

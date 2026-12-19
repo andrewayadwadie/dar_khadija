@@ -50,7 +50,8 @@ export function AuditTable({
       rowKey={({ id }) => id}
       empty={t("empty")}
       details={(entry) =>
-        entry.id === opened && entry.changes && <Changes changes={entry.changes} />
+        entry.id === opened &&
+        entry.changes && <Changes changes={entry.changes} entity={entry.entityType} />
       }
       columns={[
         {
@@ -126,11 +127,20 @@ export function AuditTable({
   );
 }
 
+/** Fields named in the summary before it says "and N more". */
+const namedFields = 3;
+/** Values in the summary are cut shorter than in the details. */
+const summaryValue = 60;
+
+function cut(text: string) {
+  return text.length > summaryValue ? `${text.slice(0, summaryValue).trimEnd()}…` : text;
+}
+
 /** One changed field shows its values, several show their names. */
-function Summary({ entry: { action, changes } }: { entry: Entry }) {
+function Summary({ entry: { action, changes, entityType } }: { entry: Entry }) {
   const texts = useEntryTexts();
   const t = useTranslations("dashboard");
-  const { lang } = useLocale();
+  const { lang, num } = useLocale();
   const fields = Object.entries(changes ?? {});
   const [first] = fields;
 
@@ -138,12 +148,12 @@ function Summary({ entry: { action, changes } }: { entry: Entry }) {
   if (action === "Updated" && fields.length === 1) {
     const [field, { old, new: next }] = first;
     return (
-      <span className="flex flex-wrap items-center gap-1.5">
+      <span className="flex max-w-80 min-w-56 flex-wrap items-center gap-1.5 wrap-break-word">
         {/* "Active → Suspended" needs no name before it. */}
-        {field !== "isActive" && `${texts.field(field)}: `}
-        {texts.value(field, old)}
+        {field !== "isActive" && field !== "isVisible" && `${texts.field(field, entityType)}: `}
+        <bdi>{cut(texts.value(field, old, entityType))}</bdi>
         <Icon name="arrow-end" size={16} label={t("audit.after")} className="text-ink-muted" />
-        {texts.value(field, next)}
+        <bdi>{cut(texts.value(field, next, entityType))}</bdi>
       </span>
     );
   }
@@ -151,17 +161,20 @@ function Summary({ entry: { action, changes } }: { entry: Entry }) {
   if (action === "Created" && role) {
     return `${texts.field("role")}: ${texts.value("role", role.new)}`;
   }
-  return fields.map(([field]) => texts.field(field)).join(lang === "ar" ? "، " : ", ");
+  const names = fields.slice(0, namedFields).map(([field]) => texts.field(field, entityType));
+  const rest = fields.length - names.length;
+  if (rest > 0) names.push(t("audit.more", { shown: num(rest) }));
+  return <span className="block max-w-80 min-w-56">{names.join(lang === "ar" ? "، " : ", ")}</span>;
 }
 
-function Changes({ changes }: { changes: NonNullable<Entry["changes"]> }) {
+function Changes({ changes, entity }: { changes: NonNullable<Entry["changes"]>; entity: string }) {
   const t = useTranslations("dashboard.audit");
   const texts = useEntryTexts();
   const cell = "py-2.5 pe-6 text-start align-top";
 
   return (
     <div className="rounded-sm border border-line bg-surface-raised px-5 py-2">
-      <table className="w-full text-body-sm">
+      <table className="w-full table-fixed text-body-sm">
         <caption className="sr-only">{t("details")}</caption>
         <thead className="text-ink-muted">
           <tr>
@@ -176,16 +189,16 @@ function Changes({ changes }: { changes: NonNullable<Entry["changes"]> }) {
           {Object.entries(changes).map(([field, { old, new: next }]) => (
             <tr key={field} className="border-t border-line">
               <th scope="row" className={`${cell} font-normal text-ink-muted`}>
-                {texts.field(field)}
+                {texts.field(field, entity)}
               </th>
               <td className={cell}>
-                <del className="inline-block rounded-xs bg-danger-soft px-2.5 py-0.5 text-ink">
-                  <bdi>{texts.value(field, old)}</bdi>
+                <del className="inline-block max-w-full rounded-xs bg-danger-soft px-2.5 py-0.5 text-ink wrap-anywhere">
+                  <bdi>{texts.value(field, old, entity)}</bdi>
                 </del>
               </td>
               <td className={cell}>
-                <ins className="inline-block rounded-xs bg-success-soft px-2.5 py-0.5 font-medium text-ink no-underline">
-                  <bdi>{texts.value(field, next)}</bdi>
+                <ins className="inline-block max-w-full rounded-xs bg-success-soft px-2.5 py-0.5 font-medium text-ink no-underline wrap-anywhere">
+                  <bdi>{texts.value(field, next, entity)}</bdi>
                 </ins>
               </td>
             </tr>

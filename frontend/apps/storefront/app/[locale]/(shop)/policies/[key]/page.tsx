@@ -15,7 +15,8 @@ import { isPolicyKey, pagePath, policyKeys } from "@/lib/tags";
 
 type Props = PageProps<"/[locale]/policies/[key]">;
 
-export const revalidate = 60;
+/** REFRESH_SECONDS in lib/api.ts. Next.js reads only a number written here. */
+export const revalidate = 25;
 
 export const generateStaticParams = () => policyKeys.map((key) => ({ key }));
 

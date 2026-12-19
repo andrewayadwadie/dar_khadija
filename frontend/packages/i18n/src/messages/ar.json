@@ -356,7 +356,10 @@
         "SiteSettings": "إعدادات المتجر",
         "StorePhone": "رقم هاتف",
         "SocialLink": "رابط تواصل اجتماعي",
-        "Image": "صورة"
+        "Image": "صورة",
+        "ContentPage": "صفحة",
+        "Governorate": "محافظة",
+        "HomeSection": "قسم في الرئيسية"
       },
       "fields": {
         "email": "البريد الإلكتروني",
@@ -379,8 +382,54 @@
         "isPrimaryWhatsApp": "واتساب الأساسي",
         "displayOrder": "الترتيب",
         "platform": "المنصة",
-        "url": "الرابط"
-      }
+        "url": "الرابط",
+        "lowStockThreshold": "حد المخزون المنخفض",
+        "freeShippingThreshold": "حد الشحن المجاني",
+        "announcementAr": "نص الإعلان بالعربية",
+        "announcementEn": "نص الإعلان بالإنجليزية",
+        "announcementUrl": "رابط الإعلان",
+        "announcementActive": "تشغيل شريط الإعلان",
+        "announcementStartsAt": "بداية الإعلان",
+        "announcementEndsAt": "نهاية الإعلان",
+        "seoTitleAr": "عنوان البحث بالعربية",
+        "seoTitleEn": "عنوان البحث بالإنجليزية",
+        "seoDescriptionAr": "وصف البحث بالعربية",
+        "seoDescriptionEn": "وصف البحث بالإنجليزية",
+        "defaultOgImageUrl": "صورة المشاركة",
+        "key": "الصفحة",
+        "titleAr": "العنوان بالعربية",
+        "titleEn": "العنوان بالإنجليزية",
+        "subtitleAr": "العنوان الفرعي بالعربية",
+        "subtitleEn": "العنوان الفرعي بالإنجليزية",
+        "bodyHtmlAr": "المحتوى بالعربية",
+        "bodyHtmlEn": "المحتوى بالإنجليزية",
+        "heroImageUrl": "صورة الصفحة",
+        "publishedAt": "تاريخ النشر",
+        "nameAr": "الاسم بالعربية",
+        "nameEn": "الاسم بالإنجليزية",
+        "shippingFee": "رسوم الشحن",
+        "deliveryDaysMin": "أقل مدة للتوصيل بالأيام",
+        "deliveryDaysMax": "أطول مدة للتوصيل بالأيام",
+        "type": "نوع القسم",
+        "isVisible": "الظهور",
+        "config": "إعدادات القسم",
+        "itemCount": "العدد المعروض",
+        "imageUrl": "الصورة",
+        "buttonTextAr": "نص الزر بالعربية",
+        "buttonTextEn": "نص الزر بالإنجليزية",
+        "buttonLink": "رابط الزر"
+      },
+      "entityFields": {
+        "Governorate": {
+          "isActive": "التوصيل"
+        },
+        "SocialLink": {
+          "isActive": "الظهور"
+        }
+      },
+      "inDraft": "{field} (المسودة)",
+      "inPublished": "{field} (المنشور)",
+      "more": "و{shown} غيرها"
     },
     "profile": {
       "title": "الملف الشخصي",

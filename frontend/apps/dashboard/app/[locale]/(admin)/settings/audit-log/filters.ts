@@ -15,6 +15,9 @@ export const entityTypes = [
   "SiteSettings",
   "StorePhone",
   "SocialLink",
+  "ContentPage",
+  "Governorate",
+  "HomeSection",
   "Image",
 ] as const;
 

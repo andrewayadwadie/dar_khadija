@@ -6,8 +6,12 @@ import type { PageKey, Tag } from "./tags";
 export type PublicSettings = components["schemas"]["PublicSettings"];
 export type PublicPage = components["schemas"]["PublicPage"];
 
-/** A lost call from the API costs at most this long. */
-const REFRESH_SECONDS = 60;
+/**
+ * How long a copy is kept when the API's call is lost. The fetch and the page each keep theirs this long,
+ * so a lost call can cost twice this: 25 keeps it under the minute that FR-010 allows (measured in
+ * specs/003-site-settings-content/quickstart.md). Pages with their own `revalidate` use the same number.
+ */
+const REFRESH_SECONDS = 25;
 
 const TIME_LIMIT_MS = 5_000;
 

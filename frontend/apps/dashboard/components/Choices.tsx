@@ -14,7 +14,9 @@ export interface ChoicesProps<Value extends string> {
 
 const looks = {
   bar: {
-    group: "flex gap-0.5 rounded-pill bg-surface-sunken p-0.75",
+    // In a narrow @container (English with two badges needs about 22 rem): one above the other.
+    group:
+      "flex gap-0.5 rounded-pill bg-surface-sunken p-0.75 @max-[22.5rem]:flex-col @max-[22.5rem]:rounded-lg",
     option:
       "h-8.5 px-4 font-semibold text-ink-muted has-checked:bg-surface-raised has-checked:text-ink has-checked:shadow-xs",
   },

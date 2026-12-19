@@ -356,7 +356,10 @@
         "SiteSettings": "Store settings",
         "StorePhone": "Phone number",
         "SocialLink": "Social link",
-        "Image": "Image"
+        "Image": "Image",
+        "ContentPage": "Page",
+        "Governorate": "Governorate",
+        "HomeSection": "Home section"
       },
       "fields": {
         "email": "Email",
@@ -379,8 +382,54 @@
         "isPrimaryWhatsApp": "Primary WhatsApp",
         "displayOrder": "Order",
         "platform": "Platform",
-        "url": "Link"
-      }
+        "url": "Link",
+        "lowStockThreshold": "Low stock threshold",
+        "freeShippingThreshold": "Free shipping threshold",
+        "announcementAr": "Announcement in Arabic",
+        "announcementEn": "Announcement in English",
+        "announcementUrl": "Announcement link",
+        "announcementActive": "Announcement bar on",
+        "announcementStartsAt": "Announcement starts",
+        "announcementEndsAt": "Announcement ends",
+        "seoTitleAr": "Search title in Arabic",
+        "seoTitleEn": "Search title in English",
+        "seoDescriptionAr": "Search description in Arabic",
+        "seoDescriptionEn": "Search description in English",
+        "defaultOgImageUrl": "Sharing image",
+        "key": "Page",
+        "titleAr": "Title in Arabic",
+        "titleEn": "Title in English",
+        "subtitleAr": "Subtitle in Arabic",
+        "subtitleEn": "Subtitle in English",
+        "bodyHtmlAr": "Content in Arabic",
+        "bodyHtmlEn": "Content in English",
+        "heroImageUrl": "Page image",
+        "publishedAt": "Published on",
+        "nameAr": "Name in Arabic",
+        "nameEn": "Name in English",
+        "shippingFee": "Shipping fee",
+        "deliveryDaysMin": "Fewest delivery days",
+        "deliveryDaysMax": "Most delivery days",
+        "type": "Section type",
+        "isVisible": "Visibility",
+        "config": "Section settings",
+        "itemCount": "Items shown",
+        "imageUrl": "Image",
+        "buttonTextAr": "Button text in Arabic",
+        "buttonTextEn": "Button text in English",
+        "buttonLink": "Button link"
+      },
+      "entityFields": {
+        "Governorate": {
+          "isActive": "Delivery"
+        },
+        "SocialLink": {
+          "isActive": "Visibility"
+        }
+      },
+      "inDraft": "{field} (draft)",
+      "inPublished": "{field} (published)",
+      "more": "and {shown} more"
     },
     "profile": {
       "title": "Profile",
