@@ -1,12 +1,14 @@
 using System.Threading.Channels;
 using DarKhadija.Application.Abstractions;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace DarKhadija.Infrastructure.Storage;
 
 /// <summary>Deletes the files of removed product pictures one by one, in the background (T030).</summary>
-internal sealed partial class ImageCleanupService(IFileStorage storage, ILogger<ImageCleanupService> logger)
+/// <remarks>Storage is resolved at the first file, so starting the service needs no storage settings.</remarks>
+internal sealed partial class ImageCleanupService(IServiceProvider services, ILogger<ImageCleanupService> logger)
     : BackgroundService, IImageCleanup
 {
     private readonly Channel<string> _waiting =
@@ -27,7 +29,7 @@ internal sealed partial class ImageCleanupService(IFileStorage storage, ILogger<
         {
             try
             {
-                await storage.DeleteAsync(path, stoppingToken);
+                await services.GetRequiredService<IFileStorage>().DeleteAsync(path, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
