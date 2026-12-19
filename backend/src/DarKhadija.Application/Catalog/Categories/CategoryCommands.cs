@@ -1,4 +1,5 @@
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Catalog.Products;
 using DarKhadija.Application.Settings;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Common;
@@ -212,6 +213,10 @@ internal sealed class UpdateCategoryHandler(IAppDbContext db) : ICommandHandler<
         category.SetActive(command.IsActive);
         await db.MovedAsync(SlugOwner.Category, category.Id, old, slug.Value, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
+
+        // Its products are found by its name too; read again now that the new one is saved.
+        await ProductSearch.RefreshAsync(db, ProductSearch.InCategory(category.Id), cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
         return CategoryView.Of(category);
     }
 }
@@ -226,8 +231,8 @@ internal sealed class DeleteCategoryHandler(IAppDbContext db) : ICommandHandler<
             return CatalogErrors.CategoryNotFound;
         }
 
-        // Products are counted here too once they exist (US2, T024).
-        if (await db.Categories.AnyAsync(child => child.ParentId == category.Id, cancellationToken))
+        if (await db.Categories.AnyAsync(child => child.ParentId == category.Id, cancellationToken)
+            || await db.Products.AnyAsync(product => product.CategoryId == category.Id, cancellationToken))
         {
             return CatalogErrors.CategoryHasProducts;
         }

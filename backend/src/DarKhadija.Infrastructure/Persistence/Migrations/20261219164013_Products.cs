@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace DarKhadija.Infrastructure.Persistence.Migrations;
 
 /// <inheritdoc />
-public partial class _20261219163142_Products : Migration
+public partial class _20261219164013_Products : Migration
 {
     /// <inheritdoc />
     protected override void Up(MigrationBuilder migrationBuilder)
@@ -200,6 +200,7 @@ public partial class _20261219163142_Products : Migration
                 StockQuantity = table.Column<int>(type: "int", nullable: false),
                 IsActive = table.Column<bool>(type: "bit", nullable: false),
                 HasStockHistory = table.Column<bool>(type: "bit", nullable: false),
+                IsRetired = table.Column<bool>(type: "bit", nullable: false),
                 RowVersion = table.Column<byte[]>(type: "rowversion", rowVersion: true, nullable: false)
             },
             constraints: table =>

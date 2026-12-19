@@ -12,7 +12,10 @@ internal sealed class ImageProcessor : IImageProcessor, IDisposable
     /// <summary>WebP cannot be larger than this on either side.</summary>
     private const int MaxSide = 16_383;
 
-    private static readonly int[] Widths = [480, 960, 1600];
+    /// <summary>Wide enough to show the colours and shapes once blurred, small enough to send with the page.</summary>
+    private const int PlaceholderWidth = 16;
+
+    private const int PlaceholderQuality = 40;
 
     private static readonly SKSamplingOptions Smooth = new(SKFilterMode.Linear, SKMipmapMode.Linear);
 
@@ -22,6 +25,14 @@ internal sealed class ImageProcessor : IImageProcessor, IDisposable
     public async Task<Result<IReadOnlyList<ImageVariant>>> ProcessAsync(
         ReadOnlyMemory<byte> file, CancellationToken cancellationToken)
     {
+        var processed = await ProcessAsync(file, ImageProfile.Page, cancellationToken);
+        return processed.IsSuccess ? Result.Success(processed.Value.Variants) : processed.Error;
+    }
+
+    public async Task<Result<ProcessedImage>> ProcessAsync(
+        ReadOnlyMemory<byte> file, ImageProfile profile, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(profile);
         if (!IsSupported(file.Span))
         {
             return UploadErrors.NotSupported;
@@ -30,7 +41,7 @@ internal sealed class ImageProcessor : IImageProcessor, IDisposable
         await _turns.WaitAsync(cancellationToken);
         try
         {
-            return await Task.Run(() => Process(file, cancellationToken), cancellationToken);
+            return await Task.Run(() => Process(file, profile, cancellationToken), cancellationToken);
         }
         finally
         {
@@ -46,7 +57,7 @@ internal sealed class ImageProcessor : IImageProcessor, IDisposable
         || file.StartsWith((ReadOnlySpan<byte>)[0x89, (byte)'P', (byte)'N', (byte)'G', 0x0D, 0x0A, 0x1A, 0x0A])
         || (file.Length > 12 && file.StartsWith("RIFF"u8) && file[8..].StartsWith("WEBP"u8));
 
-    private static Result<IReadOnlyList<ImageVariant>> Process(ReadOnlyMemory<byte> file, CancellationToken cancellationToken)
+    private static Result<ProcessedImage> Process(ReadOnlyMemory<byte> file, ImageProfile profile, CancellationToken cancellationToken)
     {
         using var data = SKData.CreateCopy(file.Span);
         using var codec = SKCodec.Create(data);
@@ -71,7 +82,7 @@ internal sealed class ImageProcessor : IImageProcessor, IDisposable
             (width, height) = (height, width);
         }
 
-        int[] widths = [.. Widths.Select(target => Math.Min(target, width)).Distinct()]; // Never enlarged.
+        int[] widths = [.. profile.Widths.Select(target => Math.Min(target, width)).Distinct()]; // Never enlarged.
         if (HeightAt(widths[^1]) > MaxSide)
         {
             return UploadErrors.TooManyPixels;
@@ -92,6 +103,29 @@ internal sealed class ImageProcessor : IImageProcessor, IDisposable
         foreach (var target in widths)
         {
             cancellationToken.ThrowIfCancellationRequested();
+            if (Draw(target, Quality) is not { } drawn)
+            {
+                return UploadErrors.Damaged;
+            }
+
+            variants.Add(drawn);
+        }
+
+        string? placeholder = null;
+        if (profile.WithPlaceholder)
+        {
+            if (Draw(Math.Min(PlaceholderWidth, width), PlaceholderQuality) is not { } tiny)
+            {
+                return UploadErrors.Damaged;
+            }
+
+            placeholder = "data:image/webp;base64," + Convert.ToBase64String(tiny.Content.Span);
+        }
+
+        return new ProcessedImage(variants, placeholder);
+
+        ImageVariant? Draw(int target, int quality)
+        {
             var size = new SKImageInfo(target, HeightAt(target), SKColorType.Rgba8888, SKAlphaType.Premul, colours);
             using var surface = SKSurface.Create(size);
             surface.Canvas.Clear(SKColors.Transparent);
@@ -101,16 +135,9 @@ internal sealed class ImageProcessor : IImageProcessor, IDisposable
                 Smooth);
 
             using var drawn = surface.Snapshot();
-            using var encoded = drawn.Encode(SKEncodedImageFormat.Webp, Quality);
-            if (encoded is null)
-            {
-                return UploadErrors.Damaged;
-            }
-
-            variants.Add(new ImageVariant(size.Width, size.Height, encoded.ToArray()));
+            using var encoded = drawn.Encode(SKEncodedImageFormat.Webp, quality);
+            return encoded is null ? null : new ImageVariant(size.Width, size.Height, encoded.ToArray());
         }
-
-        return variants;
 
         int HeightAt(int target) => Math.Max(1, (int)Math.Round((double)height * target / width));
     }

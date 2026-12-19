@@ -15,3 +15,24 @@ public sealed record CategoryBody(
     string? SeoTitleAr = null, string? SeoTitleEn = null, string? SeoDescriptionAr = null, string? SeoDescriptionEn = null);
 
 public sealed record CategoryOrderItem(int Id, int? ParentId, int DisplayOrder);
+
+/// <summary>A product: by default a complete one, ready to publish once it has a picture.</summary>
+public sealed record ProductBody(
+    int CategoryId, int ProductTypeId, int AgeGroupId,
+    string? NameAr = "فستان سهرة", string? NameEn = "Evening dress", string? Slug = null,
+    string? ShortDescriptionAr = null, string? ShortDescriptionEn = null,
+    string? DescriptionHtmlAr = "<p>قماش ناعم</p>", string? DescriptionHtmlEn = "<p>Soft fabric</p>",
+    int? MaterialId = null, int? FitId = null, int? SeasonId = null,
+    decimal Price = 1200, decimal? CompareAtPrice = null, decimal? CostPrice = null, DateOnly? NewUntil = null,
+    string? CareAr = null, string? CareEn = null, string? ModelInfoAr = null, string? ModelInfoEn = null,
+    string? VideoUrl = null, int? WeightGrams = null, string? SearchKeywordsAr = null, string? SearchKeywordsEn = null,
+    string? SeoTitleAr = null, string? SeoTitleEn = null, string? SeoDescriptionAr = null, string? SeoDescriptionEn = null,
+    IReadOnlyList<int>? TagIds = null, IReadOnlyList<int>? OccasionIds = null, string? RowVersion = null);
+
+public sealed record VariantRowBody(int? ColorId, int? SizeId, int StockQuantity, bool IsActive = true, string? Sku = null);
+
+public sealed record VariantsBody(string RowVersion, IReadOnlyList<int> ColorIds, IReadOnlyList<int> SizeIds, IReadOnlyList<VariantRowBody> Rows);
+
+public sealed record ImageOrderBody(string RowVersion, IReadOnlyList<int> Ids);
+
+public sealed record ImageDescriptionBody(string? AltAr, string? AltEn, int? ColorId);

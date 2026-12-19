@@ -41,6 +41,9 @@ public sealed class ProductVariant : Entity<int>, IAudited
     /// <summary>Whether any stock was ever recorded, so the variant must stay for its movements to point to.</summary>
     public bool HasStockHistory { get; private set; }
 
+    /// <summary>Taken out of the matrix but kept for its stock history: off, and not shown in the editor.</summary>
+    public bool IsRetired { get; private set; }
+
     public byte[] RowVersion { get; private set; } = [];
 
     /// <summary>Only the movements added since it was loaded; the history is read on its own.</summary>
@@ -75,5 +78,16 @@ public sealed class ProductVariant : Entity<int>, IAudited
 
     internal void Rename(string sku) => Sku = sku;
 
-    internal void SetActive(bool isActive) => IsActive = isActive;
+    /// <summary>Back in the matrix, on or off as she chose.</summary>
+    internal void SetActive(bool isActive)
+    {
+        IsActive = isActive;
+        IsRetired = false;
+    }
+
+    internal void Retire()
+    {
+        IsActive = false;
+        IsRetired = true;
+    }
 }

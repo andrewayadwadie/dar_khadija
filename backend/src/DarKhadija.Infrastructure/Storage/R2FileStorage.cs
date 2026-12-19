@@ -45,6 +45,9 @@ internal sealed class R2FileStorage(StorageOptions options) : IFileStorage, IDis
         await _client.PutObjectAsync(request, cancellationToken);
     }
 
+    public async Task DeleteAsync(string path, CancellationToken cancellationToken) =>
+        await _client.DeleteObjectAsync(new DeleteObjectRequest { BucketName = _bucket, Key = path }, cancellationToken);
+
     public string UrlOf(string path) => options.UrlOf(path);
 
     public void Dispose() => _client.Dispose();

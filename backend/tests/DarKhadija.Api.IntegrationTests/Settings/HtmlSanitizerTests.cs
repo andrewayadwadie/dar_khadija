@@ -130,6 +130,8 @@ public sealed partial class HtmlSanitizerTests
         public Task SaveAsync(string path, ReadOnlyMemory<byte> content, string contentType, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
 
+        public Task DeleteAsync(string path, CancellationToken cancellationToken) => throw new NotSupportedException();
+
         public string UrlOf(string path) => $"https://images.example.com/{path}";
     }
 }

@@ -341,7 +341,7 @@ public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAud
             if (removed.HasStockHistory)
             {
                 removed.AdjustStock(-removed.StockQuantity, StockReason.Correction, adminUserId, "Removed from the matrix");
-                removed.SetActive(false);
+                removed.Retire();
             }
             else
             {
@@ -378,6 +378,11 @@ public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAud
         }
 
         Revision++;
+        if (Status == ProductStatus.Active && !_variants.Exists(variant => variant.IsActive))
+        {
+            return CatalogErrors.NotPublishable(["variant"]);
+        }
+
         return AssignMissingSkus(colorSlugs, sizeCodes);
     }
 
@@ -450,12 +455,20 @@ public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAud
         return ordered;
     }
 
-    /// <summary>Takes a picture off. Its stored files are removed later by the application.</summary>
+    /// <summary>
+    /// Takes a picture off; a product shoppers see keeps at least one. Its stored files are removed later by
+    /// the application.
+    /// </summary>
     public Result<ProductImage> RemoveImage(int imageId)
     {
         if (_images.Find(image => image.Id == imageId) is not { } image)
         {
             return CatalogErrors.ImageNotFound;
+        }
+
+        if (Status == ProductStatus.Active && _images.Count == 1)
+        {
+            return CatalogErrors.NotPublishable(["image"]);
         }
 
         _images.Remove(image);

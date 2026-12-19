@@ -260,6 +260,7 @@ public class ProductTests
         Assert.Equal(2, product.Variants.Count);
         var old = Assert.Single(product.Variants, variant => variant.IsDefault);
         Assert.False(old.IsActive);
+        Assert.True(old.IsRetired);
         Assert.Equal(0, old.StockQuantity);
         Assert.Equal(-4, old.Movements[^1].Change);
     }
@@ -326,5 +327,17 @@ public class ProductTests
 
         Assert.Equal("DK-7-M-3", SkuGenerator.Free("DK-7-M", taken));
         Assert.Equal("DK-7-L", SkuGenerator.Free("DK-7-L", taken));
+    }
+
+    [Fact]
+    public void A_product_shoppers_see_keeps_a_picture_and_an_active_variant()
+    {
+        var product = Publishable();
+        product.Publish(Now);
+
+        Assert.Equal(["image"], product.RemoveImage(1).Error.Missing);
+        Assert.Equal(
+            ["variant"],
+            product.SetVariants(NoColors, NoSizes, [new VariantRow(null, null, null, 0, IsActive: false)], 7).Error.Missing);
     }
 }

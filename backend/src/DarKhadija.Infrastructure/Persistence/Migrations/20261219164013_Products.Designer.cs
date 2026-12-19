@@ -13,8 +13,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace DarKhadija.Infrastructure.Persistence.Migrations;
 
 [DbContext(typeof(AppDbContext))]
-[Migration("20261219163142_Products")]
-partial class _20261219163142_Products
+[Migration("20261219164013_Products")]
+partial class _20261219164013_Products
 {
     /// <inheritdoc />
     protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -1149,6 +1149,9 @@ partial class _20261219163142_Products
                     .HasColumnType("bit");
 
                 b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsRetired")
                     .HasColumnType("bit");
 
                 b.Property<int>("ProductId")

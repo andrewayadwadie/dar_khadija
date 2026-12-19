@@ -62,7 +62,10 @@ public static class DependencyInjection
     public static void UseAppDatabase(this DbContextOptionsBuilder options, IServiceProvider services) => options
         .UseSqlServer(
             GetConnectionString(services, "Database"),
-            sql => sql.EnableRetryOnFailure(maxRetryCount: 3, TimeSpan.FromSeconds(2), errorNumbersToAdd: null))
+            sql => sql
+                .EnableRetryOnFailure(maxRetryCount: 3, TimeSpan.FromSeconds(2), errorNumbersToAdd: null)
+                // A product with its variants, pictures and tags: one query each, not every combination of them.
+                .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
         .AddInterceptors(
             services.GetRequiredService<SoftDeleteInterceptor>(),
             services.GetRequiredService<AuditableInterceptor>(),
@@ -105,6 +108,9 @@ public static class DependencyInjection
     {
         services.AddSingleton<StorageOptions>();
         services.AddSingleton<IImageProcessor, ImageProcessor>();
+        services.AddSingleton<ImageCleanupService>();
+        services.AddSingleton<IImageCleanup>(provider => provider.GetRequiredService<ImageCleanupService>());
+        services.AddHostedService(provider => provider.GetRequiredService<ImageCleanupService>());
         services.AddSingleton<IFileStorage>(provider =>
         {
             var options = provider.GetRequiredService<StorageOptions>();

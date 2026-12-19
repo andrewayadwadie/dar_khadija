@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Catalog.Products;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
@@ -227,6 +228,20 @@ internal sealed class UpdateLookupHandler(IAppDbContext db) : ICommandHandler<Up
         }
 
         await db.SaveChangesAsync(cancellationToken);
+
+        // Products are found by these names too; read again now that the new one is saved.
+        if (kind switch
+            {
+                LookupKind.Tags => ProductSearch.WithTag(lookup.Id),
+                LookupKind.Colors => ProductSearch.WithColor(lookup.Id),
+                LookupKind.Materials => ProductSearch.WithMaterial(lookup.Id),
+                _ => null,
+            } is { } affected)
+        {
+            await ProductSearch.RefreshAsync(db, affected, cancellationToken);
+            await db.SaveChangesAsync(cancellationToken);
+        }
+
         return LookupView.Of(lookup);
     }
 

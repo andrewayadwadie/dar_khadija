@@ -6,6 +6,9 @@ public interface IFileStorage
     /// <param name="path">Such as images/9f…/960.webp. Never from user input, and never reused.</param>
     Task SaveAsync(string path, ReadOnlyMemory<byte> content, string contentType, CancellationToken cancellationToken);
 
+    /// <summary>Removes a file; one that is not there is no error.</summary>
+    Task DeleteAsync(string path, CancellationToken cancellationToken);
+
     /// <summary>The address a browser can open.</summary>
     string UrlOf(string path);
 

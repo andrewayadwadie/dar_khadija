@@ -46,6 +46,20 @@ public sealed class Browser(HttpClient client, string ip)
         return await SendAsync(HttpMethod.Post, path, form);
     }
 
+    /// <summary>Several files in one form, each as a "files" field.</summary>
+    public async Task<Answer> UploadManyAsync(string path, params (string Name, byte[] File, string ContentType)[] files)
+    {
+        using var form = new MultipartFormDataContent();
+        foreach (var (name, file, contentType) in files)
+        {
+            var part = new ByteArrayContent(file);
+            part.Headers.ContentType = new MediaTypeHeaderValue(contentType);
+            form.Add(part, "files", name);
+        }
+
+        return await SendAsync(HttpMethod.Post, path, form);
+    }
+
     public async Task<Answer> SendAsync(HttpMethod method, string path, object? body = null)
     {
         using var request = new HttpRequestMessage(method, "/api/v1/admin" + path);
