@@ -24,4 +24,7 @@ internal sealed record Problem
 
     /// <summary>Only with AUTH_LOCKED: when she can try again, in UTC and whole seconds.</summary>
     public DateTime? LockoutEndsAt { get; init; }
+
+    /// <summary>Only with PRODUCT_NOT_PUBLISHABLE: what publishing still needs, as stable keys.</summary>
+    public IReadOnlyList<string>? Missing { get; init; }
 }

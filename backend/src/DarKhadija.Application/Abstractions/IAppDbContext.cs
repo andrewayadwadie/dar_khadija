@@ -53,6 +53,14 @@ public interface IAppDbContext
 
     DbSet<Category> Categories { get; }
 
+    DbSet<Product> Products { get; }
+
+    DbSet<ProductVariant> ProductVariants { get; }
+
+    DbSet<ProductImage> ProductImages { get; }
+
+    DbSet<StockMovement> StockMovements { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 
     /// <summary>Commits when <paramref name="operation"/> succeeds; rolls back on a failed result or an exception.</summary>

@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219130434_Categories";
+    public override string LastMigrationId => "20261219163142_Products";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -842,6 +842,356 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Tags");
             });
 
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Product", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("AgeGroupId")
+                    .HasColumnType("int");
+
+                b.Property<int?>("BestSellerOrder")
+                    .HasColumnType("int");
+
+                b.Property<string>("CareAr")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<string>("CareEn")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<int>("CategoryId")
+                    .HasColumnType("int");
+
+                b.Property<decimal?>("CompareAtPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<decimal?>("CostPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("DescriptionHtmlAr")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<string>("DescriptionHtmlEn")
+                    .HasColumnType("nvarchar(max)");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<int?>("FitId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsBestSeller")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsDeleted")
+                    .HasColumnType("bit");
+
+                b.Property<int?>("MaterialId")
+                    .HasColumnType("int");
+
+                b.Property<string>("ModelInfoAr")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("ModelInfoEn")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("NameAr")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<string>("NameEn")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<DateOnly?>("NewUntil")
+                    .HasColumnType("date");
+
+                b.Property<decimal>("Price")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("ProductTypeId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("PublishedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<decimal>("RatingAverage")
+                    .HasPrecision(3, 2)
+                    .HasColumnType("decimal(3,2)");
+
+                b.Property<int>("RatingCount")
+                    .HasColumnType("int");
+
+                b.Property<int>("Revision")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<string>("SearchKeywordsAr")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("SearchKeywordsEn")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<string>("SearchText")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .HasColumnType("nvarchar(4000)");
+
+                b.Property<int?>("SeasonId")
+                    .HasColumnType("int");
+
+                b.Property<string>("SeoDescriptionAr")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("SeoDescriptionEn")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("SeoTitleAr")
+                    .HasMaxLength(70)
+                    .HasColumnType("nvarchar(70)");
+
+                b.Property<string>("SeoTitleEn")
+                    .HasMaxLength(70)
+                    .HasColumnType("nvarchar(70)");
+
+                b.Property<string>("ShortDescriptionAr")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("ShortDescriptionEn")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("Slug")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<int>("SoldCount")
+                    .HasColumnType("int");
+
+                b.Property<int>("Status")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("VideoUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("nvarchar(2048)");
+
+                b.Property<int?>("WeightGrams")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AgeGroupId");
+
+                b.HasIndex("FitId");
+
+                b.HasIndex("MaterialId");
+
+                b.HasIndex("Price");
+
+                b.HasIndex("ProductTypeId");
+
+                b.HasIndex("PublishedAt");
+
+                b.HasIndex("RatingAverage");
+
+                b.HasIndex("SeasonId");
+
+                b.HasIndex("Slug")
+                    .IsUnique()
+                    .HasFilter("[IsDeleted] = 0");
+
+                b.HasIndex("SoldCount");
+
+                b.HasIndex("IsBestSeller", "BestSellerOrder");
+
+                b.HasIndex("CategoryId", "Status", "DisplayOrder");
+
+                b.ToTable("Products", t =>
+                    {
+                        t.HasCheckConstraint("CK_Products_Price", "Price >= 0");
+
+                        t.HasCheckConstraint("CK_Products_WeightGrams", "WeightGrams IS NULL OR WeightGrams BETWEEN 1 AND 50000");
+                    });
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductImage", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("AltAr")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("AltEn")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<int?>("ColorId")
+                    .HasColumnType("int");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<int>("Height")
+                    .HasColumnType("int");
+
+                b.Property<string>("Lqip")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(2000)");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<string>("StorageKey")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<string>("Url")
+                    .IsRequired()
+                    .HasMaxLength(2048)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(2048)");
+
+                b.Property<int>("Width")
+                    .HasColumnType("int");
+
+                b.Property<string>("Widths")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(50)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ColorId");
+
+                b.HasIndex("ProductId", "DisplayOrder");
+
+                b.ToTable("ProductImages");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductOccasion", b =>
+            {
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<int>("OccasionId")
+                    .HasColumnType("int");
+
+                b.HasKey("ProductId", "OccasionId");
+
+                b.HasIndex("OccasionId");
+
+                b.ToTable("ProductOccasions");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductTag", b =>
+            {
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<int>("TagId")
+                    .HasColumnType("int");
+
+                b.HasKey("ProductId", "TagId");
+
+                b.HasIndex("TagId");
+
+                b.ToTable("ProductTags");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductVariant", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int?>("ColorId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("HasStockHistory")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<int?>("SizeId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Sku")
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(64)");
+
+                b.Property<int>("StockQuantity")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ColorId");
+
+                b.HasIndex("SizeId");
+
+                b.HasIndex("Sku")
+                    .IsUnique()
+                    .HasFilter("[Sku] IS NOT NULL");
+
+                b.HasIndex("ProductId", "ColorId", "SizeId")
+                    .IsUnique();
+
+                b.ToTable("ProductVariants", t =>
+                    {
+                        t.HasCheckConstraint("CK_ProductVariants_StockQuantity", "StockQuantity >= 0");
+                    });
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Catalog.SlugRedirect", b =>
             {
                 var id = b.Property<int>("Id")
@@ -876,6 +1226,49 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("SlugRedirects");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.StockMovement", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int?>("AdminUserId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Change")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<int?>("OrderId")
+                    .HasColumnType("int");
+
+                b.Property<int>("QuantityAfter")
+                    .HasColumnType("int");
+
+                b.Property<int>("Reason")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("VariantId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("VariantId", "Id");
+
+                b.ToTable("StockMovements");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Settings.ContentPage", b =>
@@ -1450,6 +1843,130 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ParentId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Product", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.AgeGroup", null)
+                    .WithMany()
+                    .HasForeignKey("AgeGroupId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Catalog.Category", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.Fit", null)
+                    .WithMany()
+                    .HasForeignKey("FitId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.Material", null)
+                    .WithMany()
+                    .HasForeignKey("MaterialId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.ProductType", null)
+                    .WithMany()
+                    .HasForeignKey("ProductTypeId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.Season", null)
+                    .WithMany()
+                    .HasForeignKey("SeasonId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductImage", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.Color", null)
+                    .WithMany()
+                    .HasForeignKey("ColorId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("DarKhadija.Domain.Catalog.Product", null)
+                    .WithMany("Images")
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductOccasion", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.Occasion", null)
+                    .WithMany()
+                    .HasForeignKey("OccasionId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Catalog.Product", null)
+                    .WithMany("_occasions")
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductTag", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.Product", null)
+                    .WithMany("_tags")
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.Tag", null)
+                    .WithMany()
+                    .HasForeignKey("TagId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductVariant", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.Color", null)
+                    .WithMany()
+                    .HasForeignKey("ColorId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("DarKhadija.Domain.Catalog.Product", null)
+                    .WithMany("Variants")
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.Size", null)
+                    .WithMany()
+                    .HasForeignKey("SizeId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.StockMovement", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.ProductVariant", null)
+                    .WithMany("Movements")
+                    .HasForeignKey("VariantId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Product", b =>
+            {
+                b.Navigation("Images");
+
+                b.Navigation("Variants");
+
+                b.Navigation("_occasions");
+
+                b.Navigation("_tags");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductVariant", b =>
+            {
+                b.Navigation("Movements");
             });
 #pragma warning restore 612, 618
     }

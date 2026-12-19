@@ -67,7 +67,7 @@ internal static class ApiErrors
     private static Task WriteAsync(HttpContext context, int status) => WriteAsync(context, status, CodeFor(status));
 
     private static Task WriteAsync(HttpContext context, Error error) =>
-        WriteAsync(context, StatusFor(error.Type), error.Code, error.Message, error.Fields, error.LockoutEndsAt);
+        WriteAsync(context, StatusFor(error.Type), error.Code, error.Message, error.Fields, error.LockoutEndsAt, error.Missing);
 
     private static Task WriteAsync(
         HttpContext context,
@@ -75,7 +75,8 @@ internal static class ApiErrors
         string code,
         string? detail = null,
         IReadOnlyDictionary<string, string[]>? fields = null,
-        DateTime? lockoutEndsAt = null)
+        DateTime? lockoutEndsAt = null,
+        IReadOnlyList<string>? missing = null)
     {
         var problem = new Problem
         {
@@ -87,6 +88,7 @@ internal static class ApiErrors
             TraceId = context.TraceIdentifier,
             Errors = fields,
             LockoutEndsAt = lockoutEndsAt,
+            Missing = missing,
         };
 
         context.Response.StatusCode = status;

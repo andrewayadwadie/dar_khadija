@@ -251,6 +251,14 @@ public sealed class DispatcherTests : IDisposable
 
         public DbSet<Category> Categories => throw new NotSupportedException();
 
+        public DbSet<Product> Products => throw new NotSupportedException();
+
+        public DbSet<ProductVariant> ProductVariants => throw new NotSupportedException();
+
+        public DbSet<ProductImage> ProductImages => throw new NotSupportedException();
+
+        public DbSet<StockMovement> StockMovements => throw new NotSupportedException();
+
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(0);
 
         public async Task<Result<T>> ExecuteInTransactionAsync<T>(

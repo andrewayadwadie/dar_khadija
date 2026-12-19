@@ -63,6 +63,14 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<Category> Categories => Set<Category>();
 
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)
     {

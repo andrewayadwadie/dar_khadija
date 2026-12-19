@@ -32,6 +32,43 @@ public static class CatalogErrors
     public static readonly Error CategoryHasProducts = new(
         "CATEGORY_HAS_PRODUCTS", "Move its products and child categories out, or deactivate it instead.", ErrorType.Conflict);
 
+    public static readonly Error ProductNotFound = new("PRODUCT_NOT_FOUND", "There is no such product.", ErrorType.NotFound);
+
+    public static readonly Error ImageNotFound = new("IMAGE_NOT_FOUND", "This product has no such picture.", ErrorType.NotFound);
+
+    public static readonly Error VariantNotFound = new("VARIANT_NOT_FOUND", "There is no such variant.", ErrorType.NotFound);
+
+    /// <summary>Someone saved the product, its variants or its pictures since she opened it (FR-012).</summary>
+    public static readonly Error ProductChanged = new(
+        "CONCURRENCY_CONFLICT", "This product was changed by someone else. Reload and try again.", ErrorType.Conflict);
+
+    public static readonly Error CompareAtPriceInvalid = new(
+        "COMPARE_PRICE_INVALID", "The price before the discount must be above the price.", ErrorType.Validation)
+    {
+        Fields = new Dictionary<string, string[]> { ["compareAtPrice"] = ["The price before the discount must be above the price."] },
+    };
+
+    public static readonly Error SkuTaken = new("SKU_TAKEN", "This SKU is already used.", ErrorType.Conflict)
+    {
+        Fields = new Dictionary<string, string[]> { ["sku"] = ["This SKU is already used."] },
+    };
+
+    public static readonly Error StockNegative = new(
+        "STOCK_NEGATIVE", "Stock cannot go below zero.", ErrorType.Validation)
+    {
+        Fields = new Dictionary<string, string[]> { ["stockQuantity"] = ["Stock cannot go below zero."] },
+    };
+
+    public static readonly Error ImageInvalid = new(
+        "IMAGE_INVALID", "Each picture must be a JPEG, PNG or WebP file of at most 10 MB.", ErrorType.Validation);
+
+    /// <summary>FR-010: what is still needed, as stable keys such as "nameEn" or "image".</summary>
+    public static Error NotPublishable(IReadOnlyList<string> missing) => new(
+        "PRODUCT_NOT_PUBLISHABLE", "The product is missing what shoppers need to see.", ErrorType.Validation)
+    {
+        Missing = missing,
+    };
+
     /// <summary>The same code as a request the validator refuses.</summary>
     public static Error Invalid(string field, string message) => new(
         "VALIDATION_FAILED", "One or more fields are invalid.", ErrorType.Validation)
