@@ -156,6 +156,19 @@ export function useSettingsForm<Values extends FieldValues, Saved, V extends Ver
     base,
     discard: () => adopt(conflict ?? base),
     takeLatest: () => conflict && adopt(conflict),
+    /**
+     * The server has saved something already: a picture she added, or the first steps of a save that
+     * failed later. The form moves to that copy and keeps the rest of what she changed, still unsaved.
+     */
+    rebase(next: Saved) {
+      // The values the form started from: those of the copy it is on now.
+      const from = form.formState.defaultValues as Values;
+      const merged = merge(from, form.getValues(), toValues(next));
+      shown.current = versionOf(next);
+      setBase(next);
+      form.reset(toValues(next));
+      form.reset(merged, { keepDefaultValues: true });
+    },
     /** Her changes on top of the newest copy, not saved yet. */
     applyMine() {
       if (!conflict) return;

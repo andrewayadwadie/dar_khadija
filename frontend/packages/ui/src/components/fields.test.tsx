@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { Checkbox } from "./Checkbox";
 import { QuantityStepper } from "./QuantityStepper";
 import { Select } from "./Select";
+import { TextArea } from "./TextArea";
 import { TextField } from "./TextField";
 
 describe("TextField", () => {
@@ -40,6 +41,18 @@ describe("TextField", () => {
     expect(screen.getByLabelText("a")).toHaveValue("12");
     expect(screen.getByLabelText("b")).toHaveValue("1");
     expect(onChange).toHaveBeenCalledOnce();
+  });
+});
+
+describe("TextArea", () => {
+  it("links its label and shows the error instead of the hint", async () => {
+    render(<TextArea label="وصف قصير" hint="حتى ٣٠٠ حرف" error="النص أطول" />);
+    const area = screen.getByRole("textbox", { name: "وصف قصير" });
+    expect(area.tagName).toBe("TEXTAREA");
+    expect(area).toBeInvalid();
+    expect(area).toHaveAccessibleDescription("النص أطول");
+    await userEvent.type(area, "سطر{Enter}سطر");
+    expect(area).toHaveValue("سطر\nسطر");
   });
 });
 

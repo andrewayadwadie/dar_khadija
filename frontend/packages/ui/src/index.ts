@@ -41,6 +41,7 @@ export {
 } from "./components/SocialIcon";
 export { Switch, type SwitchProps } from "./components/Switch";
 export { Tabs, type TabsProps } from "./components/Tabs";
+export { TextArea, type TextAreaProps } from "./components/TextArea";
 export { TextField, type TextFieldProps } from "./components/TextField";
 export { ThemeToggle, type ThemeToggleProps } from "./components/ThemeToggle";
 export { Toast, type ToastProps } from "./components/Toast";

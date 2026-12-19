@@ -179,7 +179,7 @@ function Actions({
             variant="outline"
             label={`${t("duplicate")} ${name}`}
             disabled={duplicate.pending}
-            onClick={() => duplicate.run(product, name)}
+            onClick={() => duplicate.run(product.id, name)}
           />
         </>
       )}
@@ -211,25 +211,26 @@ function Actions({
 }
 
 /** The copy is a draft; she goes straight to it, to give it its own name and stock. */
-function useDuplicate() {
+/** Copies a product as a draft and opens the copy. */
+export function useDuplicate() {
   const t = useTranslations("dashboard.catalog.products");
   const toast = useToast();
   const errorText = useErrorText();
   const router = useRouter();
-  const path = usePathname();
+  const { lang } = useLocale();
   const queryClient = useQueryClient();
   const copy = useApi().useMutation("post", "/api/v1/admin/products/{id}/duplicate");
 
   return {
     pending: copy.isPending,
-    run(product: Product, name: string) {
+    run(id: number, name: string) {
       copy.mutate(
-        { params: { path: { id: product.id } } },
+        { params: { path: { id } } },
         {
           onSuccess: (made) => {
             toast("success", t("duplicated", { name }));
             void queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/admin/products"] });
-            router.push(`${path}/${made.id}/edit`);
+            router.push(`/${lang}/catalog/products/${made.id}/edit`);
           },
           onError: (error) => toast("danger", errorText(error)),
         },

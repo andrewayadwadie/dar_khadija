@@ -53,6 +53,14 @@ function Example({ saved }: { saved: Saved }) {
       <button type="button" onClick={tab.discard}>
         Discard
       </button>
+      <button
+        type="button"
+        onClick={() =>
+          tab.rebase({ version: 5, email: "server@example.com", address: "Old street" })
+        }
+      >
+        Rebase
+      </button>
       <a href="#elsewhere">Same page</a>
       <a href="/ar/orders">Orders</a>
     </form>
@@ -209,6 +217,32 @@ describe("someone else saved in between", () => {
 
     expect(email()).toHaveValue("other@example.com");
     expect(state()).toHaveTextContent(/^saved$/);
+  });
+});
+
+describe("something the server saved already", () => {
+  it("moves to that copy and keeps what she typed, still unsaved", async () => {
+    render(page(first));
+    await retype(address(), "New street");
+
+    await press("Rebase");
+
+    expect(email()).toHaveValue("server@example.com");
+    expect(address()).toHaveValue("New street");
+    expect(state()).toHaveTextContent("unsaved");
+    save.mockResolvedValue({ version: 6, email: "server@example.com", address: "New street" });
+    await press("Save");
+    await waitFor(() => expect(save).toHaveBeenCalled());
+    expect(save.mock.lastCall).toEqual([{ email: "server@example.com", address: "New street" }, 5]);
+  });
+
+  it("is not a change when she had typed nothing", async () => {
+    render(page(first));
+
+    await press("Rebase");
+
+    expect(email()).toHaveValue("server@example.com");
+    expect(state()).toHaveTextContent("saved");
   });
 });
 
