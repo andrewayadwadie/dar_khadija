@@ -48,7 +48,7 @@ frontend/apps/dashboard/app/[locale]/(admin)/insights/search/page.tsx
 `GET /products` query params (extends 006): `q, category, type[], ageGroup[], size[], color[], material[], occasion[], season[], fit[], minPrice, maxPrice, inStock, onSale, minRating, isNew, isBestSeller, sort, page, pageSize`.
 - Response adds `facets: { categories:[{slug,name,count}], types, ageGroups, sizes, colors:[{slug,name,hex,count}], materials, occasions, seasons, fits, price:{min,max}, onSale:count, inStock:count, rating4plus:count }` and `didYouMean?`.
 - Facet counts use "all filters except own group" (standard multi-select behaviour), computed in one batch of `GROUP BY` queries over the filtered id set (temp table / CTE).
-- Effective price = `COALESCE(min active variant PriceOverride, Price)`; sorted with a computed persisted column `EffectivePrice` updated on save.
+- Price filter and sort use `Product.Price` directly (variants have no price of their own, decided in 004 on 2026-12-19).
 - Size/colour filter uses `EXISTS` on active variants (in-stock only when `inStock=true`).
 
 ## Contracts

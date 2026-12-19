@@ -51,6 +51,10 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["PUT /home-sections"] = OwnerOnly,
         ["GET /social-links"] = ManagerUp,
         ["POST /uploads/images"] = OwnerOnly,
+        ["GET /lookups/{kind}"] = SignedIn,
+        ["POST /lookups/{kind}"] = ManagerUp,
+        ["PUT /lookups/{kind}/order"] = ManagerUp,
+        ["PUT /lookups/{kind}/{id:int}"] = ManagerUp,
     };
 
     [Fact]
@@ -76,7 +80,8 @@ public sealed class EndpointPolicyTests(Backing backing)
                 // Without a body: refused before anything runs, or let in and answered with a 400.
                 var answer = await browser.SendAsync(
                     new HttpMethod(method), path
-                        .Replace("{id:int}", "999", StringComparison.Ordinal).Replace("{key}", "about", StringComparison.Ordinal));
+                        .Replace("{id:int}", "999", StringComparison.Ordinal).Replace("{key}", "about", StringComparison.Ordinal)
+                        .Replace("{kind}", "colors", StringComparison.Ordinal));
 
                 var expected = allowed.Contains(role) ? null : role is null ? "UNAUTHORIZED" : "FORBIDDEN";
                 var refusal = answer.Code is "UNAUTHORIZED" or "FORBIDDEN" ? answer.Code : null;

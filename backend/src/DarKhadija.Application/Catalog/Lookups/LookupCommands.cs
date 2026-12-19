@@ -1,0 +1,370 @@
+using System.Diagnostics;
+using DarKhadija.Application.Abstractions;
+using DarKhadija.Domain.Catalog;
+using DarKhadija.Domain.Catalog.Lookups;
+using DarKhadija.Domain.Common;
+using DarKhadija.Domain.ValueObjects;
+using FluentValidation;
+using Microsoft.EntityFrameworkCore;
+
+namespace DarKhadija.Application.Catalog.Lookups;
+
+/// <summary>Every item of one kind, in order, with the inactive ones. Sizes come group by group.</summary>
+public sealed record ListLookups(string Kind) : IQuery<IReadOnlyList<LookupView>>;
+
+/// <summary>Adds an item at the end of its list (of its group, for a size), active.</summary>
+/// <param name="Slug">Made from the English name when empty.</param>
+public sealed record CreateLookup(
+    string Kind, string? NameAr, string? NameEn, string? Slug,
+    string? Hex, int? MinAge, int? MaxAge, string? Code, SizeGroup? Group)
+    : ICommand<LookupView>, ILookupFields, IPublicCatalogChange;
+
+/// <summary>Replaces an item's fields. Turning it off keeps it on its products but stops offering it.</summary>
+public sealed record UpdateLookup(
+    string Kind, int Id, string? NameAr, string? NameEn, string? Slug, bool IsActive,
+    string? Hex, int? MinAge, int? MaxAge, string? Code, SizeGroup? Group)
+    : ICommand<LookupView>, ILookupFields, IPublicCatalogChange;
+
+/// <summary>Puts the whole list in this order, or changes nothing when it does not name every item once.</summary>
+public sealed record ReorderLookups(string Kind, IReadOnlyList<int> Ids) : ICommand<IReadOnlyList<LookupView>>, IPublicCatalogChange;
+
+/// <summary>The fields shared by adding and changing, so both are checked the same way.</summary>
+internal interface ILookupFields
+{
+    string Kind { get; }
+
+    string? NameAr { get; }
+
+    string? NameEn { get; }
+
+    string? Slug { get; }
+
+    string? Hex { get; }
+
+    int? MinAge { get; }
+
+    int? MaxAge { get; }
+
+    string? Code { get; }
+
+    SizeGroup? Group { get; }
+}
+
+/// <summary>
+/// Each kind has its own fields; one of another kind is refused rather than ignored. An unknown kind is left
+/// to the handler, which answers 404.
+/// </summary>
+internal abstract class LookupFieldsValidator<T> : AbstractValidator<T>
+    where T : ILookupFields
+{
+    private const string NotHere = "This list has no such field.";
+
+    protected LookupFieldsValidator()
+    {
+        When(item => LookupKinds.Is(item.Kind, LookupKind.Sizes), () =>
+        {
+            RuleFor(item => item.Code).NotEmpty().MaximumLength(Size.MaxCodeLength);
+            RuleFor(item => item.Group).NotNull().IsInEnum();
+            RuleFor(item => item.NameAr).Empty().WithMessage(NotHere);
+            RuleFor(item => item.NameEn).Empty().WithMessage(NotHere);
+            RuleFor(item => item.Slug).Empty().WithMessage(NotHere);
+        });
+
+        When(item => LookupKinds.IsKnown(item.Kind) && !LookupKinds.Is(item.Kind, LookupKind.Sizes), () =>
+        {
+            RuleFor(item => item.NameAr).NotEmpty().MaximumLength(CatalogLookup.MaxNameLength);
+            RuleFor(item => item.NameEn).NotEmpty().MaximumLength(CatalogLookup.MaxNameLength);
+            RuleFor(item => item.Slug)
+                .Must(slug => string.IsNullOrWhiteSpace(slug) || Domain.ValueObjects.Slug.Create(slug.Trim()).IsSuccess)
+                .WithMessage("Use lower-case Latin letters, digits and single hyphens, at most 200.");
+            RuleFor(item => item.Code).Empty().WithMessage(NotHere);
+            RuleFor(item => item.Group).Null().WithMessage(NotHere);
+        });
+
+        When(item => LookupKinds.Is(item.Kind, LookupKind.Colors), () =>
+            RuleFor(item => item.Hex).NotEmpty().Matches(@"\A\s*#[0-9A-Fa-f]{6}\s*\z")
+                .WithMessage("A swatch is # and six hexadecimal digits, such as #1A2B3C."));
+        When(item => LookupKinds.IsKnown(item.Kind) && !LookupKinds.Is(item.Kind, LookupKind.Colors), () =>
+            RuleFor(item => item.Hex).Empty().WithMessage(NotHere));
+
+        When(item => LookupKinds.Is(item.Kind, LookupKind.AgeGroups), () =>
+        {
+            RuleFor(item => item.MinAge).InclusiveBetween(0, AgeGroup.OldestAge);
+            RuleFor(item => item.MaxAge).InclusiveBetween(0, AgeGroup.OldestAge)
+                .GreaterThanOrEqualTo(item => item.MinAge).When(item => item.MinAge is not null)
+                .WithMessage("The oldest age comes after the youngest.");
+        });
+        When(item => LookupKinds.IsKnown(item.Kind) && !LookupKinds.Is(item.Kind, LookupKind.AgeGroups), () =>
+        {
+            RuleFor(item => item.MinAge).Null().WithMessage(NotHere);
+            RuleFor(item => item.MaxAge).Null().WithMessage(NotHere);
+        });
+    }
+}
+
+internal sealed class CreateLookupValidator : LookupFieldsValidator<CreateLookup>;
+
+internal sealed class UpdateLookupValidator : LookupFieldsValidator<UpdateLookup>;
+
+internal sealed class ReorderLookupsValidator : AbstractValidator<ReorderLookups>
+{
+    public ReorderLookupsValidator() => RuleFor(command => command.Ids).NotNull();
+}
+
+internal sealed class ListLookupsHandler(IAppDbContext db) : IQueryHandler<ListLookups, IReadOnlyList<LookupView>>
+{
+    public async Task<Result<IReadOnlyList<LookupView>>> HandleAsync(ListLookups query, CancellationToken cancellationToken) =>
+        LookupKinds.TryParse(query.Kind, out var kind)
+            ? Result.Success(await new LookupStore(db).ListAsync(kind, cancellationToken))
+            : CatalogErrors.LookupKindNotFound;
+}
+
+internal sealed class CreateLookupHandler(IAppDbContext db) : ICommandHandler<CreateLookup, LookupView>
+{
+    public async Task<Result<LookupView>> HandleAsync(CreateLookup command, CancellationToken cancellationToken)
+    {
+        if (!LookupKinds.TryParse(command.Kind, out var kind))
+        {
+            return CatalogErrors.LookupKindNotFound;
+        }
+
+        var store = new LookupStore(db);
+        if (kind == LookupKind.Sizes)
+        {
+            var group = command.Group!.Value;
+            if (await store.SizeTakenAsync(group, command.Code, null, cancellationToken))
+            {
+                return CatalogErrors.SizeTaken;
+            }
+
+            var size = Size.Create(command.Code, group, await store.NextSizePlaceAsync(group, cancellationToken));
+            if (size.IsFailure)
+            {
+                return size.Error;
+            }
+
+            db.Sizes.Add(size.Value);
+            await db.SaveChangesAsync(cancellationToken);
+            return LookupView.Of(size.Value);
+        }
+
+        var slug = await store.ChooseSlugAsync(kind, null, command, cancellationToken);
+        if (slug.IsFailure)
+        {
+            return slug.Error;
+        }
+
+        var added = store.Add(kind, Name(command), slug.Value, await store.NextPlaceAsync(kind, cancellationToken), command);
+        if (added.IsFailure)
+        {
+            return added.Error;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return LookupView.Of(added.Value);
+    }
+
+    /// <summary>Only for fields the validator accepted.</summary>
+    internal static LocalizedText Name(ILookupFields fields) =>
+        LocalizedText.Create(fields.NameAr, fields.NameEn, CatalogLookup.MaxNameLength).Value;
+}
+
+internal sealed class UpdateLookupHandler(IAppDbContext db) : ICommandHandler<UpdateLookup, LookupView>
+{
+    public async Task<Result<LookupView>> HandleAsync(UpdateLookup command, CancellationToken cancellationToken)
+    {
+        if (!LookupKinds.TryParse(command.Kind, out var kind))
+        {
+            return CatalogErrors.LookupKindNotFound;
+        }
+
+        var store = new LookupStore(db);
+        if (kind == LookupKind.Sizes)
+        {
+            var size = await db.Sizes.FirstOrDefaultAsync(size => size.Id == command.Id, cancellationToken);
+            if (size is null)
+            {
+                return CatalogErrors.LookupNotFound;
+            }
+
+            if (await store.SizeTakenAsync(command.Group!.Value, command.Code, size.Id, cancellationToken))
+            {
+                return CatalogErrors.SizeTaken;
+            }
+
+            var resized = size.Change(command.Code, command.Group.Value, command.IsActive);
+            if (resized.IsFailure)
+            {
+                return resized.Error;
+            }
+
+            await db.SaveChangesAsync(cancellationToken);
+            return LookupView.Of(size);
+        }
+
+        var lookup = await store.Named(kind).FirstOrDefaultAsync(lookup => lookup.Id == command.Id, cancellationToken);
+        if (lookup is null)
+        {
+            return CatalogErrors.LookupNotFound;
+        }
+
+        var slug = await store.ChooseSlugAsync(kind, lookup.Id, command, cancellationToken);
+        if (slug.IsFailure)
+        {
+            return slug.Error;
+        }
+
+        var name = CreateLookupHandler.Name(command);
+        var changed = lookup switch
+        {
+            Color color => color.Change(name, slug.Value, command.Hex, command.IsActive),
+            AgeGroup age => age.Change(name, slug.Value, command.MinAge, command.MaxAge, command.IsActive),
+            _ => Change(lookup, name, slug.Value, command.IsActive),
+        };
+        if (changed.IsFailure)
+        {
+            return changed.Error;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return LookupView.Of(lookup);
+    }
+
+    private static Result Change(CatalogLookup lookup, LocalizedText name, Slug slug, bool isActive)
+    {
+        lookup.Change(name, slug, isActive);
+        return Result.Success();
+    }
+}
+
+internal sealed class ReorderLookupsHandler(IAppDbContext db) : ICommandHandler<ReorderLookups, IReadOnlyList<LookupView>>
+{
+    public async Task<Result<IReadOnlyList<LookupView>>> HandleAsync(ReorderLookups command, CancellationToken cancellationToken)
+    {
+        if (!LookupKinds.TryParse(command.Kind, out var kind))
+        {
+            return CatalogErrors.LookupKindNotFound;
+        }
+
+        var positions = command.Ids.Select((id, index) => new ItemPosition(id, index + 1)).ToList();
+        Result ordered;
+        if (kind == LookupKind.Sizes)
+        {
+            // One group at a time: the group of the first size named.
+            var first = command.Ids.Count == 0 ? null : await db.Sizes.FirstOrDefaultAsync(size => size.Id == command.Ids[0], cancellationToken);
+            var group = first is null ? [] : await db.Sizes.Where(size => size.Group == first.Group).ToListAsync(cancellationToken);
+            ordered = DisplayOrder.Apply(group, positions);
+        }
+        else
+        {
+            ordered = DisplayOrder.Apply(await new LookupStore(db).Named(kind).ToListAsync(cancellationToken), positions);
+        }
+
+        if (ordered.IsFailure)
+        {
+            return ordered.Error;
+        }
+
+        await db.SaveChangesAsync(cancellationToken);
+        return Result.Success(await new LookupStore(db).ListAsync(kind, cancellationToken));
+    }
+}
+
+/// <summary>The one place that knows which table holds which kind.</summary>
+internal sealed class LookupStore(IAppDbContext db)
+{
+    public IQueryable<CatalogLookup> Named(LookupKind kind) => kind switch
+    {
+        LookupKind.ProductTypes => db.ProductTypes,
+        LookupKind.AgeGroups => db.AgeGroups,
+        LookupKind.Colors => db.Colors,
+        LookupKind.Tags => db.Tags,
+        LookupKind.Materials => db.Materials,
+        LookupKind.Occasions => db.Occasions,
+        LookupKind.Seasons => db.Seasons,
+        LookupKind.Fits => db.Fits,
+        _ => throw new UnreachableException($"{kind} has no names."),
+    };
+
+    public async Task<IReadOnlyList<LookupView>> ListAsync(LookupKind kind, CancellationToken cancellationToken)
+    {
+        if (kind == LookupKind.Sizes)
+        {
+            var sizes = await db.Sizes.AsNoTracking()
+                .OrderBy(size => size.Group).ThenBy(size => size.DisplayOrder).ThenBy(size => size.Id)
+                .ToListAsync(cancellationToken);
+            return [.. sizes.Select(LookupView.Of)];
+        }
+
+        var named = await Named(kind).AsNoTracking()
+            .OrderBy(lookup => lookup.DisplayOrder).ThenBy(lookup => lookup.Id)
+            .ToListAsync(cancellationToken);
+        return [.. named.Select(LookupView.Of)];
+    }
+
+    public async Task<int> NextPlaceAsync(LookupKind kind, CancellationToken cancellationToken) =>
+        (await Named(kind).MaxAsync(lookup => (int?)lookup.DisplayOrder, cancellationToken) ?? 0) + 1;
+
+    public async Task<int> NextSizePlaceAsync(SizeGroup group, CancellationToken cancellationToken) =>
+        (await db.Sizes.Where(size => size.Group == group).MaxAsync(size => (int?)size.DisplayOrder, cancellationToken) ?? 0) + 1;
+
+    public Task<bool> SizeTakenAsync(SizeGroup group, string? code, int? exceptId, CancellationToken cancellationToken)
+    {
+        var normalized = Size.Normalize(code);
+        return db.Sizes.AnyAsync(size => size.Group == group && size.Code == normalized && size.Id != exceptId, cancellationToken);
+    }
+
+    /// <summary>Unique within the kind; keeping its own slug is not taking another's.</summary>
+    public Task<Result<Slug>> ChooseSlugAsync(
+        LookupKind kind, int? exceptId, ILookupFields fields, CancellationToken cancellationToken) =>
+        Slugs.ChooseAsync(fields.Slug, fields.NameEn, fields.NameAr, (candidates, token) => Named(kind)
+            .Where(lookup => lookup.Id != exceptId && candidates.Contains(lookup.Slug))
+            .Select(lookup => lookup.Slug)
+            .ToListAsync(token), cancellationToken);
+
+    public Result<CatalogLookup> Add(LookupKind kind, LocalizedText name, Slug slug, int place, ILookupFields fields)
+    {
+        switch (kind)
+        {
+            case LookupKind.Colors:
+                var color = Color.Create(name, slug, fields.Hex, place);
+                if (color.IsFailure)
+                {
+                    return color.Error;
+                }
+
+                db.Colors.Add(color.Value);
+                return color.Value;
+            case LookupKind.AgeGroups:
+                var age = AgeGroup.Create(name, slug, fields.MinAge, fields.MaxAge, place);
+                if (age.IsFailure)
+                {
+                    return age.Error;
+                }
+
+                db.AgeGroups.Add(age.Value);
+                return age.Value;
+            case LookupKind.ProductTypes:
+                return Added(db.ProductTypes, new ProductType(name, slug, place));
+            case LookupKind.Tags:
+                return Added(db.Tags, new Tag(name, slug, place));
+            case LookupKind.Materials:
+                return Added(db.Materials, new Material(name, slug, place));
+            case LookupKind.Occasions:
+                return Added(db.Occasions, new Occasion(name, slug, place));
+            case LookupKind.Seasons:
+                return Added(db.Seasons, new Season(name, slug, place));
+            case LookupKind.Fits:
+                return Added(db.Fits, new Fit(name, slug, place));
+            default:
+                throw new UnreachableException($"{kind} has no names.");
+        }
+    }
+
+    private static Result<CatalogLookup> Added<T>(DbSet<T> set, T lookup)
+        where T : CatalogLookup
+    {
+        set.Add(lookup);
+        return lookup;
+    }
+}

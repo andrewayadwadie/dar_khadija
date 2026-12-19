@@ -60,6 +60,10 @@ describe("a signed call", () => {
       "content:delivery",
       "content:privacy",
       "content:terms",
+      "catalog",
+      "best-sellers",
+      "category:7",
+      "product:1234",
     ];
 
     expect((await call({ body: JSON.stringify({ tags }) })).status).toBe(204);
@@ -107,6 +111,11 @@ describe("a signed call with a wrong body", () => {
   it.each([
     ["an unknown tag", { tags: ["settings", "everything"] }],
     ["an unknown page", { tags: ["content:contact"] }],
+    ["a category that is not an id", { tags: ["category:dresses"] }],
+    ["a product id of zero", { tags: ["product:0"] }],
+    ["a product id with a leading zero", { tags: ["product:012"] }],
+    ["a product without an id", { tags: ["product:"] }],
+    ["a negative category id", { tags: ["category:-3"] }],
     ["no tags", { tags: [] }],
     ["no list", { tags: "settings" }],
     ["nothing", null],

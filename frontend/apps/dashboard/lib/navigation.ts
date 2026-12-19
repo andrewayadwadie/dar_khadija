@@ -4,10 +4,13 @@ import {
   History,
   LayoutDashboard,
   Mail,
+  PackageMinus,
   ShieldCheck,
   SlidersHorizontal,
+  SwatchBook,
   Tag,
   Ticket,
+  TrendingUp,
   Users,
 } from "lucide-react";
 import type { Permission } from "./auth/use-permissions";
@@ -18,6 +21,9 @@ export interface Section {
     | "orders"
     | "products"
     | "categories"
+    | "bestSellers"
+    | "lookups"
+    | "lowStock"
     | "coupons"
     | "reviews"
     | "customers"
@@ -38,15 +44,36 @@ export const storeSections: Section[] = [
   { key: "orders", path: "/orders", icon: "bag", permission: "orders.read" },
   {
     key: "products",
-    path: "/products",
+    path: "/catalog/products",
     icon: "hanger",
     permission: "catalog.read",
     write: "catalog.write",
   },
   {
     key: "categories",
-    path: "/categories",
+    path: "/catalog/categories",
     icon: Tag,
+    permission: "catalog.read",
+    write: "catalog.write",
+  },
+  {
+    key: "bestSellers",
+    path: "/catalog/best-sellers",
+    icon: TrendingUp,
+    permission: "catalog.read",
+    write: "catalog.write",
+  },
+  {
+    key: "lookups",
+    path: "/catalog/lookups",
+    icon: SwatchBook,
+    permission: "catalog.read",
+    write: "catalog.write",
+  },
+  {
+    key: "lowStock",
+    path: "/catalog/stock/low",
+    icon: PackageMinus,
     permission: "catalog.read",
     write: "catalog.write",
   },
