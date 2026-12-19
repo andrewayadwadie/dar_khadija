@@ -149,6 +149,145 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 version = (await _owner.PutAsync("/pages/terms/draft", Page with { Version = version })).Text("version");
                 return () => _owner.PostAsync("/pages/terms/publish", new { version });
             }),
+            ["POST /lookups/{kind}"] = (AuditActions.Created, () => Task.FromResult(
+                () => _owner.PostAsync("/lookups/tags", new LookupBody("جديد", "New in")))),
+            ["PUT /lookups/{kind}/{id:int}"] = (AuditActions.Updated, async () =>
+            {
+                var fit = (await _owner.GetAsync("/lookups/fits")).Json[0];
+                return () => _owner.PutAsync($"/lookups/fits/{fit.GetProperty("id").GetInt32()}", new LookupBody("عادية", "Classic"));
+            }),
+            ["PUT /lookups/{kind}/order"] = (AuditActions.Updated, async () =>
+            {
+                var ids = (await _owner.GetAsync("/lookups/seasons")).Json.EnumerateArray().Select(row => row.GetProperty("id").GetInt32());
+                return () => _owner.PutAsync("/lookups/seasons/order", new LookupOrderBody([.. ids.Reverse()]));
+            }),
+            ["DELETE /lookups/{kind}/{id:int}"] = (AuditActions.Deleted, async () =>
+            {
+                var id = (await _owner.PostAsync("/lookups/tags", new LookupBody("مؤقت", "Passing"))).Json.GetProperty("id").GetInt32();
+                return () => _owner.DeleteAsync($"/lookups/tags/{id}");
+            }),
+            ["POST /size-guides"] = (AuditActions.Created, async () =>
+            {
+                var catalog = await CatalogAsync();
+                return () => _owner.PostAsync("/size-guides", Catalog.SizeGuidesTests.Guide(catalog.CategoryId));
+            }),
+            ["PUT /size-guides/{id:int}"] = (AuditActions.Updated, async () =>
+            {
+                var catalog = await CatalogAsync();
+                var id = (await _owner.PostAsync("/size-guides", Catalog.SizeGuidesTests.Guide(catalog.CategoryId))).Ok().Json.GetProperty("id").GetInt32();
+                return () => _owner.PutAsync($"/size-guides/{id}", Catalog.SizeGuidesTests.Guide(catalog.CategoryId, titleEn: "Changed"));
+            }),
+            ["DELETE /size-guides/{id:int}"] = (AuditActions.Deleted, async () =>
+            {
+                var catalog = await CatalogAsync();
+                var id = (await _owner.PostAsync("/size-guides", Catalog.SizeGuidesTests.Guide(catalog.CategoryId))).Ok().Json.GetProperty("id").GetInt32();
+                return () => _owner.DeleteAsync($"/size-guides/{id}");
+            }),
+            ["POST /categories"] = (AuditActions.Created, () => Task.FromResult(
+                () => _owner.PostAsync("/categories", new CategoryBody("فساتين", "Dresses")))),
+            ["PUT /categories/{id:int}"] = (AuditActions.Updated, async () =>
+            {
+                var id = (await _owner.PostAsync("/categories", new CategoryBody("عبايات", "Abayas"))).Json.GetProperty("id").GetInt32();
+                return () => _owner.PutAsync($"/categories/{id}", new CategoryBody("عبايات", "Abayas", IsActive: false));
+            }),
+            ["PUT /categories/order"] = (AuditActions.Updated, async () =>
+            {
+                var ids = (await _owner.GetAsync("/categories")).Json.EnumerateArray().Select(row => row.GetProperty("id").GetInt32()).ToList();
+                return () => _owner.PutAsync("/categories/order", ids.Select((id, index) => new CategoryOrderItem(id, null, ids.Count - index)));
+            }),
+            ["DELETE /categories/{id:int}"] = (AuditActions.Deleted, async () =>
+            {
+                var id = (await _owner.PostAsync("/categories", new CategoryBody("مؤقت", "Temporary"))).Json.GetProperty("id").GetInt32();
+                return () => _owner.DeleteAsync($"/categories/{id}");
+            }),
+            ["POST /products"] = (AuditActions.Created, async () =>
+            {
+                var catalog = await CatalogAsync();
+                return () => _owner.PostAsync("/products", catalog.Body("New dress"));
+            }),
+            ["PUT /products/{id:int}"] = (AuditActions.Updated, async () =>
+            {
+                var (catalog, product) = await ProductAsync();
+                return () => _owner.PutAsync($"/products/{CatalogSetup.Id(product)}", catalog.Body() with { Price = 999, RowVersion = CatalogSetup.Version(product) });
+            }),
+            ["DELETE /products/{id:int}"] = (AuditActions.Deleted, async () =>
+            {
+                var (_, product) = await ProductAsync();
+                return () => _owner.DeleteAsync($"/products/{CatalogSetup.Id(product)}");
+            }),
+            ["POST /products/{id:int}/publish"] = (AuditActions.Updated, async () =>
+            {
+                var catalog = await CatalogAsync();
+                var product = await catalog.CreateWithPictureAsync(catalog.Body("To publish"));
+                return () => _owner.PostAsync($"/products/{CatalogSetup.Id(product)}/publish");
+            }),
+            ["POST /products/{id:int}/archive"] = (AuditActions.Updated, async () =>
+            {
+                var (_, product) = await ProductAsync();
+                return () => _owner.PostAsync($"/products/{CatalogSetup.Id(product)}/archive");
+            }),
+            ["PUT /products/{id:int}/variants"] = (AuditActions.Updated, async () =>
+            {
+                var (_, product) = await ProductAsync();
+                return () => _owner.PutAsync($"/products/{CatalogSetup.Id(product)}/variants", new VariantsBody(CatalogSetup.Version(product), [], [], [new(null, null, 3)]));
+            }),
+            ["POST /variants/{id:int}/stock-adjust"] = (AuditActions.Updated, async () =>
+            {
+                var (_, product) = await ProductAsync();
+                var variant = CatalogSetup.Id(product.GetProperty("variants")[0]);
+                return () => _owner.PostAsync($"/variants/{variant}/stock-adjust", new { change = 4, reason = "Restock", note = "Delivery" });
+            }),
+            ["POST /products/{id:int}/images"] = (AuditActions.Created, async () =>
+            {
+                var (_, product) = await ProductAsync();
+                return () => _owner.UploadManyAsync($"/products/{CatalogSetup.Id(product)}/images", ("a.png", Pictures.Png(20, 10), "image/png"));
+            }),
+            ["PUT /products/{id:int}/images/order"] = (AuditActions.Updated, async () =>
+            {
+                var (_, product) = await ProductAsync();
+                var pictured = (await _owner.UploadManyAsync(
+                    $"/products/{CatalogSetup.Id(product)}/images", ("a.png", Pictures.Png(20, 10), "image/png"), ("b.png", Pictures.Png(20, 10), "image/png"))).Ok().Json;
+                var ids = pictured.GetProperty("images").EnumerateArray().Select(CatalogSetup.Id).Reverse().ToList();
+                return () => _owner.PutAsync($"/products/{CatalogSetup.Id(product)}/images/order", new ImageOrderBody(CatalogSetup.Version(pictured), ids));
+            }),
+            ["PATCH /products/{id:int}/images/{imageId:int}"] = (AuditActions.Updated, async () =>
+            {
+                var (catalog, _) = await ProductAsync();
+                var product = await catalog.CreateWithPictureAsync(catalog.Body("Described"));
+                var image = CatalogSetup.Id(product.GetProperty("images")[0]);
+                return () => _owner.PatchAsync($"/products/{CatalogSetup.Id(product)}/images/{image}", new ImageDescriptionBody("فستان", "Dress", null));
+            }),
+            ["DELETE /products/{id:int}/images/{imageId:int}"] = (AuditActions.Deleted, async () =>
+            {
+                var (catalog, _) = await ProductAsync();
+                var product = await catalog.CreateWithPictureAsync(catalog.Body("Unpictured"));
+                var image = CatalogSetup.Id(product.GetProperty("images")[0]);
+                return () => _owner.DeleteAsync($"/products/{CatalogSetup.Id(product)}/images/{image}");
+            }),
+            ["PUT /categories/{id:int}/products/order"] = (AuditActions.Updated, async () =>
+            {
+                var catalog = await CatalogAsync();
+                var first = CatalogSetup.Id(await catalog.CreateAsync(catalog.Body("First") with { Slug = "order-first" }));
+                var second = CatalogSetup.Id(await catalog.CreateAsync(catalog.Body("Second") with { Slug = "order-second" }));
+                return () => _owner.PutAsync($"/categories/{catalog.CategoryId}/products/order", new { ids = new[] { second, first } });
+            }),
+            ["PATCH /products/{id:int}/best-seller"] = (AuditActions.Updated, async () =>
+            {
+                var (_, product) = await ProductAsync();
+                return () => _owner.PatchAsync($"/products/{CatalogSetup.Id(product)}/best-seller", new { isBestSeller = true });
+            }),
+            ["PUT /best-sellers/order"] = (AuditActions.Updated, async () =>
+            {
+                var (catalog, _) = await ProductAsync();
+                foreach (var name in (string[])["Best one", "Best two"])
+                {
+                    var id = CatalogSetup.Id(await catalog.CreateAsync(catalog.Body(name) with { Slug = name.Replace(' ', '-').ToLowerInvariant() }));
+                    (await _owner.PatchAsync($"/products/{id}/best-seller", new { isBestSeller = true })).Ok();
+                }
+
+                var all = (await _owner.GetAsync("/best-sellers/order")).Json.EnumerateArray().Select(CatalogSetup.Id).Reverse();
+                return () => _owner.PutAsync("/best-sellers/order", new { ids = all.ToArray() });
+            }),
             ["POST /uploads/images"] = (AuditActions.ImageUploaded, () => Task.FromResult(
                 () => _owner.UploadAsync("/uploads/images", Pictures.Png(20, 10), "a.png", "image/png"))),
 
@@ -175,6 +314,14 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
         string[] secrets = [AdminApi.Password, Temporary, "passwordHash", "twoFactorSecret", "recoveryCode", .. _ownerApp.RecoveryCodes];
         Assert.All((await _api.AuditAsync()).Where(entry => entry.ChangesJson is not null), entry => Assert.All(secrets,
             secret => Assert.DoesNotContain(secret, entry.ChangesJson, StringComparison.OrdinalIgnoreCase)));
+    }
+
+    private async Task<CatalogSetup> CatalogAsync() => await CatalogSetup.StartAsync(_owner, $"Section {++_people}");
+
+    private async Task<(CatalogSetup Catalog, JsonElement Product)> ProductAsync()
+    {
+        var catalog = await CatalogAsync();
+        return (catalog, await catalog.CreateAsync(catalog.Body($"Dress {++_people}")));
     }
 
     /// <summary>A code works once, so each use needs a later one.</summary>

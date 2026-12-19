@@ -14,7 +14,8 @@ public sealed record ItemPosition(int Id, int DisplayOrder);
 /// <summary>The one rule for every list that can be reordered.</summary>
 public static class DisplayOrder
 {
-    private static readonly Error OutOfDate = new(
+    /// <summary>Also for lists with their own rules, such as the category tree.</summary>
+    public static readonly Error OutOfDate = new(
         "ORDER_OUT_OF_DATE", "The list has changed, or the order does not name every item once.", ErrorType.Conflict);
 
     /// <summary>Moves every item, or none when <paramref name="positions"/> is not exactly the same set.</summary>
@@ -25,9 +26,8 @@ public static class DisplayOrder
         ArgumentNullException.ThrowIfNull(positions);
 
         var byId = items.ToDictionary(item => item.Id);
-        if (positions.Count != byId.Count
-            || positions.Select(position => position.DisplayOrder).Distinct().Count() != positions.Count
-            || !byId.Keys.ToHashSet().SetEquals(positions.Select(position => position.Id)))
+        if (positions.Select(position => position.DisplayOrder).Distinct().Count() != positions.Count
+            || !NamesEach(byId.Keys, [.. positions.Select(position => position.Id)]))
         {
             return OutOfDate;
         }
@@ -39,6 +39,14 @@ public static class DisplayOrder
         }
 
         return Result.Success();
+    }
+
+    /// <summary>True when <paramref name="ids"/> names every one of <paramref name="itemIds"/> exactly once.</summary>
+    public static bool NamesEach(IEnumerable<int> itemIds, IReadOnlyCollection<int> ids)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var items = itemIds.ToHashSet();
+        return ids.Count == items.Count && ids.Distinct().Count() == ids.Count && items.SetEquals(ids);
     }
 
     /// <summary>The place of a new item: after all others.</summary>

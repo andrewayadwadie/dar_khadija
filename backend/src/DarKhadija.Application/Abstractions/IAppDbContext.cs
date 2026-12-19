@@ -1,5 +1,7 @@
 using DarKhadija.Domain.Admins;
 using DarKhadija.Domain.Auditing;
+using DarKhadija.Domain.Catalog;
+using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -28,6 +30,38 @@ public interface IAppDbContext
     DbSet<Governorate> Governorates { get; }
 
     DbSet<HomeSection> HomeSections { get; }
+
+    DbSet<SlugRedirect> SlugRedirects { get; }
+
+    DbSet<ProductType> ProductTypes { get; }
+
+    DbSet<AgeGroup> AgeGroups { get; }
+
+    DbSet<Color> Colors { get; }
+
+    DbSet<Size> Sizes { get; }
+
+    DbSet<Tag> Tags { get; }
+
+    DbSet<Material> Materials { get; }
+
+    DbSet<Occasion> Occasions { get; }
+
+    DbSet<Season> Seasons { get; }
+
+    DbSet<Fit> Fits { get; }
+
+    DbSet<Category> Categories { get; }
+
+    DbSet<Product> Products { get; }
+
+    DbSet<ProductVariant> ProductVariants { get; }
+
+    DbSet<ProductImage> ProductImages { get; }
+
+    DbSet<StockMovement> StockMovements { get; }
+
+    DbSet<SizeGuide> SizeGuides { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 

@@ -138,7 +138,7 @@ public sealed class AdminApi : IAsyncDisposable
     {
         var browser = NewBrowser();
         var answer = await browser.LoginAsync(email, password);
-        Assert.Equal("SignedIn", answer.Text("step"));
+        Assert.True(answer.Text("step") == "SignedIn", $"{(int)answer.Status} {answer.Body}");
         return browser;
     }
 

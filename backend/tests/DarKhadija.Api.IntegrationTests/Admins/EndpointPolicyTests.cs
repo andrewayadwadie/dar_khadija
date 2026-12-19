@@ -50,13 +50,50 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["GET /home-sections"] = ManagerUp,
         ["PUT /home-sections"] = OwnerOnly,
         ["GET /social-links"] = ManagerUp,
-        ["POST /uploads/images"] = OwnerOnly,
+        ["POST /uploads/images"] = ManagerUp, // Settings (Owner) or catalogue (Manager up) pictures.
+        ["GET /lookups/{kind}"] = SignedIn,
+        ["POST /lookups/{kind}"] = ManagerUp,
+        ["PUT /lookups/{kind}/order"] = ManagerUp,
+        ["PUT /lookups/{kind}/{id:int}"] = ManagerUp,
+        ["DELETE /lookups/{kind}/{id:int}"] = ManagerUp,
+        ["GET /size-guides"] = SignedIn,
+        ["GET /size-guides/find"] = SignedIn,
+        ["POST /size-guides"] = ManagerUp,
+        ["GET /size-guides/{id:int}"] = SignedIn,
+        ["PUT /size-guides/{id:int}"] = ManagerUp,
+        ["DELETE /size-guides/{id:int}"] = ManagerUp,
+        ["POST /variants/{id:int}/stock-adjust"] = ManagerUp,
+        ["GET /variants/{id:int}/stock-history"] = SignedIn,
+        ["GET /stock/low"] = SignedIn,
+        ["GET /categories"] = SignedIn,
+        ["POST /categories"] = ManagerUp,
+        ["PUT /categories/order"] = ManagerUp,
+        ["GET /categories/{id:int}"] = SignedIn,
+        ["PUT /categories/{id:int}"] = ManagerUp,
+        ["DELETE /categories/{id:int}"] = ManagerUp,
+        ["POST /products"] = ManagerUp,
+        ["GET /products/{id:int}"] = SignedIn,
+        ["PUT /products/{id:int}"] = ManagerUp,
+        ["DELETE /products/{id:int}"] = ManagerUp,
+        ["POST /products/{id:int}/publish"] = ManagerUp,
+        ["POST /products/{id:int}/archive"] = ManagerUp,
+        ["PUT /products/{id:int}/variants"] = ManagerUp,
+        ["POST /products/{id:int}/images"] = ManagerUp,
+        ["PUT /products/{id:int}/images/order"] = ManagerUp,
+        ["PATCH /products/{id:int}/images/{imageId:int}"] = ManagerUp,
+        ["DELETE /products/{id:int}/images/{imageId:int}"] = ManagerUp,
+        ["GET /categories/{id:int}/products/order"] = SignedIn,
+        ["PUT /categories/{id:int}/products/order"] = ManagerUp,
+        ["GET /best-sellers/order"] = SignedIn,
+        ["PUT /best-sellers/order"] = ManagerUp,
+        ["PATCH /products/{id:int}/best-seller"] = ManagerUp,
     };
 
     [Fact]
     public async Task Every_admin_route_lets_in_exactly_the_right_roles()
     {
-        await using var api = await AdminApi.StartAsync(backing);
+        // About three sign-ins per route, all from one address: far more than the real limit allows.
+        await using var api = await AdminApi.StartAsync(backing, settings: new() { ["Auth:AttemptsPerMinute"] = "10000" });
         foreach (var role in SignedIn)
         {
             await api.AddAdminAsync(EmailOf(role), role!.Value);
@@ -76,7 +113,8 @@ public sealed class EndpointPolicyTests(Backing backing)
                 // Without a body: refused before anything runs, or let in and answered with a 400.
                 var answer = await browser.SendAsync(
                     new HttpMethod(method), path
-                        .Replace("{id:int}", "999", StringComparison.Ordinal).Replace("{key}", "about", StringComparison.Ordinal));
+                        .Replace("{id:int}", "999", StringComparison.Ordinal).Replace("{imageId:int}", "999", StringComparison.Ordinal).Replace("{key}", "about", StringComparison.Ordinal)
+                        .Replace("{kind}", "colors", StringComparison.Ordinal));
 
                 var expected = allowed.Contains(role) ? null : role is null ? "UNAUTHORIZED" : "FORBIDDEN";
                 var refusal = answer.Code is "UNAUTHORIZED" or "FORBIDDEN" ? answer.Code : null;

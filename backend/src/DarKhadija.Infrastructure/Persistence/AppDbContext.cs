@@ -1,6 +1,8 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Admins;
 using DarKhadija.Domain.Auditing;
+using DarKhadija.Domain.Catalog;
+using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.ValueObjects;
@@ -38,6 +40,38 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<Governorate> Governorates => Set<Governorate>();
 
     public DbSet<HomeSection> HomeSections => Set<HomeSection>();
+
+    public DbSet<SlugRedirect> SlugRedirects => Set<SlugRedirect>();
+
+    public DbSet<ProductType> ProductTypes => Set<ProductType>();
+
+    public DbSet<AgeGroup> AgeGroups => Set<AgeGroup>();
+
+    public DbSet<Color> Colors => Set<Color>();
+
+    public DbSet<Size> Sizes => Set<Size>();
+
+    public DbSet<Tag> Tags => Set<Tag>();
+
+    public DbSet<Material> Materials => Set<Material>();
+
+    public DbSet<Occasion> Occasions => Set<Occasion>();
+
+    public DbSet<Season> Seasons => Set<Season>();
+
+    public DbSet<Fit> Fits => Set<Fit>();
+
+    public DbSet<Category> Categories => Set<Category>();
+
+    public DbSet<Product> Products => Set<Product>();
+
+    public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
+
+    public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+
+    public DbSet<StockMovement> StockMovements => Set<StockMovement>();
+
+    public DbSet<SizeGuide> SizeGuides => Set<SizeGuide>();
 
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)

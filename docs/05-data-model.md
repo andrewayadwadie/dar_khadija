@@ -15,7 +15,7 @@ Conventions: `Id` = `int` identity unless noted (`Guid` for public tokens), all 
 
 **Size** — Id, Code (XS…XXL, 36…44, One size), SizeGroup (Clothing, Shoes, Bags), DisplayOrder
 
-**ProductVariant** — Id, ProductId, ColorId?, SizeId?, Sku (unique), StockQuantity, PriceOverride?, IsActive, RowVersion
+**ProductVariant** — Id, ProductId, ColorId?, SizeId?, Sku (unique), StockQuantity, IsActive, RowVersion (no per-variant price: the product's Price and CompareAtPrice apply to every variant)
 - Unique (ProductId, ColorId, SizeId). Product "in stock" = any active variant with StockQuantity > 0. Low stock = selected variant StockQuantity between 1 and `Settings.LowStockThreshold - 1` (default threshold 5).
 
 **ProductImage** — Id, ProductId, ColorId? (images per colour), Url, ThumbUrl, AltAr, AltEn, DisplayOrder, Width, Height
@@ -90,7 +90,7 @@ OTP codes live in Redis only (no table).
 Product (CategoryId, IsActive, DisplayOrder) · Product (IsBestSeller, BestSellerOrder) · Product (Price) · Product (PublishedAt) · full-text on Product.SearchText · ProductVariant (ProductId) · Order (CustomerId, PlacedAt) · Order (Status, PlacedAt) · Review (Status, CreatedAt) · Review (ProductId).
 
 ## Additions from the Spec Kit plans (15 Dec 2026)
-- **AgeGroup**, **Material**, **Occasion** (+ ProductOccasion), **Season**, **Fit** lookups replace the free `ProductAttribute` for filterable attributes (004). Product gains AgeGroupId, MaterialId?, FitId?, SeasonId?, ShortDescriptionAr/En?, CostPrice?, Status (Draft/Active/Archived), WeightGrams?, SearchKeywordsAr/En?, EffectivePrice (persisted), Rating1..5Count.
+- **AgeGroup**, **Material**, **Occasion** (+ ProductOccasion), **Season**, **Fit** lookups replace the free `ProductAttribute` for filterable attributes (004). Product gains AgeGroupId, MaterialId?, FitId?, SeasonId?, ShortDescriptionAr/En?, CostPrice?, Status (Draft/Active/Archived), WeightGrams?, SearchKeywordsAr/En?, Rating1..5Count.
 - **SlugRedirect** — Id, EntityType, OldSlug, EntityId (004).
 - **StockMovement** gains QuantityAfter; reasons Restock, Damage, Correction, Return, Order, OrderCancel (004).
 - **ContentPage** replaces AboutPage (keys: about, returns, delivery, privacy, terms) and SiteSettings.ReturnPolicyAr/En (003). Each page keeps a draft and a published copy of its content (title, HTML body and the editor's JSON per language, hero image, SEO title and description), a RowVersion, plus PublishedAt? (null = never published, hidden from shoppers), PublishedById?, DraftSavedAt? and DraftSavedById?. Governorate gains DeliveryDaysMin?/Max?. SiteSettings gains WorkingHoursAr/En, AnnouncementUrl/StartsAt/EndsAt, DefaultOgImageUrl, ContactSavedAt?/ContactSavedById?, ShippingSavedAt?/ShippingSavedById?, AnnouncementSavedAt?/AnnouncementSavedById?, HomeSectionsSavedAt?/HomeSectionsSavedById? and SeoSavedAt?/SeoSavedById? (who saved that tab last), and ContactVersion, ShippingVersion, AnnouncementVersion and SeoVersion (one per settings tab, so a save in one tab never conflicts with another). Maximum lengths, and the limits of 10 phones and 20 social links, are in `specs/003-site-settings-content/plan.md` → Data model. All settings entities are audited (`IAudited`); the versions, the who-saved-last columns and the editor JSON are left out of audit entries (`[NotAudited]`).

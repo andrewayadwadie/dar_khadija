@@ -2,6 +2,7 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Infrastructure.Auth;
 using DarKhadija.Infrastructure.Caching;
+using DarKhadija.Infrastructure.Catalog;
 using DarKhadija.Infrastructure.Content;
 using DarKhadija.Infrastructure.Health;
 using DarKhadija.Infrastructure.Persistence;
@@ -62,7 +63,10 @@ public static class DependencyInjection
     public static void UseAppDatabase(this DbContextOptionsBuilder options, IServiceProvider services) => options
         .UseSqlServer(
             GetConnectionString(services, "Database"),
-            sql => sql.EnableRetryOnFailure(maxRetryCount: 3, TimeSpan.FromSeconds(2), errorNumbersToAdd: null))
+            sql => sql
+                .EnableRetryOnFailure(maxRetryCount: 3, TimeSpan.FromSeconds(2), errorNumbersToAdd: null)
+                // A product with its variants, pictures and tags: one query each, not every combination of them.
+                .UseQuerySplittingBehavior(QuerySplittingBehavior.SplitQuery))
         .AddInterceptors(
             services.GetRequiredService<SoftDeleteInterceptor>(),
             services.GetRequiredService<AuditableInterceptor>(),
@@ -86,6 +90,7 @@ public static class DependencyInjection
         services.AddSingleton<ITotpService, TotpService>();
         services.AddSingleton<IChallengeStore, ChallengeStore>();
         services.AddScoped<IAdminLocks, AdminLocks>();
+        services.AddScoped<IVariantLock, VariantLock>();
         services.AddScoped<ISecurityJournal, SecurityJournal>();
         services.TryAddSingleton<ICurrentAdmin, NoCurrentAdmin>(); // The API adds the one that reads the request.
         services.AddHostedService<AuditCleanupService>();
@@ -105,6 +110,9 @@ public static class DependencyInjection
     {
         services.AddSingleton<StorageOptions>();
         services.AddSingleton<IImageProcessor, ImageProcessor>();
+        services.AddSingleton<ImageCleanupService>();
+        services.AddSingleton<IImageCleanup>(provider => provider.GetRequiredService<ImageCleanupService>());
+        services.AddHostedService(provider => provider.GetRequiredService<ImageCleanupService>());
         services.AddSingleton<IFileStorage>(provider =>
         {
             var options = provider.GetRequiredService<StorageOptions>();

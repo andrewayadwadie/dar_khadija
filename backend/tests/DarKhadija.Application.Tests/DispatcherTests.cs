@@ -2,6 +2,8 @@ using DarKhadija.Application;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Admins;
 using DarKhadija.Domain.Auditing;
+using DarKhadija.Domain.Catalog;
+using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Settings;
 using FluentValidation;
@@ -226,6 +228,38 @@ public sealed class DispatcherTests : IDisposable
         public DbSet<Governorate> Governorates => throw new NotSupportedException();
 
         public DbSet<HomeSection> HomeSections => throw new NotSupportedException();
+
+        public DbSet<SlugRedirect> SlugRedirects => throw new NotSupportedException();
+
+        public DbSet<ProductType> ProductTypes => throw new NotSupportedException();
+
+        public DbSet<AgeGroup> AgeGroups => throw new NotSupportedException();
+
+        public DbSet<Color> Colors => throw new NotSupportedException();
+
+        public DbSet<Size> Sizes => throw new NotSupportedException();
+
+        public DbSet<Tag> Tags => throw new NotSupportedException();
+
+        public DbSet<Material> Materials => throw new NotSupportedException();
+
+        public DbSet<Occasion> Occasions => throw new NotSupportedException();
+
+        public DbSet<Season> Seasons => throw new NotSupportedException();
+
+        public DbSet<Fit> Fits => throw new NotSupportedException();
+
+        public DbSet<Category> Categories => throw new NotSupportedException();
+
+        public DbSet<Product> Products => throw new NotSupportedException();
+
+        public DbSet<ProductVariant> ProductVariants => throw new NotSupportedException();
+
+        public DbSet<ProductImage> ProductImages => throw new NotSupportedException();
+
+        public DbSet<StockMovement> StockMovements => throw new NotSupportedException();
+
+        public DbSet<SizeGuide> SizeGuides => throw new NotSupportedException();
 
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(0);
 
