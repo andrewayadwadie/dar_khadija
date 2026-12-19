@@ -96,6 +96,9 @@
       "orders": "Orders",
       "products": "Products",
       "categories": "Categories",
+      "bestSellers": "Best sellers",
+      "lookups": "Product attributes",
+      "lowStock": "Low stock",
       "coupons": "Coupons",
       "reviews": "Reviews",
       "customers": "Customers",
@@ -832,6 +835,12 @@
       "altHint": "Screen readers read it to shoppers who can’t see the picture.",
       "altNeeded": "Write a short description of what the picture shows.",
       "pictureSave": "Put the picture in the text"
+    },
+    "catalog": {
+      "readOnly": {
+        "title": "View only",
+        "text": "Only a Manager or the Owner can change the catalogue. If something needs changing, ask one of them."
+      }
     }
   }
 }

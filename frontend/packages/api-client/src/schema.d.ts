@@ -498,6 +498,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/lookups/{kind}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every item of one kind (product-types, age-groups, colors, sizes, tags, materials, occasions, seasons or fits), in order, with the inactive ones */
+        get: operations["listLookups"];
+        put?: never;
+        /** Adds an item at the end of its list; the slug is made from the English name when empty */
+        post: operations["createLookup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/lookups/{kind}/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Puts every item of the kind (for sizes, of one group) in this order, or none */
+        put: operations["reorderLookups"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/lookups/{kind}/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces an item's fields; an inactive item stays on its products but is no longer offered */
+        put: operations["updateLookup"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/security-settings": {
         parameters: {
             query?: never;
@@ -882,6 +934,39 @@ export interface components {
             email: string;
             password: string;
         };
+        LookupBody: {
+            nameAr: null | string;
+            nameEn: null | string;
+            slug: null | string;
+            isActive: boolean;
+            hex: null | string;
+            /** Format: int32 */
+            minAge: null | number;
+            /** Format: int32 */
+            maxAge: null | number;
+            code: null | string;
+            group: null | components["schemas"]["SizeGroup"];
+        };
+        LookupOrderBody: {
+            ids: number[];
+        };
+        LookupView: {
+            /** Format: int32 */
+            id: number;
+            nameAr: null | string;
+            nameEn: null | string;
+            slug: null | string;
+            isActive: boolean;
+            /** Format: int32 */
+            displayOrder: number;
+            hex: null | string;
+            /** Format: int32 */
+            minAge: null | number;
+            /** Format: int32 */
+            maxAge: null | number;
+            code: null | string;
+            group: null | components["schemas"]["SizeGroup"];
+        };
         NewRecoveryCodes: {
             recoveryCodes: string[];
         };
@@ -1102,6 +1187,8 @@ export interface components {
         };
         /** @enum {unknown} */
         SignInStep: "SignedIn" | "TwoFactorCode" | "NewPassword" | "TwoFactorSetup";
+        /** @enum {unknown} */
+        SizeGroup: "Clothing" | "Shoes" | "Bags" | "OneSize" | null;
         SocialLinkInput: {
             /** Format: int32 */
             id: null | number;
@@ -2245,6 +2332,143 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeSectionsSettings"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listLookups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupView"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createLookup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reorderLookups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupOrderBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupView"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateLookup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                kind: string;
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LookupBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LookupView"];
                 };
             };
             /** @description Error */
