@@ -27,4 +27,7 @@ internal sealed record Problem
 
     /// <summary>Only with PRODUCT_NOT_PUBLISHABLE: what publishing still needs, as stable keys.</summary>
     public IReadOnlyList<string>? Missing { get; init; }
+
+    /// <summary>Only with LOOKUP_IN_USE: how many products use the item, deleted ones included.</summary>
+    public int? ProductCount { get; init; }
 }

@@ -238,6 +238,7 @@ internal sealed class DeleteCategoryHandler(IAppDbContext db) : ICommandHandler<
         }
 
         db.Categories.Remove(category); // Marked deleted, not removed.
+        db.SizeGuides.RemoveRange(await db.SizeGuides.Where(guide => guide.CategoryId == category.Id).ToListAsync(cancellationToken));
         await db.SaveChangesAsync(cancellationToken);
         return default(Unit);
     }

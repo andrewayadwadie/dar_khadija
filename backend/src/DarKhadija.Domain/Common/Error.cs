@@ -33,6 +33,9 @@ public sealed partial record Error
     /// <summary>What is still needed, as stable keys such as "nameEn" or "image". Only PRODUCT_NOT_PUBLISHABLE has it.</summary>
     public IReadOnlyList<string>? Missing { get; init; }
 
+    /// <summary>How many products still use what was to be deleted. Only LOOKUP_IN_USE has it.</summary>
+    public int? ProductCount { get; init; }
+
     [GeneratedRegex(@"\A[A-Z][A-Z0-9]*(_[A-Z0-9]+)*\z")]
     private static partial Regex CodePattern();
 }

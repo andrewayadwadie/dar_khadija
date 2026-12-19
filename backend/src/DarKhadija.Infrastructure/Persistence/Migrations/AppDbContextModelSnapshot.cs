@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261219164013_Products";
+    public override string LastMigrationId => "20261219173155_SizeGuides";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -787,6 +787,72 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Group", "DisplayOrder");
 
                 b.ToTable("Sizes");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.SizeGuide", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int?>("CategoryId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("NotesAr")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("NotesEn")
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<int?>("ProductTypeId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Table")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("TableJson");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "DarKhadija.Domain.Catalog.Lookups.SizeGuide.Title#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(120)
+                            .HasColumnType("nvarchar(120)")
+                            .HasColumnName("TitleAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(120)
+                            .HasColumnType("nvarchar(120)")
+                            .HasColumnName("TitleEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("CategoryId")
+                    .IsUnique()
+                    .HasFilter("[CategoryId] IS NOT NULL");
+
+                b.HasIndex("ProductTypeId")
+                    .IsUnique()
+                    .HasFilter("[ProductTypeId] IS NOT NULL");
+
+                b.ToTable("SizeGuides", t =>
+                    {
+                        t.HasCheckConstraint("CK_SizeGuides_OneTarget", "([CategoryId] IS NULL AND [ProductTypeId] IS NOT NULL) OR ([CategoryId] IS NOT NULL AND [ProductTypeId] IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.Tag", b =>
@@ -1846,6 +1912,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("ParentId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.Lookups.SizeGuide", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.Category", null)
+                    .WithMany()
+                    .HasForeignKey("CategoryId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("DarKhadija.Domain.Catalog.Lookups.ProductType", null)
+                    .WithMany()
+                    .HasForeignKey("ProductTypeId")
+                    .OnDelete(DeleteBehavior.Cascade);
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Catalog.Product", b =>

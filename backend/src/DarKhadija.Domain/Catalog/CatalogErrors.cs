@@ -69,6 +69,19 @@ public static class CatalogErrors
         Missing = missing,
     };
 
+    public static readonly Error SizeGuideNotFound = new("SIZE_GUIDE_NOT_FOUND", "There is no such size guide.", ErrorType.NotFound);
+
+    /// <summary>A category or a product type has one guide at most; she changes the one it has.</summary>
+    public static readonly Error SizeGuideTaken = new(
+        "SIZE_GUIDE_TAKEN", "This category or product type already has a size guide.", ErrorType.Conflict);
+
+    /// <summary>FR-003: a lookup on products can't be deleted; she can turn it off instead.</summary>
+    public static Error LookupInUse(int productCount) => new(
+        "LOOKUP_IN_USE", "Products use this item. Turn it off instead to stop offering it.", ErrorType.Conflict)
+    {
+        ProductCount = productCount,
+    };
+
     /// <summary>The same code as a request the validator refuses.</summary>
     public static Error Invalid(string field, string message) => new(
         "VALIDATION_FAILED", "One or more fields are invalid.", ErrorType.Validation)

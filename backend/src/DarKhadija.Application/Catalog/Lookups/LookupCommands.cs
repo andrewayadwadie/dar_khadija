@@ -29,6 +29,12 @@ public sealed record UpdateLookup(
 /// <summary>Puts the whole list in this order, or changes nothing when it does not name every item once.</summary>
 public sealed record ReorderLookups(string Kind, IReadOnlyList<int> Ids) : ICommand<IReadOnlyList<LookupView>>, IPublicCatalogChange;
 
+/// <summary>
+/// Removes an item no product uses, deleted products included (FR-003). One in use is refused with the number
+/// of products, so she can turn it off instead. Deleting a product type takes its size guide with it.
+/// </summary>
+public sealed record DeleteLookup(string Kind, int Id) : ICommand<Unit>, IPublicCatalogChange;
+
 /// <summary>The fields shared by adding and changing, so both are checked the same way.</summary>
 internal interface ILookupFields
 {
@@ -285,6 +291,41 @@ internal sealed class ReorderLookupsHandler(IAppDbContext db) : ICommandHandler<
     }
 }
 
+internal sealed class DeleteLookupHandler(IAppDbContext db) : ICommandHandler<DeleteLookup, Unit>
+{
+    public async Task<Result<Unit>> HandleAsync(DeleteLookup command, CancellationToken cancellationToken)
+    {
+        if (!LookupKinds.TryParse(command.Kind, out var kind))
+        {
+            return CatalogErrors.LookupKindNotFound;
+        }
+
+        var store = new LookupStore(db);
+        var exists = kind == LookupKind.Sizes
+            ? await db.Sizes.AnyAsync(size => size.Id == command.Id, cancellationToken)
+            : await store.Named(kind).AnyAsync(lookup => lookup.Id == command.Id, cancellationToken);
+        if (!exists)
+        {
+            return CatalogErrors.LookupNotFound;
+        }
+
+        var products = await store.ProductsUsingAsync(kind, command.Id, cancellationToken);
+        if (products > 0)
+        {
+            return CatalogErrors.LookupInUse(products);
+        }
+
+        if (kind == LookupKind.ProductTypes)
+        {
+            db.SizeGuides.RemoveRange(await db.SizeGuides.Where(guide => guide.ProductTypeId == command.Id).ToListAsync(cancellationToken));
+        }
+
+        await store.RemoveAsync(kind, command.Id, cancellationToken);
+        await db.SaveChangesAsync(cancellationToken);
+        return default(Unit);
+    }
+}
+
 /// <summary>The one place that knows which table holds which kind.</summary>
 internal sealed class LookupStore(IAppDbContext db)
 {
@@ -315,6 +356,67 @@ internal sealed class LookupStore(IAppDbContext db)
             .OrderBy(lookup => lookup.DisplayOrder).ThenBy(lookup => lookup.Id)
             .ToListAsync(cancellationToken);
         return [.. named.Select(LookupView.Of)];
+    }
+
+    /// <summary>
+    /// The products that hold the item, deleted ones included: they still point to it, and deleting it would
+    /// take it from them if they were brought back.
+    /// </summary>
+    public Task<int> ProductsUsingAsync(LookupKind kind, int id, CancellationToken cancellationToken)
+    {
+        var products = db.Products.IgnoreQueryFilters();
+        var using_ = kind switch
+        {
+            LookupKind.ProductTypes => products.Where(product => product.ProductTypeId == id),
+            LookupKind.AgeGroups => products.Where(product => product.AgeGroupId == id),
+            LookupKind.Materials => products.Where(product => product.MaterialId == id),
+            LookupKind.Fits => products.Where(product => product.FitId == id),
+            LookupKind.Seasons => products.Where(product => product.SeasonId == id),
+            LookupKind.Tags => products.Where(ProductSearch.WithTag(id)),
+            LookupKind.Occasions => products.Where(product =>
+                EF.Property<IEnumerable<ProductOccasion>>(product, "_occasions").Any(occasion => occasion.OccasionId == id)),
+            LookupKind.Colors => products.Where(product =>
+                product.Variants.Any(variant => variant.ColorId == id) || product.Images.Any(image => image.ColorId == id)),
+            LookupKind.Sizes => products.Where(product => product.Variants.Any(variant => variant.SizeId == id)),
+            _ => throw new UnreachableException($"{kind} is on no products."),
+        };
+        return using_.CountAsync(cancellationToken);
+    }
+
+    public async Task RemoveAsync(LookupKind kind, int id, CancellationToken cancellationToken)
+    {
+        switch (kind)
+        {
+            case LookupKind.Sizes:
+                db.Sizes.Remove(await db.Sizes.SingleAsync(size => size.Id == id, cancellationToken));
+                break;
+            case LookupKind.ProductTypes:
+                db.ProductTypes.Remove(await db.ProductTypes.SingleAsync(found => found.Id == id, cancellationToken));
+                break;
+            case LookupKind.AgeGroups:
+                db.AgeGroups.Remove(await db.AgeGroups.SingleAsync(found => found.Id == id, cancellationToken));
+                break;
+            case LookupKind.Colors:
+                db.Colors.Remove(await db.Colors.SingleAsync(found => found.Id == id, cancellationToken));
+                break;
+            case LookupKind.Tags:
+                db.Tags.Remove(await db.Tags.SingleAsync(found => found.Id == id, cancellationToken));
+                break;
+            case LookupKind.Materials:
+                db.Materials.Remove(await db.Materials.SingleAsync(found => found.Id == id, cancellationToken));
+                break;
+            case LookupKind.Occasions:
+                db.Occasions.Remove(await db.Occasions.SingleAsync(found => found.Id == id, cancellationToken));
+                break;
+            case LookupKind.Seasons:
+                db.Seasons.Remove(await db.Seasons.SingleAsync(found => found.Id == id, cancellationToken));
+                break;
+            case LookupKind.Fits:
+                db.Fits.Remove(await db.Fits.SingleAsync(found => found.Id == id, cancellationToken));
+                break;
+            default:
+                throw new UnreachableException($"{kind} has no table.");
+        }
     }
 
     public async Task<int> NextPlaceAsync(LookupKind kind, CancellationToken cancellationToken) =>

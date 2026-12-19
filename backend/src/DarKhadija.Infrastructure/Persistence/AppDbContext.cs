@@ -71,6 +71,8 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
+    public DbSet<SizeGuide> SizeGuides => Set<SizeGuide>();
+
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)
     {

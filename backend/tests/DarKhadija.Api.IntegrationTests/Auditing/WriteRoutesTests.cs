@@ -161,6 +161,28 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 var ids = (await _owner.GetAsync("/lookups/seasons")).Json.EnumerateArray().Select(row => row.GetProperty("id").GetInt32());
                 return () => _owner.PutAsync("/lookups/seasons/order", new LookupOrderBody([.. ids.Reverse()]));
             }),
+            ["DELETE /lookups/{kind}/{id:int}"] = (AuditActions.Deleted, async () =>
+            {
+                var id = (await _owner.PostAsync("/lookups/tags", new LookupBody("مؤقت", "Passing"))).Json.GetProperty("id").GetInt32();
+                return () => _owner.DeleteAsync($"/lookups/tags/{id}");
+            }),
+            ["POST /size-guides"] = (AuditActions.Created, async () =>
+            {
+                var catalog = await CatalogAsync();
+                return () => _owner.PostAsync("/size-guides", Catalog.SizeGuidesTests.Guide(catalog.CategoryId));
+            }),
+            ["PUT /size-guides/{id:int}"] = (AuditActions.Updated, async () =>
+            {
+                var catalog = await CatalogAsync();
+                var id = (await _owner.PostAsync("/size-guides", Catalog.SizeGuidesTests.Guide(catalog.CategoryId))).Ok().Json.GetProperty("id").GetInt32();
+                return () => _owner.PutAsync($"/size-guides/{id}", Catalog.SizeGuidesTests.Guide(catalog.CategoryId, titleEn: "Changed"));
+            }),
+            ["DELETE /size-guides/{id:int}"] = (AuditActions.Deleted, async () =>
+            {
+                var catalog = await CatalogAsync();
+                var id = (await _owner.PostAsync("/size-guides", Catalog.SizeGuidesTests.Guide(catalog.CategoryId))).Ok().Json.GetProperty("id").GetInt32();
+                return () => _owner.DeleteAsync($"/size-guides/{id}");
+            }),
             ["POST /categories"] = (AuditActions.Created, () => Task.FromResult(
                 () => _owner.PostAsync("/categories", new CategoryBody("فساتين", "Dresses")))),
             ["PUT /categories/{id:int}"] = (AuditActions.Updated, async () =>

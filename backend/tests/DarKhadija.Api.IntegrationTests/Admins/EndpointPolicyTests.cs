@@ -55,6 +55,13 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["POST /lookups/{kind}"] = ManagerUp,
         ["PUT /lookups/{kind}/order"] = ManagerUp,
         ["PUT /lookups/{kind}/{id:int}"] = ManagerUp,
+        ["DELETE /lookups/{kind}/{id:int}"] = ManagerUp,
+        ["GET /size-guides"] = SignedIn,
+        ["GET /size-guides/find"] = SignedIn,
+        ["POST /size-guides"] = ManagerUp,
+        ["GET /size-guides/{id:int}"] = SignedIn,
+        ["PUT /size-guides/{id:int}"] = ManagerUp,
+        ["DELETE /size-guides/{id:int}"] = ManagerUp,
         ["GET /categories"] = SignedIn,
         ["POST /categories"] = ManagerUp,
         ["PUT /categories/order"] = ManagerUp,
@@ -82,7 +89,8 @@ public sealed class EndpointPolicyTests(Backing backing)
     [Fact]
     public async Task Every_admin_route_lets_in_exactly_the_right_roles()
     {
-        await using var api = await AdminApi.StartAsync(backing);
+        // About three sign-ins per route, all from one address: far more than the real limit allows.
+        await using var api = await AdminApi.StartAsync(backing, settings: new() { ["Auth:AttemptsPerMinute"] = "10000" });
         foreach (var role in SignedIn)
         {
             await api.AddAdminAsync(EmailOf(role), role!.Value);

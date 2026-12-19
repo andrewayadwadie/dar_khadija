@@ -1,6 +1,8 @@
+using System.Text.Json;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace DarKhadija.Infrastructure.Persistence.Configurations;
@@ -199,5 +201,41 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
     {
         builder.Property(movement => movement.Note).HasMaxLength(StockMovement.MaxNoteLength);
         builder.HasIndex(movement => new { movement.VariantId, movement.Id });
+    }
+}
+
+internal sealed class SizeGuideConfiguration : IEntityTypeConfiguration<SizeGuide>
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    public void Configure(EntityTypeBuilder<SizeGuide> builder)
+    {
+        builder.ComplexProperty(guide => guide.Title, text => text.HasMaxLength(SizeGuide.MaxTitleLength));
+        builder.Property(guide => guide.Table)
+            .HasColumnName("TableJson")
+            .HasConversion(
+                table => Write(table),
+                json => Read(json),
+                new ValueComparer<SizeGuideTable>((left, right) => Write(left!) == Write(right!), table => Write(table).GetHashCode(StringComparison.Ordinal), table => table));
+        builder.Property(guide => guide.NotesAr).HasMaxLength(SizeGuide.MaxNotesLength);
+        builder.Property(guide => guide.NotesEn).HasMaxLength(SizeGuide.MaxNotesLength);
+
+        // A deleted category is only marked, so its guide stays until the category's delete removes it.
+        builder.HasOne<Category>().WithMany().HasForeignKey(guide => guide.CategoryId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<ProductType>().WithMany().HasForeignKey(guide => guide.ProductTypeId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasIndex(guide => guide.CategoryId).IsUnique().HasFilter("[CategoryId] IS NOT NULL");
+        builder.HasIndex(guide => guide.ProductTypeId).IsUnique().HasFilter("[ProductTypeId] IS NOT NULL");
+        builder.ToTable(table => table.HasCheckConstraint(
+            "CK_SizeGuides_OneTarget", "([CategoryId] IS NULL AND [ProductTypeId] IS NOT NULL) OR ([CategoryId] IS NOT NULL AND [ProductTypeId] IS NULL)"));
+    }
+
+    private sealed record StoredTable(IReadOnlyList<SizeGuideColumn> Columns, IReadOnlyList<IReadOnlyList<string>> Rows);
+
+    private static string Write(SizeGuideTable table) => JsonSerializer.Serialize(new StoredTable(table.Columns, table.Rows), Json);
+
+    private static SizeGuideTable Read(string json)
+    {
+        var stored = JsonSerializer.Deserialize<StoredTable>(json, Json)!;
+        return SizeGuideTable.Restore(stored.Columns, stored.Rows);
     }
 }

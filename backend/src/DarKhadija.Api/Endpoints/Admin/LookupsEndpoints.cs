@@ -44,5 +44,12 @@ internal sealed class LookupsEndpoints : IEndpointGroup
             .WithName("updateLookup")
             .WithSummary("Replaces an item's fields; an inactive item stays on its products but is no longer offered")
             .Produces<LookupView>();
+
+        lookups.MapDelete("/{kind}/{id:int}", async (string kind, int id, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(new DeleteLookup(kind, id), token)).ToHttpResult())
+            .RequirePermission(Permissions.CatalogWrite)
+            .WithName("deleteLookup")
+            .WithSummary("Deletes an item no product uses; one in use gives 409 LOOKUP_IN_USE with productCount")
+            .Produces(StatusCodes.Status204NoContent);
     }
 }
