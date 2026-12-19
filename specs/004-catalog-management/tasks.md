@@ -117,13 +117,13 @@
 
 ### Tests for User Story 3
 
-- [ ] T038 [P] [US3] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Catalog/OrderingTests.cs`: flagging sets the best-seller order to last, unflagging clears it; a product moved to another category goes last there; a reorder needs exactly the list's ids
-- [ ] T039 [P] [US3] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/OrderingTests.cs`: get and save the order of a category's products and of the best sellers; a missing, extra or repeated id gives 409 `ORDER_OUT_OF_DATE` and saves nothing; products from two categories share the best-sellers list; each save clears `category:{id}` or `best-sellers` and `home` and sends the webhook; saving the order of 100 products takes under 1 second (SC-002)
+- [X] T038 [P] [US3] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Catalog/OrderingTests.cs`: flagging sets the best-seller order to last, unflagging clears it; a product moved to another category goes last there; a reorder needs exactly the list's ids
+- [X] T039 [P] [US3] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/OrderingTests.cs`: get and save the order of a category's products and of the best sellers; a missing, extra or repeated id gives 409 `ORDER_OUT_OF_DATE` and saves nothing; products from two categories share the best-sellers list; each save clears `category:{id}` or `best-sellers` and `home` and sends the webhook; saving the order of 100 products takes under 1 second (SC-002)
 
 ### Implementation for User Story 3
 
-- [ ] T040 [US3] Implement MarkBestSeller and the category move rule in `backend/src/DarKhadija.Domain/Catalog/Product.cs`, and ReorderCategoryProducts, ReorderBestSellers and SetBestSeller in `backend/src/DarKhadija.Application/Catalog/Ordering/` (plan.md, Key design points: Ordering, Best sellers) (depends on T028, T038, T039)
-- [ ] T041 [US3] Map the ordering routes (plan.md, Contracts: Ordering) in `backend/src/DarKhadija.Api/Endpoints/Admin/OrderingEndpoints.cs` (depends on T040)
+- [X] T040 [US3] Implement MarkBestSeller and the category move rule in `backend/src/DarKhadija.Domain/Catalog/Product.cs`, and ReorderCategoryProducts, ReorderBestSellers and SetBestSeller in `backend/src/DarKhadija.Application/Catalog/Ordering/` (plan.md, Key design points: Ordering, Best sellers) (depends on T028, T038, T039)
+- [X] T041 [US3] Map the ordering routes (plan.md, Contracts: Ordering) in `backend/src/DarKhadija.Api/Endpoints/Admin/OrderingEndpoints.cs` (depends on T040)
 - [ ] T042 [P] [US3] Build SortableGrid (product cards with drag handles, keyboard moves, "move to top" and "move to bottom", announcements in both languages) in `frontend/apps/dashboard/components/SortableGrid.tsx`; write failing tests first in `frontend/apps/dashboard/components/SortableGrid.test.tsx` (depends on T001)
 - [ ] T043 [US3] Build `CATALOG/arrange/[categoryId]/` (opened from the categories screen) and `CATALOG/best-sellers/`, and add the best-seller checkbox to the product editor in `CATALOG/products/` (depends on T020, T036, T041, T042)
 - [ ] T044 [US3] Write `frontend/e2e/catalog-arrange.spec.ts` against the real API: move a product to the top of its category by mouse and by keyboard, flag products from two categories and order them, unflag one (depends on T043)
