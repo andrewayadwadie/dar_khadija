@@ -21,8 +21,8 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 
 ## Stack (verified 15 Dec 2026)
 
-- backend/: ASP.NET Core on .NET 11 (C# 15), Clean Architecture (Domain, Application, Infrastructure, Api), EF Core 11 + SQL Server 2025, Redis 8 (HybridCache), FluentValidation 12, Serilog, built-in OpenAPI + Scalar. Minimal APIs grouped per feature. No MediatR — in-house dispatcher.
-- frontend/apps/storefront and frontend/apps/dashboard: Next.js 16.5 App Router, React 19.3, TypeScript, next-intl 4, Tailwind 4 mapped to tokens, Motion 15, TanStack Query 5. Dashboard adds TanStack Table, React Hook Form + Zod 4, dnd-kit.
+- backend/: ASP.NET Core on .NET 11 (C# 15), Clean Architecture (Domain, Application, Infrastructure, Api), EF Core 11 + SQL Server 2025, Redis 8 (HybridCache), FluentValidation 12, Serilog, built-in OpenAPI + Scalar, HtmlSanitizer (rich page content), SkiaSharp (uploads re-encoded to WebP), Cloudflare R2 through the S3 API (a local folder in development). Minimal APIs grouped per feature. No MediatR — in-house dispatcher.
+- frontend/apps/storefront and frontend/apps/dashboard: Next.js 16.5 App Router, React 19.3, TypeScript, next-intl 4, Tailwind 4 mapped to tokens, Motion 15, TanStack Query 5. Dashboard adds TanStack Table, React Hook Form + Zod 4, dnd-kit, Tiptap (rich page editor).
 - frontend/packages/ui (components + tokens), packages/motion (Reveal, RevealWords, Stagger, SectionTransition…), packages/i18n, packages/api-client (`openapi.json` and `src/schema.d.ts` are generated from OpenAPI — never edit them by hand), packages/config.
 - Next.js 16: route protection and locale redirect live in `proxy.ts` (not middleware.ts).
 
@@ -41,6 +41,8 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 - Semantic colour tokens only. One primary (pink) button per view; text on pink is `--on-primary`.
 - All content fields bilingual (`NameAr`/`NameEn`). Arabic copy uses the feminine "you", no emoji, no exclamation marks.
 - Animate Arabic text by words, never letters. Honour prefers-reduced-motion. No CLS.
+- A command that changes what shoppers see implements `IPublicChange` (or `IPublicSettingsChange` / `IPublicHomeChange`): after the commit it clears those cache tags and sends the signed webhook. A new tag must also be accepted in `frontend/apps/storefront/lib/tags.ts`.
+- Rich HTML is sanitised on the server when saved; never render HTML that did not pass `IHtmlSanitizer`.
 - Prices, discounts, coupons and stock are always re-validated on the server. Money is decimal(18,2) EGP. Phones are E.164 and shown LTR. Coupon codes and order numbers are shown LTR.
 - Business rules live in Domain; endpoints only map HTTP to use cases. Expected failures return Result with an error code.
 - After changing the API, regenerate the client and fix type errors before finishing.

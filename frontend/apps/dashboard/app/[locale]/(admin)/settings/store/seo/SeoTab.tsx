@@ -14,6 +14,7 @@ import { useToast } from "@/components/ToastProvider";
 import { storefrontUrl } from "@/lib/storefront";
 import { mergeFields, useSettingsForm } from "@/lib/use-settings-form";
 import { Conflict } from "../Conflict";
+import { useReadOnly } from "../read-only";
 import { SaveBar } from "../SaveBar";
 import {
   type AdminSettings,
@@ -44,6 +45,7 @@ function SeoForm({ settings }: { settings: AdminSettings }) {
   const t = useTranslations("dashboard.store.seo");
   const tStore = useTranslations("dashboard.store");
   const { num } = useLocale();
+  const readOnly = useReadOnly();
   const toast = useToast();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -118,6 +120,7 @@ function SeoForm({ settings }: { settings: AdminSettings }) {
             <TextField
               key={name}
               {...form.register(name)}
+              readOnly={readOnly}
               label={t(name)}
               hint={tStore("counter", { count: num(values[name].trim().length), max: num(max) })}
               error={errors[name]?.message}
@@ -137,6 +140,7 @@ function SeoForm({ settings }: { settings: AdminSettings }) {
               value={field.value}
               onChange={(url) => field.onChange(url)}
               error={fieldState.error?.message}
+              readOnly={readOnly}
               className="w-full max-w-140"
             />
           )}
@@ -147,13 +151,15 @@ function SeoForm({ settings }: { settings: AdminSettings }) {
         <SearchResult values={values} />
       </Card>
 
-      <SaveBar
-        state={conflict ? "conflict" : errorCount > 0 ? "errors" : isDirty ? "unsaved" : "saved"}
-        saving={isSaving}
-        savedAt={base.seo.savedAt}
-        savedBy={base.seo.savedBy}
-        onDiscard={discard}
-      />
+      {!readOnly && (
+        <SaveBar
+          state={conflict ? "conflict" : errorCount > 0 ? "errors" : isDirty ? "unsaved" : "saved"}
+          saving={isSaving}
+          savedAt={base.seo.savedAt}
+          savedBy={base.seo.savedBy}
+          onDiscard={discard}
+        />
+      )}
     </form>
   );
 }

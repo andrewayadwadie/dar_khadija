@@ -1,3 +1,5 @@
+using System.Text.Json;
+using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
@@ -21,3 +23,19 @@ internal sealed class EmailAddressConverter() : ValueConverter<EmailAddress, str
 
 internal sealed class WebAddressConverter() : ValueConverter<WebAddress, string>(
     address => address.Value, value => WebAddress.Create(value).Value);
+
+internal sealed class SiteLinkConverter() : ValueConverter<SiteLink, string>(
+    link => link.Value, value => SiteLink.Create(value).Value);
+
+/// <summary>A home section's settings as JSON, with their kind first.</summary>
+internal sealed class HomeSectionConfigConverter() : ValueConverter<HomeSectionConfig, string>(
+    config => Write(config), json => Read(json))
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private static string Write(HomeSectionConfig config) => JsonSerializer.Serialize(config, Json);
+
+    private static HomeSectionConfig Read(string json) =>
+        JsonSerializer.Deserialize<HomeSectionConfig>(json, Json)
+        ?? throw new JsonException("A home section has no settings.");
+}

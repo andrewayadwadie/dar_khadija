@@ -12,6 +12,7 @@ import { LoadError } from "@/components/PageGuard";
 import { useToast } from "@/components/ToastProvider";
 import { useSettingsForm } from "@/lib/use-settings-form";
 import { Conflict } from "../Conflict";
+import { useReadOnly } from "../read-only";
 import { SaveBar } from "../SaveBar";
 import {
   type ContactValues,
@@ -45,6 +46,7 @@ function ContactForm({ settings }: { settings: components["schemas"]["AdminSetti
   const { num } = useLocale();
   const tStore = useTranslations("dashboard.store");
   const nameOf = useSocialName();
+  const readOnly = useReadOnly();
   const toast = useToast();
   const api = useApi();
   const queryClient = useQueryClient();
@@ -82,6 +84,7 @@ function ContactForm({ settings }: { settings: components["schemas"]["AdminSetti
   const field = (name: Exclude<keyof ContactValues, "phones" | "socialLinks" | "newLink">) => ({
     ...register(name),
     error: errors[name]?.message,
+    readOnly,
   });
   const state = conflict ? "conflict" : errorCount > 0 ? "errors" : isDirty ? "unsaved" : "saved";
 
@@ -123,13 +126,15 @@ function ContactForm({ settings }: { settings: components["schemas"]["AdminSetti
         <PhonesCard />
         <SocialLinksCard />
 
-        <SaveBar
-          state={state}
-          saving={isSaving}
-          savedAt={base.contact.savedAt}
-          savedBy={base.contact.savedBy}
-          onDiscard={discard}
-        />
+        {!readOnly && (
+          <SaveBar
+            state={state}
+            saving={isSaving}
+            savedAt={base.contact.savedAt}
+            savedBy={base.contact.savedBy}
+            onDiscard={discard}
+          />
+        )}
       </form>
     </FormProvider>
   );

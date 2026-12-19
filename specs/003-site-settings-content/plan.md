@@ -31,11 +31,11 @@ frontend/apps/storefront/
 ## Data model
 | Table | Columns |
 |---|---|
-| SiteSettings | Id=1, BrandEmail?, AddressAr/En?, MapUrl?, WorkingHoursAr/En?, LowStockThreshold tinyint=5, FreeShippingThreshold decimal?, AnnouncementAr/En?, AnnouncementUrl?, AnnouncementActive, AnnouncementStartsAt?/EndsAt?, SeoTitleAr/En, SeoDescriptionAr/En, DefaultOgImageUrl?, ContactSavedAt?, ContactSavedById?, SeoSavedAt?, SeoSavedById?, ContactVersion, ShippingVersion, AnnouncementVersion, SeoVersion (int; a save locks the row, then checks and raises only its own tab's version. Not EF concurrency tokens, because EF would check all four on every save) |
+| SiteSettings | Id=1, BrandEmail?, AddressAr/En?, MapUrl?, WorkingHoursAr/En?, LowStockThreshold tinyint=5 (1 to 50), FreeShippingThreshold decimal? (above 0), AnnouncementAr/En?, AnnouncementUrl?, AnnouncementActive, AnnouncementStartsAt?/EndsAt?, SeoTitleAr/En, SeoDescriptionAr/En, DefaultOgImageUrl?, ContactSavedAt?, ContactSavedById?, ShippingSavedAt?, ShippingSavedById?, SeoSavedAt?, SeoSavedById?, ContactVersion, ShippingVersion, AnnouncementVersion, SeoVersion (int; a save locks the row, then checks and raises only its own tab's version. Not EF concurrency tokens, because EF would check all four on every save) |
 | StorePhone | Id, LabelAr, LabelEn, NumberE164, IsWhatsApp, IsPrimaryWhatsApp (at most one, filtered unique index; requires IsWhatsApp), DisplayOrder |
 | SocialLink | Id, Platform tinyint, Url, IsActive, DisplayOrder |
 | ContentPage | Id, Key (about/returns/delivery/privacy/terms, unique), DraftSavedAt?, DraftSavedById?, PublishedAt?, PublishedById?, RowVersion; draft and published copies of: TitleAr/En?, BodyHtmlAr/En?, BodyJsonAr/En?, HeroImageUrl?, SeoTitleAr/En?, SeoDescriptionAr/En? (seeded 5, unpublished) |
-| Governorate | Id, NameAr, NameEn, ShippingFee?, DeliveryDaysMin?, DeliveryDaysMax?, IsActive, DisplayOrder (seeded 27, inactive, no fee; activation requires fee and days) |
+| Governorate | Id, NameAr, NameEn, ShippingFee?, DeliveryDaysMin?, DeliveryDaysMax? (1 to 30, both or neither), IsActive, DisplayOrder (seeded 27, inactive, no fee; activation requires fee and days) |
 | HomeSection | Id, Type tinyint, IsVisible, DisplayOrder, TitleAr/En?, SubtitleAr/En?, ConfigJson (typed per section via `HomeSectionConfig` discriminated records), RowVersion |
 
 Limits, in characters and per language where there are two:
@@ -59,13 +59,13 @@ At most 10 phone numbers and 20 social links.
 ## Contracts
 Public: `GET /settings/public` → `{ brandName, whatsApp, phones[], address, mapUrl, workingHours, socialLinks[], publishedPages[], announcement?, freeShippingThreshold?, lowStockThreshold, seoDefaults }` (localised) · `GET /pages/{key}` (published copy only, 404 if never published) · `GET /governorates` (active only) · `GET /home-sections` (visible only, in order; 005 builds `GET /home` with section data on top of it). `whatsApp` is the primary WhatsApp number, null when none.
 
-Admin (`/admin`, Owner write, Manager read): `GET /settings` · `PUT /settings/contact` · `PUT /settings/shipping` · `PUT /settings/announcement` · `PUT /settings/seo` (one per tab, so a tab never overwrites another; each carries its own tab's version) · `GET /phones` · `GET /social-links` · `GET /pages` · `GET /pages/{key}` · `PUT /pages/{key}/draft` · `POST /pages/{key}/publish` · `GET/PUT /governorates[/{id}]` + `PUT /governorates/bulk` (one fee and delivery estimate for several ids) + `PUT /governorates/order` · `GET/PUT /home-sections` (full ordered list) · `POST /uploads/images` (multipart → `{ url, width, height }`, WebP variants).
+Admin (`/admin`, Owner write, Manager read): `GET /settings` · `PUT /settings/contact` · `PUT /settings/shipping` · `PUT /settings/announcement` · `PUT /settings/seo` (one per tab, so a tab never overwrites another; each carries its own tab's version) · `GET /phones` · `GET /social-links` · `GET /pages` · `GET /pages/{key}` · `PUT /pages/{key}/draft` · `POST /pages/{key}/publish` · `GET /governorates` · `GET/PUT /home-sections` (full ordered list) · `POST /uploads/images` (multipart → `{ url, width, height }`, WebP variants).
 
 `PUT /settings/contact` carries the contact details, the whole list of phones and the whole list of social links, in order: an entry without an id is added, one that is missing is deleted. All of it is saved under the tab's version, or nothing is. `GET /settings` also says who saved the tab last and when.
 
-Reorder payload for governorates: `[{ id, displayOrder }]`, applied in one transaction; validation that the set of ids equals the existing set.
+`PUT /settings/shipping` carries both thresholds and every governorate (fee, delivery days, active), in the order shoppers see, under the shipping tab's version: all of it or nothing, as the design has one save for the whole tab (decided by Andrew on 2026-12-17). Selecting rows and setting a shared fee fills the form; the save then names each refused governorate by its place in the list. A missing or unknown governorate, or one named twice, is refused.
 
-`PUT /home-sections` carries each section's row version. If any is old, nothing is saved. For governorates the last save wins, and the audit log shows both changes.
+`PUT /home-sections` carries each section's row version. If any is old, nothing is saved.
 
 ## Caching and revalidation
 - `GetPublicSettings` uses HybridCache key `settings:public:{locale}`, tag `settings`, 1 h.

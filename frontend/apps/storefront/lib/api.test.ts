@@ -10,6 +10,7 @@ const settings = {
   workingHours: null,
   socialLinks: [],
   publishedPages: ["about"],
+  announcement: null,
   seoDefaults: { title: "دار خديجة", description: null, imageUrl: null },
 };
 
@@ -40,7 +41,7 @@ afterEach(() => {
   network.mockReset();
 });
 
-it("asks in the page's language and keeps the answer for a minute, under its tag", async () => {
+it("asks in the page's language and keeps the answer for 25 seconds, under its tag", async () => {
   network.mockImplementation(async () => Response.json(settings));
   const { getPublicSettings } = await open();
 
@@ -48,7 +49,7 @@ it("asks in the page's language and keeps the answer for a minute, under its tag
 
   const [request, options] = firstCall();
   expect(request.url).toBe("https://api.test/api/v1/settings/public?lang=ar");
-  expect(options).toMatchObject({ next: { tags: ["settings"], revalidate: 60 } });
+  expect(options).toMatchObject({ next: { tags: ["settings"], revalidate: 25 } });
 });
 
 it("gives empty settings when there is no API, as when CI builds", async () => {
@@ -65,6 +66,9 @@ it("gives empty settings when there is no API, as when CI builds", async () => {
     workingHours: null,
     socialLinks: [],
     publishedPages: [],
+    announcement: null,
+    freeShippingThreshold: null,
+    lowStockThreshold: 5,
     seoDefaults: { title: null, description: null, imageUrl: null },
   });
 });
@@ -107,7 +111,7 @@ describe("a page", () => {
     expect(await getPublicPage("terms", "ar")).toEqual(page);
     const [request, options] = firstCall();
     expect(request.url).toBe("https://api.test/api/v1/pages/terms?lang=ar");
-    expect(options).toMatchObject({ next: { tags: ["content:terms"], revalidate: 60 } });
+    expect(options).toMatchObject({ next: { tags: ["content:terms"], revalidate: 25 } });
   });
 
   it("is nothing when it was never published", async () => {

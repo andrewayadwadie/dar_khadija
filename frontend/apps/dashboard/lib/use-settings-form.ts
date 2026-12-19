@@ -32,7 +32,10 @@ interface Options<Values extends FieldValues, Saved, V extends Version> {
   onSaved: (saved: Saved, done: boolean) => void;
   /** The field of the form that the API means, if it has another name there. */
   fieldOf?: (field: string) => string;
-  /** Brings a field with a mistake into view. Without it, the first one gets the focus. */
+  /**
+   * Brings a field with a mistake into view. Without it, the first one gets the focus. Fields are named by
+   * their whole path, such as "sections.3.itemCount", whether the form or the API found the mistake.
+   */
   onMistakes?: (fields: string[]) => void;
 }
 
@@ -134,7 +137,7 @@ export function useSettingsForm<Values extends FieldValues, Saved, V extends Ver
   const submitWith = (then?: (version: V) => Promise<Saved>) =>
     form.handleSubmit(
       (values) => send(values, then),
-      (mistakes) => onMistakes?.(Object.keys(mistakes)),
+      (mistakes) => onMistakes?.(pathsOf(mistakes)),
     );
 
   return {
@@ -165,6 +168,15 @@ export function useSettingsForm<Values extends FieldValues, Saved, V extends Ver
 
 /** The API says "phones[1].number", the form "phones.1.number". */
 const formPath = (field: string) => field.replace(/\[(\d+)\]/g, ".$1");
+
+/** "sections.3.itemCount" for each field with a mistake, also inside lists. */
+function pathsOf(errors: FieldErrors | unknown, prefix = ""): string[] {
+  if (!errors || typeof errors !== "object") return [];
+  if ("type" in errors && typeof errors.type === "string") return [prefix];
+  return Object.entries(errors).flatMap(([key, value]) =>
+    key === "ref" ? [] : pathsOf(value, prefix ? `${prefix}.${key}` : key),
+  );
+}
 
 function countErrors(errors: FieldErrors | unknown): number {
   if (!errors || typeof errors !== "object") return 0;

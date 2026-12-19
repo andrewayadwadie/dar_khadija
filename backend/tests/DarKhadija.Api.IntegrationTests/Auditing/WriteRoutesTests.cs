@@ -1,3 +1,4 @@
+using System.Text.Json;
 using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Domain.Admins;
 using DarKhadija.Domain.Auditing;
@@ -117,6 +118,24 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
 
             ["PUT /settings/contact"] = (AuditActions.Updated, () => Task.FromResult(() => _owner.PutAsync("/settings/contact",
                 new ContactBody(BrandEmail: "hello@example.com")))),
+            ["PUT /settings/shipping"] = (AuditActions.Updated, async () =>
+            {
+                var ids = (await _owner.GetAsync("/governorates")).Json.EnumerateArray().Select(row => row.GetProperty("id").GetInt32());
+                return () => _owner.PutAsync("/settings/shipping", new ShippingBody(LowStockThreshold: 6)
+                {
+                    Governorates = [.. ids.Select(id => new GovernorateBody(id))],
+                });
+            }),
+            ["PUT /settings/announcement"] = (AuditActions.Updated, () => Task.FromResult(() => _owner.PutAsync(
+                "/settings/announcement", new AnnouncementBody("شحن مجاني", "Free shipping", "/shipping", true)))),
+            ["PUT /home-sections"] = (AuditActions.Updated, async () =>
+            {
+                var sections = (await _owner.GetAsync("/home-sections")).Json.GetProperty("sections").EnumerateArray()
+                    .Select(row => new HomeSectionBody(
+                        row.GetProperty("id").GetInt32(), false, row.GetProperty("version").GetString()!,
+                        ItemCount: row.GetProperty("itemCount") is { ValueKind: JsonValueKind.Number } count ? count.GetInt32() : null));
+                return () => _owner.PutAsync("/home-sections", new HomeSectionsBody([.. sections]));
+            }),
             ["PUT /settings/seo"] = (AuditActions.Updated, () => Task.FromResult(() => _owner.PutAsync("/settings/seo",
                 new SeoBody(TitleAr: "دار خديجة", TitleEn: "Dar Khadija")))),
             ["PUT /pages/{key}/draft"] = (AuditActions.Updated, async () =>

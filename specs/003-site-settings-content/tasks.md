@@ -121,16 +121,16 @@
 
 ### Tests for User Story 3
 
-- [ ] T043 [P] [US3] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Settings/ShippingTests.cs`: activation needs a fee and delivery days; a fee of 0 is valid; negative fees and min above max days are refused; clearing the fee of an active governorate is refused; shipping is free from exactly the threshold, on the subtotal after discounts, and never without a threshold; low stock is 1 to 50
-- [ ] T044 [P] [US3] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Settings/ShippingSettingsTests.cs`: 27 governorates exist after migration, inactive and without a fee; a bulk change is all or nothing and names the governorates it refuses; the public list has active ones only, in order; thresholds are saved
+- [X] T043 [P] [US3] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Settings/ShippingTests.cs`: activation needs a fee and delivery days; a fee of 0 is valid; negative fees and min above max days are refused; clearing the fee of an active governorate is refused; shipping is free from exactly the threshold, on the subtotal after discounts, and never without a threshold; low stock is 1 to 50
+- [X] T044 [P] [US3] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Settings/ShippingSettingsTests.cs`: 27 governorates exist after migration, inactive and without a fee; the tab's save is all or nothing and names the governorates it refuses; the public list has active ones only, in order; thresholds are saved
 
 ### Implementation for User Story 3
 
-- [ ] T045 [US3] Implement Governorate and the shipping fee rule (used by 009 and 011) in `backend/src/DarKhadija.Domain/Settings/`, and create the `Governorates` migration, which inserts the 27 with Arabic and English names (plan.md, Data model: Governorate) (depends on T043)
-- [ ] T046 [US3] Implement list, update, bulk update and reorder in `backend/src/DarKhadija.Application/Settings/Governorates/` and UpdateShipping (both thresholds) in `backend/src/DarKhadija.Application/Settings/UpdateShipping.cs`, and add the thresholds to GetPublicSettings (tags: plan.md, Caching and revalidation) (depends on T044, T045)
-- [ ] T047 [US3] Map the governorate routes, `PUT /admin/settings/shipping` and public `GET /governorates` in `backend/src/DarKhadija.Api/Endpoints/Admin/GovernoratesEndpoints.cs`, `backend/src/DarKhadija.Api/Endpoints/Admin/SettingsEndpoints.cs` and `backend/src/DarKhadija.Api/Endpoints/PublicSettingsEndpoints.cs` (depends on T046)
-- [ ] T048 [US3] Build the shipping tab in `STORE/shipping/`: both thresholds, and the governorates table with inline editing, selection for a shared fee and delivery days, on/off with the reason when it is refused, and order (depends on T017, T019, T047)
-- [ ] T049 [US3] Write `frontend/e2e/settings-shipping.spec.ts` against the real API: refused activation, bulk fee, activation, a fee of 0, and the public list (depends on T048)
+- [X] T045 [US3] Implement Governorate and the shipping fee rule (used by 009 and 011) in `backend/src/DarKhadija.Domain/Settings/`, and create the `Governorates` migration, which inserts the 27 with Arabic and English names (plan.md, Data model: Governorate) (depends on T043)
+- [X] T046 [US3] Implement the governorate lists in `backend/src/DarKhadija.Application/Settings/Governorates/` and UpdateShipping (both thresholds and every governorate, in order, as one save; plan.md, Contracts) in `backend/src/DarKhadija.Application/Settings/UpdateShipping.cs`, and add the thresholds to GetPublicSettings (tags: plan.md, Caching and revalidation) (depends on T044, T045)
+- [X] T047 [US3] Map `GET /admin/governorates`, `PUT /admin/settings/shipping` and public `GET /governorates` in `backend/src/DarKhadija.Api/Endpoints/Admin/SettingsEndpoints.cs` and `backend/src/DarKhadija.Api/Endpoints/PublicSettingsEndpoints.cs` (depends on T046)
+- [X] T048 [US3] Build the shipping tab in `STORE/shipping/`: both thresholds, and the governorates table with inline editing, selection for a shared fee and delivery days, on/off with the reason when it is refused, and order (depends on T017, T019, T047)
+- [X] T049 [US3] Write `frontend/e2e/settings-shipping.spec.ts` against the real API: refused activation, bulk fee, activation, a fee of 0, and the public list (depends on T048)
 
 **Checkpoint**: checkout (011) has everything it needs about delivery.
 
@@ -144,17 +144,17 @@
 
 ### Tests for User Story 4
 
-- [ ] T050 [P] [US4] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Settings/HomeSectionTests.cs`: each type accepts only its own settings; product counts are 4 to 24; a button needs both texts and a link, and links are paths on our site or https; an active announcement needs both texts; its end is after its start
-- [ ] T051 [P] [US4] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Settings/HomeContentTests.cs`: seven sections exist after migration; order, visibility and settings are saved in one call; a missing, extra or repeated section is refused; hidden ones are not public; an announcement starts and ends on time although the answer is cached; an old row version is refused and nothing is saved; values over the limits in plan.md (Data model) are refused and name the field
+- [X] T050 [P] [US4] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Settings/HomeSectionTests.cs`: each type accepts only its own settings; product counts are 4 to 24; a button needs both texts and a link, and links are paths on our site or https; an active announcement needs both texts; its end is after its start
+- [X] T051 [P] [US4] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Settings/HomeContentTests.cs`: seven sections exist after migration; order, visibility and settings are saved in one call; a missing, extra or repeated section is refused; hidden ones are not public; an announcement starts and ends on time although the answer is cached; an old row version is refused and nothing is saved; values over the limits in plan.md (Data model) are refused and name the field
 
 ### Implementation for User Story 4
 
-- [ ] T052 [US4] Implement HomeSection, HomeSectionType and the typed settings records in `backend/src/DarKhadija.Domain/Settings/`, add the announcement rules to SiteSettings, and create the `HomeSections` migration, which inserts the seven sections in the order of `docs/03-design-system.md` (Home) (depends on T050)
-- [ ] T053 [US4] Implement reading and saving home sections in `backend/src/DarKhadija.Application/Settings/HomeSections/` (tag `home`) and UpdateAnnouncement in `backend/src/DarKhadija.Application/Settings/UpdateAnnouncement.cs`, and add the current announcement to GetPublicSettings, checking its dates outside the cache (tags: plan.md, Caching and revalidation) (depends on T051, T052)
-- [ ] T054 [US4] Map `GET/PUT /admin/home-sections`, `PUT /admin/settings/announcement` and public `GET /home-sections` in `backend/src/DarKhadija.Api/Endpoints/Admin/HomeSectionsEndpoints.cs`, `backend/src/DarKhadija.Api/Endpoints/Admin/SettingsEndpoints.cs` and `backend/src/DarKhadija.Api/Endpoints/PublicSettingsEndpoints.cs` (depends on T053)
-- [ ] T055 [P] [US4] Build the announcement tab in `STORE/announcement/` with a preview from the AnnouncementBar component, link, on/off, and start and end in Cairo time (depends on T019, T054)
-- [ ] T056 [US4] Build the home sections tab in `STORE/home-sections/` with drag order, show/hide and a drawer for each section's own settings (depends on T017, T018, T019, T054)
-- [ ] T057 [US4] Write `frontend/e2e/settings-home.spec.ts` against the real API: reorder by mouse and by keyboard, hide a section, edit the hero, and check the public API (depends on T055, T056)
+- [X] T052 [US4] Implement HomeSection, HomeSectionType and the typed settings records in `backend/src/DarKhadija.Domain/Settings/`, add the announcement rules to SiteSettings, and create the `HomeSections` migration, which inserts the seven sections in the order of `docs/03-design-system.md` (Home) (depends on T050)
+- [X] T053 [US4] Implement reading and saving home sections in `backend/src/DarKhadija.Application/Settings/HomeSections/` (tag `home`) and UpdateAnnouncement in `backend/src/DarKhadija.Application/Settings/UpdateAnnouncement.cs`, and add the current announcement to GetPublicSettings, checking its dates outside the cache (tags: plan.md, Caching and revalidation) (depends on T051, T052)
+- [X] T054 [US4] Map `GET/PUT /admin/home-sections`, `PUT /admin/settings/announcement` and public `GET /home-sections` in `backend/src/DarKhadija.Api/Endpoints/Admin/HomeSectionsEndpoints.cs`, `backend/src/DarKhadija.Api/Endpoints/Admin/SettingsEndpoints.cs` and `backend/src/DarKhadija.Api/Endpoints/PublicSettingsEndpoints.cs` (depends on T053)
+- [X] T055 [P] [US4] Build the announcement tab in `STORE/announcement/` with a preview from the AnnouncementBar component, link, on/off, and start and end in Cairo time (depends on T019, T054)
+- [X] T056 [US4] Build the home sections tab in `STORE/home-sections/` with drag order, show/hide and a drawer for each section's own settings (depends on T017, T018, T019, T054)
+- [X] T057 [US4] Write `frontend/e2e/settings-home.spec.ts` against the real API: reorder by mouse and by keyboard, hide a section, edit the hero, and check the public API (depends on T055, T056)
 
 **Checkpoint**: 005 can build the home page from real settings.
 
@@ -166,8 +166,8 @@
 
 **Independent Test**: sign in as a Manager, open each tab, find no way to save, and get 403 from every write.
 
-- [ ] T058 [US5] Make every tab in `STORE/` read-only without `settings.write`: values shown as text or disabled fields, no save, upload, drag or delete, and a note that says why; a draft is readable (depends on T025, T038, T039, T048, T055, T056)
-- [ ] T059 [US5] Write `frontend/e2e/settings-manager.spec.ts`: a Manager on every tab, and OrdersStaff who gets the "no access" page (depends on T058)
+- [X] T058 [US5] Make every tab in `STORE/` read-only without `settings.write`: values shown as text or disabled fields, no save, upload, drag or delete, and a note that says why; a draft is readable (depends on T025, T038, T039, T048, T055, T056)
+- [X] T059 [US5] Write `frontend/e2e/settings-manager.spec.ts`: a Manager on every tab, and OrdersStaff who gets the "no access" page (depends on T058)
 
 **Checkpoint**: all five stories work.
 
@@ -175,12 +175,12 @@
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T060 [P] Give every new audit action and field a readable name in both languages in `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/use-entry-texts.ts`, and keep long page content from breaking `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/AuditTable.tsx`
-- [ ] T061 [P] Measure the time from save to storefront (SC-001: under 60 seconds, target 5) with the webhook on and off, and p95 of the public reads against 300 ms; record the results in `specs/003-site-settings-content/quickstart.md`
-- [ ] T062 [P] Run `/security-review` on the branch: rich content, uploads, link addresses, the webhook, and that the brand email and secrets stay out of public answers and logs; fix findings in `backend/src/` and `frontend/apps/`
-- [ ] T063 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, reduced motion, no layout shift; fix in `frontend/apps/dashboard/` and `frontend/apps/storefront/`
-- [ ] T064 [P] Align `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
-- [ ] T065 Write `specs/003-site-settings-content/quickstart.md` with a manual check per story, the storage and webhook settings for production, and a timed pass of SC-002 (all contact details in under 3 minutes), then follow it from a clean database
+- [x] T060 [P] Give every new audit action and field a readable name in both languages in `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/use-entry-texts.ts`, and keep long page content from breaking `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/AuditTable.tsx`
+- [x] T061 [P] Measure the time from save to storefront (SC-001: under 60 seconds, target 5) with the webhook on and off, and p95 of the public reads against 300 ms; record the results in `specs/003-site-settings-content/quickstart.md`
+- [x] T062 [P] Run `/security-review` on the branch: rich content, uploads, link addresses, the webhook, and that the brand email and secrets stay out of public answers and logs; fix findings in `backend/src/` and `frontend/apps/`
+- [x] T063 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, reduced motion, no layout shift; fix in `frontend/apps/dashboard/` and `frontend/apps/storefront/`
+- [x] T064 [P] Align `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
+- [x] T065 Write `specs/003-site-settings-content/quickstart.md` with a manual check per story, the storage and webhook settings for production, and a timed pass of SC-002 (all contact details in under 3 minutes), then follow it from a clean database
 
 ---
 

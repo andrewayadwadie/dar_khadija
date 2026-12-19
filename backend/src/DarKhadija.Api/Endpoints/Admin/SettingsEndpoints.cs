@@ -4,6 +4,7 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Application.Settings;
 using DarKhadija.Application.Settings.Contact;
+using DarKhadija.Application.Settings.Governorates;
 
 namespace DarKhadija.Api.Endpoints.Admin;
 
@@ -15,6 +16,7 @@ internal sealed class SettingsEndpoints : IEndpointGroup
         MapSettings(api.MapAdminGroup("/settings").WithTags("Settings").RequirePermission(Permissions.SettingsRead));
         MapPhones(api.MapAdminGroup("/phones").WithTags("Settings").RequirePermission(Permissions.SettingsRead));
         MapSocialLinks(api.MapAdminGroup("/social-links").WithTags("Settings").RequirePermission(Permissions.SettingsRead));
+        MapGovernorates(api.MapAdminGroup("/governorates").WithTags("Settings").RequirePermission(Permissions.SettingsRead));
     }
 
     private static void MapSettings(RouteGroupBuilder settings)
@@ -30,6 +32,20 @@ internal sealed class SettingsEndpoints : IEndpointGroup
             .RequirePermission(Permissions.SettingsWrite)
             .WithName("updateContactSettings")
             .WithSummary("Replaces the whole contact tab with its phone numbers and social links, or nothing")
+            .Produces<AdminSettings>();
+
+        settings.MapPut("/shipping", async (UpdateShipping body, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(body, token)).ToHttpResult())
+            .RequirePermission(Permissions.SettingsWrite)
+            .WithName("updateShippingSettings")
+            .WithSummary("Replaces both thresholds and every governorate, in order, or nothing")
+            .Produces<AdminSettings>();
+
+        settings.MapPut("/announcement", async (UpdateAnnouncement body, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(body, token)).ToHttpResult())
+            .RequirePermission(Permissions.SettingsWrite)
+            .WithName("updateAnnouncementSettings")
+            .WithSummary("Replaces the announcement bar: texts, link, on or off, and its dates")
             .Produces<AdminSettings>();
 
         settings.MapPut("/seo", async (UpdateSeo body, IDispatcher dispatcher, CancellationToken token) =>
@@ -56,5 +72,14 @@ internal sealed class SettingsEndpoints : IEndpointGroup
             .WithName("listSocialLinks")
             .WithSummary("Every social link, in order, with the inactive ones")
             .Produces<IReadOnlyList<SocialLinkView>>();
+    }
+
+    private static void MapGovernorates(RouteGroupBuilder governorates)
+    {
+        governorates.MapGet("", async (IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.QueryAsync(new ListGovernorates(), token)).ToHttpResult())
+            .WithName("listGovernorates")
+            .WithSummary("All 27 governorates, in order, with the inactive ones")
+            .Produces<IReadOnlyList<GovernorateView>>();
     }
 }

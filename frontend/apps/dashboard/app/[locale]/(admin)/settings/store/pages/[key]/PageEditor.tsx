@@ -21,6 +21,7 @@ import { storefrontUrl } from "@/lib/storefront";
 import { mergeFields, useSettingsForm } from "@/lib/use-settings-form";
 import { useWhen } from "@/lib/use-when";
 import { Conflict, type Difference } from "../../Conflict";
+import { useReadOnly } from "../../read-only";
 import { StickyBar } from "../../SaveBar";
 import {
   type ContentLanguage,
@@ -87,6 +88,7 @@ function PageForm({ page, saved }: { page: PageKey; saved: PageDetails }) {
   const saveDraft = api.useMutation("put", "/api/v1/admin/pages/{key}/draft");
   const publishPage = api.useMutation("post", "/api/v1/admin/pages/{key}/publish");
 
+  const readOnly = useReadOnly();
   const [language, setLanguage] = useState<ContentLanguage>("ar");
   /** She has asked to publish while something was missing. */
   const [wasRefused, setWasRefused] = useState(false);
@@ -166,6 +168,7 @@ function PageForm({ page, saved }: { page: PageKey; saved: PageDetails }) {
     error: errorOf(`${name}${suffix}`),
     lang: language,
     dir: language === "ar" ? "rtl" : "ltr",
+    readOnly,
   });
   const counter = (name: "seoTitle" | "seoDescription", max: number) =>
     tStore("counter", { count: num(values[`${name}${suffix}`].trim().length), max: num(max) });
@@ -199,7 +202,8 @@ function PageForm({ page, saved }: { page: PageKey; saved: PageDetails }) {
           en: `/en${storePath(page)}`,
         })}
       >
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* A container, so that the language bar stacks when it cannot fit on a phone. */}
+        <div className="@container flex flex-wrap items-center justify-between gap-3">
           <Choices
             label={t("language")}
             hideLabel
@@ -227,7 +231,7 @@ function PageForm({ page, saved }: { page: PageKey; saved: PageDetails }) {
           )}
         </div>
 
-        {incomplete.length > 0 && (
+        {!readOnly && incomplete.length > 0 && (
           <Alert
             tone={wasRefused ? "danger" : "info"}
             title={
@@ -252,6 +256,7 @@ function PageForm({ page, saved }: { page: PageKey; saved: PageDetails }) {
               value={field.value}
               onChange={(url) => field.onChange(url)}
               error={fieldState.error?.message}
+              readOnly={readOnly}
               className="max-w-narrow"
             />
           )}
@@ -264,11 +269,12 @@ function PageForm({ page, saved }: { page: PageKey; saved: PageDetails }) {
             <RichTextEditor
               ref={body}
               label={t("body")}
-              hint={t("bodyHint")}
+              hint={readOnly ? undefined : t("bodyHint")}
               error={errorOf(`body${suffix}`)}
               lang={language}
               value={field.value}
               onChange={field.onChange}
+              readOnly={readOnly}
             />
           )}
         />
@@ -290,30 +296,34 @@ function PageForm({ page, saved }: { page: PageKey; saved: PageDetails }) {
         page={base}
         state={conflict ? "conflict" : errorCount > 0 ? "errors" : isDirty ? "unsaved" : "saved"}
       >
-        {isDirty && (
+        {!readOnly && isDirty && (
           <Button variant="ghost" disabled={isSaving} onClick={discard}>
             {tStore("bar.discard")}
           </Button>
         )}
-        <Button
-          type="submit"
-          variant="outline"
-          disabled={!isDirty || conflict !== null}
-          loading={saveDraft.isPending}
-          className="max-sm:flex-1"
-        >
-          {t("saveDraft")}
-        </Button>
-        {/* With a conflict the primary button is the one that settles it. */}
-        <Button
-          variant={conflict ? "outline" : "primary"}
-          disabled={isLatest || conflict !== null}
-          loading={isSaving}
-          onClick={publish}
-          className="max-sm:flex-1"
-        >
-          {t("publish")}
-        </Button>
+        {!readOnly && (
+          <>
+            <Button
+              type="submit"
+              variant="outline"
+              disabled={!isDirty || conflict !== null}
+              loading={saveDraft.isPending}
+              className="max-sm:flex-1"
+            >
+              {t("saveDraft")}
+            </Button>
+            {/* With a conflict the primary button is the one that settles it. */}
+            <Button
+              variant={conflict ? "outline" : "primary"}
+              disabled={isLatest || conflict !== null}
+              loading={isSaving}
+              onClick={publish}
+              className="max-sm:flex-1"
+            >
+              {t("publish")}
+            </Button>
+          </>
+        )}
       </PageBar>
     </form>
   );

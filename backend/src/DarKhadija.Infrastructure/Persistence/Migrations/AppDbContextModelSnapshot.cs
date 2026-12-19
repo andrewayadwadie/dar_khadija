@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261216165933_ContentPages";
+    public override string LastMigrationId => "20261217091327_HomeSections";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -399,6 +399,130 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("ContentPages");
             });
 
+        modelBuilder.Entity("DarKhadija.Domain.Settings.Governorate", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte?>("DeliveryDaysMax")
+                    .HasColumnType("tinyint");
+
+                b.Property<byte?>("DeliveryDaysMin")
+                    .HasColumnType("tinyint");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<decimal?>("ShippingFee")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Name", "DarKhadija.Domain.Settings.Governorate.Name#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(50)
+                            .HasColumnType("nvarchar(50)")
+                            .HasColumnName("NameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(50)
+                            .HasColumnType("nvarchar(50)")
+                            .HasColumnName("NameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.ToTable("Governorates");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Settings.HomeSection", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Config")
+                    .IsRequired()
+                    .HasColumnType("nvarchar(max)")
+                    .HasColumnName("ConfigJson");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsVisible")
+                    .HasColumnType("bit");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<byte>("Type")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Subtitle", "DarKhadija.Domain.Settings.HomeSection.Subtitle#LocalizedText", b1 =>
+                    {
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(200)
+                            .HasColumnType("nvarchar(200)")
+                            .HasColumnName("SubtitleAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(200)
+                            .HasColumnType("nvarchar(200)")
+                            .HasColumnName("SubtitleEn");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "DarKhadija.Domain.Settings.HomeSection.Title#LocalizedText", b1 =>
+                    {
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(100)
+                            .HasColumnType("nvarchar(100)")
+                            .HasColumnName("TitleAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(100)
+                            .HasColumnType("nvarchar(100)")
+                            .HasColumnName("TitleEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("Type")
+                    .IsUnique();
+
+                b.ToTable("HomeSections");
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Settings.SecuritySettings", b =>
             {
                 b.Property<int>("Id")
@@ -437,6 +561,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("AnnouncementEndsAt")
                     .HasColumnType("datetime2");
 
+                b.Property<DateTime?>("AnnouncementSavedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("AnnouncementSavedById")
+                    .HasColumnType("int");
+
                 b.Property<DateTime?>("AnnouncementStartsAt")
                     .HasColumnType("datetime2");
 
@@ -472,6 +602,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)");
 
+                b.Property<DateTime?>("HomeSectionsSavedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("HomeSectionsSavedById")
+                    .HasColumnType("int");
+
                 b.Property<byte>("LowStockThreshold")
                     .HasColumnType("tinyint");
 
@@ -486,6 +622,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("int");
 
                 b.Property<int>("SeoVersion")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("ShippingSavedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("ShippingSavedById")
                     .HasColumnType("int");
 
                 b.Property<int>("ShippingVersion")
