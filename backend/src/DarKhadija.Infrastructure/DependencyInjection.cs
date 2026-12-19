@@ -2,6 +2,7 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Infrastructure.Auth;
 using DarKhadija.Infrastructure.Caching;
+using DarKhadija.Infrastructure.Catalog;
 using DarKhadija.Infrastructure.Content;
 using DarKhadija.Infrastructure.Health;
 using DarKhadija.Infrastructure.Persistence;
@@ -89,6 +90,7 @@ public static class DependencyInjection
         services.AddSingleton<ITotpService, TotpService>();
         services.AddSingleton<IChallengeStore, ChallengeStore>();
         services.AddScoped<IAdminLocks, AdminLocks>();
+        services.AddScoped<IVariantLock, VariantLock>();
         services.AddScoped<ISecurityJournal, SecurityJournal>();
         services.TryAddSingleton<ICurrentAdmin, NoCurrentAdmin>(); // The API adds the one that reads the request.
         services.AddHostedService<AuditCleanupService>();

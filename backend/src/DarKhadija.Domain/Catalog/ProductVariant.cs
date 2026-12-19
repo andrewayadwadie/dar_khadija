@@ -51,6 +51,34 @@ public sealed class ProductVariant : Entity<int>, IAudited
 
     public bool IsDefault => ColorId is null && SizeId is null;
 
+    /// <summary>The reasons an admin can give. Orders and their cancellations (011) move stock on their own.</summary>
+    public static bool IsAdminReason(StockReason reason) =>
+        reason is StockReason.Restock or StockReason.Damage or StockReason.Correction or StockReason.Return;
+
+    /// <summary>
+    /// An admin's adjustment (FR-009): a change other than 0, one of the admin reasons and an optional note.
+    /// </summary>
+    public Result AdjustByAdmin(int change, StockReason reason, int adminUserId, string? note)
+    {
+        if (change == 0)
+        {
+            return CatalogErrors.Invalid("change", "Enter a change other than 0.");
+        }
+
+        if (!IsAdminReason(reason))
+        {
+            return CatalogErrors.Invalid("reason", "Pick restock, damage, correction or return.");
+        }
+
+        var trimmed = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        if (trimmed is { Length: > StockMovement.MaxNoteLength })
+        {
+            return CatalogErrors.Invalid("note", $"Keep the note under {StockMovement.MaxNoteLength} characters.");
+        }
+
+        return AdjustStock(change, reason, adminUserId, trimmed);
+    }
+
     /// <summary>Records the change and the stock after it. Stock never goes below 0.</summary>
     public Result AdjustStock(int change, StockReason reason, int? adminUserId, string? note = null, int? orderId = null)
     {

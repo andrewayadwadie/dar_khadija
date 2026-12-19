@@ -163,12 +163,12 @@
 
 ### Tests for User Story 5
 
-- [ ] T052 [P] [US5] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Catalog/StockTests.cs`: a change that makes stock negative gives `STOCK_NEGATIVE`; a change of 0 is refused; the movement records the quantity after; an admin can use only Restock, Damage, Correction and Return (Order and OrderCancel are for 011)
-- [ ] T053 [P] [US5] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/StockTests.cs`: adjust and see the new stock and a history line with the admin's name; two adjustments at the same time are both counted (row lock); the history lists every movement, newest first and paged; the low-stock list is paged, uses the threshold from site settings and includes zero stock; after a random series of matrix saves and adjustments every variant's stock equals the sum of its movements (SC-004); each adjustment clears `product:{id}`
+- [x] T052 [P] [US5] Write failing unit tests in `backend/tests/DarKhadija.Domain.Tests/Catalog/StockTests.cs`: a change that makes stock negative gives `STOCK_NEGATIVE`; a change of 0 is refused; the movement records the quantity after; an admin can use only Restock, Damage, Correction and Return (Order and OrderCancel are for 011)
+- [x] T053 [P] [US5] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/StockTests.cs`: adjust and see the new stock and a history line with the admin's name; two adjustments at the same time are both counted (row lock); the history lists every movement, newest first and paged; the low-stock list is paged, uses the threshold from site settings and includes zero stock; after a random series of matrix saves and adjustments every variant's stock equals the sum of its movements (SC-004); each adjustment clears `product:{id}`
 
 ### Implementation for User Story 5
 
-- [ ] T054 [US5] Implement AdjustStock (locked row, inside the transaction), GetStockHistory and ListLowStock (both paged) in `backend/src/DarKhadija.Application/Catalog/Variants/`, and map them (plan.md, Contracts: Variants) in `backend/src/DarKhadija.Api/Endpoints/Admin/StockEndpoints.cs` (depends on T028, T052, T053)
+- [x] T054 [US5] Implement AdjustStock (locked row, inside the transaction), GetStockHistory and ListLowStock (both paged) in `backend/src/DarKhadija.Application/Catalog/Variants/`, and map them (plan.md, Contracts: Variants) in `backend/src/DarKhadija.Api/Endpoints/Admin/StockEndpoints.cs` (depends on T028, T052, T053)
 - [ ] T055 [US5] Build `CATALOG/products/[id]/stock/` (variants with stock, history table, adjust dialog with reason and note) and `CATALOG/stock/low/` (low-stock list with quick adjust), and link the stock page from the product editor (depends on T013, T036, T054)
 - [ ] T056 [US5] Write `frontend/e2e/catalog-stock.spec.ts` against the real API: restock, a refused negative change, the history line, and the low-stock list (depends on T055)
 

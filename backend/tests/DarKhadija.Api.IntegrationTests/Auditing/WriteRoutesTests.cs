@@ -231,6 +231,12 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 var (_, product) = await ProductAsync();
                 return () => _owner.PutAsync($"/products/{CatalogSetup.Id(product)}/variants", new VariantsBody(CatalogSetup.Version(product), [], [], [new(null, null, 3)]));
             }),
+            ["POST /variants/{id:int}/stock-adjust"] = (AuditActions.Updated, async () =>
+            {
+                var (_, product) = await ProductAsync();
+                var variant = CatalogSetup.Id(product.GetProperty("variants")[0]);
+                return () => _owner.PostAsync($"/variants/{variant}/stock-adjust", new { change = 4, reason = "Restock", note = "Delivery" });
+            }),
             ["POST /products/{id:int}/images"] = (AuditActions.Created, async () =>
             {
                 var (_, product) = await ProductAsync();
