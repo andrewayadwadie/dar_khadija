@@ -44,6 +44,8 @@
       "BestSeller": "Best seller"
     },
     "home": {
+      "seeAll": "See all",
+      "pieces": "{count, plural, one {1 piece} other {{shown} pieces}}",
       "shop": "Shop new in",
       "title": "Elegance tailored for you",
       "lead": "Carefully chosen dresses, abayas, bags and shoes, delivered to your door with cash on delivery."

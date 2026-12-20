@@ -4,10 +4,12 @@ import logo from "@dar-khadija/ui/brand/logo-full-on-pattern.png";
 import Image from "next/image";
 import type { HomeSectionContent } from "@/lib/api";
 import { StoredImage } from "../StoredImage";
+import { CategoryRows } from "./CategoryRows";
+import { CategoryTiles } from "./CategoryTiles";
 import { HomeSection, HomeTitle } from "./HomeSection";
 import { heroLayout, heroPicture, heroText, homeLayout, newsletterLayout } from "./layout";
 
-interface SectionProps {
+export interface SectionProps {
   section: HomeSectionContent;
   first: boolean;
   locale: Locale;
@@ -99,6 +101,10 @@ function Newsletter({ section, first }: SectionProps) {
 
 function componentFor(section: HomeSectionContent) {
   switch (section.type) {
+    case "CategoryTiles":
+      return section.tiles?.length ? CategoryTiles : null;
+    case "CategoryRows":
+      return section.rows?.length ? CategoryRows : null;
     case "Hero":
       return Hero;
     case "PromoBand":
