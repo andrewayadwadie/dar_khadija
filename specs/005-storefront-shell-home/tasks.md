@@ -45,7 +45,7 @@
 ### Frontend
 
 - [ ] T009 Add `getHome` to `STORE/lib/api.ts` with the tags `home`, `catalog`, `best-sellers` and `settings`, the 25-second refresh and the last good copy; write failing tests first in `STORE/lib/api.test.ts`: per-language copies, an API failure keeps the last answer, with no answer at all the default hero comes back (depends on T008)
-- [ ] T010 [P] Make the heart and quick add in `frontend/packages/ui/src/components/ProductCard.tsx` appear only when `onWish` or `onAdd` is given, with failing cases first in `frontend/packages/ui/src/components/commerce.test.tsx`; pass both in the gallery so it still shows the full card
+- [X] T010 [P] Make the heart and quick add in `frontend/packages/ui/src/components/ProductCard.tsx` appear only when `onWish` or `onAdd` is given, with failing cases first in `frontend/packages/ui/src/components/commerce.test.tsx`; pass both in the gallery so it still shows the full card
 - [ ] T011 Build `STORE/components/StoreProductCard.tsx`: ProductCard filled from ProductCardView, with the most important badge, rating only from 3 ratings, the stored blur preview and a link to `/p/{slug}`; write failing tests first in `STORE/components/StoreProductCard.test.tsx` (depends on T007, T010)
 - [ ] T012 Build the section wrapper `STORE/components/home/HomeSection.tsx` (plan.md, Frontend design) and replace the placeholder in `STORE/app/[locale]/(shop)/page.tsx` with one component per section type, unknown types skipped; add a skeleton with the final heights in `STORE/app/[locale]/(shop)/loading.tsx`; write failing tests first in `STORE/components/home/HomeSection.test.tsx`: the first section is visible without animation, a linked title uses HoverTitle (depends on T009)
 
