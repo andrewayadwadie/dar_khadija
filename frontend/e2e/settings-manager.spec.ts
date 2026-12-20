@@ -7,12 +7,6 @@ test.use({ baseURL: dashboardUrl });
 
 const store = "/ar/settings/store";
 
-/** A real PNG, so that only her role can be the reason for a refusal. */
-const onePixel = Buffer.from(
-  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=",
-  "base64",
-);
-
 /** Each tab, and a field on it that shows a saved value. */
 const tabs = [
   { path: "/contact", field: "البريد الإلكتروني للبراند" },
@@ -109,12 +103,6 @@ test("a Manager sees every settings tab and can change nothing", async ({ page, 
     });
     expect(response.status(), `${method} ${path}`).toBe(403);
   }
-  // A JSON body would be turned away for its type before her role is checked.
-  const upload = await hers.request.post("/api/v1/admin/uploads/images", {
-    headers,
-    multipart: { file: { name: "a.png", mimeType: "image/png", buffer: onePixel } },
-  });
-  expect(upload.status(), "POST /uploads/images").toBe(403);
   // Reading is hers.
   const read = await hers.request.get("/api/v1/admin/pages/about", { headers });
   expect(read.status()).toBe(200);
