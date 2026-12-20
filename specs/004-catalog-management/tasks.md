@@ -169,8 +169,8 @@
 ### Implementation for User Story 5
 
 - [x] T054 [US5] Implement AdjustStock (locked row, inside the transaction), GetStockHistory and ListLowStock (both paged) in `backend/src/DarKhadija.Application/Catalog/Variants/`, and map them (plan.md, Contracts: Variants) in `backend/src/DarKhadija.Api/Endpoints/Admin/StockEndpoints.cs` (depends on T028, T052, T053)
-- [ ] T055 [US5] Build `CATALOG/products/[id]/stock/` (variants with stock, history table, adjust dialog with reason and note) and `CATALOG/stock/low/` (low-stock list with quick adjust), and link the stock page from the product editor (depends on T013, T036, T054)
-- [ ] T056 [US5] Write `frontend/e2e/catalog-stock.spec.ts` against the real API: restock, a refused negative change, the history line, and the low-stock list (depends on T055)
+- [x] T055 [US5] Build `CATALOG/products/[id]/stock/` (variants with stock, history table, adjust dialog with reason and note) and `CATALOG/stock/low/` (low-stock list with quick adjust), and link the stock page from the product editor (depends on T013, T036, T054)
+- [x] T056 [US5] Write `frontend/e2e/catalog-stock.spec.ts` against the real API: restock, a refused negative change, the history line, and the low-stock list (depends on T055)
 
 **Checkpoint**: stock is managed and every change is recorded.
 

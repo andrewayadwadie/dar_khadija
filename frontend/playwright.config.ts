@@ -5,7 +5,7 @@ const isCi = Boolean(process.env.CI);
 
 /** These change data in the real API, so they share one worker. The others need no API. */
 const withApi =
-  /(dashboard-(auth|admins|two-factor|audit-log|profile)|settings-(contact|pages|shipping|home|manager|a11y)|catalog-(categories|product|arrange|lookups))\.spec\.ts/;
+  /(dashboard-(auth|admins|two-factor|audit-log|profile)|settings-(contact|pages|shipping|home|manager|a11y)|catalog-(categories|product|arrange|lookups|stock))\.spec\.ts/;
 
 /** Runs against production builds: "API_PROXY_TARGET=https://localhost:7001 pnpm build" first. */
 export default defineConfig({
