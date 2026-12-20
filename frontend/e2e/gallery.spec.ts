@@ -48,6 +48,8 @@ const components = [
   "RevealLines",
   "Stagger",
   "SectionTransition",
+  "ParallaxPattern",
+  "FlutterLogo",
   "HoverTitle",
   "MagneticButton",
   "PressableButton",

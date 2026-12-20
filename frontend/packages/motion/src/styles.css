@@ -11,6 +11,28 @@
   }
 }
 
+/* FlutterLogo: floats and tilts a little, like a butterfly resting on the air. */
+@keyframes flutter {
+  0%,
+  100% {
+    translate: 0 0;
+    rotate: 0deg;
+  }
+
+  50% {
+    translate: 0 -8px;
+    rotate: -2deg;
+  }
+}
+
+[data-flutter] {
+  animation: flutter 4s ease-in-out infinite paused;
+}
+
+[data-flutter="running"] {
+  animation-play-state: running;
+}
+
 /* PageTransition: only a fade, so it stays the same kind of change with reduced motion. */
 ::view-transition-old(.page),
 ::view-transition-new(.page) {
@@ -35,6 +57,10 @@ header:has(~ main) {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  [data-flutter] {
+    animation: none;
+  }
+
   /* The server writes the starting position before anyone knows this setting. */
   [data-reveal] {
     transform: none !important;

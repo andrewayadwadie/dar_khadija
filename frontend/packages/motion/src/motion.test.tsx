@@ -4,10 +4,12 @@ import { renderToString } from "react-dom/server";
 import type { ReactNode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  FlutterLogo,
   HoverTitle,
   MagneticButton,
   MotionFallback,
   PageTransition,
+  ParallaxPattern,
   PressableButton,
   Reveal,
   RevealLines,
@@ -180,6 +182,44 @@ it("Shimmer is decoration only", () => {
   expect(container.firstElementChild).toHaveAttribute("aria-hidden", "true");
 });
 
+describe("ParallaxPattern", () => {
+  it("is decoration only and fills the box it is in", () => {
+    const { container } = render(
+      <ParallaxPattern>
+        <span>نقشة</span>
+      </ParallaxPattern>,
+    );
+    const pattern = container.firstElementChild as HTMLElement;
+    expect(pattern).toHaveAttribute("aria-hidden", "true");
+    expect(pattern).toHaveClass("absolute", "inset-0", "overflow-hidden");
+  });
+
+  it("is taller than its box, so moving it never shows an edge", () => {
+    const { container } = render(
+      <ParallaxPattern>
+        <span>نقشة</span>
+      </ParallaxPattern>,
+    );
+    expect(container.querySelector("[data-parallax]")).toHaveClass("h-[130%]");
+  });
+});
+
+describe("FlutterLogo", () => {
+  it("flutters while it is on screen and stops when she scrolls it away", () => {
+    render(
+      <FlutterLogo>
+        <span>شعار</span>
+      </FlutterLogo>,
+    );
+    const logo = screen.getByText("شعار").parentElement as HTMLElement;
+    expect(logo).toHaveAttribute("data-flutter", "paused");
+    scrollTo(1);
+    expect(logo).toHaveAttribute("data-flutter", "running");
+    scrollTo(0);
+    expect(logo).toHaveAttribute("data-flutter", "paused");
+  });
+});
+
 describe("with reduced motion", () => {
   beforeEach(() => {
     reduced = true;
@@ -233,6 +273,29 @@ describe("with reduced motion", () => {
     expect(onRecoverableError).not.toHaveBeenCalled();
     act(() => root.unmount());
     container.remove();
+  });
+
+  it("ParallaxPattern stays where it is", () => {
+    const { container } = render(
+      <ParallaxPattern>
+        <span>نقشة</span>
+      </ParallaxPattern>,
+    );
+    act(() => window.dispatchEvent(new Event("scroll")));
+    const layer = container.querySelector("[data-parallax]") as HTMLElement;
+    expect(layer.style.transform).toMatch(/^(none)?$/);
+  });
+
+  it("FlutterLogo has no loop at all", () => {
+    render(
+      <FlutterLogo>
+        <span>شعار</span>
+      </FlutterLogo>,
+    );
+    scrollTo(1);
+    const logo = screen.getByText("شعار").parentElement as HTMLElement;
+    expect(logo).not.toHaveAttribute("data-flutter");
+    expect(logo.style.transform).toBe("");
   });
 
   it("MagneticButton stays where it is", () => {

@@ -1,8 +1,10 @@
 "use client";
 
 import {
+  FlutterLogo,
   HoverTitle,
   MagneticButton,
+  ParallaxPattern,
   PressableButton,
   Reveal,
   RevealLines,
@@ -12,6 +14,9 @@ import {
   Stagger,
   StaggerItem,
 } from "@dar-khadija/motion";
+import Image from "next/image";
+import logoMark from "../brand/logo-mark-transparent.png";
+import pattern from "../brand/pattern-background.png";
 import { Button, Icon } from "../src";
 import { Example, Group, useSample } from "./Example";
 
@@ -47,6 +52,18 @@ export function Motion() {
         <SectionTransition className={`${box} grid min-h-60 place-items-center`}>
           {text.transition}
         </SectionTransition>
+      </Example>
+      <Example name="ParallaxPattern">
+        <div className="relative isolate h-60 overflow-hidden rounded-md bg-surface-brand">
+          <ParallaxPattern className="-z-1 opacity-60">
+            <Image src={pattern} alt="" fill sizes="100vw" className="object-cover" />
+          </ParallaxPattern>
+        </div>
+      </Example>
+      <Example name="FlutterLogo">
+        <FlutterLogo className="w-24">
+          <Image src={logoMark} alt="" sizes="96px" className="h-auto w-full" />
+        </FlutterLogo>
       </Example>
       <Example name="HoverTitle" className="ps-10!">
         <HoverTitle as="h3" className="font-display text-heading-2 text-ink-heading">
