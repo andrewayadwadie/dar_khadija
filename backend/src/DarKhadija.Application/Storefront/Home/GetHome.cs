@@ -40,6 +40,15 @@ internal sealed class GetHomeHandler(IAppDbContext db, ICacheService cache, IClo
                 case HomeSectionType.PromoBand when !string.IsNullOrWhiteSpace(section.Title):
                     content.Add(item);
                     break;
+                case HomeSectionType.BestSellers when section.ItemCount is int count:
+                    var ids = await db.BestSellerIds().Take(count).ToListAsync(cancellationToken);
+                    var products = await db.ReadBestSellersAsync(ids, language, clock.UtcNow, cancellationToken);
+                    if (products.Count > 0)
+                    {
+                        content.Add(item with { Products = products });
+                    }
+
+                    break;
                 case HomeSectionType.CategoryTiles when tiles.Count > 0:
                     content.Add(item with { Tiles = tiles });
                     break;
