@@ -6,7 +6,7 @@ import { BestSellers } from "./BestSellers";
 import { CategoryRows } from "./CategoryRows";
 import { CategoryTiles } from "./CategoryTiles";
 import { Hero } from "./Hero";
-import { HomeSection, HomeTitle } from "./HomeSection";
+import { HomeSection, HomeText, HomeTitle } from "./HomeSection";
 import { homeLayout, newsletterLayout } from "./layout";
 import type { SectionProps } from "./section-props";
 
@@ -19,7 +19,9 @@ function PromoBand(props: SectionProps) {
     >
       <div className="grid min-w-0 max-w-140 gap-2">
         <HomeTitle first={first} title={section.title} />
-        {section.subtitle && <p className="wrap-anywhere md:text-body-lg">{section.subtitle}</p>}
+        <HomeText first={first} className="md:text-body-lg">
+          {section.subtitle}
+        </HomeText>
       </div>
       {section.imageUrl && (
         <div className="relative h-48 w-full overflow-hidden rounded-lg md:w-64">
@@ -40,7 +42,7 @@ function PromoBand(props: SectionProps) {
 function Newsletter({ section, first }: SectionProps) {
   return (
     <HomeSection first={first} title={section.title} className={newsletterLayout}>
-      {section.subtitle && <p className="wrap-anywhere">{section.subtitle}</p>}
+      <HomeText first={first}>{section.subtitle}</HomeText>
     </HomeSection>
   );
 }

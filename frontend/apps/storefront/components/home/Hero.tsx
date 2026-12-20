@@ -4,7 +4,7 @@ import pattern from "@dar-khadija/ui/brand/pattern-background.png";
 import Image from "next/image";
 import { StoredImage } from "../StoredImage";
 import { BannerButton } from "./BannerButton";
-import { HomeSection, HomeTitle } from "./HomeSection";
+import { HomeSection, HomeText, HomeTitle } from "./HomeSection";
 import { heroLayout, heroPicture, heroText } from "./layout";
 import type { SectionProps } from "./section-props";
 
@@ -26,7 +26,9 @@ export function Hero(props: SectionProps) {
     <HomeSection first={first} className={heroLayout}>
       <div className={heroText}>
         <HomeTitle first={first} title={title} hero />
-        {subtitle && <p className="max-w-115 wrap-anywhere md:text-body-lg">{subtitle}</p>}
+        <HomeText first={first} className="max-w-115 md:text-body-lg">
+          {subtitle}
+        </HomeText>
         <BannerButton {...props} />
       </div>
       <div className={heroPicture}>

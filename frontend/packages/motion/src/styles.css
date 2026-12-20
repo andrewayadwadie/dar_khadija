@@ -33,6 +33,21 @@
   animation-play-state: running;
 }
 
+/* Links: the underline grows from the inline start while she points at the link or its parent. */
+.underline-grow {
+  background: linear-gradient(currentcolor, currentcolor) no-repeat 0 100% / 0 1px;
+  transition: background-size var(--motion-base) ease-out;
+}
+
+[dir="rtl"] .underline-grow {
+  background-position-x: 100%;
+}
+
+.underline-grow:hover,
+:is(a, button):is(:hover, :focus-visible) > .underline-grow {
+  background-size: 100% 1px;
+}
+
 /* PageTransition: only a fade, so it stays the same kind of change with reduced motion. */
 ::view-transition-old(.page),
 ::view-transition-new(.page) {
@@ -59,6 +74,10 @@ header:has(~ main) {
 @media (prefers-reduced-motion: reduce) {
   [data-flutter] {
     animation: none;
+  }
+
+  .underline-grow {
+    transition: none;
   }
 
   /* The server writes the starting position before anyone knows this setting. */

@@ -65,3 +65,13 @@ it("renders a first hero and its picture without waiting on motion", () => {
   expect(root.querySelector("h1")).toHaveTextContent("الشتاء");
   expect(root.querySelector("[data-reveal]")).toBeNull();
 });
+
+it("fades the body text of later sections in by lines, and never splits an Arabic word", () => {
+  const promo = { ...hero, type: "PromoBand", subtitle: "خصم على التشكيلة كلها" } as const;
+  const root = html(<HomeSections locale="ar" sections={[hero, promo]} />);
+  const [heroText, promoText] = [...root.querySelectorAll("section p")];
+  expect(heroText?.querySelector("[data-reveal]")).toBeNull();
+  expect(
+    [...(promoText?.querySelectorAll("[data-reveal]") ?? [])].map((w) => w.textContent),
+  ).toEqual(["خصم", "على", "التشكيلة", "كلها"]);
+});
