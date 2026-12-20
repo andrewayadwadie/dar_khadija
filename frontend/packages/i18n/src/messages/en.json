@@ -1454,6 +1454,77 @@
           "created": "Added to the list",
           "saved": "Changes saved"
         }
+      },
+      "sizeGuides": {
+        "lead": "A table of measurements for each category or product type, opened from “Size guide” on the product page.",
+        "leadReadOnly": "The measurement tables shown on product pages. You can only view them.",
+        "listTitle": "Guides",
+        "loading": "Loading the guides",
+        "empty": "No size guides yet.",
+        "forCategory": "Category: {name}",
+        "forType": "Type: {name}",
+        "untitled": "Untitled guide",
+        "detailsTitle": "Guide details",
+        "titleAr": "Title in Arabic",
+        "titleEn": "Title in English",
+        "target": "For",
+        "targetHint": "Shown on every product in this category or type. A category's guide comes before a type's.",
+        "targetChoose": "Choose a category or a type",
+        "tableTitle": "Sizes",
+        "tableLead": "Column headers in both languages. Drag a row to move it.",
+        "headerAr": "Column {n} header in Arabic",
+        "headerEn": "Column {n} header in English",
+        "removeColumn": "Remove column {name}",
+        "rowsLabel": "Table rows",
+        "rowName": "Row {n}",
+        "cell": "{row}, {column}",
+        "removeRow": "Remove row {name}",
+        "addRow": "Add row",
+        "addColumn": "Add column",
+        "firstColumn": "The first column is the size and matches the sizes in the product editor.",
+        "notesTitle": "Notes and measuring",
+        "notesAr": "Notes in Arabic",
+        "notesEn": "Notes in English",
+        "preview": "Preview: what shoppers see from “Size guide”",
+        "unsaved": "Unsaved changes",
+        "newUnsaved": "New guide",
+        "newDetail": "Not saved yet",
+        "discard": "Discard",
+        "save": "Save guide",
+        "create": "Add guide",
+        "saved": "Guide saved",
+        "created": "Guide added",
+        "deleted": "Guide deleted",
+        "delete": "Delete guide",
+        "confirmTitle": "Delete {name}?",
+        "confirmLead": "“Size guide” leaves its products' pages, unless their parent category or type has another guide.",
+        "defaults": {
+          "size": {
+            "ar": "المقاس",
+            "en": "Size"
+          },
+          "bust": {
+            "ar": "الصدر",
+            "en": "Bust"
+          },
+          "waist": {
+            "ar": "الخصر",
+            "en": "Waist"
+          },
+          "hips": {
+            "ar": "الأرداف",
+            "en": "Hips"
+          }
+        },
+        "errors": {
+          "targetRequired": "Choose the category or type the guide is for.",
+          "targetTaken": "This category or type already has a guide. Choose another or edit that one.",
+          "titleRequired": "Write the title",
+          "headersRequired": "Every column needs a header in Arabic and in English.",
+          "columnsCount": "The table needs 1 to 12 columns.",
+          "rowsCount": "The table needs 1 to 40 rows.",
+          "tooLong": "At most {max} characters"
+        }
       }
     },
     "table": {
