@@ -102,7 +102,7 @@ export function ProductCard({
       <div className="grid justify-items-start gap-1.5">
         {category && <p className="text-caption font-normal text-ink-muted">{category}</p>}
         <h3 className="line-clamp-2 text-title">
-          <Link href={href} className="text-ink hover:text-accent-text">
+          <Link href={href} prefetch={false} className="text-ink hover:text-accent-text">
             {name}
           </Link>
         </h3>
