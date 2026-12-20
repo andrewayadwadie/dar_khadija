@@ -28,6 +28,7 @@ node_modules/
 next-env.d.ts
 .turbo/
 dist/
+build/
 *.tsbuildinfo
 coverage/
 playwright-report/
