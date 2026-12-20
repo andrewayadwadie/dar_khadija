@@ -199,11 +199,11 @@
 ## Phase 9: Polish & Cross-Cutting Concerns
 
 - [X] T061 [P] Give every new audit action and field a readable name in both languages in `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/use-entry-texts.ts`, and keep rich descriptions and big matrices from breaking `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/AuditTable.tsx`
-- [ ] T062 [P] Measure SC-001 (a 2 × 4 product with 6 images in under 5 minutes), SC-002, SC-003 (storefront refresh within 10 seconds, with the webhook on), product editor load under 500 ms and p95 of the admin catalogue reads against 300 ms; record the results in `specs/004-catalog-management/quickstart.md`
-- [ ] T063 [P] Run `/security-review` on the branch: uploads (magic bytes, sizes, storage keys), rich descriptions through IHtmlSanitizer, cost price kept out of everything but admin answers, bulk and reorder inputs, and role checks on every route; fix findings in `backend/src/` and `frontend/apps/`
+- [X] T062 [P] Measure SC-001 (a 2 × 4 product with 6 images in under 5 minutes), SC-002, SC-003 (storefront refresh within 10 seconds, with the webhook on), product editor load under 500 ms and p95 of the admin catalogue reads against 300 ms; record the results in `specs/004-catalog-management/quickstart.md`
+- [X] T063 [P] Run `/security-review` on the branch: uploads (magic bytes, sizes, storage keys), rich descriptions through IHtmlSanitizer, cost price kept out of everything but admin answers, bulk and reorder inputs, and role checks on every route; fix findings in `backend/src/` and `frontend/apps/`
 - [X] T064 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, drag alternatives, reduced motion, no layout shift; fix in `frontend/apps/dashboard/`
 - [X] T065 [P] Align `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
-- [ ] T066 Write `specs/004-catalog-management/quickstart.md` with a manual check per story and the image storage settings for production, then follow it from a clean database
+- [X] T066 Write `specs/004-catalog-management/quickstart.md` with a manual check per story and the image storage settings for production, then follow it from a clean database
 
 ---
 
