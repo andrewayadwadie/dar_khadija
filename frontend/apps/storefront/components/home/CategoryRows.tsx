@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { HomeSection } from "./HomeSection";
-import type { SectionProps } from "./HomeSections";
+import type { SectionProps } from "./section-props";
 import { ProductRow } from "./ProductRow";
 
 export async function CategoryRows({ section, first, locale }: SectionProps) {

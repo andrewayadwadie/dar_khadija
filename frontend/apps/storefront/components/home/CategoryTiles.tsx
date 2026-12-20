@@ -5,7 +5,7 @@ import Link from "next/link";
 import { StoredImage } from "../StoredImage";
 import { HomeList } from "./HomeList";
 import { HomeSection } from "./HomeSection";
-import type { SectionProps } from "./HomeSections";
+import type { SectionProps } from "./section-props";
 
 export async function CategoryTiles({ section, first, locale }: SectionProps) {
   const t = await getTranslations({ locale, namespace: "storefront.home" });
