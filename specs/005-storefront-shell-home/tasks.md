@@ -63,8 +63,8 @@
 
 ### Tests
 
-- [ ] T013 [P] [US1] Write failing integration tests in `API_TESTS/HomeCategoriesTests.cs`: rows in tree order with each category's own limit; a main category's own products first, then its children's in order; a child's row has only its own; inactive, deleted, draft and archived items never appear; an inactive child's products do not count; an empty category has no row and no tile; sold-out products keep their place; totals; the number of SQL queries does not grow with the number of categories; a reorder, a price change and a stock change show at once
-- [ ] T014 [P] [US1] Write failing tests for the eighth section in `backend/tests/DarKhadija.Domain.Tests/Settings/HomeSectionTests.cs` and `backend/tests/DarKhadija.Api.IntegrationTests/Settings/HomeContentTests.cs`: eight sections, CategoryTiles right after the hero, moved, hidden and retitled like the others; and that the migration keeps an order the owner had already saved, wherever the hero is in it
+- [X] T013 [P] [US1] Write failing integration tests in `API_TESTS/HomeCategoriesTests.cs`: rows in tree order with each category's own limit; a main category's own products first, then its children's in order; a child's row has only its own; inactive, deleted, draft and archived items never appear; an inactive child's products do not count; an empty category has no row and no tile; sold-out products keep their place; totals; the number of SQL queries does not grow with the number of categories; a reorder, a price change and a stock change show at once
+- [X] T014 [P] [US1] Write failing tests for the eighth section in `backend/tests/DarKhadija.Domain.Tests/Settings/HomeSectionTests.cs` and `backend/tests/DarKhadija.Api.IntegrationTests/Settings/HomeContentTests.cs`: eight sections, CategoryTiles right after the hero, moved, hidden and retitled like the others; and that the migration keeps an order the owner had already saved, wherever the hero is in it
 
 ### Implementation
 
