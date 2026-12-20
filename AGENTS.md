@@ -12,7 +12,7 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 - docs/04-architecture.md, docs/05-data-model.md, docs/06-api-contract.md
 
 ## Spec Kit workflow (CLI 1.5.1)
-- Skills live in `.Codex/skills/`. Names use a hyphen: `/speckit-clarify`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement`.
+- Skills live in `.agents/skills/` for Codex and `.claude/skills/` for Claude Code. Names use a hyphen: `/speckit-clarify`, `/speckit-tasks`, `/speckit-analyze`, `/speckit-implement`.
 - The constitution, specs and plans already exist; per feature run clarify → tasks → analyze → implement.
 - The active feature comes from `.specify/feature.json` (git-ignored, per checkout), not from the branch name. When switching features, set `feature_directory` to `specs/NNN-name` as well as creating the branch.
 - `.specify/memory/constitution.md` is the copy Spec Kit reads; amend that one.
