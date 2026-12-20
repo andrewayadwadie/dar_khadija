@@ -280,7 +280,6 @@ export function SortableTree<T extends TreeNode<T>>({
     setMessage(tSortable("cancelled", { name: nameById.get(Number(active.id)) ?? "" }));
   }
 
-  const visible = landing?.rows ?? rows;
   const toggle = (parentId: number) =>
     setCollapsed((now) => {
       const next = new Set(now);
@@ -340,8 +339,12 @@ export function SortableTree<T extends TreeNode<T>>({
             </p>
           )}
           <ul aria-label={label} className="grid grid-cols-1 gap-2">
-            {visible.map((row) => {
+            {rows.map((row) => {
               const isActive = drag?.activeId === row.item.id;
+              // The rows keep their order while an item moves: dnd-kit slides them out of its way, and
+              // only the level it would land at shows. Reordering them too moved what is under the
+              // pointer or the focus, so the item sprang back to where it was a moment later.
+              const depth = isActive && landing ? landing.projection.depth : row.depth;
               const parentOf = row.depth === 0 && row.item.children.length > 0;
               const open = !collapsed.has(row.item.id);
               return (
@@ -349,7 +352,7 @@ export function SortableTree<T extends TreeNode<T>>({
                   key={row.item.id}
                   id={row.item.id}
                   name={nameOf(row.item)}
-                  depth={row.depth}
+                  depth={depth}
                   disabled={disabled}
                   refused={isActive && landing?.projection.refused !== undefined}
                   toggle={
