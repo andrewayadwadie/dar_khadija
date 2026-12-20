@@ -4,6 +4,7 @@ import logo from "@dar-khadija/ui/brand/logo-full-on-pattern.png";
 import Image from "next/image";
 import type { HomeSectionContent } from "@/lib/api";
 import { StoredImage } from "../StoredImage";
+import { BestSellers } from "./BestSellers";
 import { CategoryRows } from "./CategoryRows";
 import { CategoryTiles } from "./CategoryTiles";
 import { HomeSection, HomeTitle } from "./HomeSection";
@@ -103,6 +104,8 @@ function componentFor(section: HomeSectionContent) {
   switch (section.type) {
     case "CategoryTiles":
       return section.tiles?.length ? CategoryTiles : null;
+    case "BestSellers":
+      return section.products?.length ? BestSellers : null;
     case "CategoryRows":
       return section.rows?.length ? CategoryRows : null;
     case "Hero":

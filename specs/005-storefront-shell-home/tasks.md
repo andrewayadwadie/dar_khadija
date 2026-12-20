@@ -86,9 +86,9 @@
 **Independent Test**: flag 10 products from several categories and order them; the section shows the first ones in that order and See all opens the whole list.
 
 - [X] T021 [P] [US2] Write failing integration tests in `API_TESTS/BestSellersTests.cs`: the section's order and count across categories, hidden products left out, no section without best sellers; the paged list with bounded page sizes; reordering and unflagging show at once
-- [ ] T022 [US2] Add best sellers to `backend/src/DarKhadija.Application/Storefront/Home/GetHome.cs`, and ListBestSellers in `backend/src/DarKhadija.Application/Storefront/Products/ListBestSellers.cs` with `GET /products/best-sellers` in `backend/src/DarKhadija.Api/Endpoints/Storefront/CatalogEndpoints.cs` (depends on T021)
-- [ ] T023 [US2] Build `STORE/components/home/BestSellers.tsx` on ProductRow, and `STORE/app/[locale]/(shop)/best-sellers/page.tsx` with a grid of 2, 3 or 4 columns, page links, an empty state and metadata (depends on T018, T022)
-- [ ] T024 [US2] Add best sellers to `frontend/e2e/storefront-home.spec.ts`: order in the section, See all, second page and back (depends on T023)
+- [X] T022 [US2] Add best sellers to `backend/src/DarKhadija.Application/Storefront/Home/GetHome.cs`, and ListBestSellers in `backend/src/DarKhadija.Application/Storefront/Products/ListBestSellers.cs` with `GET /products/best-sellers` in `backend/src/DarKhadija.Api/Endpoints/Storefront/CatalogEndpoints.cs` (depends on T021)
+- [X] T023 [US2] Build `STORE/components/home/BestSellers.tsx` on ProductRow, and `STORE/app/[locale]/(shop)/best-sellers/page.tsx` with a grid of 2, 3 or 4 columns, page links, an empty state and metadata (depends on T018, T022)
+- [X] T024 [US2] Add best sellers to `frontend/e2e/storefront-home.spec.ts`: order in the section, See all, second page and back (depends on T023)
 
 **Checkpoint**: best sellers appear in dashboard order in both places.
 

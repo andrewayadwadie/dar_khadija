@@ -140,3 +140,36 @@ export async function getHome(locale: Locale): Promise<HomeView> {
     ],
   };
 }
+
+export type ProductCardView = components["schemas"]["ProductCardView"];
+export type ProductPage = components["schemas"]["PagedListOfProductCardView"];
+
+/** As many as a grid of 2, 3 or 4 columns fills evenly. */
+export const BEST_SELLERS_PAGE_SIZE = 24;
+
+const lastGoodBestSellers = new Map<string, ProductPage>();
+
+/**
+ * One page of /best-sellers. Throws when it cannot be read and there is no earlier copy, so Next.js keeps
+ * showing what it has.
+ */
+export const getBestSellers = cache(async (locale: Locale, page: number): Promise<ProductPage> => {
+  const name = `${locale}/${page}`;
+  try {
+    const { data } = await api("best-sellers", "catalog", "settings").GET(
+      "/api/v1/products/best-sellers",
+      { params: { query: { lang: locale, page, pageSize: BEST_SELLERS_PAGE_SIZE } } },
+    );
+    if (!Array.isArray(data?.items)) throw new Error("The API sent no products.");
+    lastGoodBestSellers.set(name, data);
+    return data;
+  } catch (error) {
+    const known = lastGoodBestSellers.get(name);
+    if (known) return known;
+    // CI builds without an API.
+    if (process.env.NEXT_PHASE === "phase-production-build") {
+      return { items: [], page: 1, pageSize: BEST_SELLERS_PAGE_SIZE, total: 0 };
+    }
+    throw error;
+  }
+});

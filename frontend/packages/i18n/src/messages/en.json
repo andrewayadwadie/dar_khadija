@@ -50,6 +50,18 @@
       "title": "Elegance tailored for you",
       "lead": "Carefully chosen dresses, abayas, bags and shoes, delivered to your door with cash on delivery."
     },
+    "bestSellers": {
+      "title": "Best sellers",
+      "description": "The pieces our customers choose most, from every category at Dar Khadija.",
+      "lead": "The pieces our customers choose most, from every category.",
+      "empty": "Nothing here yet",
+      "emptyLead": "Browse what is new while we put this list together.",
+      "pages": "Pages",
+      "previous": "Previous page",
+      "next": "Next page",
+      "page": "Page {page}",
+      "pageTitle": "{title}, page {page}"
+    },
     "notFound": {
       "code": "Error 404",
       "title": "This page does not exist",

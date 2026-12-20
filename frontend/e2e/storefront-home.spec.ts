@@ -1,4 +1,4 @@
-import { expect, type Locator, test } from "@playwright/test";
+import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { api, makeCategory, makeProduct, read } from "./support/catalog";
 import { dashboardUrl, signIn } from "./support/dashboard";
@@ -139,6 +139,141 @@ test("Arabic tiles and rows follow a new category order on mobile and desktop", 
       });
     }
   } finally {
+    for (const id of products)
+      expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
+    for (const id of categories)
+      expect((await api(page, "DELETE", `/categories/${id}`)).ok()).toBe(true);
+  }
+});
+
+type HomeSections = components["schemas"]["HomeSectionsSettings"];
+type ProductView = components["schemas"]["ProductView"];
+type Ordered = components["schemas"]["OrderedProduct"];
+
+/** Shows or hides the best sellers with this many products, and gives back how they were. */
+async function setBestSellers(page: Page, isVisible: boolean, itemCount: number) {
+  const { sections } = await read<HomeSections>(page, "/home-sections");
+  const before = sections.find((section) => section.type === "BestSellers");
+  if (!before?.itemCount) throw new Error("No best sellers section");
+  const response = await api(page, "PUT", "/home-sections", {
+    sections: sections.map((section): components["schemas"]["HomeSectionInput"] => ({
+      id: section.id,
+      version: section.version,
+      isVisible: section.type === "BestSellers" ? isVisible : section.isVisible,
+      itemCount: section.type === "BestSellers" ? itemCount : section.itemCount,
+      titleAr: section.titleAr,
+      titleEn: section.titleEn,
+      subtitleAr: section.subtitleAr,
+      subtitleEn: section.subtitleEn,
+      imageUrl: section.imageUrl,
+      buttonTextAr: section.buttonTextAr,
+      buttonTextEn: section.buttonTextEn,
+      buttonLink: section.buttonLink,
+    })),
+  });
+  expect(response.ok(), await response.text()).toBe(true);
+  return { isVisible: before.isVisible, itemCount: before.itemCount };
+}
+
+/** Each product's address once, in the order shown. */
+const productLinks = (list: Locator) =>
+  list
+    .locator('a[href*="/p/"]')
+    .evaluateAll((links) => [...new Set(links.map((link) => link.getAttribute("href")))]);
+
+test("best sellers keep the dashboard order on the home page and across pages", async ({
+  page,
+}) => {
+  test.slow();
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await signIn(page);
+  const run = Date.now().toString(36);
+  const products: number[] = [];
+  const categories = [
+    await makeCategory(page, "فساتين مختارة", `Chosen dresses ${run}`, true),
+    await makeCategory(page, "حقائب مختارة", `Chosen bags ${run}`, true),
+  ] as const;
+  let saved: { isVisible: boolean; itemCount: number } | undefined;
+  try {
+    // One more than a page, from two categories.
+    for (let i = 1; i <= 25; i++) {
+      const id = await makeProduct(
+        page,
+        i % 2 ? categories[0] : categories[1],
+        { ar: `قطعة مميزة ${i}`, en: `Best seller ${run} ${i}` },
+        { stock: 8, picture: true, publish: true },
+      );
+      products.push(id);
+      const flagged = await api(page, "PATCH", `/products/${id}/best-seller`, {
+        isBestSeller: true,
+      });
+      expect(flagged.ok(), await flagged.text()).toBe(true);
+    }
+    // Ours first, newest first, and everything else after in its old order.
+    const mine = [...products].reverse();
+    const others = (await read<Ordered[]>(page, "/best-sellers/order"))
+      .map(({ id }) => id)
+      .filter((id) => !products.includes(id));
+    const ordered = await api(page, "PUT", "/best-sellers/order", { ids: [...mine, ...others] });
+    expect(ordered.ok(), await ordered.text()).toBe(true);
+    saved = await setBestSellers(page, true, 4);
+
+    const slugs = new Map<number, string>();
+    for (const id of products)
+      slugs.set(id, (await read<ProductView>(page, `/products/${id}`)).slug);
+    const paths = mine.map((id) => `/ar/p/${slugs.get(id)}`);
+
+    const section = page
+      .getByRole("main")
+      .locator("section")
+      .filter({ has: page.locator('h2 a[href="/ar/best-sellers"]') });
+    await inStore(page, "http://localhost:3000/ar", async () => {
+      expect(await productLinks(section.getByRole("list"))).toEqual(paths.slice(0, 4));
+    });
+
+    await section.getByRole("link", { name: /^عرضي الكل / }).click();
+    await expect(page).toHaveURL("http://localhost:3000/ar/best-sellers");
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText("الأكثر مبيعاً");
+    const grid = page
+      .getByRole("main")
+      .getByRole("list")
+      .filter({ has: page.getByRole("article") });
+    await expect
+      .poll(() => grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length))
+      .toBe(4);
+    expect((await productLinks(grid)).slice(0, 24)).toEqual(paths.slice(0, 24));
+
+    const pages = page.getByRole("navigation", { name: "الصفحات" });
+    await expect(pages.getByRole("link", { name: "صفحة ١" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await pages.getByRole("link", { name: "الصفحة التالية" }).click();
+    await expect(page).toHaveURL("http://localhost:3000/ar/best-sellers?page=2");
+    expect((await productLinks(grid))[0]).toBe(paths[24]);
+    await expect(pages.getByRole("link", { name: "صفحة ٢" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+
+    await pages.getByRole("link", { name: "الصفحة السابقة" }).click();
+    await expect(page).toHaveURL("http://localhost:3000/ar/best-sellers");
+    await page.goBack();
+    await expect(page).toHaveURL("http://localhost:3000/ar/best-sellers?page=2");
+    await page.goBack();
+    await page.goBack();
+    await expect(page).toHaveURL("http://localhost:3000/ar");
+
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("http://localhost:3000/ar/best-sellers");
+    await expect
+      .poll(() => grid.evaluate((el) => getComputedStyle(el).gridTemplateColumns.split(" ").length))
+      .toBe(2);
+    expect(
+      await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth),
+    ).toBe(true);
+  } finally {
+    if (saved) await setBestSellers(page, saved.isVisible, saved.itemCount);
     for (const id of products)
       expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
     for (const id of categories)
