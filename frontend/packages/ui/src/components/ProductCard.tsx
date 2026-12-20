@@ -15,12 +15,16 @@ export interface ProductCardProps {
   name: string;
   price: number;
   image?: ProductImageProps["src"];
+  imageAlt?: string;
+  blurDataURL?: string;
+  unoptimized?: boolean;
   href?: string;
   category?: string;
   compareAt?: number;
   badge?: { tone: BadgeProps["tone"]; label: string };
   rating?: { value: number; count?: number };
   colors?: ColorOption[];
+  moreColors?: number;
   wished?: boolean;
   onWish?: (wished: boolean) => void;
   onAdd?: () => void;
@@ -36,12 +40,16 @@ export function ProductCard({
   name,
   price,
   image,
+  imageAlt,
+  blurDataURL,
+  unoptimized,
   href = "#",
   category,
   compareAt,
   badge,
   rating,
   colors = [],
+  moreColors = 0,
   wished = false,
   onWish,
   onAdd,
@@ -56,7 +64,9 @@ export function ProductCard({
     <article className="group/card grid content-start gap-3">
       <ProductImage
         src={image}
-        alt={name}
+        alt={imageAlt ?? name}
+        blurDataURL={blurDataURL}
+        unoptimized={unoptimized}
         sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
         className="rounded-md"
         imageClassName={cx(
@@ -108,16 +118,24 @@ export function ProductCard({
             showDiscount={false}
           />
         )}
-        {colors.length > 0 && <ColorDots colors={colors} locale={locale} />}
+        {colors.length > 0 && <ColorDots colors={colors} locale={locale} moreColors={moreColors} />}
       </div>
     </article>
   );
 }
 
-function ColorDots({ colors, locale }: { colors: ColorOption[]; locale?: Locale }) {
+function ColorDots({
+  colors,
+  locale,
+  moreColors,
+}: {
+  colors: ColorOption[];
+  locale?: Locale;
+  moreColors: number;
+}) {
   const { lang, t, num } = useLocale(locale);
   const names = colors.map(({ name }) => name).join(lang === "ar" ? "، " : ", ");
-  const more = colors.length - MAX_COLORS;
+  const more = Math.max(0, colors.length - MAX_COLORS) + moreColors;
 
   return (
     <div role="img" aria-label={`${t("colours")}: ${names}`} className="flex items-center gap-1.5">

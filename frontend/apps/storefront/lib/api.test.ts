@@ -142,7 +142,7 @@ describe("a page", () => {
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
   return {
-    getTranslations: async ({ locale }: { locale: string }) =>
+    getTranslations: async ({ locale }: { locale: "ar" | "en" }) =>
       createTranslator({
         locale,
         messages: (await import(`../../../packages/i18n/src/messages/${locale}.json`)).default,
