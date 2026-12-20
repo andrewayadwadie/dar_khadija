@@ -36,6 +36,13 @@
       "policies": "Policies",
       "tagline": "Carefully chosen fashion, delivered across Egypt with cash on delivery."
     },
+    "badges": {
+      "Sale": "Sale",
+      "discount": "{percent} off",
+      "LowStock": "Low stock",
+      "New": "New",
+      "BestSeller": "Best seller"
+    },
     "home": {
       "shop": "Shop new in",
       "title": "Elegance tailored for you",

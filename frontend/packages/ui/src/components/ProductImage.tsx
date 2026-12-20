@@ -6,6 +6,8 @@ import { Icon } from "./Icon";
 export interface ProductImageProps {
   src?: string | StaticImageData;
   alt: string;
+  blurDataURL?: string;
+  unoptimized?: boolean;
   /** How wide it is on the page, so the browser loads the right file. */
   sizes: string;
   iconSize?: number;
@@ -18,6 +20,8 @@ export interface ProductImageProps {
 export function ProductImage({
   src,
   alt,
+  blurDataURL,
+  unoptimized,
   sizes,
   iconSize = 40,
   className,
@@ -30,6 +34,9 @@ export function ProductImage({
         <Image
           src={src}
           alt={alt}
+          placeholder={blurDataURL ? "blur" : "empty"}
+          blurDataURL={blurDataURL}
+          unoptimized={unoptimized}
           fill
           sizes={sizes}
           className={cx("object-cover", imageClassName)}
