@@ -6,6 +6,7 @@ import {
   DndContext,
   type DragEndEvent,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
   KeyboardSensor,
   PointerSensor,
   type UniqueIdentifier,
@@ -58,6 +59,17 @@ const looks = {
   },
 };
 
+/** Mouse, touch and keyboard, shared by every sortable list and tree. */
+export function useSortSensors(
+  coordinateGetter: KeyboardCoordinateGetter = sortableKeyboardCoordinates,
+) {
+  return useSensors(
+    // A small movement first, so that a click on the handle is not a drag.
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter }),
+  );
+}
+
 /** Tiles move in two directions; a list only up and down. */
 const isGrid = (look: keyof typeof looks) => look === "grid";
 
@@ -77,11 +89,7 @@ export function SortableList<T extends { id: number }>({
   const [lifted, setLifted] = useState<{ name: string; position: number }>();
   const id = useId(); // Otherwise dnd-kit counts by itself, differently on the server and in the browser.
   const announcements = useAnnouncements(items, nameOf);
-  const sensors = useSensors(
-    // A small movement first, so that a click on the handle is not a drag.
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const sensors = useSortSensors();
 
   const positionOf = (id?: UniqueIdentifier) => items.findIndex((item) => item.id === id) + 1;
 

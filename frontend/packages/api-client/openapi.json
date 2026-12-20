@@ -4180,6 +4180,7 @@
           "displayOrder",
           "showOnHome",
           "isActive",
+          "productCount",
           "children"
         ],
         "type": "object",
@@ -4212,6 +4213,10 @@
           },
           "isActive": {
             "type": "boolean"
+          },
+          "productCount": {
+            "type": "integer",
+            "format": "int32"
           },
           "children": {
             "type": "array",

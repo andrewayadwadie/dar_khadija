@@ -1248,6 +1248,8 @@ export interface components {
             displayOrder: number;
             showOnHome: boolean;
             isActive: boolean;
+            /** Format: int32 */
+            productCount: number;
             children: components["schemas"]["CategoryNode"][];
         };
         CategoryOrderItem: {

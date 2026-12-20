@@ -79,6 +79,20 @@ public sealed class CategoriesTests(Backing backing) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Each_category_in_the_tree_says_how_many_products_it_has()
+    {
+        var catalog = await CatalogSetup.StartAsync(_owner);
+        var evening = await CreateAsync("سهرة", "Evening", catalog.CategoryId);
+        await catalog.CreateAsync(catalog.Body("One"));
+        await catalog.CreateAsync(catalog.Body("Two"));
+
+        var tree = await TreeAsync();
+
+        Assert.Equal(2, tree.Single(node => Id(node) == catalog.CategoryId).GetProperty("productCount").GetInt32());
+        Assert.Equal(0, tree[0].GetProperty("children").EnumerateArray().Single(node => Id(node) == evening).GetProperty("productCount").GetInt32());
+    }
+
+    [Fact]
     public async Task A_third_level_is_refused()
     {
         var dresses = await CreateAsync("فساتين", "Dresses");
