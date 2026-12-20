@@ -20,8 +20,8 @@ public sealed record ProductBadges(
         int lowStockThreshold, IReadOnlyList<VariantStock> variants)
     {
         ArgumentNullException.ThrowIfNull(variants);
-        var sellable = variants.Where(variant => variant.IsActive && !variant.IsRetired).ToList();
-        var inStock = sellable.Any(variant => variant.Quantity > 0);
+        var sellable = variants.Where(variant => variant.IsActive && !variant.IsRetired && variant.Quantity > 0).ToList();
+        var inStock = sellable.Count > 0;
         var badges = new List<ProductBadge>();
         int? discount = null;
         if (!inStock)

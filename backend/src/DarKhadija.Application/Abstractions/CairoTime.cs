@@ -5,6 +5,8 @@ public static class CairoTime
 {
     private static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Africa/Cairo");
 
+    public static DateOnly DateAt(DateTime utc) => DateOnly.FromDateTime(TimeZoneInfo.ConvertTimeFromUtc(utc, Zone));
+
     /// <summary>The UTC time at which this day begins in Cairo.</summary>
     public static DateTime StartOf(DateOnly day)
     {
