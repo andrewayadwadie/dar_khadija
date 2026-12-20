@@ -14,6 +14,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   iconEnd?: IconProps["name"];
   /** Makes it a link that looks like a button. */
   href?: string;
+  prefetch?: boolean;
   children?: ReactNode;
 }
 
@@ -49,6 +50,7 @@ export function Button({
   iconStart,
   iconEnd,
   href,
+  prefetch,
   className,
   disabled,
   onClick,
@@ -84,7 +86,7 @@ export function Button({
 
   if (href) {
     return (
-      <Link href={href} className={classes}>
+      <Link href={href} prefetch={prefetch} className={classes}>
         {content}
       </Link>
     );

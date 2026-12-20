@@ -5,6 +5,7 @@ import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { getPublicSettings } from "@/lib/api";
 import { type PageKey, pagePath, policyKeys } from "@/lib/tags";
+import { HomeSkeleton } from "./home/HomeSkeleton";
 import { OrderOnWhatsApp } from "./OrderOnWhatsApp";
 
 /** Announcement bar, header, main and footer. The categories come from the API in 004. */
@@ -31,7 +32,7 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
   const year = formatNumber(new Date().getFullYear(), locale, { useGrouping: false });
 
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="group/shop flex min-h-dvh flex-col">
       <SkipLink>{t("skipToContent")}</SkipLink>
       <AnnouncementBar>{t("announcement")}</AnnouncementBar>
       <Header
@@ -50,7 +51,12 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
         cartHref={to("/cart")}
       />
       <main id="content" tabIndex={-1} className="flex-1 outline-none">
-        {children}
+        {/* A route-level loading.tsx streams the hero into hidden HTML that needs JS to reveal.
+            Keep the first paint intact and show the skeleton only during navigation home. */}
+        <div className="hidden group-has-[[data-home-pending]]/shop:block">
+          <HomeSkeleton />
+        </div>
+        <div className="contents group-has-[[data-home-pending]]/shop:hidden">{children}</div>
       </main>
       <Reveal>
         <Footer
