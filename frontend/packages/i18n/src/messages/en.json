@@ -514,7 +514,12 @@
       "VARIANT_NOT_FOUND": "This variant no longer exists. Reload the page.",
       "LOOKUP_NOT_FOUND": "One of the choices no longer exists. Reload the page.",
       "CATEGORY_HAS_PRODUCTS": "This category still has products or categories under it, so it can’t be deleted.",
-      "CATEGORY_DEPTH_EXCEEDED": "Categories have two levels at most: a main category and the ones under it."
+      "CATEGORY_DEPTH_EXCEEDED": "Categories have two levels at most: a main category and the ones under it.",
+      "LOOKUP_IN_USE": "Products use this item, so it can't be deleted. Deactivate it instead.",
+      "LOOKUP_KIND_NOT_FOUND": "This list doesn't exist.",
+      "SIZE_TAKEN": "This size already exists in the group.",
+      "SIZE_GUIDE_TAKEN": "This category or type already has a size guide. Edit that one.",
+      "SIZE_GUIDE_NOT_FOUND": "This size guide no longer exists."
     },
     "sortable": {
       "role": "sortable item",
@@ -1279,6 +1284,176 @@
         "loading": "Loading the best sellers",
         "empty": "No best sellers yet. Mark products as best sellers to show them here.",
         "leave": "The new order is not saved. Leave without saving it?"
+      },
+      "lookups": {
+        "title": "Attributes and sizes",
+        "lead": "The lists you pick from in the product editor, shown as filters in the store.",
+        "leadReadOnly": "The lists managers pick from in the product editor. You can only view them.",
+        "tabsLabel": "Lists",
+        "kinds": {
+          "product-types": {
+            "tab": "Product types",
+            "new": "New type",
+            "deactivate": "Deactivate type",
+            "empty": "No types yet. Add the first, such as Dress or Abaya.",
+            "orderNote": "This is the order of types in the filters."
+          },
+          "age-groups": {
+            "tab": "Age groups",
+            "new": "New age group",
+            "deactivate": "Deactivate age group",
+            "empty": "No age groups yet.",
+            "orderNote": "This is the order of age groups in the filters."
+          },
+          "colors": {
+            "tab": "Colours",
+            "new": "New colour",
+            "deactivate": "Deactivate colour",
+            "empty": "No colours yet. Add the first with its swatch.",
+            "orderNote": "This is the order of colours in the filters and on the product page."
+          },
+          "sizes": {
+            "tab": "Sizes",
+            "new": "New size",
+            "deactivate": "Deactivate size",
+            "empty": "No sizes yet.",
+            "orderNote": "Each size group is ordered on its own; the product page shows sizes in this order."
+          },
+          "tags": {
+            "tab": "Tags",
+            "new": "New tag",
+            "deactivate": "Deactivate tag",
+            "empty": "No tags yet.",
+            "orderNote": "This is the order of tags in the filters."
+          },
+          "materials": {
+            "tab": "Materials",
+            "new": "New material",
+            "deactivate": "Deactivate material",
+            "empty": "No materials yet.",
+            "orderNote": "This is the order of materials in the filters."
+          },
+          "occasions": {
+            "tab": "Occasions",
+            "new": "New occasion",
+            "deactivate": "Deactivate occasion",
+            "empty": "No occasions yet.",
+            "orderNote": "This is the order of occasions in the filters."
+          },
+          "seasons": {
+            "tab": "Seasons",
+            "new": "New season",
+            "deactivate": "Deactivate season",
+            "empty": "No seasons yet.",
+            "orderNote": "This is the order of seasons in the filters."
+          },
+          "fits": {
+            "tab": "Fits",
+            "new": "New fit",
+            "deactivate": "Deactivate fit",
+            "empty": "No fits yet.",
+            "orderNote": "This is the order of fits in the filters."
+          },
+          "size-guides": {
+            "tab": "Size guides",
+            "new": "New size guide"
+          }
+        },
+        "groups": {
+          "Clothing": "Clothing",
+          "Shoes": "Shoes",
+          "Bags": "Bags",
+          "OneSize": "One size"
+        },
+        "search": "Search {kind}",
+        "chipsLabel": "Status",
+        "chips": {
+          "all": "All",
+          "active": "Active",
+          "inactive": "Off"
+        },
+        "filteredNote": "Ordering is available on the whole list, without a search or filter.",
+        "noMatch": "Nothing matches.",
+        "emptyGroup": "No sizes in this group.",
+        "loading": "Loading the list",
+        "columns": {
+          "name": "Name",
+          "other": "Arabic name",
+          "hex": "Hex",
+          "ages": "Ages",
+          "slug": "Slug",
+          "code": "Size",
+          "usedIn": "Used in",
+          "status": "Status"
+        },
+        "usedIn": "{count, plural, =0 {Not used} one {In 1 product} other {In {shown} products}}",
+        "ages": "{min}–{max} years",
+        "anyAge": "All ages",
+        "active": "Active",
+        "inactive": "Off",
+        "activeLabel": "{name} active",
+        "activated": "{name} is offered again",
+        "deactivated": "{name} is off and leaves the filters and new choices",
+        "activeFailed": "Couldn't change {name}. Try again.",
+        "edit": "Edit {name}",
+        "view": "View {name}",
+        "deleteLabel": "Delete {name}",
+        "delete": "Delete",
+        "cancel": "Cancel",
+        "deleted": "{name} deleted",
+        "confirmTitle": "Delete {name}?",
+        "confirmLead": "No product uses it. It will be removed from the list for good.",
+        "inUse": {
+          "title": "“{name}” can't be deleted",
+          "lead": "{count, plural, one {1 product uses it} other {{shown} products use it}}. Deactivate it instead: it leaves the filters and the choices for new products, and current products keep it.",
+          "leadInactive": "{count, plural, one {1 product uses it} other {{shown} products use it}}. It is already off, so it is not in the filters or the choices for new products.",
+          "close": "Close the notice"
+        },
+        "order": {
+          "changed": "The order changed",
+          "detail": "Not saved yet",
+          "save": "Save order",
+          "discard": "Discard",
+          "saved": "Order saved"
+        },
+        "form": {
+          "editTitle": "Edit: {name}",
+          "names": "Name",
+          "nameAr": "Name in Arabic",
+          "nameEn": "Name in English",
+          "nameArRequired": "Write the name in Arabic",
+          "nameEnRequired": "Write the name in English",
+          "tooLong": "At most {max} characters",
+          "slug": "Filter slug",
+          "slugNew": "Made from the English name when left empty.",
+          "slugHint": "Used in the store's filter links.",
+          "slugTaken": "Another item in this list has this slug. Choose another.",
+          "code": "Size",
+          "codeHint": "As shoppers see it, such as S or 38.",
+          "codeRequired": "Write the size",
+          "codeTaken": "This size already exists in the group.",
+          "group": "Size group",
+          "groupHint": "Moving it to another group puts it last in that group.",
+          "swatch": "Swatch",
+          "presets": "Ready swatches",
+          "preset": "Swatch {hex}",
+          "hex": "Hex",
+          "hexHint": "# and six digits or letters, such as #5E6B4E.",
+          "hexInvalid": "Write the whole hex code, such as #5E6B4E.",
+          "preview": "How it looks in the store",
+          "previewName": "New colour",
+          "minAge": "From age",
+          "maxAge": "To age",
+          "ageHint": "In years, 0 to {max}. Leave both empty for all ages.",
+          "ageInvalid": "Write an age from 0 to 99.",
+          "ageOrder": "The older age comes after the younger.",
+          "isActive": "Active",
+          "isActiveHint": "When off, it stays on its products and leaves the filters and the choices for new products.",
+          "create": "Add",
+          "save": "Save",
+          "created": "Added to the list",
+          "saved": "Changes saved"
+        }
       }
     },
     "table": {

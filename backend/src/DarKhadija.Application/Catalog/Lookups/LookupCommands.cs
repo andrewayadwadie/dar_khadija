@@ -206,7 +206,7 @@ internal sealed class UpdateLookupHandler(IAppDbContext db) : ICommandHandler<Up
             }
 
             await db.SaveChangesAsync(cancellationToken);
-            return LookupView.Of(size);
+            return LookupView.Of(size, await store.ProductsUsingAsync(kind, size.Id, cancellationToken));
         }
 
         var lookup = await store.Named(kind).FirstOrDefaultAsync(lookup => lookup.Id == command.Id, cancellationToken);
@@ -248,7 +248,7 @@ internal sealed class UpdateLookupHandler(IAppDbContext db) : ICommandHandler<Up
             await db.SaveChangesAsync(cancellationToken);
         }
 
-        return LookupView.Of(lookup);
+        return LookupView.Of(lookup, await store.ProductsUsingAsync(kind, lookup.Id, cancellationToken));
     }
 
     private static Result Change(CatalogLookup lookup, LocalizedText name, Slug slug, bool isActive)
@@ -349,13 +349,30 @@ internal sealed class LookupStore(IAppDbContext db)
             var sizes = await db.Sizes.AsNoTracking()
                 .OrderBy(size => size.Group).ThenBy(size => size.DisplayOrder).ThenBy(size => size.Id)
                 .ToListAsync(cancellationToken);
-            return [.. sizes.Select(LookupView.Of)];
+            var sizeCounts = await CountsAsync(kind, sizes.Select(size => size.Id), cancellationToken);
+            return [.. sizes.Select(size => LookupView.Of(size, sizeCounts[size.Id]))];
         }
 
         var named = await Named(kind).AsNoTracking()
             .OrderBy(lookup => lookup.DisplayOrder).ThenBy(lookup => lookup.Id)
             .ToListAsync(cancellationToken);
-        return [.. named.Select(LookupView.Of)];
+        var counts = await CountsAsync(kind, named.Select(lookup => lookup.Id), cancellationToken);
+        return [.. named.Select(lookup => LookupView.Of(lookup, counts[lookup.Id]))];
+    }
+
+    /// <summary>
+    /// How many products hold each item. Lists are short (tens of items), so one count each keeps the rule in
+    /// one place, ProductsUsingAsync, rather than a second copy for a grouped query.
+    /// </summary>
+    private async Task<Dictionary<int, int>> CountsAsync(LookupKind kind, IEnumerable<int> ids, CancellationToken cancellationToken)
+    {
+        var counts = new Dictionary<int, int>();
+        foreach (var id in ids)
+        {
+            counts[id] = await ProductsUsingAsync(kind, id, cancellationToken);
+        }
+
+        return counts;
     }
 
     /// <summary>

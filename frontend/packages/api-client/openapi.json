@@ -5014,7 +5014,8 @@
           "minAge",
           "maxAge",
           "code",
-          "group"
+          "group",
+          "productCount"
         ],
         "type": "object",
         "properties": {
@@ -5082,6 +5083,10 @@
                 "$ref": "#/components/schemas/SizeGroup"
               }
             ]
+          },
+          "productCount": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },

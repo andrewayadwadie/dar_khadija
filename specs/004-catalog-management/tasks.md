@@ -147,7 +147,7 @@
 
 - [X] T047 [US4] Implement SizeGuide in `backend/src/DarKhadija.Domain/Catalog/Lookups/SizeGuide.cs` (plan.md, Data model: SizeGuide), create the `SizeGuides` migration, add Delete with the in-use count to `backend/src/DarKhadija.Application/Catalog/Lookups/`, and the size guide handlers to `backend/src/DarKhadija.Application/Catalog/SizeGuides/` (depends on T028, T045, T046)
 - [X] T048 [US4] Map `DELETE /admin/lookups/{kind}/{id}` in `backend/src/DarKhadija.Api/Endpoints/Admin/LookupsEndpoints.cs` and the size guide routes in `backend/src/DarKhadija.Api/Endpoints/Admin/SizeGuidesEndpoints.cs` (depends on T047)
-- [ ] T049 [US4] Build `CATALOG/lookups/` with one screen per kind: DataTable, drag order, on/off, a form with BilingualFields (swatch picker for colours, size group for sizes, ages for age groups), and delete that explains `LOOKUP_IN_USE` and offers to deactivate (depends on T011, T012, T013, T048)
+- [X] T049 [US4] Build `CATALOG/lookups/` with one screen per kind: DataTable, drag order, on/off, a form with BilingualFields (swatch picker for colours, size group for sizes, ages for age groups), and delete that explains `LOOKUP_IN_USE` and offers to deactivate (depends on T011, T012, T013, T048)
 - [ ] T050 [US4] Build the size guide editor in `CATALOG/lookups/size-guides/` (add and remove rows and columns, headers in both languages, attach to a category or a type, notes) (depends on T049)
 - [ ] T051 [US4] Write `frontend/e2e/catalog-lookups.spec.ts` against the real API: add a colour, reorder sizes, refuse deleting a used colour and deactivate it, create a size guide for a category (depends on T050)
 

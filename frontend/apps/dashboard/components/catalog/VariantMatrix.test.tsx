@@ -21,6 +21,7 @@ const lookup = (id: number, nameAr: string, extra: Partial<Lookup> = {}): Lookup
   maxAge: null,
   code: null,
   group: null,
+  productCount: 0,
   ...extra,
 });
 

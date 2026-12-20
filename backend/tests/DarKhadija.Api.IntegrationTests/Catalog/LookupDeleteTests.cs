@@ -48,6 +48,7 @@ public sealed class LookupDeleteTests(Backing backing) : IAsyncLifetime
         (await _owner.PutAsync($"/lookups/colors/{mulberry}", new LookupBody("توتي", "Mulberry", IsActive: false, Hex: "#7B2D4F"))).Ok();
         var listed = (await _owner.GetAsync("/lookups/colors")).Ok().Json.EnumerateArray().Single(color => Id(color) == mulberry);
         Assert.False(listed.GetProperty("isActive").GetBoolean()); // The pickers offer only active ones.
+        Assert.Equal(2, listed.GetProperty("productCount").GetInt32()); // The list says why it can't go.
         var variant = (await _owner.GetAsync($"/products/{first}")).Ok().Json.GetProperty("variants")[0];
         Assert.Equal(mulberry, variant.GetProperty("colorId").GetInt32());
     }

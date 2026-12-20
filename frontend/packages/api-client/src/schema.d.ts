@@ -1444,6 +1444,8 @@ export interface components {
             maxAge: null | number;
             code: null | string;
             group: null | components["schemas"]["SizeGroup"];
+            /** Format: int32 */
+            productCount: number;
         };
         LowStockItem: {
             /** Format: int32 */

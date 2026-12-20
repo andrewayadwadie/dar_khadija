@@ -42,6 +42,7 @@ const black: Lookup = {
   maxAge: null,
   code: null,
   group: null,
+  productCount: 0,
 };
 const view = (images: Image[]) => ({ id: 9, images, rowVersion: "00A2" }) as unknown as View;
 const photo = (name: string, type = "image/jpeg", size = 1000) => {
