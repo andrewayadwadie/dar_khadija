@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
 import { Badge, type BadgeProps } from "./Badge";
@@ -16,14 +15,17 @@ export interface ProductCardProps {
   name: string;
   price: number;
   image?: ProductImageProps["src"];
+  imageAlt?: string;
+  blurDataURL?: string;
+  unoptimized?: boolean;
   href?: string;
   category?: string;
   compareAt?: number;
   badge?: { tone: BadgeProps["tone"]; label: string };
   rating?: { value: number; count?: number };
   colors?: ColorOption[];
+  moreColors?: number;
   wished?: boolean;
-  /** With it the owner keeps the favourite; without it the card does. */
   onWish?: (wished: boolean) => void;
   onAdd?: () => void;
   addLabel?: string;
@@ -38,12 +40,16 @@ export function ProductCard({
   name,
   price,
   image,
+  imageAlt,
+  blurDataURL,
+  unoptimized,
   href = "#",
   category,
   compareAt,
   badge,
   rating,
   colors = [],
+  moreColors = 0,
   wished = false,
   onWish,
   onAdd,
@@ -53,14 +59,14 @@ export function ProductCard({
   locale,
 }: ProductCardProps) {
   const { t } = useLocale(locale);
-  const [ownWish, setOwnWish] = useState(wished);
-  const active = onWish ? wished : ownWish;
 
   return (
     <article className="group/card grid content-start gap-3">
       <ProductImage
         src={image}
-        alt={name}
+        alt={imageAlt ?? name}
+        blurDataURL={blurDataURL}
+        unoptimized={unoptimized}
         sizes="(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw"
         className="rounded-md"
         imageClassName={cx(
@@ -73,16 +79,18 @@ export function ProductCard({
             <Badge tone={badge.tone}>{badge.label}</Badge>
           </div>
         )}
-        <IconButton
-          icon="heart"
-          variant="soft"
-          size="sm"
-          active={active}
-          label={t(active ? "wishRemove" : "wishAdd")}
-          onClick={() => (onWish ?? setOwnWish)(!active)}
-          className="absolute! end-2 top-2"
-        />
-        {!soldOut && (
+        {onWish && (
+          <IconButton
+            icon="heart"
+            variant="soft"
+            size="sm"
+            active={wished}
+            label={t(wished ? "wishRemove" : "wishAdd")}
+            onClick={() => onWish(!wished)}
+            className="absolute! end-2 top-2"
+          />
+        )}
+        {onAdd && !soldOut && (
           // Touch screens have no hover: there she adds it on the product page.
           <div className="absolute inset-x-3 bottom-3 opacity-0 transition duration-base group-focus-within/card:opacity-100 group-hover/card:opacity-100 motion-safe:translate-y-2 motion-safe:group-focus-within/card:translate-y-0 motion-safe:group-hover/card:translate-y-0 [@media(hover:none)]:hidden">
             <Button size="sm" block iconStart="bag" onClick={onAdd}>
@@ -94,7 +102,7 @@ export function ProductCard({
       <div className="grid justify-items-start gap-1.5">
         {category && <p className="text-caption font-normal text-ink-muted">{category}</p>}
         <h3 className="line-clamp-2 text-title">
-          <Link href={href} className="text-ink hover:text-accent-text">
+          <Link href={href} prefetch={false} className="text-ink hover:text-accent-text">
             {name}
           </Link>
         </h3>
@@ -110,16 +118,24 @@ export function ProductCard({
             showDiscount={false}
           />
         )}
-        {colors.length > 0 && <ColorDots colors={colors} locale={locale} />}
+        {colors.length > 0 && <ColorDots colors={colors} locale={locale} moreColors={moreColors} />}
       </div>
     </article>
   );
 }
 
-function ColorDots({ colors, locale }: { colors: ColorOption[]; locale?: Locale }) {
+function ColorDots({
+  colors,
+  locale,
+  moreColors,
+}: {
+  colors: ColorOption[];
+  locale?: Locale;
+  moreColors: number;
+}) {
   const { lang, t, num } = useLocale(locale);
   const names = colors.map(({ name }) => name).join(lang === "ar" ? "، " : ", ");
-  const more = colors.length - MAX_COLORS;
+  const more = Math.max(0, colors.length - MAX_COLORS) + moreColors;
 
   return (
     <div role="img" aria-label={`${t("colours")}: ${names}`} className="flex items-center gap-1.5">

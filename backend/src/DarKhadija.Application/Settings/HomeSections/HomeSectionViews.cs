@@ -32,7 +32,7 @@ public sealed record HomeSectionView(
     }
 }
 
-/// <summary>The home sections tab: all seven, in order, and who saved them last.</summary>
+/// <summary>The home sections tab: all eight, in order, and who saved them last.</summary>
 public sealed record HomeSectionsSettings(IReadOnlyList<HomeSectionView> Sections, DateTime? SavedAt, string? SavedBy);
 
 /// <summary>A shown section, in one language. 005 adds the products and reviews it needs.</summary>
@@ -50,6 +50,27 @@ internal static class HomeSectionQueries
 {
     public static IOrderedQueryable<HomeSection> InOrder(this IQueryable<HomeSection> sections) =>
         sections.OrderBy(section => section.DisplayOrder).ThenBy(section => section.Id);
+
+    public static async Task<IReadOnlyList<PublicHomeSection>> ReadVisibleSectionsAsync(
+        this IAppDbContext db, Language language, CancellationToken cancellationToken)
+    {
+        var sections = await db.HomeSections.AsNoTracking().Where(section => section.IsVisible)
+            .InOrder().ToListAsync(cancellationToken);
+        return
+        [
+            .. sections.Select(section =>
+            {
+                var banner = section.Config as BannerConfig;
+                var button = banner?.Button;
+                return new PublicHomeSection(
+                    section.Type, section.Title?.In(language), section.Subtitle?.In(language),
+                    banner?.ImageUrl,
+                    button is null ? null : language == Language.En ? button.TextEn : button.TextAr,
+                    button?.Link,
+                    (section.Config as ListConfig)?.ItemCount);
+            }),
+        ];
+    }
 
     public static async Task<HomeSectionsSettings> ReadHomeSectionsAsync(
         this IAppDbContext db, CancellationToken cancellationToken)
@@ -77,28 +98,8 @@ internal sealed class ListPublicHomeSectionsHandler(IAppDbContext db, ICacheServ
         ListPublicHomeSections query, CancellationToken cancellationToken) =>
         Result.Success(await cache.GetOrCreateAsync(
             query.Language == Language.En ? "home:sections:en" : "home:sections:ar",
-            token => ReadAsync(query.Language, token),
+            token => db.ReadVisibleSectionsAsync(query.Language, token),
             [CacheTags.Home],
             Expiration,
             cancellationToken));
-
-    private async Task<IReadOnlyList<PublicHomeSection>> ReadAsync(Language language, CancellationToken cancellationToken)
-    {
-        var sections = await db.HomeSections.AsNoTracking().Where(section => section.IsVisible)
-            .InOrder().ToListAsync(cancellationToken);
-        return
-        [
-            .. sections.Select(section =>
-            {
-                var banner = section.Config as BannerConfig;
-                var button = banner?.Button;
-                return new PublicHomeSection(
-                    section.Type, section.Title?.In(language), section.Subtitle?.In(language),
-                    banner?.ImageUrl,
-                    button is null ? null : language == Language.En ? button.TextEn : button.TextAr,
-                    button?.Link,
-                    (section.Config as ListConfig)?.ItemCount);
-            }),
-        ];
-    }
 }

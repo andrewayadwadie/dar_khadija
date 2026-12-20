@@ -8,6 +8,7 @@ const announcementPage = `${dashboardUrl}/ar/settings/store/announcement`;
 
 const typeOf = {
   "الواجهة الرئيسية": "Hero",
+  "بطاقات الأقسام": "CategoryTiles",
   "الأكثر مبيعاً": "BestSellers",
   "صفوف الأقسام": "CategoryRows",
   "وصل حديثاً": "NewIn",

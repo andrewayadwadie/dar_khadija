@@ -1,7 +1,7 @@
 "use client";
 
 import Image, { type StaticImageData } from "next/image";
-import Link from "next/link";
+import Link, { useLinkStatus } from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import logoMark from "../../brand/logo-mark-transparent.png";
@@ -37,6 +37,11 @@ export interface HeaderProps {
   languageSwitch?: boolean;
   themeToggle?: boolean;
   locale?: Locale;
+}
+
+function HomePending() {
+  const { pending } = useLinkStatus();
+  return pending ? <span hidden data-home-pending /> : null;
 }
 
 export function Header({
@@ -84,6 +89,7 @@ export function Header({
             preload
             className="h-10 w-auto xl:h-13"
           />
+          <HomePending />
           <span className="max-[359px]:sr-only">{brandName ?? t("brandName")}</span>
         </Link>
 
@@ -100,6 +106,7 @@ export function Header({
                 link.sale && "text-accent-text",
               )}
             >
+              {link.href === homeHref && <HomePending />}
               {link.label}
             </Link>
           ))}
@@ -170,6 +177,7 @@ export function Header({
                     link.sale && "text-accent-text",
                   )}
                 >
+                  {link.href === homeHref && <HomePending />}
                   {link.label}
                   <Icon name="chevron-end" size={18} />
                 </Link>

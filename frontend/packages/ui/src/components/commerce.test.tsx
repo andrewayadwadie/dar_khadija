@@ -14,27 +14,32 @@ describe("ProductCard", () => {
     expect(screen.getByText("١٬٢٩٥ ج.م")).toBeInTheDocument();
   });
 
-  it("keeps the favourite itself, or leaves it to its owner", async () => {
-    const onWish = vi.fn();
-    const { rerender } = render(<ProductCard {...product} />);
-    await userEvent.click(screen.getByRole("button", { name: "أضيفي للمفضلة" }));
-    expect(screen.getByRole("button", { name: "إزالة من المفضلة", pressed: true })).toBeVisible();
+  it("hides actions without handlers", () => {
+    render(<ProductCard {...product} />);
+    expect(screen.queryByRole("button")).toBeNull();
+  });
 
-    rerender(<ProductCard key="owned" {...product} wished={false} onWish={onWish} />);
+  it("shows only the favourite when given onWish", async () => {
+    const onWish = vi.fn();
+    const { rerender } = render(<ProductCard {...product} onWish={onWish} />);
+    expect(screen.queryByRole("button", { name: "أضيفي إلى الحقيبة" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "أضيفي للمفضلة" }));
     expect(onWish).toHaveBeenCalledWith(true);
-    expect(screen.getByRole("button", { name: "أضيفي للمفضلة" })).toBeInTheDocument();
+    rerender(<ProductCard {...product} wished onWish={onWish} />);
+    await userEvent.click(screen.getByRole("button", { name: "إزالة من المفضلة", pressed: true }));
+    expect(onWish).toHaveBeenCalledWith(false);
   });
 
   it("adds to the bag", async () => {
     const onAdd = vi.fn();
     render(<ProductCard {...product} onAdd={onAdd} />);
+    expect(screen.queryByRole("button", { name: "أضيفي للمفضلة" })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "أضيفي إلى الحقيبة" }));
     expect(onAdd).toHaveBeenCalledOnce();
   });
 
   it("sold out: says so, with no price and no way to add it", () => {
-    render(<ProductCard {...product} soldOut />);
+    render(<ProductCard {...product} soldOut onAdd={vi.fn()} />);
     expect(screen.getByText("نفدت الكمية")).toBeInTheDocument();
     expect(screen.queryByText("١٬٢٩٥ ج.م")).toBeNull();
     expect(screen.queryByRole("button", { name: "أضيفي إلى الحقيبة" })).toBeNull();

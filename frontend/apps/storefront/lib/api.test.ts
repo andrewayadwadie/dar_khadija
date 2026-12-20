@@ -138,3 +138,92 @@ describe("a page", () => {
     expect(await getPublicPage("terms", "ar")).toBeNull();
   });
 });
+
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  return {
+    getTranslations: async ({ locale }: { locale: "ar" | "en" }) =>
+      createTranslator({
+        locale,
+        messages: (await import(`../../../packages/i18n/src/messages/${locale}.json`)).default,
+        namespace: "storefront.home",
+      }),
+  };
+});
+
+describe("home", () => {
+  it("keeps the last good sections for each language under all four tags", async () => {
+    const ar = { sections: [{ type: "Hero", title: "الصيف" }] };
+    const en = { sections: [{ type: "Hero", title: "Summer" }] };
+    network.mockResolvedValueOnce(Response.json(ar)).mockResolvedValueOnce(Response.json(en));
+    const { getHome } = await open();
+    expect(await getHome("ar")).toEqual(ar);
+    expect(await getHome("en")).toEqual(en);
+    const [request, options] = firstCall();
+    expect(request.url).toBe("https://api.test/api/v1/home?lang=ar");
+    expect(network.mock.calls[1]?.[0].url).toBe("https://api.test/api/v1/home?lang=en");
+    expect(options).toMatchObject({
+      next: { tags: ["home", "catalog", "best-sellers", "settings"], revalidate: 25 },
+    });
+    network
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValueOnce(Response.json({}, { status: 503 }));
+    expect(await getHome("ar")).toEqual(ar);
+    expect(await getHome("en")).toEqual(en);
+  });
+
+  it("uses the local hero only until a good answer, even if all sections are hidden", async () => {
+    const { getHome } = await open();
+    network.mockRejectedValue(new TypeError("offline"));
+    expect((await getHome("ar")).sections).toMatchObject([
+      { type: "Hero", title: "أناقة مُفصلة لكِ", buttonText: "تسوّقي الجديد", buttonLink: "/new" },
+    ]);
+    expect((await getHome("en")).sections).toMatchObject([
+      {
+        type: "Hero",
+        title: "Elegance tailored for you",
+        buttonText: "Shop new in",
+        buttonLink: "/new",
+      },
+    ]);
+    network.mockResolvedValueOnce(Response.json({ sections: [] }));
+    expect(await getHome("ar")).toEqual({ sections: [] });
+    expect(await getHome("ar")).toEqual({ sections: [] });
+  });
+});
+
+describe("best sellers", () => {
+  const card = { id: 7, slug: "abaya", name: "عباية" };
+  const page = (items: unknown[], number = 1) => ({ items, page: number, pageSize: 24, total: 30 });
+
+  it("asks for one page in its language, 24 at a time, under the catalogue's tags", async () => {
+    network.mockResolvedValueOnce(Response.json(page([card], 2)));
+    const { getBestSellers } = await open();
+    expect(await getBestSellers("en", 2)).toEqual(page([card], 2));
+    const [request, options] = firstCall();
+    expect(request.url).toBe(
+      "https://api.test/api/v1/products/best-sellers?lang=en&page=2&pageSize=24",
+    );
+    expect(options).toMatchObject({
+      next: { tags: ["best-sellers", "catalog", "settings"], revalidate: 25 },
+    });
+  });
+
+  it("keeps the last good copy of each page and language when a refresh fails", async () => {
+    network
+      .mockResolvedValueOnce(Response.json(page([card])))
+      .mockRejectedValueOnce(new TypeError("offline"));
+    const { getBestSellers } = await open();
+    await getBestSellers("ar", 1);
+    expect(await getBestSellers("ar", 1)).toEqual(page([card]));
+    network.mockRejectedValueOnce(new TypeError("offline"));
+    await expect(getBestSellers("en", 1)).rejects.toThrow();
+  });
+
+  it("is an empty first page while building without an API, as CI does", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    network.mockRejectedValue(new TypeError("offline"));
+    const { getBestSellers } = await open();
+    expect(await getBestSellers("ar", 1)).toEqual({ items: [], page: 1, pageSize: 24, total: 0 });
+  });
+});

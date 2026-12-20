@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using DarKhadija.Api.IntegrationTests.Fixtures;
+using Microsoft.EntityFrameworkCore;
 
 namespace DarKhadija.Api.IntegrationTests.Settings;
 
@@ -8,7 +9,7 @@ namespace DarKhadija.Api.IntegrationTests.Settings;
 public sealed class HomeContentTests(Backing backing) : IAsyncLifetime
 {
     private static readonly string[] DesignOrder =
-        ["Hero", "BestSellers", "CategoryRows", "NewIn", "CustomerReviews", "PromoBand", "Newsletter"];
+        ["Hero", "CategoryTiles", "BestSellers", "CategoryRows", "NewIn", "CustomerReviews", "PromoBand", "Newsletter"];
 
     private AdminApi _api = null!;
     private Browser _owner = null!;
@@ -22,18 +23,21 @@ public sealed class HomeContentTests(Backing backing) : IAsyncLifetime
     public ValueTask DisposeAsync() => _api.DisposeAsync();
 
     [Fact]
-    public async Task Seven_sections_exist_in_the_order_of_the_design()
+    public async Task Eight_sections_exist_in_the_order_of_the_design()
     {
         var home = await HomeAsync();
         var sections = home.GetProperty("sections").EnumerateArray().ToList();
 
         Assert.Equal(DesignOrder, sections.Select(section => section.GetProperty("type").GetString()));
-        Assert.Equal(Enumerable.Range(1, 7), sections.Select(section => section.GetProperty("displayOrder").GetInt32()));
+        Assert.Equal(Enumerable.Range(1, 8), sections.Select(section => section.GetProperty("displayOrder").GetInt32()));
         Assert.All(sections, section => Assert.True(section.GetProperty("isVisible").GetBoolean()));
         Assert.Equal("أناقة مُفصلة لكِ", sections[0].GetProperty("titleAr").GetString());
-        Assert.Equal(8, sections[3].GetProperty("itemCount").GetInt32());
-        Assert.Equal(6, sections[4].GetProperty("itemCount").GetInt32());
-        Assert.Equal(JsonValueKind.Null, sections[6].GetProperty("itemCount").ValueKind);
+        Assert.Equal("تسوّقي حسب القسم", sections[1].GetProperty("titleAr").GetString());
+        Assert.Equal("Shop by category", sections[1].GetProperty("titleEn").GetString());
+        Assert.Equal(JsonValueKind.Null, sections[1].GetProperty("itemCount").ValueKind);
+        Assert.Equal(8, sections[4].GetProperty("itemCount").GetInt32());
+        Assert.Equal(6, sections[5].GetProperty("itemCount").GetInt32());
+        Assert.Equal(JsonValueKind.Null, sections[7].GetProperty("itemCount").ValueKind);
         Assert.Equal(JsonValueKind.Null, home.GetProperty("savedAt").ValueKind);
 
         var shown = await _api.ReadPublicAsync("/home-sections?lang=en");
@@ -42,12 +46,60 @@ public sealed class HomeContentTests(Backing backing) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Tiles_can_be_moved_retitled_and_hidden()
+    {
+        var body = await CurrentAsync();
+        var tiles = body[1] with { TitleAr = "اختاري القسم", TitleEn = "Choose a category" };
+        body.RemoveAt(1);
+        body.Add(tiles);
+        (await SaveAsync(body)).Ok();
+        var shown = (await _api.ReadPublicAsync("/home-sections")).EnumerateArray().Last();
+        Assert.Equal("CategoryTiles", shown.GetProperty("type").GetString());
+        Assert.Equal("اختاري القسم", shown.GetProperty("title").GetString());
+
+        body = await CurrentAsync();
+        body[^1] = body[^1] with { IsVisible = false };
+        (await SaveAsync(body)).Ok();
+        Assert.DoesNotContain((await _api.ReadPublicAsync("/home-sections")).EnumerateArray(),
+            section => section.GetProperty("type").GetString() == "CategoryTiles");
+    }
+
+    [Theory]
+    [InlineData(3)]
+    [InlineData(7)]
+    public async Task Migration_inserts_tiles_after_the_hero_in_an_existing_order(int heroPosition)
+    {
+        var token = TestContext.Current.CancellationToken;
+        var before = await _api.WithDbAsync(async db =>
+        {
+            await db.Database.MigrateAsync("20261219173155_SizeGuides", token);
+            var sections = await db.HomeSections.OrderByDescending(section => section.DisplayOrder).ToListAsync(token);
+            var hero = sections.Single(section => section.Type == Domain.Settings.HomeSectionType.Hero);
+            sections.Remove(hero);
+            sections.Insert(heroPosition - 1, hero);
+            for (var index = 0; index < sections.Count; index++)
+            {
+                sections[index].MoveTo(index + 1);
+            }
+
+            await db.SaveChangesAsync(token);
+            await db.Database.MigrateAsync(token);
+            return sections.Select(section => section.Type.ToString()).ToList();
+        });
+
+        before.Insert(heroPosition, "CategoryTiles");
+        var after = (await HomeAsync()).GetProperty("sections").EnumerateArray().ToList();
+        Assert.Equal(before, after.Select(section => section.GetProperty("type").GetString()));
+        Assert.Equal(Enumerable.Range(1, 8), after.Select(section => section.GetProperty("displayOrder").GetInt32()));
+    }
+
+    [Fact]
     public async Task Order_visibility_and_settings_are_saved_in_one_call()
     {
         await _api.ReadPublicAsync("/home-sections"); // Now the old list is what the cache holds.
         var body = await CurrentAsync();
-        (body[3], body[4]) = (body[4], body[3]); // "Customer reviews" above "New in"
-        body[5] = body[5] with { IsVisible = false }; // the promo band
+        (body[4], body[5]) = (body[5], body[4]); // "Customer reviews" above "New in"
+        body[6] = body[6] with { IsVisible = false }; // the promo band
         body[0] = body[0] with
         {
             TitleAr = "تشكيلة الشتاء", TitleEn = "The winter edit",
@@ -59,7 +111,7 @@ public sealed class HomeContentTests(Backing backing) : IAsyncLifetime
         Assert.Equal((await _owner.GetAsync("/auth/me")).Text("fullName"), saved.Json.GetProperty("savedBy").GetString());
         var shown = (await _api.ReadPublicAsync("/home-sections")).EnumerateArray().ToList();
         Assert.Equal(
-            ["Hero", "BestSellers", "CategoryRows", "CustomerReviews", "NewIn", "Newsletter"],
+            ["Hero", "CategoryTiles", "BestSellers", "CategoryRows", "CustomerReviews", "NewIn", "Newsletter"],
             shown.Select(section => section.GetProperty("type").GetString()));
         Assert.Equal("تشكيلة الشتاء", shown[0].GetProperty("title").GetString());
         Assert.Equal("تسوّقي الشتاء", shown[0].GetProperty("buttonText").GetString());
@@ -67,8 +119,8 @@ public sealed class HomeContentTests(Backing backing) : IAsyncLifetime
 
         var listed = (await HomeAsync()).GetProperty("sections").EnumerateArray().ToList();
         Assert.Equal(body.Select(section => section.Id), listed.Select(section => section.GetProperty("id").GetInt32()));
-        Assert.False(listed[5].GetProperty("isVisible").GetBoolean());
-        Assert.Equal("PromoBand", listed[5].GetProperty("type").GetString());
+        Assert.False(listed[6].GetProperty("isVisible").GetBoolean());
+        Assert.Equal("PromoBand", listed[6].GetProperty("type").GetString());
     }
 
     [Fact]
@@ -104,7 +156,7 @@ public sealed class HomeContentTests(Backing backing) : IAsyncLifetime
     public async Task Hidden_sections_are_not_public()
     {
         var body = (await CurrentAsync()).Select(section => section with { IsVisible = false }).ToList();
-        body[2] = body[2] with { IsVisible = true };
+        body[3] = body[3] with { IsVisible = true };
 
         (await SaveAsync(body)).Ok();
 
@@ -113,9 +165,10 @@ public sealed class HomeContentTests(Backing backing) : IAsyncLifetime
     }
 
     [Theory]
+    [InlineData(1, "itemCount")]
     [InlineData(0, "itemCount")] // the hero has no count
-    [InlineData(3, "imageUrl")] // "new in" has no picture
-    [InlineData(6, "buttonTextAr")] // the newsletter has no button
+    [InlineData(4, "imageUrl")] // "new in" has no picture
+    [InlineData(7, "buttonTextAr")] // the newsletter has no button
     public async Task Each_section_accepts_only_its_own_settings(int index, string field)
     {
         var body = await CurrentAsync();
@@ -136,13 +189,13 @@ public sealed class HomeContentTests(Backing backing) : IAsyncLifetime
     [InlineData(0, "titleAr", 101)]
     [InlineData(0, "subtitleEn", 201)]
     [InlineData(0, "buttonTextAr", 41)]
-    [InlineData(5, "buttonTextEn", 41)]
+    [InlineData(6, "buttonTextEn", 41)]
     [InlineData(0, "buttonLink", 0)]
     [InlineData(0, "imageUrl", 0)]
-    [InlineData(3, "itemCount", 25)]
-    [InlineData(1, "itemCount", 3)]
-    [InlineData(4, "itemCount", 13)]
-    [InlineData(2, "titleEn", 0)]
+    [InlineData(4, "itemCount", 25)]
+    [InlineData(2, "itemCount", 3)]
+    [InlineData(5, "itemCount", 13)]
+    [InlineData(3, "titleEn", 0)]
     public async Task Values_outside_the_limits_are_refused_and_name_the_field(int index, string field, int length)
     {
         var body = await CurrentAsync();

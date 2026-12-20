@@ -20,7 +20,8 @@ public abstract record HomeSectionConfig
         HomeSectionType.Hero or HomeSectionType.PromoBand => BannerConfig.Empty,
         HomeSectionType.CustomerReviews => new ListConfig(6),
         HomeSectionType.BestSellers or HomeSectionType.CategoryRows or HomeSectionType.NewIn => new ListConfig(8),
-        _ => NoConfig.Instance,
+        HomeSectionType.CategoryTiles or HomeSectionType.Newsletter => NoConfig.Instance,
+        _ => throw new ArgumentOutOfRangeException(nameof(type)),
     };
 }
 
@@ -105,7 +106,7 @@ public sealed record HomeButton
 /// <summary>How many products, or reviews, the section shows. <see cref="HomeSection"/> checks the range.</summary>
 public sealed record ListConfig(int ItemCount) : HomeSectionConfig;
 
-/// <summary>The newsletter: nothing to set but its title.</summary>
+/// <summary>Category tiles and newsletter have no extra settings.</summary>
 public sealed record NoConfig : HomeSectionConfig
 {
     public static readonly NoConfig Instance = new();

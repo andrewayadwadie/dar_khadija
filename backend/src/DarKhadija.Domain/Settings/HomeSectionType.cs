@@ -10,4 +10,5 @@ public enum HomeSectionType : byte
     CustomerReviews = 5,
     PromoBand = 6,
     Newsletter = 7,
+    CategoryTiles = 8,
 }

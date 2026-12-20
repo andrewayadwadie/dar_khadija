@@ -13,7 +13,16 @@ public class HomeSectionTests
 
     private static HomeButton Button() => HomeButton.Create("تسوّقي الجديد", "Shop new in", "/new").Value!;
 
+    [Fact]
+    public void The_eight_managed_sections_include_category_tiles()
+    {
+        Assert.Equal(8, HomeSection.Count);
+        Assert.Equal(HomeSection.Count, Enum.GetValues<HomeSectionType>().Length);
+        Assert.Equal(8, (int)HomeSectionType.CategoryTiles);
+    }
+
     [Theory]
+    [InlineData(HomeSectionType.CategoryTiles, typeof(NoConfig))]
     [InlineData(HomeSectionType.Hero, typeof(BannerConfig))]
     [InlineData(HomeSectionType.BestSellers, typeof(ListConfig))]
     [InlineData(HomeSectionType.CategoryRows, typeof(ListConfig))]
@@ -33,6 +42,7 @@ public class HomeSectionTests
     [InlineData(HomeSectionType.Hero)]
     [InlineData(HomeSectionType.NewIn)]
     [InlineData(HomeSectionType.Newsletter)]
+    [InlineData(HomeSectionType.CategoryTiles)]
     public void Each_type_accepts_only_its_own_settings(HomeSectionType type)
     {
         var section = Section(type);

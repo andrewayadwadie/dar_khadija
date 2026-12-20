@@ -1,5 +1,6 @@
 import { ApiError, type components, createApi } from "@dar-khadija/api-client";
 import type { Locale } from "@dar-khadija/i18n";
+import { getTranslations } from "next-intl/server";
 import { cache } from "react";
 import type { PageKey, Tag } from "./tags";
 
@@ -101,3 +102,74 @@ export const getPublicPage = cache(
     }
   },
 );
+
+export type HomeView = components["schemas"]["HomeView"];
+export type HomeSectionContent = components["schemas"]["HomeSectionContent"];
+
+const lastGoodHome = new Map<Locale, HomeView>();
+
+export async function getHome(locale: Locale): Promise<HomeView> {
+  try {
+    const { data } = await api("home", "catalog", "best-sellers", "settings").GET("/api/v1/home", {
+      params: { query: { lang: locale } },
+    });
+    if (Array.isArray(data?.sections)) {
+      lastGoodHome.set(locale, data);
+      return data;
+    }
+  } catch (error) {
+    console.error(
+      "The home page could not be read:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+  const known = lastGoodHome.get(locale);
+  if (known) return known;
+
+  const t = await getTranslations({ locale, namespace: "storefront.home" });
+  return {
+    sections: [
+      {
+        type: "Hero",
+        title: t("title"),
+        subtitle: t("lead"),
+        imageUrl: null,
+        buttonText: t("shop"),
+        buttonLink: "/new",
+      },
+    ],
+  };
+}
+
+export type ProductCardView = components["schemas"]["ProductCardView"];
+export type ProductPage = components["schemas"]["PagedListOfProductCardView"];
+
+/** As many as a grid of 2, 3 or 4 columns fills evenly. */
+export const BEST_SELLERS_PAGE_SIZE = 24;
+
+const lastGoodBestSellers = new Map<string, ProductPage>();
+
+/**
+ * One page of /best-sellers. Throws when it cannot be read and there is no earlier copy, so Next.js keeps
+ * showing what it has.
+ */
+export const getBestSellers = cache(async (locale: Locale, page: number): Promise<ProductPage> => {
+  const name = `${locale}/${page}`;
+  try {
+    const { data } = await api("best-sellers", "catalog", "settings").GET(
+      "/api/v1/products/best-sellers",
+      { params: { query: { lang: locale, page, pageSize: BEST_SELLERS_PAGE_SIZE } } },
+    );
+    if (!Array.isArray(data?.items)) throw new Error("The API sent no products.");
+    lastGoodBestSellers.set(name, data);
+    return data;
+  } catch (error) {
+    const known = lastGoodBestSellers.get(name);
+    if (known) return known;
+    // CI builds without an API.
+    if (process.env.NEXT_PHASE === "phase-production-build") {
+      return { items: [], page: 1, pageSize: BEST_SELLERS_PAGE_SIZE, total: 0 };
+    }
+    throw error;
+  }
+});

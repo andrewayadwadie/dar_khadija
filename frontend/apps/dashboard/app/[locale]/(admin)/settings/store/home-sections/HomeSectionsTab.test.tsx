@@ -45,8 +45,9 @@ const saved: HomeSectionsSettings = {
       buttonTextEn: "Shop new in",
       buttonLink: "/new",
     }),
+    section(8, "CategoryTiles"),
     section(2, "BestSellers", { itemCount: 8 }),
-    section(3, "CategoryRows", { itemCount: 8 }),
+    section(3, "CategoryRows", { itemCount: 13 }),
     section(4, "NewIn", { itemCount: 8 }),
     section(5, "CustomerReviews", { itemCount: 6 }),
     section(6, "PromoBand"),
@@ -108,7 +109,7 @@ async function press(code: string) {
   await act(() => new Promise((resolve) => setTimeout(resolve, 30)));
 }
 
-it("lists the seven sections with what each shows, and which are hidden", () => {
+it("lists the eight sections with what each shows, and which are hidden", () => {
   expect(names()).toEqual(Object.values(h.types));
   expect(within(row(h.types.NewIn)).getByText("أحدث المنتجات المضافة • ٨ منتجات")).toBeVisible();
   expect(
@@ -123,14 +124,15 @@ it("moves reviews above new in with the keyboard, hides the promo band and saves
   await press("Space");
   await press("ArrowUp");
   await press("Space");
-  await waitFor(() => expect(names()[3]).toBe(h.types.CustomerReviews));
+  await waitFor(() => expect(names()[4]).toBe(h.types.CustomerReviews));
   await userEvent.click(screen.getByRole("button", { name: `إخفاء ${h.types.PromoBand}` }));
   await save();
 
   expect(await screen.findByText(t.saved)).toBeVisible();
   const [body] = saves;
-  expect(body?.sections.map(({ id }) => id)).toEqual([1, 2, 3, 5, 4, 6, 7]);
+  expect(body?.sections.map(({ id }) => id)).toEqual([1, 8, 2, 3, 5, 4, 6, 7]);
   expect(body?.sections.map(({ isVisible }) => isVisible)).toEqual([
+    true,
     true,
     true,
     true,
@@ -154,12 +156,30 @@ it("moves reviews above new in with the keyboard, hides the promo band and saves
     itemCount: null,
   });
   // Only the fields of each section's own kind are sent.
-  expect(body?.sections[3]).toMatchObject({ itemCount: 6, imageUrl: null, buttonLink: null });
-  expect(body?.sections[6]).toMatchObject({ itemCount: null, buttonTextAr: null });
+  expect(body?.sections[4]).toMatchObject({ itemCount: 6, imageUrl: null, buttonLink: null });
+  expect(body?.sections[7]).toMatchObject({ itemCount: null, buttonTextAr: null });
 });
 
 const drawer = (name: string) => screen.getByRole("dialog", { name: `إعدادات ${name}` });
 const done = () => userEvent.click(screen.getByRole("button", { name: h.done }));
+
+it("retitles the tiles and preserves the stored row count without offering a global count", async () => {
+  await userEvent.click(screen.getByRole("button", { name: `تعديل ${h.types.CategoryTiles}` }));
+  const tiles = drawer(h.types.CategoryTiles);
+  expect(within(tiles).getByText(h.noSettings)).toBeVisible();
+  await userEvent.type(within(tiles).getByLabelText(h.titleAr), "اختاري القسم");
+  await userEvent.type(within(tiles).getByLabelText(h.titleEn), "Choose a category");
+  await done();
+
+  expect(within(row(h.types.CategoryRows)).getByText("لكل قسم عدد منتجات خاص به")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: `تعديل ${h.types.CategoryRows}` }));
+  expect(drawer(h.types.CategoryRows).querySelector('[inputmode="numeric"]')).toBeNull();
+  await done();
+  await save();
+  expect(await screen.findByText(t.saved)).toBeVisible();
+  expect(saves[0]?.sections[1]).toMatchObject({ id: 8, itemCount: null, titleAr: "اختاري القسم" });
+  expect(saves[0]?.sections[3]).toMatchObject({ id: 3, itemCount: 13 });
+});
 
 it("opens a section's settings in a drawer, with the fields of its kind", async () => {
   await userEvent.click(screen.getByRole("button", { name: `تعديل ${h.types.Hero}` }));
@@ -205,7 +225,7 @@ it("opens the section whose field the API refuses", async () => {
     {
       code: "VALIDATION_FAILED",
       status: 400,
-      errors: { "sections[4].itemCount": ["From 3 to 12."] },
+      errors: { "sections[5].itemCount": ["From 3 to 12."] },
     },
     { status: 400 },
   );

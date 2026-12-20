@@ -103,6 +103,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/best-sellers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visible best sellers across all categories in dashboard order */
+        get: operations["listBestSellers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/home": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visible home sections in dashboard order, in one language */
+        get: operations["getHome"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -541,7 +575,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All seven home sections, in order, in both languages, and who saved them last */
+        /** All eight home sections, in order, in both languages, and who saved them last */
         get: operations["getHomeSections"];
         /** Replaces every home section, in order, with its row version, or nothing */
         put: operations["updateHomeSections"];
@@ -1218,6 +1252,19 @@ export interface components {
             code: string;
             missing: string[];
         };
+        CardColor: {
+            name: string;
+            hex: string;
+        };
+        CardImage: {
+            url: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            lqip: string;
+            alt: null | string;
+        };
         CategoryBody: {
             nameAr: null | string;
             nameEn: null | string;
@@ -1361,6 +1408,38 @@ export interface components {
         };
         /** @enum {unknown} */
         HealthStatus: "Unhealthy" | "Degraded" | "Healthy";
+        HomeCategory: {
+            /** Format: int32 */
+            id: number;
+            slug: string;
+            name: string;
+        };
+        HomeCategoryRow: {
+            category: components["schemas"]["HomeCategory"];
+            products: components["schemas"]["ProductCardView"][];
+            /** Format: int32 */
+            total: number;
+        };
+        HomeCategoryTile: {
+            /** Format: int32 */
+            id: number;
+            slug: string;
+            name: string;
+            imageUrl: null | string;
+            /** Format: int32 */
+            total: number;
+        };
+        HomeSectionContent: {
+            type: components["schemas"]["HomeSectionType"];
+            title: null | string;
+            subtitle: null | string;
+            imageUrl: null | string;
+            buttonText: null | string;
+            buttonLink: null | string;
+            products?: null | components["schemas"]["ProductCardView"][];
+            rows?: null | components["schemas"]["HomeCategoryRow"][];
+            tiles?: null | components["schemas"]["HomeCategoryTile"][];
+        };
         HomeSectionInput: {
             /** Format: int32 */
             id: number;
@@ -1384,7 +1463,7 @@ export interface components {
             savedBy: null | string;
         };
         /** @enum {unknown} */
-        HomeSectionType: "Hero" | "BestSellers" | "CategoryRows" | "NewIn" | "CustomerReviews" | "PromoBand" | "Newsletter";
+        HomeSectionType: "Hero" | "BestSellers" | "CategoryRows" | "NewIn" | "CustomerReviews" | "PromoBand" | "Newsletter" | "CategoryTiles";
         HomeSectionView: {
             /** Format: int32 */
             id: number;
@@ -1403,6 +1482,9 @@ export interface components {
             /** Format: int32 */
             itemCount: null | number;
             version: string;
+        };
+        HomeView: {
+            sections: components["schemas"]["HomeSectionContent"][];
         };
         /** Format: binary */
         IFormFile: string;
@@ -1522,6 +1604,15 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        PagedListOfProductCardView: {
+            items: components["schemas"]["ProductCardView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
         PagedListOfProductListItem: {
             items: components["schemas"]["ProductListItem"][];
             /** Format: int32 */
@@ -1602,6 +1693,16 @@ export interface components {
             /** Format: int32 */
             productCount?: null | number;
         };
+        ProblemDetails: {
+            type?: null | string;
+            title?: null | string;
+            /** Format: int32 */
+            status?: null | number;
+            detail?: null | string;
+            instance?: null | string;
+        };
+        /** @enum {unknown} */
+        ProductBadge: "SoldOut" | "Sale" | "LowStock" | "New" | "BestSeller";
         ProductBody: {
             nameAr: null | string;
             nameEn: null | string;
@@ -1646,6 +1747,32 @@ export interface components {
             tagIds: null | number[];
             occasionIds: null | number[];
             rowVersion: null | string;
+        };
+        ProductCardView: {
+            /** Format: int32 */
+            id: number;
+            slug: string;
+            name: string;
+            categoryName: string;
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            compareAtPrice: null | number;
+            /** Format: int32 */
+            discountPercent: null | number;
+            images: components["schemas"]["CardImage"][];
+            colors: components["schemas"]["CardColor"][];
+            /** Format: int32 */
+            moreColors: number;
+            /** Format: double */
+            ratingAverage: number;
+            /** Format: int32 */
+            ratingCount: number;
+            badges: components["schemas"]["ProductBadge"][];
+            inStock: boolean;
+            hasVariants: boolean;
+            /** Format: int32 */
+            defaultVariantId: null | number;
         };
         ProductImageView: {
             /** Format: int32 */
@@ -2263,6 +2390,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listBestSellers: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+                page?: number;
+                /** @description From 1 to 48 products. */
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfProductCardView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getHome: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeView"];
                 };
             };
             /** @description Error */
