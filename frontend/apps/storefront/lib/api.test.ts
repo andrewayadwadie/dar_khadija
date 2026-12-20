@@ -138,3 +138,56 @@ describe("a page", () => {
     expect(await getPublicPage("terms", "ar")).toBeNull();
   });
 });
+
+vi.mock("next-intl/server", async () => {
+  const { createTranslator } = await import("next-intl");
+  return {
+    getTranslations: async ({ locale }: { locale: string }) =>
+      createTranslator({
+        locale,
+        messages: (await import(`../../../packages/i18n/src/messages/${locale}.json`)).default,
+        namespace: "storefront.home",
+      }),
+  };
+});
+
+describe("home", () => {
+  it("keeps the last good sections for each language under all four tags", async () => {
+    const ar = { sections: [{ type: "Hero", title: "الصيف" }] };
+    const en = { sections: [{ type: "Hero", title: "Summer" }] };
+    network.mockResolvedValueOnce(Response.json(ar)).mockResolvedValueOnce(Response.json(en));
+    const { getHome } = await open();
+    expect(await getHome("ar")).toEqual(ar);
+    expect(await getHome("en")).toEqual(en);
+    const [request, options] = firstCall();
+    expect(request.url).toBe("https://api.test/api/v1/home?lang=ar");
+    expect(network.mock.calls[1]?.[0].url).toBe("https://api.test/api/v1/home?lang=en");
+    expect(options).toMatchObject({
+      next: { tags: ["home", "catalog", "best-sellers", "settings"], revalidate: 25 },
+    });
+    network
+      .mockRejectedValueOnce(new TypeError("offline"))
+      .mockResolvedValueOnce(Response.json({}, { status: 503 }));
+    expect(await getHome("ar")).toEqual(ar);
+    expect(await getHome("en")).toEqual(en);
+  });
+
+  it("uses the local hero only until a good answer, even if all sections are hidden", async () => {
+    const { getHome } = await open();
+    network.mockRejectedValue(new TypeError("offline"));
+    expect((await getHome("ar")).sections).toMatchObject([
+      { type: "Hero", title: "أناقة مُفصلة لكِ", buttonText: "تسوّقي الجديد", buttonLink: "/new" },
+    ]);
+    expect((await getHome("en")).sections).toMatchObject([
+      {
+        type: "Hero",
+        title: "Elegance tailored for you",
+        buttonText: "Shop new in",
+        buttonLink: "/new",
+      },
+    ]);
+    network.mockResolvedValueOnce(Response.json({ sections: [] }));
+    expect(await getHome("ar")).toEqual({ sections: [] });
+    expect(await getHome("ar")).toEqual({ sections: [] });
+  });
+});
