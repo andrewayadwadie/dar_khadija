@@ -115,12 +115,18 @@ export function LowStock() {
     <>
       <PageHeader
         title={t("title")}
-        lead={threshold !== undefined ? t("lead", { threshold: num(threshold) }) : undefined}
+        // The lead and the count keep their places while they load, so the table does not move.
+        lead={t("lead", { threshold: num(threshold ?? 5) })}
+        leadPending={threshold === undefined}
         action={
-          total !== undefined && (
+          total !== undefined ? (
             <Badge tone={total ? "warning" : "success"}>
               {t("count", { count: total, shown: num(total) })}
             </Badge>
+          ) : (
+            <span className="invisible" aria-hidden>
+              <Badge tone="warning">{t("count", { count: 10, shown: num(10) })}</Badge>
+            </span>
           )
         }
       />

@@ -1205,6 +1205,7 @@
         "allColors": "All colours",
         "picture": "Picture {n}",
         "edit": "Edit {name}",
+        "editMarked": "Edit {name}, {mark}",
         "remove": "Delete {name}",
         "removeTitle": "Delete the picture?",
         "removeLead": "It is removed from the product and the store at once. This cannot be undone.",
@@ -1324,7 +1325,8 @@
         "nothing": "—",
         "weightError": "A whole number from 1 to {max} grams.",
         "bestSeller": "Best seller",
-        "bestSellerHint": "Goes last in the best sellers. You can move it there."
+        "bestSellerHint": "Goes last in the best sellers. You can move it there.",
+        "side": "Publishing and classification"
       },
       "arrange": {
         "title": "Arrange products: {name}",

@@ -206,7 +206,8 @@ function GridCard({
           isDragging && "relative z-10 border-primary shadow-md",
         )}
       >
-        <div className="flex items-center gap-1.5">
+        {/* Wraps: on a phone the buttons do not fit beside the handle in a half-width card. */}
+        <div className="flex flex-wrap items-center gap-1.5">
           {!disabled && (
             <button
               {...attributes}

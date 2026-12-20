@@ -160,7 +160,7 @@ export function SizeGuideEditor({
   const title = (lang === "ar" ? values.titleAr : values.titleEn) || t("untitled");
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <FormError
         error={
           Object.keys(errors).length > 0 ? null : (create.error ?? update.error ?? remove.error)
@@ -287,11 +287,11 @@ export function SizeGuideEditor({
         </div>
       </Card>
 
-      <section aria-labelledby="guide-preview" className="grid gap-2">
+      <section aria-labelledby="guide-preview" className="grid grid-cols-1 gap-2">
         <h2 id="guide-preview" className="text-body-sm text-ink-muted">
           {t("preview")}
         </h2>
-        <div className="overflow-x-auto rounded-lg border border-line bg-surface-raised">
+        <div className="relative overflow-x-auto rounded-lg border border-line bg-surface-raised">
           <table className="w-full text-body-sm">
             <caption className="px-5 py-3 text-start">
               <span className="flex items-center gap-2 text-label text-ink-heading">
@@ -415,7 +415,7 @@ function TableEditor({
   }
 
   return (
-    <div className="overflow-x-auto rounded-lg border border-line">
+    <div className="relative overflow-x-auto rounded-lg border border-line">
       <div className="min-w-max">
         <div className="flex items-start gap-2 border-b border-line bg-surface-sunken px-2 py-3">
           {/* Where the rows have their handle. */}

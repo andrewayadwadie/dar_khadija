@@ -43,7 +43,10 @@ export function KindTabs({ current }: { current: Kind | "size-guides" }) {
                 )}
               >
                 {t(`kinds.${id}.tab`)}
-                {count !== undefined && <span className="tabular-nums">{num(count)}</span>}
+                {/* Room for the count before it comes, so the tabs do not wrap anew. */}
+                <span className="inline-block min-w-[3ch] text-start tabular-nums">
+                  {count !== undefined && num(count)}
+                </span>
               </Link>
             </li>
           );

@@ -277,7 +277,7 @@ function CategoryRow({
           <Icon name="hanger" size={18} />
         )}
       </span>
-      <div className="grid min-w-0 flex-1 gap-0.5">
+      <div className="grid min-w-0 flex-1 grid-cols-1 gap-0.5">
         <button
           type="button"
           onClick={onEdit}
@@ -299,7 +299,7 @@ function CategoryRow({
           {t("products", { count: node.productCount, shown: num(node.productCount) })}
         </span>
       </div>
-      <div className="flex items-center gap-1">
+      <div className="flex flex-wrap items-center gap-1">
         <ActiveSwitch node={node} />
         {!readOnly && depth === 0 && (
           <IconButton icon="plus" label={t("addChild", { name })} onClick={onAddChild} />

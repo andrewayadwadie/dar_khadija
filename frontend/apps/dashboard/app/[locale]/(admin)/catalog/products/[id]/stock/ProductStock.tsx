@@ -217,7 +217,14 @@ export function ProductStock({ productId }: { productId: number }) {
                   <span className="text-label font-semibold text-ink">{labelOf(variant)}</span>
                   <StockBadge quantity={variant.stockQuantity} threshold={threshold} />
                   {variant.sku && (
-                    <span dir="ltr" className="text-start font-mono text-caption text-ink-muted">
+                    <span
+                      dir="ltr"
+                      className={cx(
+                        "text-start font-mono text-caption",
+                        // Muted ink is too faint on the selected tint.
+                        selected ? "text-ink" : "text-ink-muted",
+                      )}
+                    >
                       {variant.sku}
                     </span>
                   )}

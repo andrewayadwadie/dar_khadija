@@ -194,7 +194,7 @@ it("marks the cover and the hover picture", () => {
 it("links a picture to a colour and describes it in both languages", async () => {
   open({ start: [picture(1), picture(2)] });
 
-  await userEvent.click(screen.getByRole("button", { name: "تعديل الصورة ٢" }));
+  await userEvent.click(screen.getByRole("button", { name: "تعديل الصورة ٢، صورة التمرير" }));
   await userEvent.selectOptions(screen.getByLabelText("لون الصورة ٢"), "1");
   await userEvent.type(screen.getByLabelText(m.altEn), "Side");
 
@@ -224,7 +224,7 @@ it("only shows the pictures to an admin who may not change them", async () => {
 
   expect(screen.queryByLabelText(m.choose)).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "حذف الصورة ١" })).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "تعديل الصورة ١" }));
+  await userEvent.click(screen.getByRole("button", { name: "تعديل الصورة ١، الغلاف" }));
   expect(screen.getByLabelText(m.altAr)).toHaveAttribute("readonly");
   expect(screen.getByLabelText("لون الصورة ١")).toBeDisabled();
 });

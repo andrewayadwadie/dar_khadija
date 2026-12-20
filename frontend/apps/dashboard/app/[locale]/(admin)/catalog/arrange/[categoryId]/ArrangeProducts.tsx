@@ -128,6 +128,8 @@ export function ArrangeProducts({ categoryId }: { categoryId: number }) {
     <>
       <PageHeader
         title={name ? t("title", { name }) : t("metaTitle")}
+        // The name comes after the first paint; one line keeps the page from moving.
+        titleOneLine
         breadcrumbs={breadcrumbs}
         lead={
           readOnly
@@ -136,16 +138,21 @@ export function ArrangeProducts({ categoryId }: { categoryId: number }) {
               ? t("lead", { count: num(onHome) })
               : t("leadNoHome")
         }
+        // The lead and the picker hold their place while the category loads, so nothing moves.
+        leadPending={!category.data}
         action={
-          choices && (
-            <Select
-              label={t("category")}
-              value={String(categoryId)}
-              onChange={(event) => switchTo(event.target.value)}
-              options={choices.map((choice) => ({ value: String(choice.id), label: choice.label }))}
-              className="min-w-60"
-            />
-          )
+          <Select
+            label={t("category")}
+            value={String(categoryId)}
+            disabled={!choices}
+            onChange={(event) => switchTo(event.target.value)}
+            options={
+              choices
+                ? choices.map((choice) => ({ value: String(choice.id), label: choice.label }))
+                : [{ value: String(categoryId), label: name }]
+            }
+            className="min-w-60"
+          />
         }
       />
 
@@ -159,10 +166,15 @@ export function ArrangeProducts({ categoryId }: { categoryId: number }) {
           onChange={(event) => setSearch(event.target.value)}
           className="min-w-60 flex-1"
         />
-        {saved && (
+        {saved ? (
           <p className="text-body-sm text-ink-muted">
             {t("count", { count: shown.length, shown: num(shown.length) })}
             {hasHidden && <> · {t("hiddenNote")}</>}
+          </p>
+        ) : (
+          // Holds the count's place while the order loads.
+          <p className="invisible text-body-sm" aria-hidden>
+            {t("count", { count: 100, shown: num(100) })} · {t("hiddenNote")}
           </p>
         )}
       </div>

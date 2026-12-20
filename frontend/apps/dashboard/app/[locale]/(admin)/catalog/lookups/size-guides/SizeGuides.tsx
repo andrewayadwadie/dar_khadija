@@ -106,7 +106,7 @@ export function SizeGuides() {
   return (
     <>
       {header}
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
         <nav aria-labelledby="guides-title" className="grid gap-3">
           <h2 id="guides-title" className="text-label text-ink-muted">
             {t("listTitle")}

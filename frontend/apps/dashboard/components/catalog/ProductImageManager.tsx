@@ -224,11 +224,13 @@ export function ProductImageManager({
           {(image) => {
             const at = numberOf(image);
             const name = nameOf(image);
+            const mark = at <= 2 ? t(at === 1 ? "cover" : "hover") : undefined;
             return (
               <div className="grid gap-1.5">
                 <button
                   type="button"
-                  aria-label={t("edit", { name })}
+                  // The visible mark is part of the name (WCAG 2.5.3).
+                  aria-label={mark ? t("editMarked", { name, mark }) : t("edit", { name })}
                   aria-pressed={openId === image.id}
                   onClick={() => setOpenId(openId === image.id ? null : image.id)}
                   style={{ backgroundImage: `url(${image.lqip})` }}
@@ -244,9 +246,9 @@ export function ProductImageManager({
                     loading="lazy"
                     className="size-full object-cover"
                   />
-                  {at <= 2 && (
+                  {mark && (
                     <span className="absolute end-2 top-2 rounded-pill bg-surface-raised px-2.5 py-0.5 text-caption font-semibold text-ink shadow-xs">
-                      {t(at === 1 ? "cover" : "hover")}
+                      {mark}
                     </span>
                   )}
                 </button>

@@ -43,7 +43,7 @@ export interface SortableListProps<T extends { id: number }> {
 
 const looks = {
   cards: {
-    list: "grid gap-2",
+    list: "grid grid-cols-1 gap-2",
     item: "rounded-md border border-line bg-surface px-2 py-2.5 sm:px-3",
     lifted: "border-accent-text! bg-surface-raised",
   },

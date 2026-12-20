@@ -97,16 +97,14 @@ export function ProductList() {
     <>
       <PageHeader
         title={t("title")}
-        lead={
-          allCount !== undefined && categories
-            ? t("lead", {
-                count: allCount,
-                shown: num(allCount),
-                categories: categories.length,
-                cats: num(categories.length),
-              })
-            : undefined
-        }
+        // Until the counts come, a lead of the same length holds its place (no layout shift).
+        lead={t("lead", {
+          count: allCount ?? 100,
+          shown: num(allCount ?? 100),
+          categories: categories?.length ?? 10,
+          cats: num(categories?.length ?? 10),
+        })}
+        leadPending={allCount === undefined || !categories}
         action={
           !readOnly && (
             <Button href={`${path}/new`} iconStart="plus">
@@ -205,7 +203,10 @@ function StatusChips({
             className="px-4"
           >
             {t(`chips.${chip}`)}{" "}
-            {count !== undefined && <span className="tabular-nums">{num(count)}</span>}
+            {/* Three digits' room from the start, so the chips do not move when the counts come. */}
+            <span className="inline-block min-w-[3ch] text-start tabular-nums">
+              {count !== undefined && num(count)}
+            </span>
           </Chip>
         );
       })}

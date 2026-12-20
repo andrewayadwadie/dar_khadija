@@ -339,7 +339,7 @@ export function SortableTree<T extends TreeNode<T>>({
               {message} {t("keys")}
             </p>
           )}
-          <ul aria-label={label} className="grid gap-2">
+          <ul aria-label={label} className="grid grid-cols-1 gap-2">
             {visible.map((row) => {
               const isActive = drag?.activeId === row.item.id;
               const parentOf = row.depth === 0 && row.item.children.length > 0;

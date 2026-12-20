@@ -142,7 +142,7 @@ export function VariantMatrix({
   const setAllTo = Number.parseInt(all, 10);
 
   return (
-    <div className="grid gap-5">
+    <div className="grid grid-cols-1 gap-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Badge tone="success">
           {t("formula", {
@@ -252,7 +252,7 @@ export function VariantMatrix({
         <p className="text-body-sm text-ink-muted">{t("single")}</p>
       )}
 
-      <div className="overflow-x-auto rounded-lg border border-line">
+      <div className="relative overflow-x-auto rounded-lg border border-line">
         <table aria-label={t("rowsLabel")} className="w-full min-w-160 text-label text-ink">
           <thead className="bg-surface-sunken text-body-sm text-ink-muted">
             <tr>

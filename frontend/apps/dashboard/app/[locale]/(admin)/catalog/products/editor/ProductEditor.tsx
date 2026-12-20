@@ -213,7 +213,7 @@ export function ProductEditor({ productId }: { productId: number | null }) {
   return (
     <div role="status" aria-label={t("common.loading")} className="grid gap-6">
       <Skeleton className="h-24 rounded-lg!" />
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <Skeleton className="h-200 rounded-lg!" />
         <Skeleton className="h-120 rounded-lg!" />
       </div>
@@ -610,8 +610,8 @@ function ProductForm({ saved, lookups, categories, lowStockThreshold }: ProductF
       )}
       <FormError error={showError} />
 
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="grid min-w-0 gap-6">
+      <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="grid min-w-0 grid-cols-1 gap-6">
           <Card title={t("basics")} lead={t("basicsLead")}>
             <BilingualFields
               {...groupProps("basics", t("languages"))}
@@ -858,7 +858,7 @@ function ProductForm({ saved, lookups, categories, lowStockThreshold }: ProductF
           </Card>
         </div>
 
-        <aside className="grid gap-6">
+        <aside aria-label={t("side")} className="grid gap-6">
           <Card title={t("status")}>
             <dl className="grid gap-1">
               <dt className="text-label text-ink">{t("publishedAt")}</dt>
