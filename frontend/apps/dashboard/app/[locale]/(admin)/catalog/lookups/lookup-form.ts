@@ -26,7 +26,7 @@ export const isKind = (value: string): value is Kind =>
 export const SIZE_GROUPS: readonly SizeGroup[] = ["Clothing", "Shoes", "Bags", "OneSize"];
 
 /** The same limits as the Domain: CatalogLookup, Size, Color and AgeGroup. */
-export const LIMITS = { name: 80, slug: 200, code: 20, oldestAge: 99 } as const;
+export const LIMITS = { name: 80, slug: 200, code: 10, oldestAge: 99 } as const;
 
 /** A few swatches to start from; any other is typed as hex. */
 export const PRESETS = [
