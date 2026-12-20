@@ -1525,6 +1525,69 @@
           "rowsCount": "The table needs 1 to 40 rows.",
           "tooLong": "At most {max} characters"
         }
+      },
+      "stock": {
+        "title": "Stock history",
+        "lead": "Every change to this product's stock, yours and orders', newest first.",
+        "loading": "Loading the stock",
+        "notFound": "This product does not exist",
+        "back": "Back to products",
+        "adjustButton": "Adjust stock",
+        "total": "{pieces, plural, one {1 piece} other {{shown} pieces}} in {variants, plural, one {1 variant} other {{count} variants}}",
+        "variantsLabel": "Variants and their stock",
+        "retired": "Retired",
+        "historyOf": "History of {label}",
+        "empty": "This variant has no stock changes yet.",
+        "automatic": "Automatic",
+        "order": "Order",
+        "columns": {
+          "date": "Date",
+          "change": "Change",
+          "after": "After",
+          "reason": "Reason",
+          "by": "By",
+          "note": "Note"
+        },
+        "reasons": {
+          "Restock": "Restock",
+          "Damage": "Damaged",
+          "Correction": "Stock count correction",
+          "Return": "Return",
+          "Order": "Order",
+          "OrderCancel": "Order cancelled"
+        },
+        "adjust": {
+          "title": "Adjust stock",
+          "direction": "Kind of change",
+          "add": "Add",
+          "remove": "Remove",
+          "quantity": "Quantity",
+          "quantityInvalid": "Enter a whole number from 1 to {max}.",
+          "belowZero": "Only {count} available; stock cannot go below zero.",
+          "belowZeroHint": "Stock cannot go below zero.",
+          "reason": "Reason",
+          "note": "Note (optional)",
+          "current": "Now",
+          "change": "Change",
+          "after": "After saving",
+          "save": "Save change",
+          "done": "Stock of {label} changed; {count} available now."
+        }
+      },
+      "lowStock": {
+        "title": "Low stock",
+        "lead": "Variants on sale with fewer than {threshold} pieces or none, out of stock first. Change the threshold in Shipping & stock settings.",
+        "count": "{count, plural, one {1 variant} other {{shown} variants}}",
+        "empty": "Every variant on sale has enough stock.",
+        "adjust": "Adjust stock",
+        "history": "History",
+        "columns": {
+          "product": "Product",
+          "variant": "Variant",
+          "sku": "SKU",
+          "available": "Available",
+          "actions": "Actions"
+        }
       }
     },
     "table": {

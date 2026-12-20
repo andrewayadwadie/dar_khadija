@@ -1525,6 +1525,69 @@
           "rowsCount": "الجدول يحتاج من صف واحد إلى ٤٠ صفاً.",
           "tooLong": "{max} حرفاً بحد أقصى"
         }
+      },
+      "stock": {
+        "title": "سجل المخزون",
+        "lead": "كل حركة على مخزون هذا المنتج: تعديلاتك والطلبات، الأحدث أولاً.",
+        "loading": "جارٍ تحميل المخزون",
+        "notFound": "هذا المنتج غير موجود",
+        "back": "العودة إلى المنتجات",
+        "adjustButton": "تعديل المخزون",
+        "total": "{pieces, plural, zero {لا قطع} one {قطعة واحدة} two {قطعتان} few {{shown} قطع} other {{shown} قطعة}} في {variants, plural, one {متغير واحد} two {متغيرين} few {{count} متغيرات} other {{count} متغيراً}}",
+        "variantsLabel": "المتغيرات ومخزونها",
+        "retired": "متوقف",
+        "historyOf": "حركة {label}",
+        "empty": "لا توجد حركات على هذا المتغير بعد.",
+        "automatic": "تلقائي",
+        "order": "طلب",
+        "columns": {
+          "date": "التاريخ",
+          "change": "التغيير",
+          "after": "بعد الحركة",
+          "reason": "السبب",
+          "by": "بواسطة",
+          "note": "ملاحظة"
+        },
+        "reasons": {
+          "Restock": "توريد جديد",
+          "Damage": "تالف",
+          "Correction": "تصحيح جرد",
+          "Return": "مرتجع",
+          "Order": "طلب",
+          "OrderCancel": "إلغاء طلب"
+        },
+        "adjust": {
+          "title": "تعديل مخزون",
+          "direction": "نوع التعديل",
+          "add": "إضافة",
+          "remove": "خصم",
+          "quantity": "الكمية",
+          "quantityInvalid": "اكتبي عدداً صحيحاً من ١ إلى {max}.",
+          "belowZero": "المتاح {count} فقط، ولا يمكن أن يقل المخزون عن صفر.",
+          "belowZeroHint": "لا يمكن أن يقل المخزون عن صفر.",
+          "reason": "السبب",
+          "note": "ملاحظة (اختيارية)",
+          "current": "الحالي",
+          "change": "التغيير",
+          "after": "بعد الحفظ",
+          "save": "حفظ التعديل",
+          "done": "تم تعديل مخزون {label}، والمتاح الآن {count}."
+        }
+      },
+      "lowStock": {
+        "title": "المخزون القليل",
+        "lead": "المتغيرات المعروضة التي يقل مخزونها عن {threshold} أو نفدت، والنافدة أولاً. يتغير الحد من إعدادات الشحن والمخزون.",
+        "count": "{count, plural, zero {لا متغيرات} one {متغير واحد} two {متغيران} few {{shown} متغيرات} other {{shown} متغيراً}}",
+        "empty": "كل المتغيرات المعروضة فيها مخزون كافٍ.",
+        "adjust": "تعديل المخزون",
+        "history": "السجل",
+        "columns": {
+          "product": "المنتج",
+          "variant": "المتغير",
+          "sku": "SKU",
+          "available": "المتاح",
+          "actions": "إجراءات"
+        }
       }
     },
     "table": {
