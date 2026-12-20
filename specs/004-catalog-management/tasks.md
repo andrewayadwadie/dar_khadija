@@ -124,9 +124,9 @@
 
 - [X] T040 [US3] Implement MarkBestSeller and the category move rule in `backend/src/DarKhadija.Domain/Catalog/Product.cs`, and ReorderCategoryProducts, ReorderBestSellers and SetBestSeller in `backend/src/DarKhadija.Application/Catalog/Ordering/` (plan.md, Key design points: Ordering, Best sellers) (depends on T028, T038, T039)
 - [X] T041 [US3] Map the ordering routes (plan.md, Contracts: Ordering) in `backend/src/DarKhadija.Api/Endpoints/Admin/OrderingEndpoints.cs` (depends on T040)
-- [ ] T042 [P] [US3] Build SortableGrid (product cards with drag handles, keyboard moves, "move to top" and "move to bottom", announcements in both languages) in `frontend/apps/dashboard/components/SortableGrid.tsx`; write failing tests first in `frontend/apps/dashboard/components/SortableGrid.test.tsx` (depends on T001)
-- [ ] T043 [US3] Build `CATALOG/arrange/[categoryId]/` (opened from the categories screen) and `CATALOG/best-sellers/`, and add the best-seller checkbox to the product editor in `CATALOG/products/` (depends on T020, T036, T041, T042)
-- [ ] T044 [US3] Write `frontend/e2e/catalog-arrange.spec.ts` against the real API: move a product to the top of its category by mouse and by keyboard, flag products from two categories and order them, unflag one (depends on T043)
+- [X] T042 [P] [US3] Build SortableGrid (product cards with drag handles, keyboard moves, "move to top" and "move to bottom", announcements in both languages) in `frontend/apps/dashboard/components/SortableGrid.tsx`; write failing tests first in `frontend/apps/dashboard/components/SortableGrid.test.tsx` (depends on T001)
+- [X] T043 [US3] Build `CATALOG/arrange/[categoryId]/` (opened from the categories screen) and `CATALOG/best-sellers/`, and add the best-seller checkbox to the product editor in `CATALOG/products/` (depends on T020, T036, T041, T042)
+- [X] T044 [US3] Write `frontend/e2e/catalog-arrange.spec.ts` against the real API: move a product to the top of its category by mouse and by keyboard, flag products from two categories and order them, unflag one (depends on T043)
 
 **Checkpoint**: the storefront features 005 and 006 have every order they need.
 

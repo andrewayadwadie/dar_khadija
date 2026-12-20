@@ -133,6 +133,28 @@ it("moves a card with the keyboard", async () => {
   expect(onReorder.mock.calls).toEqual([[[12, 11, 13, 14]]]);
 });
 
+it("moves a card straight down a row in a right-to-left grid", async () => {
+  // Two columns, the first card on the right, as in Arabic.
+  vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    const card = this.closest("li");
+    const index = card ? Array.from(card.parentElement?.children ?? []).indexOf(card) : 0;
+    return new DOMRect(index % 2 === 0 ? 220 : 0, Math.floor(index / 2) * 200, 200, 180);
+  });
+  open("ar");
+  screen.getByRole("button", { name: "تغيير مكان Linen abaya" }).focus();
+
+  await press("Space");
+  await press("ArrowDown");
+  await heard("Linen abaya الآن في المكان ٣ من ٤.");
+  await press("ArrowLeft");
+  await heard("Linen abaya الآن في المكان ٤ من ٤.");
+  await press("Space");
+
+  expect(onReorder.mock.calls).toEqual([[[12, 13, 14, 11]]]);
+});
+
 it("moves a card with the mouse", async () => {
   open();
   const handle = screen.getByRole("button", { name: "Move Satin abaya" });
