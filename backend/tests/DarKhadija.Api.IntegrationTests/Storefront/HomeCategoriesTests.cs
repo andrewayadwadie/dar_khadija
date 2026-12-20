@@ -121,10 +121,17 @@ public sealed class HomeCategoriesTests(Backing backing) : IAsyncLifetime
         Assert.Equal(999m, card.Price);
         Assert.False(card.InStock);
         var variant = Id(product.GetProperty("variants")[0]);
-        (await _owner.PostAsync($"/variants/{variant}/stock-adjust", new { change = 2, reason = "Restock" })).Ok();
+        (await _owner.PostAsync($"/variants/{variant}/stock-adjust", new { change = 2, reason = "Restock", note = (string?)null })).Ok();
         var available = Rows(await HomeAsync())[0].Products[1];
         Assert.True(available.InStock);
         Assert.Equal([ProductBadge.LowStock], available.Badges);
+
+        var governorates = (await _owner.GetAsync("/governorates")).Ok().Json.EnumerateArray();
+        (await _owner.PutAsync("/settings/shipping", new ShippingBody(LowStockThreshold: 1)
+        {
+            Governorates = [.. governorates.Select(row => new GovernorateBody(Id(row)))],
+        })).Ok();
+        Assert.DoesNotContain(ProductBadge.LowStock, Rows(await HomeAsync())[0].Products[1].Badges);
     }
 
     [Fact]
