@@ -1,179 +1,21 @@
-import { crc32, deflateSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { toast } from "./support/admins";
+import { api, makeCategory, makeProduct, read } from "./support/catalog";
 import { dashboardUrl, signIn } from "./support/dashboard";
 
 type CategoryNode = components["schemas"]["CategoryNode"];
 type ProductView = components["schemas"]["ProductView"];
 type AdminSettings = components["schemas"]["AdminSettings"];
 type Paged<T> = { items: T[]; total: number };
-type Lookup = { id: number; isActive: boolean };
 
 /** On the real API: search, filters, duplicate and bulk actions on the product list (US6). */
 test.use({ baseURL: dashboardUrl });
 
 const leftover = /^Listed (dress|veil|abaya|scarf|shelf) [0-9a-z]{8,}$/;
 
-/** The API as the signed-in admin: a fresh access token from her refresh cookie. */
-async function token(page: Page) {
-  const renewal = await page.request.post("/api/v1/admin/auth/refresh", {
-    headers: { Origin: dashboardUrl },
-  });
-  return ((await renewal.json()) as { accessToken: string }).accessToken;
-}
-
-async function api(
-  page: Page,
-  method: "GET" | "POST" | "PUT" | "DELETE",
-  path: string,
-  body?: object,
-) {
-  return page.request.fetch(`/api/v1/admin${path}`, {
-    method,
-    headers: { Authorization: `Bearer ${await token(page)}`, Origin: dashboardUrl },
-    ...(body && { data: body }),
-  });
-}
-
-async function read<T>(page: Page, path: string): Promise<T> {
-  const answer = await api(page, "GET", path);
-  expect(answer.ok(), `GET ${path}`).toBe(true);
-  return (await answer.json()) as T;
-}
-
-/** A plain PNG of one colour. */
-function png([r, g, b]: [number, number, number]) {
-  const chunk = (type: string, data: Buffer) => {
-    const head = Buffer.alloc(4);
-    head.writeUInt32BE(data.length);
-    const named = Buffer.concat([Buffer.from(type, "ascii"), data]);
-    const check = Buffer.alloc(4);
-    check.writeUInt32BE(crc32(named));
-    return Buffer.concat([head, named, check]);
-  };
-  const [width, height] = [200, 250];
-  const header = Buffer.alloc(13);
-  header.writeUInt32BE(width, 0);
-  header.writeUInt32BE(height, 4);
-  header.writeUInt8(8, 8); // 8 bits a channel
-  header.writeUInt8(2, 9); // RGB
-  const row = Buffer.alloc(1 + width * 3);
-  for (let x = 0; x < width; x++) row.set([r, g, b], 1 + x * 3);
-  return Buffer.concat([
-    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
-    chunk("IHDR", header),
-    chunk("IDAT", deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
-    chunk("IEND", Buffer.alloc(0)),
-  ]);
-}
-
-const nulls = (keys: string[]) => Object.fromEntries(keys.map((key) => [key, null]));
-
-async function makeShelf(page: Page, run: string) {
-  const made = await api(page, "POST", "/categories", {
-    nameAr: `رف القائمة ${run}`,
-    nameEn: `Listed shelf ${run}`,
-    ...nulls([
-      "slug",
-      "parentId",
-      "descriptionAr",
-      "descriptionEn",
-      "imageUrl",
-      "bannerImageUrl",
-      "seoTitleAr",
-      "seoTitleEn",
-      "seoDescriptionAr",
-      "seoDescriptionEn",
-    ]),
-    showOnHome: false,
-    homeProductsCount: 4,
-    isActive: true,
-  });
-  expect(made.ok(), `make the shelf: ${await made.text()}`).toBe(true);
-  return ((await made.json()) as { id: number }).id;
-}
-
-/**
- * A product with descriptions and one variant holding `stock` pieces; with `picture`, also an
- * image, and with `publish`, published.
- */
-async function makeProduct(
-  page: Page,
-  categoryId: number,
-  name: { ar: string; en: string },
-  {
-    stock,
-    picture = false,
-    publish = false,
-  }: { stock: number; picture?: boolean; publish?: boolean },
-) {
-  const [type] = (await read<Lookup[]>(page, "/lookups/product-types")).filter((l) => l.isActive);
-  const [age] = (await read<Lookup[]>(page, "/lookups/age-groups")).filter((l) => l.isActive);
-  expect(type && age, "a product type and an age group").toBeTruthy();
-  const made = await api(page, "POST", "/products", {
-    ...nulls([
-      "slug",
-      "shortDescriptionAr",
-      "shortDescriptionEn",
-      "materialId",
-      "fitId",
-      "seasonId",
-      "compareAtPrice",
-      "costPrice",
-      "newUntil",
-      "careAr",
-      "careEn",
-      "modelInfoAr",
-      "modelInfoEn",
-      "videoUrl",
-      "weightGrams",
-      "searchKeywordsAr",
-      "searchKeywordsEn",
-      "seoTitleAr",
-      "seoTitleEn",
-      "seoDescriptionAr",
-      "seoDescriptionEn",
-      "tagIds",
-      "occasionIds",
-      "rowVersion",
-    ]),
-    nameAr: name.ar,
-    nameEn: name.en,
-    descriptionHtmlAr: "<p>قماش ناعم وتفصيل مريح.</p>",
-    descriptionHtmlEn: "<p>Soft fabric and an easy cut.</p>",
-    categoryId,
-    productTypeId: type?.id,
-    ageGroupId: age?.id,
-    price: 1250,
-  });
-  expect(made.ok(), `make ${name.en}: ${await made.text()}`).toBe(true);
-  const { id } = (await made.json()) as { id: number };
-
-  const { rowVersion } = await read<ProductView>(page, `/products/${id}`);
-  const saved = await api(page, "PUT", `/products/${id}/variants`, {
-    rowVersion,
-    colorIds: [],
-    sizeIds: [],
-    rows: [{ colorId: null, sizeId: null, sku: null, stockQuantity: stock, isActive: true }],
-  });
-  expect(saved.ok(), `variants: ${await saved.text()}`).toBe(true);
-
-  if (picture) {
-    const uploaded = await page.request.post(`/api/v1/admin/products/${id}/images`, {
-      headers: { Authorization: `Bearer ${await token(page)}`, Origin: dashboardUrl },
-      multipart: {
-        files: { name: "listed.png", mimeType: "image/png", buffer: png([180, 90, 130]) },
-      },
-    });
-    expect(uploaded.ok(), `picture: ${await uploaded.text()}`).toBe(true);
-  }
-  if (publish) {
-    const published = await api(page, "POST", `/products/${id}/publish`);
-    expect(published.ok(), `publish: ${await published.text()}`).toBe(true);
-  }
-  return id;
-}
+const makeShelf = (page: Page, run: string) =>
+  makeCategory(page, `رف القائمة ${run}`, `Listed shelf ${run}`, false);
 
 /** Removes this test's products (copies included) and categories, and what earlier runs left. */
 async function cleanUp(page: Page) {
