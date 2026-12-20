@@ -69,6 +69,8 @@ async function saveOrder(page: Page) {
 }
 
 const announcement = (page: Page) => page.locator('p[role="status"][aria-live="assertive"]');
+/** A place as the dashboard says it in Arabic. */
+const place = (n: number) => new Intl.NumberFormat("ar-EG").format(n);
 
 /** Lifts a row by keyboard, trying again if the tree was still settling after a save. */
 async function lift(page: Page, name: string) {
@@ -141,18 +143,27 @@ test("a category tree is built, ordered by mouse and keyboard, and kept to two l
   expect(refused.status()).toBe(409);
   expect(((await refused.json()) as { code: string }).code).toBe("CATEGORY_HAS_PRODUCTS");
 
-  // By mouse: the other category goes above the parent.
+  // By mouse: the other category goes above the parent, into the parent's place among the main ones
+  // (other categories may already be there, above or below).
+  const mains = (await readTree(page)).map((node) => node.nameAr);
+  const target = `في المكان ${place(mains.indexOf(parent.ar) + 1)} من ${place(mains.length)}`;
+  // The three rows follow one another, so with the middle one centred all are on screen, and away
+  // from the edges where dnd-kit scrolls the page under a held pointer.
+  await rowOf(page, child.ar).evaluate((row) => row.scrollIntoView({ block: "center" }));
   const from = await handleOf(page, other.ar).boundingBox();
   const to = await rowOf(page, parent.ar).boundingBox();
-  if (!from || !to) throw new Error("The rows are not on screen");
+  const view = page.viewportSize();
+  if (!from || !to || !view) throw new Error("The rows are not on screen");
+  expect(from.y + from.height, "the handle is in view").toBeLessThan(view.height);
+  expect(to.y, "the parent's row is in view").toBeGreaterThan(0);
   await page.mouse.move(from.x + from.width / 2, from.y + from.height / 2);
   await page.mouse.down();
   await page.mouse.move(from.x + from.width / 2, from.y - 10, { steps: 5 });
   await page.mouse.move(from.x + from.width / 2, to.y + 10, { steps: 15 });
-  await expect(announcement(page)).toContainText(`${other.ar} الآن قسم رئيسي`);
+  await expect(announcement(page)).toHaveText(`${other.ar} الآن قسم رئيسي، ${target}.`);
   await page.mouse.up();
   // dnd-kit swallows the click that comes right after a drag, as a person would not click so soon.
-  await expect(page.getByRole("status").filter({ hasText: `تم تثبيت ${other.ar}` })).toBeVisible();
+  await expect(announcement(page)).toHaveText(`تم تثبيت ${other.ar} قسماً رئيسياً ${target}.`);
   await page.mouse.move(0, 0);
   await saveOrder(page);
   let saved = await readTree(page);
