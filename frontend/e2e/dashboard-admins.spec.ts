@@ -53,6 +53,9 @@ test("a new OrdersStaff must change her password, then sees only what her role a
     "الطلبات",
     "المنتجاتعرض",
     "الأقسامعرض",
+    "الأكثر مبيعاًعرض",
+    "خصائص المنتجاتعرض",
+    "مخزون منخفضعرض",
     "العملاء",
     "الرسائل",
   ]);
