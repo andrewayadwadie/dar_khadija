@@ -190,6 +190,8 @@ test("moves a product to the top of its category by mouse and by keyboard", asyn
       "عباية مرتبة 4",
       "عباية مرتبة 5",
     ]);
+  // A click right after a drop does nothing: dnd-kit takes it for the end of the drag.
+  await page.waitForTimeout(100);
   await saveOrder(page);
   expect(await orderOf(page, path)).toEqual([ids[5], ...ids.slice(0, 5)]);
 

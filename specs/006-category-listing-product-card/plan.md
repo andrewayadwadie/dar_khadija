@@ -28,7 +28,7 @@ frontend/apps/storefront/
 ```
 
 ## Contracts
-- `GET /categories` → ordered tree `[{ id, slug, name, imageUrl, children[] }]` (cached, tag `catalog`)
+- `GET /categories` → ordered tree `[{ id, slug, name, imageUrl, children[] }]` (cached, tag `catalog`) — built in 005
 - `GET /categories/{slug}` → `{ id, slug, name, description, breadcrumbs[], children[], seo }` or 301-style `{ redirectTo }`
 - `GET /products?category={slug}&sort=recommended|newest|price_asc|price_desc|best_selling|top_rated&page=1&pageSize=24` → `{ items: ProductCardDto[], page, pageSize, total }`
 - `GET /products/{id}/variants/availability` → `{ options: { colors:[{id,name,hex,available}], sizes:[{id,code,available}] }, variants:[{ id, colorId, sizeId, inStock, lowStockCount? }] }` for the quick-add sheet
