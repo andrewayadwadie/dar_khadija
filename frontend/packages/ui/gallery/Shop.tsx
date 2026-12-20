@@ -1,5 +1,6 @@
 "use client";
 
+import { type ComponentProps, useState } from "react";
 import pattern from "../brand/pattern-background.png";
 import {
   Button,
@@ -17,6 +18,21 @@ interface Sale {
   product: string;
   sold: number;
   revenue: number;
+}
+
+function SampleCard({ wished = false, ...props }: ComponentProps<typeof ProductCard>) {
+  const [favorite, setFavorite] = useState(wished);
+  const [added, setAdded] = useState(0);
+  const { t, num } = useLocale();
+  return (
+    <ProductCard
+      {...props}
+      wished={favorite}
+      onWish={setFavorite}
+      onAdd={() => setAdded(added + 1)}
+      addLabel={added ? `${t("addToBag")} (${num(added)})` : undefined}
+    />
+  );
 }
 
 export function Shop() {
@@ -42,7 +58,7 @@ export function Shop() {
         name="ProductCard"
         className="grid grid-cols-2 gap-4 md:grid-cols-3 md:gap-6 lg:grid-cols-4"
       >
-        <ProductCard
+        <SampleCard
           {...dress}
           price={1295}
           compareAt={1650}
@@ -50,9 +66,9 @@ export function Shop() {
           rating={{ value: 4.5, count: 38 }}
           colors={text.colors}
         />
-        <ProductCard {...abaya} price={1850} image={pattern} wished />
-        <ProductCard {...bag} price={890} badge={{ tone: "hot", label: text.badges.hot }} />
-        <ProductCard {...evening} price={2400} soldOut />
+        <SampleCard {...abaya} price={1850} image={pattern} wished />
+        <SampleCard {...bag} price={890} badge={{ tone: "hot", label: text.badges.hot }} />
+        <SampleCard {...evening} price={2400} soldOut />
       </Example>
       <Example name="CartItem">
         <CartItem {...dress} price={1295} compareAt={1650} variant={text.variant} />

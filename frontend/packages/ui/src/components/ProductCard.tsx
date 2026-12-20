@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
 import { Badge, type BadgeProps } from "./Badge";
@@ -23,7 +22,6 @@ export interface ProductCardProps {
   rating?: { value: number; count?: number };
   colors?: ColorOption[];
   wished?: boolean;
-  /** With it the owner keeps the favourite; without it the card does. */
   onWish?: (wished: boolean) => void;
   onAdd?: () => void;
   addLabel?: string;
@@ -53,8 +51,6 @@ export function ProductCard({
   locale,
 }: ProductCardProps) {
   const { t } = useLocale(locale);
-  const [ownWish, setOwnWish] = useState(wished);
-  const active = onWish ? wished : ownWish;
 
   return (
     <article className="group/card grid content-start gap-3">
@@ -73,16 +69,18 @@ export function ProductCard({
             <Badge tone={badge.tone}>{badge.label}</Badge>
           </div>
         )}
-        <IconButton
-          icon="heart"
-          variant="soft"
-          size="sm"
-          active={active}
-          label={t(active ? "wishRemove" : "wishAdd")}
-          onClick={() => (onWish ?? setOwnWish)(!active)}
-          className="absolute! end-2 top-2"
-        />
-        {!soldOut && (
+        {onWish && (
+          <IconButton
+            icon="heart"
+            variant="soft"
+            size="sm"
+            active={wished}
+            label={t(wished ? "wishRemove" : "wishAdd")}
+            onClick={() => onWish(!wished)}
+            className="absolute! end-2 top-2"
+          />
+        )}
+        {onAdd && !soldOut && (
           // Touch screens have no hover: there she adds it on the product page.
           <div className="absolute inset-x-3 bottom-3 opacity-0 transition duration-base group-focus-within/card:opacity-100 group-hover/card:opacity-100 motion-safe:translate-y-2 motion-safe:group-focus-within/card:translate-y-0 motion-safe:group-hover/card:translate-y-0 [@media(hover:none)]:hidden">
             <Button size="sm" block iconStart="bag" onClick={onAdd}>
