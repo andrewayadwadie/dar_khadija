@@ -103,7 +103,7 @@
 - [X] T025 [P] [US3] Build `frontend/packages/motion/src/ParallaxPattern.tsx` and `FlutterLogo.tsx` (plan.md, Frontend design: hero), failing tests first in `frontend/packages/motion/src/motion.test.tsx`: no transform and no loop with reduced motion, the flutter stops off screen; show both in `STORE/app/[locale]/gallery/page.tsx`
 - [X] T026 [US3] Build `STORE/components/home/Hero.tsx` as designed: dashboard title, subtitle, picture and one primary button, the logo on the pattern without a picture; the title and picture are in the first paint, the picture preloaded with high priority; failing tests first in `STORE/components/home/Hero.test.tsx` (depends on T012, T025)
 - [X] T027 [US3] Give every home section its place in the motion table of `docs/03-design-system.md` §8 in `STORE/components/home/`: curved divider, next background over the previous one, titles by words (RevealWords), body text by lines (RevealLines), cards 60 ms apart, hover on titles, links and buttons (depends on T018, T019, T023, T026)
-- [ ] T028 [US3] Browser test in `frontend/e2e/storefront-motion.spec.ts`: layout shift 0 while scrolling the whole page at 390 and 1440 px, each section plays once, Arabic words are never split, reduced motion leaves no transform and no running loop, and every section is visible without JavaScript (depends on T027)
+- [X] T028 [US3] Browser test in `frontend/e2e/storefront-motion.spec.ts`: layout shift 0 while scrolling the whole page at 390 and 1440 px, each section plays once, Arabic words are never split, reduced motion leaves no transform and no running loop, and every section is visible without JavaScript (depends on T027)
 
 **Checkpoint**: the home page moves as designed with no layout shift.
 
