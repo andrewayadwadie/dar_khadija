@@ -190,7 +190,7 @@
 
 - [x] T058 [US6] Implement ListAdmin, Duplicate and BulkUpdate in `backend/src/DarKhadija.Application/Catalog/Products/` and map them (plan.md, Contracts: Products) in `backend/src/DarKhadija.Api/Endpoints/Admin/ProductsEndpoints.cs` (depends on T031, T040, T057)
 - [X] T059 [US6] Build the product list in `CATALOG/products/page.tsx`: DataTable with cover, name, category, price, stock and status, search, filters kept in the address, selection with a bulk bar (activate, deactivate, move, best seller), a result summary that lists skipped products and why, and duplicate (depends on T013, T036, T058)
-- [ ] T060 [US6] Write `frontend/e2e/catalog-product-list.spec.ts` against the real API: search in Arabic, filter by low stock, duplicate, and both bulk cases above (depends on T059)
+- [X] T060 [US6] Write `frontend/e2e/catalog-product-list.spec.ts` against the real API: search in Arabic, filter by low stock, duplicate, and both bulk cases above (depends on T059)
 
 **Checkpoint**: all six stories work.
 
