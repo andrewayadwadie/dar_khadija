@@ -135,6 +135,24 @@ public sealed class HomeCategoriesTests(Backing backing) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task The_home_page_follows_the_saved_title_order_and_visibility_of_each_category_section()
+    {
+        await PublishAsync(_catalog.CategoryId, "Dress");
+        Assert.Single(Tiles(await HomeAsync()));
+        await SaveSectionsAsync(showTiles: true);
+        var home = await HomeAsync();
+        Assert.Equal([HomeSectionType.Newsletter, HomeSectionType.CategoryTiles, HomeSectionType.Hero],
+            home.Sections.Select(section => section.Type));
+        Assert.Equal("اختاري القسم", home.Sections[1].Title);
+        Assert.Single(Tiles(home));
+
+        await SaveSectionsAsync(showTiles: false);
+        home = await HomeAsync();
+        Assert.DoesNotContain(home.Sections, section => section.Type == HomeSectionType.CategoryTiles);
+        Assert.Single(Rows(home));
+    }
+
+    [Fact]
     public async Task More_categories_do_not_add_queries()
     {
         await PublishAsync(_catalog.CategoryId, "Dress");
@@ -152,6 +170,22 @@ public sealed class HomeCategoriesTests(Backing backing) : IAsyncLifetime
         Assert.Equal(one, _reads.Commands.Count);
         Assert.Contains(_reads.Commands, sql => sql.Contains("ROW_NUMBER", StringComparison.OrdinalIgnoreCase)
             && sql.Contains("CategoryId", StringComparison.Ordinal));
+    }
+
+    private async Task SaveSectionsAsync(bool showTiles)
+    {
+        var current = (await _owner.GetAsync("/home-sections")).Ok().Json.GetProperty("sections");
+        var sections = current.EnumerateArray().Select(item =>
+        {
+            var section = item.Deserialize<HomeSectionBody>(Json)!;
+            return item.GetProperty("type").GetString() switch
+            {
+                "CategoryTiles" => section with { IsVisible = showTiles, TitleAr = "اختاري القسم", TitleEn = "Choose a category" },
+                "CategoryRows" => section with { IsVisible = !showTiles },
+                _ => section,
+            };
+        }).Reverse().ToList();
+        (await _owner.PutAsync("/home-sections", new HomeSectionsBody(sections))).Ok();
     }
 
     private async Task<int> CategoryAsync(string name, int? parent = null, bool show = true) =>

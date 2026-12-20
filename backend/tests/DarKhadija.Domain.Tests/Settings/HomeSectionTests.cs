@@ -18,7 +18,7 @@ public class HomeSectionTests
     {
         Assert.Equal(8, HomeSection.Count);
         Assert.Equal(HomeSection.Count, Enum.GetValues<HomeSectionType>().Length);
-        Assert.Equal("CategoryTiles", (HomeSectionType.CategoryTiles).ToString());
+        Assert.Equal(8, (int)HomeSectionType.CategoryTiles);
     }
 
     [Theory]
