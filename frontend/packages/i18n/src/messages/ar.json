@@ -864,6 +864,7 @@
         "order": "ترتيب أقسام الصفحة الرئيسية",
         "types": {
           "Hero": "الواجهة الرئيسية",
+          "CategoryTiles": "بطاقات الأقسام",
           "BestSellers": "الأكثر مبيعاً",
           "CategoryRows": "صفوف الأقسام",
           "NewIn": "وصل حديثاً",
@@ -873,8 +874,9 @@
         },
         "summaries": {
           "Hero": "صورة كبيرة وعنوان وزر واحد",
+          "CategoryTiles": "صورة واسم لكل قسم رئيسي",
           "BestSellers": "المنتجات المعلّمة «الأكثر مبيعاً» • {count}",
-          "CategoryRows": "كل قسم في صف مع «عرض الكل» • {count} في كل صف",
+          "CategoryRows": "لكل قسم عدد منتجات خاص به",
           "NewIn": "أحدث المنتجات المضافة • {count}",
           "CustomerReviews": "التعليقات المعتمدة فقط • {count}",
           "PromoBand": "بانر عرض بلون البراند",
@@ -902,7 +904,6 @@
         "linkHint": "رابط داخل المتجر أو رابط كامل يبدأ بـ https://",
         "buttonTogether": "نص الزر باللغتين ورابطه معاً، أو اتركيها كلها فارغة.",
         "productCount": "عدد المنتجات",
-        "productCountRow": "عدد المنتجات في كل صف",
         "reviewCount": "عدد التعليقات",
         "countHint": "من {min} إلى {max}.",
         "countInvalid": "اختاري عدداً من {min} إلى {max}.",

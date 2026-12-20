@@ -18,6 +18,7 @@ import {
   Eye,
   EyeOff,
   Gift,
+  LayoutGrid,
   LayoutTemplate,
   Mail,
   MessageSquareQuote,
@@ -59,6 +60,7 @@ const SECTIONS = "/api/v1/admin/home-sections";
 const icons = {
   Hero: LayoutTemplate,
   BestSellers: Star,
+  CategoryTiles: LayoutGrid,
   CategoryRows: Shirt,
   NewIn: ShoppingBag,
   CustomerReviews: MessageSquareQuote,
@@ -400,17 +402,11 @@ function Settings({ index, row }: { index: number; row: SectionRow }) {
             />
           </>
         )}
-        {kind === "list" && (
+        {kind === "list" && row.type !== "CategoryRows" && (
           <TextField
             {...register(`${path}.itemCount`)}
             readOnly={readOnly}
-            label={t(
-              row.type === "CustomerReviews"
-                ? "reviewCount"
-                : row.type === "CategoryRows"
-                  ? "productCountRow"
-                  : "productCount",
-            )}
+            label={t(row.type === "CustomerReviews" ? "reviewCount" : "productCount")}
             hint={t("countHint", {
               min: num(countRange(row.type).min),
               max: num(countRange(row.type).max),

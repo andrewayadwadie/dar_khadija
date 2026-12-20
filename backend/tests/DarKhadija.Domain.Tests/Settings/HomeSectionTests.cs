@@ -18,11 +18,11 @@ public class HomeSectionTests
     {
         Assert.Equal(8, HomeSection.Count);
         Assert.Equal(HomeSection.Count, Enum.GetValues<HomeSectionType>().Length);
-        Assert.Equal("CategoryTiles", ((HomeSectionType)8).ToString());
+        Assert.Equal("CategoryTiles", (HomeSectionType.CategoryTiles).ToString());
     }
 
     [Theory]
-    [InlineData((HomeSectionType)8, typeof(NoConfig))]
+    [InlineData(HomeSectionType.CategoryTiles, typeof(NoConfig))]
     [InlineData(HomeSectionType.Hero, typeof(BannerConfig))]
     [InlineData(HomeSectionType.BestSellers, typeof(ListConfig))]
     [InlineData(HomeSectionType.CategoryRows, typeof(ListConfig))]
@@ -42,7 +42,7 @@ public class HomeSectionTests
     [InlineData(HomeSectionType.Hero)]
     [InlineData(HomeSectionType.NewIn)]
     [InlineData(HomeSectionType.Newsletter)]
-    [InlineData((HomeSectionType)8)]
+    [InlineData(HomeSectionType.CategoryTiles)]
     public void Each_type_accepts_only_its_own_settings(HomeSectionType type)
     {
         var section = Section(type);

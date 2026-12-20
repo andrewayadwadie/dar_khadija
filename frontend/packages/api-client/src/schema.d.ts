@@ -558,7 +558,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** All seven home sections, in order, in both languages, and who saved them last */
+        /** All eight home sections, in order, in both languages, and who saved them last */
         get: operations["getHomeSections"];
         /** Replaces every home section, in order, with its row version, or nothing */
         put: operations["updateHomeSections"];
@@ -1446,7 +1446,7 @@ export interface components {
             savedBy: null | string;
         };
         /** @enum {unknown} */
-        HomeSectionType: "Hero" | "BestSellers" | "CategoryRows" | "NewIn" | "CustomerReviews" | "PromoBand" | "Newsletter";
+        HomeSectionType: "Hero" | "BestSellers" | "CategoryRows" | "NewIn" | "CustomerReviews" | "PromoBand" | "Newsletter" | "CategoryTiles";
         HomeSectionView: {
             /** Format: int32 */
             id: number;

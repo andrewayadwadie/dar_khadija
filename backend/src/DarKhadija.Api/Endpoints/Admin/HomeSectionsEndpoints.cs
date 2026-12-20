@@ -16,7 +16,7 @@ internal sealed class HomeSectionsEndpoints : IEndpointGroup
         sections.MapGet("", async (IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.QueryAsync(new GetHomeSections(), token)).ToHttpResult())
             .WithName("getHomeSections")
-            .WithSummary("All seven home sections, in order, in both languages, and who saved them last")
+            .WithSummary("All eight home sections, in order, in both languages, and who saved them last")
             .Produces<HomeSectionsSettings>();
 
         sections.MapPut("", async (UpdateHomeSections body, IDispatcher dispatcher, CancellationToken token) =>

@@ -864,6 +864,7 @@
         "order": "Order of home page sections",
         "types": {
           "Hero": "Hero",
+          "CategoryTiles": "Category tiles",
           "BestSellers": "Best sellers",
           "CategoryRows": "Category rows",
           "NewIn": "New in",
@@ -873,8 +874,9 @@
         },
         "summaries": {
           "Hero": "Large picture, title and one button",
+          "CategoryTiles": "A picture and name for each main category",
           "BestSellers": "Products marked “Best seller” • {count}",
-          "CategoryRows": "Each category in a row with “See all” • {count} per row",
+          "CategoryRows": "Each category sets its own product count",
           "NewIn": "The latest products added • {count}",
           "CustomerReviews": "Approved reviews only • {count}",
           "PromoBand": "Offer banner in the brand colour",
@@ -902,7 +904,6 @@
         "linkHint": "A path in the store or a full address starting with https://",
         "buttonTogether": "Button text in both languages and its link go together, or leave all three empty.",
         "productCount": "Number of products",
-        "productCountRow": "Products in each row",
         "reviewCount": "Number of reviews",
         "countHint": "From {min} to {max}.",
         "countInvalid": "Choose a number from {min} to {max}.",

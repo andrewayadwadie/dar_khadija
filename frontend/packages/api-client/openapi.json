@@ -1580,7 +1580,7 @@
         "tags": [
           "Settings"
         ],
-        "summary": "All seven home sections, in order, in both languages, and who saved them last",
+        "summary": "All eight home sections, in order, in both languages, and who saved them last",
         "operationId": "getHomeSections",
         "responses": {
           "200": {
@@ -5028,7 +5028,8 @@
           "NewIn",
           "CustomerReviews",
           "PromoBand",
-          "Newsletter"
+          "Newsletter",
+          "CategoryTiles"
         ]
       },
       "HomeSectionView": {
