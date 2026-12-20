@@ -246,6 +246,47 @@
         }
       }
     },
+    "/api/v1/home": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Visible home sections in dashboard order, in one language",
+        "operationId": "getHome",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HomeView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "tags": [
@@ -4062,6 +4103,53 @@
           }
         }
       },
+      "CardColor": {
+        "required": [
+          "name",
+          "hex"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "hex": {
+            "type": "string"
+          }
+        }
+      },
+      "CardImage": {
+        "required": [
+          "url",
+          "width",
+          "height",
+          "lqip",
+          "alt"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lqip": {
+            "type": "string"
+          },
+          "alt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "CategoryBody": {
         "required": [
           "nameAr",
@@ -4671,6 +4759,154 @@
           "Healthy"
         ]
       },
+      "HomeCategory": {
+        "required": [
+          "id",
+          "slug",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "HomeCategoryRow": {
+        "required": [
+          "category",
+          "products",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/HomeCategory"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardView"
+            }
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "HomeCategoryTile": {
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "imageUrl",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "HomeSectionContent": {
+        "required": [
+          "type",
+          "title",
+          "subtitle",
+          "imageUrl",
+          "buttonText",
+          "buttonLink"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/HomeSectionType"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "subtitle": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buttonText": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "buttonLink": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "products": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ProductCardView"
+            }
+          },
+          "rows": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HomeCategoryRow"
+            }
+          },
+          "tiles": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/HomeCategoryTile"
+            }
+          }
+        }
+      },
       "HomeSectionInput": {
         "required": [
           "id",
@@ -4885,6 +5121,20 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "HomeView": {
+        "required": [
+          "sections"
+        ],
+        "type": "object",
+        "properties": {
+          "sections": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HomeSectionContent"
+            }
           }
         }
       },
@@ -5714,6 +5964,15 @@
           }
         }
       },
+      "ProductBadge": {
+        "enum": [
+          "SoldOut",
+          "Sale",
+          "LowStock",
+          "New",
+          "BestSeller"
+        ]
+      },
       "ProductBody": {
         "required": [
           "nameAr",
@@ -5949,6 +6208,103 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ProductCardView": {
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "categoryName",
+          "price",
+          "compareAtPrice",
+          "discountPercent",
+          "images",
+          "colors",
+          "moreColors",
+          "ratingAverage",
+          "ratingCount",
+          "badges",
+          "inStock",
+          "hasVariants",
+          "defaultVariantId"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "categoryName": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "compareAtPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "discountPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardImage"
+            }
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CardColor"
+            }
+          },
+          "moreColors": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "ratingAverage": {
+            "type": "number",
+            "format": "double"
+          },
+          "ratingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "badges": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductBadge"
+            }
+          },
+          "inStock": {
+            "type": "boolean"
+          },
+          "hasVariants": {
+            "type": "boolean"
+          },
+          "defaultVariantId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -7916,6 +8272,9 @@
     },
     {
       "name": "Settings"
+    },
+    {
+      "name": "Storefront"
     },
     {
       "name": "System"

@@ -40,7 +40,7 @@
 - [X] T005 Implement the badge and discount rules in `backend/src/DarKhadija.Domain/Catalog/ProductBadges.cs` (depends on T004)
 - [X] T006 Write failing integration tests in `API_TESTS/HomeTests.cs`: shown sections in dashboard order, a hidden one left out, hero and promo texts, picture and button in each language, CustomerReviews and any list section with nothing in it left out, `?lang=` wins over the header, the answer follows a home settings save at once
 - [X] T007 Implement `ProductCardView` and its projection in `backend/src/DarKhadija.Application/Storefront/Products/ProductCard.cs` (plan.md, Contracts: ProductCardView), used by US1, US2 and US5; write failing tests first in `API_TESTS/ProductCardTests.cs`, reading the projection from the database: at most 5 pictures in order and 4 colours with the number left over, names and alt texts in each language, badges and percent from T005, `inStock`, `hasVariants` and `defaultVariantId` with one, several and no sellable variants, and no cost price or stock number in the view (depends on T005)
-- [ ] T008 Implement GetHome with its cache key and tags in `backend/src/DarKhadija.Application/Storefront/Home/GetHome.cs` and `HomeViews.cs` for the sections without products (hero, promo band, newsletter), and map `GET /home` in `backend/src/DarKhadija.Api/Endpoints/Storefront/HomeEndpoints.cs` (depends on T006)
+- [X] T008 Implement GetHome with its cache key and tags in `backend/src/DarKhadija.Application/Storefront/Home/GetHome.cs` and `HomeViews.cs` for the sections without products (hero, promo band, newsletter), and map `GET /home` in `backend/src/DarKhadija.Api/Endpoints/Storefront/HomeEndpoints.cs` (depends on T006)
 
 ### Frontend
 
