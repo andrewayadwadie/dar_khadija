@@ -225,7 +225,7 @@ function SortableItem({ id, name, disabled, look, children }: SortableItemProps)
 }
 
 /** What a screen reader says while an item moves, instead of dnd-kit's English sentences. */
-function useAnnouncements<T extends { id: number }>(
+export function useAnnouncements<T extends { id: number }>(
   items: T[],
   nameOf: (item: T) => string,
 ): Announcements {

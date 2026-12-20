@@ -526,6 +526,11 @@
       "cancelled": "Move cancelled. {name} is back in its place.",
       "keys": "{name} is picked up. Position {position} of {total}. Up and down arrows move it, Enter drops it, Esc cancels."
     },
+    "sortableGrid": {
+      "top": "Move {name} to the top",
+      "bottom": "Move {name} to the bottom",
+      "place": "Number {position}"
+    },
     "sortableTree": {
       "instructions": "Press Space to pick up the category. The up and down arrows move it; the side arrows put it under the category above or bring it back to the main level. Press Space to drop it, or Escape to cancel.",
       "liftedTop": "Picked up {name}. It is main category {position} of {total}.",
