@@ -146,3 +146,99 @@ it("names three changed fields and counts the rest", () => {
     screen.getByText("نص الإعلان بالعربية، نص الإعلان بالإنجليزية، رابط الإعلان، و٢ غيرها"),
   ).toBeVisible();
 });
+
+/** Every field the catalogue entities write to the log, read from real entries (004). */
+const catalogFields: Record<string, string[]> = {
+  Category:
+    "bannerImageUrl descriptionAr descriptionEn displayOrder homeProductsCount imageUrl isActive isDeleted nameAr nameEn parentId seoDescriptionAr seoDescriptionEn seoTitleAr seoTitleEn showOnHome slug".split(
+      " ",
+    ),
+  Product:
+    "ageGroupId bestSellerOrder careAr careEn categoryId compareAtPrice costPrice descriptionHtmlAr descriptionHtmlEn displayOrder fitId isBestSeller isDeleted materialId modelInfoAr modelInfoEn nameAr nameEn newUntil price productTypeId publishedAt ratingAverage ratingCount searchKeywordsAr searchKeywordsEn seasonId seoDescriptionAr seoDescriptionEn seoTitleAr seoTitleEn shortDescriptionAr shortDescriptionEn slug soldCount status videoUrl weightGrams".split(
+      " ",
+    ),
+  ProductVariant:
+    "colorId hasStockHistory isActive isRetired productId sizeId sku stockQuantity".split(" "),
+  ProductImage:
+    "altAr altEn colorId displayOrder height productId storageKey url width widths".split(" "),
+  Color: "displayOrder hex isActive nameAr nameEn slug".split(" "),
+  AgeGroup: "minAge maxAge nameAr slug".split(" "),
+  Size: "code displayOrder group isActive".split(" "),
+  SizeGuide: "categoryId notesAr notesEn productTypeId table titleAr titleEn".split(" "),
+};
+const catalogEntities = [
+  ...Object.keys(catalogFields),
+  "ProductType",
+  "Tag",
+  "Material",
+  "Occasion",
+  "Season",
+  "Fit",
+];
+
+describe.each(["ar", "en"] as const)("catalogue in %s", (locale) => {
+  it.each(Object.entries(catalogFields).flatMap(([e, fields]) => fields.map((f) => [e, f])))(
+    "names %s.%s",
+    (entity, field) => expect(texts(locale).field(field, entity)).not.toBe(field),
+  );
+});
+
+// English names can be the same as the API's ("Product"), so only Arabic proves a translation.
+it.each(catalogEntities)("names the catalogue entity %s", (entity) =>
+  expect(texts().entity(entity)).not.toBe(entity),
+);
+
+describe("catalogue values", () => {
+  it("shows prices with their currency and the status in words", () => {
+    const { value } = texts("en");
+    expect(value("price", 1250, "Product")).toBe("1,250 EGP");
+    expect(value("costPrice", null, "Product")).toBe("—");
+    expect(value("status", "Archived", "Product")).toBe("Archived");
+    expect(texts().value("status", "Active", "Product")).toBe("منشور");
+    expect(value("group", "Shoes", "Size")).toBe("Shoes");
+    expect(value("newUntil", "2027-01-15", "Product")).toBe("15 January 2027");
+  });
+
+  it("uses words for being on in categories, lookups and variants", () => {
+    const { value } = texts();
+    expect(value("isActive", false, "Category")).toBe("مخفي");
+    expect(value("isActive", true, "Color")).toBe("ظاهر");
+    expect(value("isActive", false, "ProductVariant")).toBe("متوقف");
+  });
+
+  it("sums up a size guide table instead of printing it", () => {
+    const table = JSON.stringify({
+      columns: Array.from({ length: 6 }, (_, i) => ({ headerAr: `ع${i}`, headerEn: `C${i}` })),
+      rows: Array.from({ length: 12 }, () => Array.from({ length: 6 }, () => "100")),
+    });
+    expect(texts("en").value("table", table, "SizeGuide")).toBe("12 rows × 6 columns");
+    expect(texts().value("table", table, "SizeGuide")).toBe("١٢ صفاً × ٦ أعمدة");
+  });
+
+  it("shows a long rich description as cut text", () => {
+    const html = `<h2>عن القطعة</h2><ul>${"<li>قماش ناعم</li>".repeat(100)}</ul>`;
+    const shown = texts().value("descriptionHtmlAr", html, "Product");
+    expect(shown).not.toContain("<");
+    expect(shown.length).toBeLessThanOrEqual(longValue + 1);
+  });
+
+  it("shows SKUs and slugs left to right", () => {
+    const entry = {
+      id: 2,
+      createdAt: "2026-12-18T10:00:00Z",
+      category: "Change",
+      action: "Updated",
+      entityType: "ProductVariant",
+      entityId: "7",
+      adminName: "خديجة",
+      ip: null,
+      changes: { sku: { old: null, new: "DK-12-BLK-M" } },
+    } as unknown as Entry;
+    render(
+      <NextIntlClientProvider locale="ar" messages={ar}>
+        <AuditTable entries={[entry]} admins={[]} />
+      </NextIntlClientProvider>,
+    );
+    expect(screen.getByText("DK-12-BLK-M")).toHaveAttribute("dir", "ltr");
+  });
+});

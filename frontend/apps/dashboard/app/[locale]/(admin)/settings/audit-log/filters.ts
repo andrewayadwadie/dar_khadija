@@ -19,6 +19,20 @@ export const entityTypes = [
   "Governorate",
   "HomeSection",
   "Image",
+  "Category",
+  "Product",
+  "ProductVariant",
+  "ProductImage",
+  "ProductType",
+  "AgeGroup",
+  "Color",
+  "Size",
+  "Tag",
+  "Material",
+  "Occasion",
+  "Season",
+  "Fit",
+  "SizeGuide",
 ] as const;
 
 const isDay = (text: string | null) =>

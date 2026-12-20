@@ -147,13 +147,14 @@ function Summary({ entry: { action, changes, entityType } }: { entry: Entry }) {
   if (!first) return <span className="text-ink-muted">{t("common.none")}</span>;
   if (action === "Updated" && fields.length === 1) {
     const [field, { old, new: next }] = first;
+    const dir = texts.isLatin(field) ? "ltr" : undefined;
     return (
       <span className="flex max-w-80 min-w-56 flex-wrap items-center gap-1.5 wrap-break-word">
         {/* "Active → Suspended" needs no name before it. */}
         {field !== "isActive" && field !== "isVisible" && `${texts.field(field, entityType)}: `}
-        <bdi>{cut(texts.value(field, old, entityType))}</bdi>
+        <bdi dir={dir}>{cut(texts.value(field, old, entityType))}</bdi>
         <Icon name="arrow-end" size={16} label={t("audit.after")} className="text-ink-muted" />
-        <bdi>{cut(texts.value(field, next, entityType))}</bdi>
+        <bdi dir={dir}>{cut(texts.value(field, next, entityType))}</bdi>
       </span>
     );
   }
@@ -193,12 +194,16 @@ function Changes({ changes, entity }: { changes: NonNullable<Entry["changes"]>; 
               </th>
               <td className={cell}>
                 <del className="inline-block max-w-full rounded-xs bg-danger-soft px-2.5 py-0.5 text-ink wrap-anywhere">
-                  <bdi>{texts.value(field, old, entity)}</bdi>
+                  <bdi dir={texts.isLatin(field) ? "ltr" : undefined}>
+                    {texts.value(field, old, entity)}
+                  </bdi>
                 </del>
               </td>
               <td className={cell}>
                 <ins className="inline-block max-w-full rounded-xs bg-success-soft px-2.5 py-0.5 font-medium text-ink no-underline wrap-anywhere">
-                  <bdi>{texts.value(field, next, entity)}</bdi>
+                  <bdi dir={texts.isLatin(field) ? "ltr" : undefined}>
+                    {texts.value(field, next, entity)}
+                  </bdi>
                 </ins>
               </td>
             </tr>

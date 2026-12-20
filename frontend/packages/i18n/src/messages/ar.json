@@ -362,7 +362,21 @@
         "Image": "صورة",
         "ContentPage": "صفحة",
         "Governorate": "محافظة",
-        "HomeSection": "قسم في الرئيسية"
+        "HomeSection": "قسم في الرئيسية",
+        "Category": "قسم",
+        "Product": "منتج",
+        "ProductVariant": "متغير منتج",
+        "ProductImage": "صورة منتج",
+        "ProductType": "نوع منتج",
+        "AgeGroup": "فئة عمرية",
+        "Color": "لون",
+        "Size": "مقاس",
+        "Tag": "وسم",
+        "Material": "خامة",
+        "Occasion": "مناسبة",
+        "Season": "موسم",
+        "Fit": "قَصّة",
+        "SizeGuide": "دليل مقاسات"
       },
       "fields": {
         "email": "البريد الإلكتروني",
@@ -420,7 +434,64 @@
         "imageUrl": "الصورة",
         "buttonTextAr": "نص الزر بالعربية",
         "buttonTextEn": "نص الزر بالإنجليزية",
-        "buttonLink": "رابط الزر"
+        "buttonLink": "رابط الزر",
+        "parentId": "القسم الرئيسي",
+        "slug": "الرابط المختصر",
+        "descriptionAr": "الوصف بالعربية",
+        "descriptionEn": "الوصف بالإنجليزية",
+        "bannerImageUrl": "صورة البانر",
+        "showOnHome": "الظهور في الرئيسية",
+        "homeProductsCount": "عدد المنتجات في الرئيسية",
+        "isDeleted": "محذوف",
+        "categoryId": "القسم",
+        "productTypeId": "نوع المنتج",
+        "ageGroupId": "الفئة العمرية",
+        "shortDescriptionAr": "الوصف المختصر بالعربية",
+        "shortDescriptionEn": "الوصف المختصر بالإنجليزية",
+        "descriptionHtmlAr": "الوصف بالعربية",
+        "descriptionHtmlEn": "الوصف بالإنجليزية",
+        "price": "السعر",
+        "compareAtPrice": "السعر قبل الخصم",
+        "costPrice": "سعر التكلفة",
+        "status": "الحالة",
+        "newUntil": "جديد حتى",
+        "isBestSeller": "الأكثر مبيعاً",
+        "bestSellerOrder": "الترتيب في الأكثر مبيعاً",
+        "materialId": "الخامة",
+        "fitId": "القَصّة",
+        "seasonId": "الموسم",
+        "careAr": "العناية بالعربية",
+        "careEn": "العناية بالإنجليزية",
+        "modelInfoAr": "مقاس العارضة بالعربية",
+        "modelInfoEn": "مقاس العارضة بالإنجليزية",
+        "videoUrl": "رابط الفيديو",
+        "weightGrams": "الوزن بالجرام",
+        "searchKeywordsAr": "كلمات البحث بالعربية",
+        "searchKeywordsEn": "كلمات البحث بالإنجليزية",
+        "ratingAverage": "متوسط التقييم",
+        "ratingCount": "عدد التقييمات",
+        "soldCount": "عدد القطع المبيعة",
+        "productId": "المنتج",
+        "colorId": "اللون",
+        "sizeId": "المقاس",
+        "sku": "رمز المخزون (SKU)",
+        "stockQuantity": "الكمية في المخزون",
+        "hasStockHistory": "له حركات مخزون",
+        "isRetired": "متوقف نهائياً",
+        "storageKey": "مكان الحفظ",
+        "width": "العرض",
+        "height": "الارتفاع",
+        "widths": "المقاسات المحفوظة",
+        "altAr": "النص البديل بالعربية",
+        "altEn": "النص البديل بالإنجليزية",
+        "hex": "كود اللون",
+        "code": "الرمز",
+        "group": "مجموعة المقاسات",
+        "minAge": "أقل عمر",
+        "maxAge": "أكبر عمر",
+        "notesAr": "الملاحظات بالعربية",
+        "notesEn": "الملاحظات بالإنجليزية",
+        "table": "الجدول"
       },
       "entityFields": {
         "Governorate": {
@@ -428,11 +499,25 @@
         },
         "SocialLink": {
           "isActive": "الظهور"
+        },
+        "Category": {
+          "isActive": "الظهور"
+        },
+        "ProductVariant": {
+          "isActive": "البيع"
+        },
+        "ProductImage": {
+          "url": "رابط الصورة"
         }
       },
       "inDraft": "{field} (المسودة)",
       "inPublished": "{field} (المنشور)",
-      "more": "و{shown} غيرها"
+      "more": "و{shown} غيرها",
+      "values": {
+        "on": "متاح",
+        "off": "متوقف",
+        "table": "{rows, plural, zero {لا صفوف} one {صف واحد} two {صفان} few {{rowsShown} صفوف} other {{rowsShown} صفاً}} × {columns, plural, zero {لا أعمدة} one {عمود واحد} two {عمودان} few {{columnsShown} أعمدة} other {{columnsShown} عموداً}}"
+      }
     },
     "profile": {
       "title": "الملف الشخصي",

@@ -362,7 +362,21 @@
         "Image": "Image",
         "ContentPage": "Page",
         "Governorate": "Governorate",
-        "HomeSection": "Home section"
+        "HomeSection": "Home section",
+        "Category": "Category",
+        "Product": "Product",
+        "ProductVariant": "Product variant",
+        "ProductImage": "Product image",
+        "ProductType": "Product type",
+        "AgeGroup": "Age group",
+        "Color": "Colour",
+        "Size": "Size",
+        "Tag": "Tag",
+        "Material": "Material",
+        "Occasion": "Occasion",
+        "Season": "Season",
+        "Fit": "Fit",
+        "SizeGuide": "Size guide"
       },
       "fields": {
         "email": "Email",
@@ -420,7 +434,64 @@
         "imageUrl": "Image",
         "buttonTextAr": "Button text in Arabic",
         "buttonTextEn": "Button text in English",
-        "buttonLink": "Button link"
+        "buttonLink": "Button link",
+        "parentId": "Parent category",
+        "slug": "Slug",
+        "descriptionAr": "Arabic description",
+        "descriptionEn": "English description",
+        "bannerImageUrl": "Banner image",
+        "showOnHome": "Shown on home",
+        "homeProductsCount": "Products on home",
+        "isDeleted": "Deleted",
+        "categoryId": "Category",
+        "productTypeId": "Product type",
+        "ageGroupId": "Age group",
+        "shortDescriptionAr": "Arabic short description",
+        "shortDescriptionEn": "English short description",
+        "descriptionHtmlAr": "Arabic description",
+        "descriptionHtmlEn": "English description",
+        "price": "Price",
+        "compareAtPrice": "Price before discount",
+        "costPrice": "Cost price",
+        "status": "Status",
+        "newUntil": "New until",
+        "isBestSeller": "Best seller",
+        "bestSellerOrder": "Best seller position",
+        "materialId": "Material",
+        "fitId": "Fit",
+        "seasonId": "Season",
+        "careAr": "Arabic care",
+        "careEn": "English care",
+        "modelInfoAr": "Arabic model info",
+        "modelInfoEn": "English model info",
+        "videoUrl": "Video link",
+        "weightGrams": "Weight (g)",
+        "searchKeywordsAr": "Arabic search words",
+        "searchKeywordsEn": "English search words",
+        "ratingAverage": "Average rating",
+        "ratingCount": "Ratings",
+        "soldCount": "Pieces sold",
+        "productId": "Product",
+        "colorId": "Colour",
+        "sizeId": "Size",
+        "sku": "SKU",
+        "stockQuantity": "Stock",
+        "hasStockHistory": "Has stock history",
+        "isRetired": "Retired",
+        "storageKey": "Storage key",
+        "width": "Width",
+        "height": "Height",
+        "widths": "Stored widths",
+        "altAr": "Arabic alt text",
+        "altEn": "English alt text",
+        "hex": "Colour code",
+        "code": "Code",
+        "group": "Size group",
+        "minAge": "Minimum age",
+        "maxAge": "Maximum age",
+        "notesAr": "Arabic notes",
+        "notesEn": "English notes",
+        "table": "Table"
       },
       "entityFields": {
         "Governorate": {
@@ -428,11 +499,25 @@
         },
         "SocialLink": {
           "isActive": "Visibility"
+        },
+        "Category": {
+          "isActive": "Visibility"
+        },
+        "ProductVariant": {
+          "isActive": "On sale"
+        },
+        "ProductImage": {
+          "url": "Image link"
         }
       },
       "inDraft": "{field} (draft)",
       "inPublished": "{field} (published)",
-      "more": "and {shown} more"
+      "more": "and {shown} more",
+      "values": {
+        "on": "On sale",
+        "off": "Stopped",
+        "table": "{rows, plural, one {1 row} other {{rowsShown} rows}} × {columns, plural, one {1 column} other {{columnsShown} columns}}"
+      }
     },
     "profile": {
       "title": "Profile",
