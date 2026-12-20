@@ -1,6 +1,6 @@
 import { ApiProvider } from "@dar-khadija/api-client";
 import { LocaleProvider } from "@dar-khadija/ui";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -174,6 +174,11 @@ async function answer(request: Request): Promise<Response> {
     const rows = (body as { rows: ProductView["variants"] }).rows;
     return next({ variants: rows.map((row, at) => ({ ...row, id: at + 1 })) });
   }
+  if (request.method === "PATCH" && path.endsWith("/best-seller")) {
+    // The flag changes the row version too, but answers with the card, not the product.
+    next({ isBestSeller: (body as { isBestSeller: boolean }).isBestSeller });
+    return Response.json({ id: stored.id, isBestSeller: stored.isBestSeller });
+  }
   if (request.method === "POST" && path.endsWith("/publish")) {
     return next({ status: "Active", publishedAt: "2026-12-19T10:00:00Z" });
   }
@@ -284,6 +289,28 @@ it("saves the matrix after the fields, under the version the first save returned
     sizeIds: [],
     rows: [{ colorId: 3, sizeId: null, sku: null, stockQuantity: 0, isActive: true }],
   });
+});
+
+it("flags a best seller on its own call, and saves next under the version it made", async () => {
+  show();
+  await loaded();
+
+  await userEvent.click(screen.getByLabelText(t.bestSeller));
+  await userEvent.click(screen.getByRole("button", { name: t.saveDraft }));
+
+  await screen.findByText(t.draftSaved);
+  expect(sent("PATCH", "/products/7/best-seller").map(({ body }) => body)).toEqual([
+    { isBestSeller: true },
+  ]);
+  expect(sent("PUT", "/products/7")).toHaveLength(0);
+  expect(screen.getByLabelText(t.bestSeller)).toBeChecked();
+
+  await userEvent.type(screen.getByLabelText(t.weight), "650");
+  await userEvent.click(screen.getByRole("button", { name: t.saveDraft }));
+
+  await waitFor(() =>
+    expect(sent("PUT", "/products/7")[0]?.body).toMatchObject({ rowVersion: "00000000000007D2" }),
+  );
 });
 
 it("checks the prices before sending", async () => {

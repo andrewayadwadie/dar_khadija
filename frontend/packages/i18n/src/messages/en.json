@@ -1232,7 +1232,53 @@
         "variantsField": "Colours and sizes",
         "pictures": "Pictures",
         "nothing": "—",
-        "weightError": "A whole number from 1 to {max} grams."
+        "weightError": "A whole number from 1 to {max} grams.",
+        "bestSeller": "Best seller",
+        "bestSellerHint": "Goes last in the best sellers. You can move it there."
+      },
+      "arrange": {
+        "title": "Arrange products: {name}",
+        "metaTitle": "Arrange products",
+        "breadcrumb": "Arrange products",
+        "lead": "This is the order of the category page. The first {count} show in the category's row on the home page.",
+        "leadNoHome": "This is the order of the category page.",
+        "leadReadOnly": "The products of this category, in the order shoppers see them.",
+        "category": "Category",
+        "search": "Search the products of this category",
+        "searchPlaceholder": "Search for a product in this category",
+        "count": "{count, plural, =0 {No products} one {{shown} product} other {{shown} products}}",
+        "hiddenNote": "Drafts and archived products keep their place, but shoppers do not see them.",
+        "filteredNote": "Clear the search to change the order.",
+        "noMatch": "No product of this category matches this search.",
+        "gridLabel": "Products of {name}",
+        "homeLine": "Home page row: the first {count}",
+        "loading": "Loading the products",
+        "empty": "This category has no products yet.",
+        "missing": "This category does not exist any more.",
+        "back": "Back to the categories",
+        "leave": "The new order is not saved. Leave without saving it?",
+        "order": {
+          "changed": "{count, plural, one {{shown} product moved} other {{shown} products moved}}",
+          "detail": "The store shows the new order a few seconds after you save it.",
+          "save": "Save order",
+          "discard": "Undo",
+          "saved": "Order saved"
+        }
+      },
+      "bestSellers": {
+        "title": "Best sellers",
+        "lead": "Products from any category, in their own order. The home page shows the first {count}.",
+        "leadReadOnly": "The best sellers, in the order shoppers see them.",
+        "add": "Add products",
+        "addNote": "A product you mark as a best seller goes last. Mark it in the product editor or in the products list.",
+        "gridLabel": "Best sellers",
+        "homeLine": "Home page: the first {count}",
+        "remove": "Remove {name} from the best sellers",
+        "removed": "{name} is no longer a best seller",
+        "removeFailed": "{name} could not be removed. Try again.",
+        "loading": "Loading the best sellers",
+        "empty": "No best sellers yet. Mark products as best sellers to show them here.",
+        "leave": "The new order is not saved. Leave without saving it?"
       }
     },
     "table": {

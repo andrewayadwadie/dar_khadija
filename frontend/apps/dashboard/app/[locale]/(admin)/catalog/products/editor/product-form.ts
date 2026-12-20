@@ -58,6 +58,8 @@ export type ProductValues = Record<TextName, string> &
     weightGrams: string;
     tagIds: number[];
     occasionIds: number[];
+    /** Sent on its own after the other saves: the API keeps the best sellers' order apart. */
+    isBestSeller: boolean;
     matrix: MatrixValue;
     images: ProductImage[];
   };
@@ -128,6 +130,7 @@ export function toValues(product: ProductView | null): ProductValues {
     seoDescriptionEn: text(p?.seoDescriptionEn ?? null),
     tagIds: p?.tagIds ?? [],
     occasionIds: p?.occasionIds ?? [],
+    isBestSeller: p?.isBestSeller ?? false,
     matrix: matrixOf(p?.variants ?? []),
     images: p?.images ?? [],
   };
@@ -184,10 +187,15 @@ export function toVariants(matrix: MatrixValue, rowVersion: string): Schemas["Sa
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
-/** Which of the three saves the changes need. The pictures' files are saved when they are added. */
+/** Which of the saves the changes need. The pictures' files are saved when they are added. */
 export function changesIn(base: ProductValues, mine: ProductValues) {
-  const { matrix, images, ...fields } = mine;
-  const { matrix: baseMatrix, images: baseImages, ...baseFields } = base;
+  const { matrix, images, isBestSeller, ...fields } = mine;
+  const {
+    matrix: baseMatrix,
+    images: baseImages,
+    isBestSeller: wasBestSeller,
+    ...baseFields
+  } = base;
   const order = (list: ProductImage[]) => list.map((image) => image.id);
   const describedOf = (list: ProductImage[]) =>
     list.map(({ id, altAr, altEn, colorId }) => ({ id, altAr, altEn, colorId }));
@@ -200,6 +208,7 @@ export function changesIn(base: ProductValues, mine: ProductValues) {
     matrix: !same(matrix, baseMatrix),
     order: !same(order(images), order(baseImages)),
     described,
+    bestSeller: isBestSeller !== wasBestSeller,
   };
 }
 
@@ -334,6 +343,7 @@ export function productSchema(t: T, num: (value: number) => string) {
       seoDescriptionEn: limited(MAX.seoDescription),
       tagIds: z.array(z.number()).max(MAX.links),
       occasionIds: z.array(z.number()).max(MAX.links),
+      isBestSeller: z.boolean(),
       matrix: z.custom<MatrixValue>(),
       images: z.custom<ProductImage[]>(),
     })

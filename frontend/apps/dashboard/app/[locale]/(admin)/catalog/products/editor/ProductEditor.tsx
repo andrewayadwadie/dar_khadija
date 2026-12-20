@@ -5,6 +5,7 @@ import {
   Alert,
   Badge,
   Button,
+  Checkbox,
   Icon,
   Modal,
   Select,
@@ -263,6 +264,7 @@ function ProductForm({ saved, lookups, categories, lowStockThreshold }: ProductF
   const orderImages = api.useMutation("put", "/api/v1/admin/products/{id}/images/order");
   const publishProduct = api.useMutation("post", "/api/v1/admin/products/{id}/publish");
   const archiveProduct = api.useMutation("post", "/api/v1/admin/products/{id}/archive");
+  const setBestSeller = api.useMutation("patch", "/api/v1/admin/products/{id}/best-seller");
 
   /** Known once the first save has made the product. */
   const productId = useRef(saved?.id ?? null);
@@ -320,7 +322,13 @@ function ProductForm({ saved, lookups, categories, lowStockThreshold }: ProductF
   const values = useWatch({ control: form.control }) as ProductValues;
   const missing = missingIn(values);
 
-  /** Up to four calls, each with the row version the last one returned. */
+  /** The best-seller flag has its own call, last, because it changes the row version the others send. */
+  async function flag(id: number, isBestSeller: boolean) {
+    await setBestSeller.mutateAsync({ params: { path: { id } }, body: { isBestSeller } });
+    return queryClient.fetchQuery({ ...queryOf(id), staleTime: 0 });
+  }
+
+  /** Up to five calls, each with the row version the last one returned. */
   async function send(values: ProductValues, version: string): Promise<ProductView | null> {
     let id = productId.current;
     let latest: ProductView | null = null;
@@ -334,6 +342,7 @@ function ProductForm({ saved, lookups, categories, lowStockThreshold }: ProductF
             body: toVariants(values.matrix, latest.rowVersion),
           });
         }
+        if (values.isBestSeller) latest = await flag(id, true);
         return latest;
       }
 
@@ -370,6 +379,7 @@ function ProductForm({ saved, lookups, categories, lowStockThreshold }: ProductF
           body: { rowVersion, ids: values.images.map((image) => image.id) },
         });
       }
+      if (changes.bestSeller) latest = await flag(id, values.isBestSeller);
       return latest ?? settings.base;
     } catch (failure) {
       // What was saved before the failure stays saved: the form moves on to it.
@@ -889,6 +899,12 @@ function ProductForm({ saved, lookups, categories, lowStockThreshold }: ProductF
               label={t("ageGroup")}
               items={lookups["age-groups"]}
               error={errorOf("ageGroupId")}
+              disabled={readOnly}
+            />
+            <Checkbox
+              {...form.register("isBestSeller")}
+              label={t("bestSeller")}
+              description={base?.isBestSeller ? undefined : t("bestSellerHint")}
               disabled={readOnly}
             />
           </Card>

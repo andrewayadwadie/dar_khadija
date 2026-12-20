@@ -81,9 +81,7 @@ export function SortableGrid<T extends { id: number }>({
     const place = to === "top" ? 0 : items.length - 1;
     if (from < 0 || from === place) return;
     follow.current = item.id;
-    setSaid(
-      t("moved", { name: nameOf(item), position: num(place + 1), total: num(items.length) }),
-    );
+    setSaid(t("moved", { name: nameOf(item), position: num(place + 1), total: num(items.length) }));
     onReorder(arrayMove(items, from, place));
   }
 
@@ -192,7 +190,8 @@ function GridCard({
     isDragging,
   } = useSortable({ id, attributes: { roleDescription: t("role") } });
 
-  const move = "grid size-9 place-items-center rounded-pill border border-line text-ink-muted transition duration-fast hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent";
+  const move =
+    "grid size-9 place-items-center rounded-pill border border-line text-ink-muted transition duration-fast hover:bg-surface-sunken disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:bg-transparent";
 
   return (
     <>
@@ -267,7 +266,10 @@ function GridCard({
         <div className="min-w-0">{children}</div>
       </li>
       {divider && (
-        <li aria-hidden className="col-span-full flex items-center gap-3 text-label text-accent-text">
+        <li
+          aria-hidden
+          className="col-span-full flex items-center gap-3 text-label text-accent-text"
+        >
           <span className="h-0 flex-1 border-t-2 border-dashed border-primary" />
           {divider}
           <span className="h-0 flex-1 border-t-2 border-dashed border-primary" />

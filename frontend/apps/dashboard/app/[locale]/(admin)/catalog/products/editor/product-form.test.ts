@@ -104,8 +104,14 @@ it("finds which saves the changes need", () => {
     matrix: false,
     order: false,
     described: [],
+    bestSeller: false,
   });
   expect(changesIn(base, { ...base, price: "120" }).fields).toBe(true);
+  // The flag has its own call, so it is not a field change.
+  expect(changesIn(base, { ...base, isBestSeller: true })).toMatchObject({
+    fields: false,
+    bestSeller: true,
+  });
   const moved = changesIn(base, { ...base, images: [image(2), image(1, { altEn: "Front" })] });
   expect(moved).toMatchObject({ fields: false, order: true });
   expect(moved.described.map((each) => each.id)).toEqual([1]);

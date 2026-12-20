@@ -201,7 +201,7 @@ function countErrors(errors: FieldErrors | unknown): number {
 }
 
 /** Asks first when she closes the page or follows a link with changes that are not saved. */
-function useUnsavedWarning(unsaved: boolean, question: string) {
+export function useUnsavedWarning(unsaved: boolean, question: string) {
   useEffect(() => {
     if (!unsaved) return;
 

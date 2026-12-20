@@ -153,9 +153,9 @@ it("moves a card with the mouse", async () => {
 it("draws the line after the cards the home page shows", () => {
   open("en", { homeCount: 2 });
 
-  const line = screen.getByText("Home row");
+  const line = screen.getByText("Home row").closest("li");
   const cards = Array.from(document.querySelectorAll("li"));
-  expect(cards.indexOf(line.closest("li")!)).toBe(2);
+  expect(line && cards.indexOf(line)).toBe(2);
 });
 
 it("has no line when every card fits on the home page", () => {
