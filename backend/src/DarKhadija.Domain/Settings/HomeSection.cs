@@ -6,12 +6,12 @@ using DarKhadija.Domain.ValueObjects;
 namespace DarKhadija.Domain.Settings;
 
 /// <summary>
-/// One part of the home page. The seven are inserted by their migration and never added or removed; the
+/// One part of the home page. The eight are inserted by their migration and never added or removed; the
 /// owner orders them, hides them and changes their titles and settings.
 /// </summary>
 public sealed class HomeSection : AuditableEntity<int>, IAudited, IOrdered
 {
-    public const int Count = 7;
+    public const int Count = 8;
 
     public const int MaxTitleLength = 100;
 

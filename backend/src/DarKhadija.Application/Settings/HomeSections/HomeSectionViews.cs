@@ -32,7 +32,7 @@ public sealed record HomeSectionView(
     }
 }
 
-/// <summary>The home sections tab: all seven, in order, and who saved them last.</summary>
+/// <summary>The home sections tab: all eight, in order, and who saved them last.</summary>
 public sealed record HomeSectionsSettings(IReadOnlyList<HomeSectionView> Sections, DateTime? SavedAt, string? SavedBy);
 
 /// <summary>A shown section, in one language. 005 adds the products and reviews it needs.</summary>

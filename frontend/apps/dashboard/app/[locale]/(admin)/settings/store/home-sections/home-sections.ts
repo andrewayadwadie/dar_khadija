@@ -20,6 +20,7 @@ export const LIMITS = {
 
 export const sectionTypes = [
   "Hero",
+  "CategoryTiles",
   "BestSellers",
   "CategoryRows",
   "NewIn",
@@ -32,7 +33,11 @@ export const sectionTypes = [
 export type Kind = "banner" | "list" | "none";
 
 export const kindOf = (type: HomeSectionType): Kind =>
-  type === "Hero" || type === "PromoBand" ? "banner" : type === "Newsletter" ? "none" : "list";
+  type === "Hero" || type === "PromoBand"
+    ? "banner"
+    : type === "Newsletter" || type === "CategoryTiles"
+      ? "none"
+      : "list";
 
 export const countRange = (type: HomeSectionType) =>
   type === "CustomerReviews" ? LIMITS.reviews : LIMITS.products;

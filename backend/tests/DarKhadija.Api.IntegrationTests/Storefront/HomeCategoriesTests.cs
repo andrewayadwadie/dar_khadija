@@ -90,7 +90,7 @@ public sealed class HomeCategoriesTests(Backing backing) : IAsyncLifetime
         (await _owner.DeleteAsync($"/products/{deleted}")).Ok();
         await CategoryAsync("Empty");
         var empty = await HomeAsync();
-        Assert.DoesNotContain(empty.Sections, section => section.Type is HomeSectionType.CategoryRows or (HomeSectionType)8);
+        Assert.DoesNotContain(empty.Sections, section => section.Type is HomeSectionType.CategoryRows or HomeSectionType.CategoryTiles);
 
         var child = await CategoryAsync("Child", parent, show: false);
         var only = await PublishAsync(child, "Child dress");
@@ -161,7 +161,7 @@ public sealed class HomeCategoriesTests(Backing backing) : IAsyncLifetime
         Assert.Single(home.Sections, section => section.Type == HomeSectionType.CategoryRows).Rows!;
 
     private static IReadOnlyList<HomeCategoryTile> Tiles(HomeView home) =>
-        Assert.Single(home.Sections, section => section.Type == (HomeSectionType)8).Tiles!;
+        Assert.Single(home.Sections, section => section.Type == HomeSectionType.CategoryTiles).Tiles!;
 
     private static IEnumerable<int> Ids(HomeCategoryRow row) => row.Products.Select(product => product.Id);
 
