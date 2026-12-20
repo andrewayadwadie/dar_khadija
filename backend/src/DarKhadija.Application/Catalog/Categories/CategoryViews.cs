@@ -19,7 +19,7 @@ public sealed record CategoryView(
 /// <summary>One category in the tree, with its children in order (top categories only have any).</summary>
 public sealed record CategoryNode(
     int Id, string NameAr, string NameEn, string Slug, string? ImageUrl,
-    int DisplayOrder, bool ShowOnHome, bool IsActive, IReadOnlyList<CategoryNode> Children);
+    int DisplayOrder, bool ShowOnHome, bool IsActive, int ProductCount, IReadOnlyList<CategoryNode> Children);
 
 /// <summary>What the dashboard sends to add or change a category. An empty slug is made from the English name.</summary>
 public sealed record CategoryBody(

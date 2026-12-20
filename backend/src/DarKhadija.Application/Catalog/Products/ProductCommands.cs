@@ -398,7 +398,11 @@ internal sealed class ProductStore(IAppDbContext db)
 
     /// <summary>Unique among products; an old slug of another product counts as taken (FR-011).</summary>
     public Task<Result<Slug>> ChooseSlugAsync(int? exceptId, IProductFields fields, CancellationToken cancellationToken) =>
-        db.ChooseAsync(SlugOwner.Product, exceptId, fields.Slug, fields.NameEn, fields.NameAr, (candidates, token) => db.Products
+        ChooseSlugAsync(exceptId, fields.Slug, fields.NameEn, fields.NameAr, cancellationToken);
+
+    /// <inheritdoc cref="ChooseSlugAsync(int?, IProductFields, CancellationToken)"/>
+    public Task<Result<Slug>> ChooseSlugAsync(int? exceptId, string? typed, string? nameEn, string? nameAr, CancellationToken cancellationToken) =>
+        db.ChooseAsync(SlugOwner.Product, exceptId, typed, nameEn, nameAr, (candidates, token) => db.Products
             .Where(product => product.Id != exceptId && candidates.Contains(product.Slug))
             .Select(product => product.Slug)
             .ToListAsync(token), cancellationToken);

@@ -23,7 +23,7 @@
 
 **Purpose**: designs checked, packages ready, image formats settled.
 
-- [ ] T001 Confirm approved light Arabic designs exist in `docs/design/004/`, with a `README.md` like the one in `docs/design/003/`, for the category tree with its edit drawer, product list with bulk bar, product editor (with variant matrix and image manager), arrange-in-category view, best sellers, lookups list and form, size guide editor, stock history with the adjust dialog, and the low-stock list (desktop and mobile); if any is missing, ask Andrew and block only the screen tasks listed under Dependencies
+- [X] T001 Confirm approved light Arabic designs exist in `docs/design/004/`, with a `README.md` like the one in `docs/design/003/`, for the category tree with its edit drawer, product list with bulk bar, product editor (with variant matrix and image manager), arrange-in-category view, best sellers, lookups list and form, size guide editor, stock history with the adjust dialog, and the low-stock list (desktop and mobile); if any is missing, ask Andrew and block only the screen tasks listed under Dependencies
 - [X] T002 [P] Add `@tanstack/react-table` to `frontend/pnpm-workspace.yaml` and `frontend/apps/dashboard/package.json`
 - [X] T003 [P] Check whether the SkiaSharp build decodes AVIF with a small fixture in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/Fixtures/` and a test in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/AvifDecodeTests.cs`; record the result under Key design points: Images in `specs/004-catalog-management/plan.md`; if it does not decode, remove AVIF from FR-006 in `specs/004-catalog-management/spec.md` and refuse it with `IMAGE_INVALID`
 
@@ -46,8 +46,8 @@
 ### Frontend
 
 - [X] T011 Add a Catalogue section (categories, products, best sellers, lookups, low stock) under `/catalog/` for `catalog.read` to `frontend/apps/dashboard/lib/navigation.ts`, with `CATALOG/layout.tsx` and WriteAccess in `frontend/apps/dashboard/lib/write-access.tsx` (the 003 settings read-only context, made shared) that drives the read-only mode; write failing tests first in `frontend/apps/dashboard/lib/write-access.test.tsx`
-- [ ] T012 [P] Build BilingualFields (AR | EN tabs per field group with completeness dots, writing direction by content language) in `frontend/apps/dashboard/components/BilingualFields.tsx`; write failing tests first in `frontend/apps/dashboard/components/BilingualFields.test.tsx`: tab switching by keyboard, a dot for each empty required field, direction per language (depends on T001)
-- [ ] T013 [P] Build DataTable on TanStack Table (sorting, paging in the API's `{ items, page, pageSize, total }` shape, row selection, loading, empty and error states, Arabic-Indic digits in Arabic) in `frontend/apps/dashboard/components/DataTable.tsx`; write failing tests first in `frontend/apps/dashboard/components/DataTable.test.tsx` (depends on T001, T002)
+- [X] T012 [P] Build BilingualFields (AR | EN tabs per field group with completeness dots, writing direction by content language) in `frontend/apps/dashboard/components/BilingualFields.tsx`; write failing tests first in `frontend/apps/dashboard/components/BilingualFields.test.tsx`: tab switching by keyboard, a dot for each empty required field, direction per language (depends on T001)
+- [X] T013 [P] Build DataTable on TanStack Table (sorting, paging in the API's `{ items, page, pageSize, total }` shape, row selection, loading, empty and error states, Arabic-Indic digits in Arabic) in `frontend/apps/dashboard/components/DataTable.tsx`; write failing tests first in `frontend/apps/dashboard/components/DataTable.test.tsx` (depends on T001, T002)
 
 **Checkpoint**: lookups exist and can be managed through the API; a test change clears the new tags on the storefront.
 
@@ -69,9 +69,9 @@
 - [X] T016 [US1] Implement Category (Reparent, Rename, SetActive, SoftDelete; depth ≤ 2) in `backend/src/DarKhadija.Domain/Catalog/Category.cs` (plan.md, Data model: Category), configure it, and create the `Categories` migration (depends on T005, T014)
 - [X] T017 [US1] Implement Create, Update, SetActive, Delete, Reorder (whole tree, `DisplayOrder` rewritten 1..n per parent in one statement; plan.md, Key design points: Ordering) and ListAdminTree in `backend/src/DarKhadija.Application/Catalog/Categories/` (depends on T015, T016)
 - [X] T018 [US1] Map the category routes (plan.md, Contracts: Categories) in `backend/src/DarKhadija.Api/Endpoints/Admin/CategoriesEndpoints.cs`, and let `POST /admin/uploads/images` in `backend/src/DarKhadija.Api/Endpoints/Admin/UploadsEndpoints.cs` accept `catalog.write` as well as `settings.write` (update its policy row and `UploadTests.cs`) (depends on T017)
-- [ ] T019 [P] [US1] Build SortableTree (two levels, drag to reorder or into a parent, a third level refused with a message, keyboard moves and screen-reader announcements in both languages) in `frontend/apps/dashboard/components/SortableTree.tsx`, reusing the sensors of `SortableList.tsx`; write failing tests first in `frontend/apps/dashboard/components/SortableTree.test.tsx` (depends on T001)
-- [ ] T020 [US1] Build the categories screen in `CATALOG/categories/`: the tree with active and home marks, a drawer to create and edit (BilingualFields, slug, ImageField for image and banner, parent, show on home, home product count, SEO), deactivate, and delete that explains `CATEGORY_HAS_PRODUCTS` and offers to deactivate instead (depends on T011, T012, T018, T019)
-- [ ] T021 [US1] Write `frontend/e2e/catalog-categories.spec.ts` against the real API: create a parent and a child, reorder by mouse and by keyboard, refuse a third level, deactivate, and refuse deleting a parent; include it in the one-worker project of `frontend/playwright.config.ts` (depends on T020)
+- [X] T019 [P] [US1] Build SortableTree (two levels, drag to reorder or into a parent, a third level refused with a message, keyboard moves and screen-reader announcements in both languages) in `frontend/apps/dashboard/components/SortableTree.tsx`, reusing the sensors of `SortableList.tsx`; write failing tests first in `frontend/apps/dashboard/components/SortableTree.test.tsx` (depends on T001)
+- [X] T020 [US1] Build the categories screen in `CATALOG/categories/`: the tree with active and home marks, a drawer to create and edit (BilingualFields, slug, ImageField for image and banner, parent, show on home, home product count, SEO), deactivate, and delete that explains `CATEGORY_HAS_PRODUCTS` and offers to deactivate instead (depends on T011, T012, T018, T019)
+- [X] T021 [US1] Write `frontend/e2e/catalog-categories.spec.ts` against the real API: create a parent and a child, reorder by mouse and by keyboard, refuse a third level, deactivate, and refuse deleting a parent; include it in the one-worker project of `frontend/playwright.config.ts` (depends on T020)
 
 **Checkpoint**: the category tree is run from the dashboard. Stop and check it on its own.
 
@@ -100,10 +100,10 @@
 - [X] T031 [US2] Implement Create, Update, Publish, Archive, Delete and GetForEdit in `backend/src/DarKhadija.Application/Catalog/Products/`, SaveMatrix in `backend/src/DarKhadija.Application/Catalog/Variants/` (stock changes through AdjustStock with reason Correction), and Upload, Reorder, Update and Delete in `backend/src/DarKhadija.Application/Catalog/Images/`; sanitise both descriptions with IHtmlSanitizer on every save (plan.md, Key design points: Sanitising); rebuild SearchText on every save, and for the affected products when the lookup update handler (T010) or category update handler (T017) renames a tag, colour, material or category; the matrix and image-order saves check the product's row version; the cost price is left out of answers for admins without `catalog.write`; a new product goes last in its category (depends on T024, T025, T028, T029, T030)
 - [X] T032 [US2] Implement the shopper visibility filter for 005–008 in `backend/src/DarKhadija.Application/Catalog/ShopperVisibility.cs` (depends on T027, T028)
 - [X] T033 [US2] Map the product, variant and image routes (plan.md, Contracts: Products, Variants, Images) in `backend/src/DarKhadija.Api/Endpoints/Admin/ProductsEndpoints.cs` (depends on T031)
-- [ ] T034 [P] [US2] Build VariantMatrix (colour swatches and size chips, then a grid with quantity steppers, SKU and active switch, "set all to N", zero shown as out of stock, a default row when nothing is picked) in `frontend/apps/dashboard/components/catalog/VariantMatrix.tsx`; write failing tests first in `frontend/apps/dashboard/components/catalog/VariantMatrix.test.tsx` (depends on T001)
-- [ ] T035 [P] [US2] Build ProductImageManager (drop zone, several uploads with progress, sortable thumbnails marked cover and hover, colour tag, alt text in both languages, translated errors) in `frontend/apps/dashboard/components/catalog/ProductImageManager.tsx`; write failing tests first in `frontend/apps/dashboard/components/catalog/ProductImageManager.test.tsx` (depends on T001)
-- [ ] T036 [US2] Build the product editor in `CATALOG/products/new/` and `CATALOG/products/[id]/edit/` (plan.md, Dashboard UX): two columns on desktop, sticky save bar with "save draft" and "publish", unsaved-changes guard, BilingualFields, RichTextEditor for descriptions, pickers for every lookup and tags, read-only publish date, the list of what is missing when publishing is refused, and a conflict message with a reload option that keeps what she typed, for the form, the matrix and the image order (spec.md, Edge Cases); the cost price field is hidden without `catalog.write` (depends on T011, T012, T033, T034, T035)
-- [ ] T037 [US2] Write `frontend/e2e/catalog-product.spec.ts` against the real API: a dress with 2 colours × 3 sizes and 6 images, a refused publish without English, a publish, the admin read-back, and a conflict from a second tab (depends on T036)
+- [X] T034 [P] [US2] Build VariantMatrix (colour swatches and size chips, then a grid with quantity steppers, SKU and active switch, "set all to N", zero shown as out of stock, a default row when nothing is picked) in `frontend/apps/dashboard/components/catalog/VariantMatrix.tsx`; write failing tests first in `frontend/apps/dashboard/components/catalog/VariantMatrix.test.tsx` (depends on T001)
+- [X] T035 [P] [US2] Build ProductImageManager (drop zone, several uploads with progress, sortable thumbnails marked cover and hover, colour tag, alt text in both languages, translated errors) in `frontend/apps/dashboard/components/catalog/ProductImageManager.tsx`; write failing tests first in `frontend/apps/dashboard/components/catalog/ProductImageManager.test.tsx` (depends on T001)
+- [X] T036 [US2] Build the product editor in `CATALOG/products/new/` and `CATALOG/products/[id]/edit/` (plan.md, Dashboard UX): two columns on desktop, sticky save bar with "save draft" and "publish", unsaved-changes guard, BilingualFields, RichTextEditor for descriptions, pickers for every lookup and tags, read-only publish date, the list of what is missing when publishing is refused, and a conflict message with a reload option that keeps what she typed, for the form, the matrix and the image order (spec.md, Edge Cases); the cost price field is hidden without `catalog.write` (depends on T011, T012, T033, T034, T035)
+- [X] T037 [US2] Write `frontend/e2e/catalog-product.spec.ts` against the real API: a dress with 2 colours × 3 sizes and 6 images, a refused publish without English, a publish, the admin read-back, and a conflict from a second tab (depends on T036)
 
 **Checkpoint**: products can be created and published. Stop and check it on its own.
 
@@ -124,9 +124,9 @@
 
 - [X] T040 [US3] Implement MarkBestSeller and the category move rule in `backend/src/DarKhadija.Domain/Catalog/Product.cs`, and ReorderCategoryProducts, ReorderBestSellers and SetBestSeller in `backend/src/DarKhadija.Application/Catalog/Ordering/` (plan.md, Key design points: Ordering, Best sellers) (depends on T028, T038, T039)
 - [X] T041 [US3] Map the ordering routes (plan.md, Contracts: Ordering) in `backend/src/DarKhadija.Api/Endpoints/Admin/OrderingEndpoints.cs` (depends on T040)
-- [ ] T042 [P] [US3] Build SortableGrid (product cards with drag handles, keyboard moves, "move to top" and "move to bottom", announcements in both languages) in `frontend/apps/dashboard/components/SortableGrid.tsx`; write failing tests first in `frontend/apps/dashboard/components/SortableGrid.test.tsx` (depends on T001)
-- [ ] T043 [US3] Build `CATALOG/arrange/[categoryId]/` (opened from the categories screen) and `CATALOG/best-sellers/`, and add the best-seller checkbox to the product editor in `CATALOG/products/` (depends on T020, T036, T041, T042)
-- [ ] T044 [US3] Write `frontend/e2e/catalog-arrange.spec.ts` against the real API: move a product to the top of its category by mouse and by keyboard, flag products from two categories and order them, unflag one (depends on T043)
+- [X] T042 [P] [US3] Build SortableGrid (product cards with drag handles, keyboard moves, "move to top" and "move to bottom", announcements in both languages) in `frontend/apps/dashboard/components/SortableGrid.tsx`; write failing tests first in `frontend/apps/dashboard/components/SortableGrid.test.tsx` (depends on T001)
+- [X] T043 [US3] Build `CATALOG/arrange/[categoryId]/` (opened from the categories screen) and `CATALOG/best-sellers/`, and add the best-seller checkbox to the product editor in `CATALOG/products/` (depends on T020, T036, T041, T042)
+- [X] T044 [US3] Write `frontend/e2e/catalog-arrange.spec.ts` against the real API: move a product to the top of its category by mouse and by keyboard, flag products from two categories and order them, unflag one (depends on T043)
 
 **Checkpoint**: the storefront features 005 and 006 have every order they need.
 
@@ -147,9 +147,9 @@
 
 - [X] T047 [US4] Implement SizeGuide in `backend/src/DarKhadija.Domain/Catalog/Lookups/SizeGuide.cs` (plan.md, Data model: SizeGuide), create the `SizeGuides` migration, add Delete with the in-use count to `backend/src/DarKhadija.Application/Catalog/Lookups/`, and the size guide handlers to `backend/src/DarKhadija.Application/Catalog/SizeGuides/` (depends on T028, T045, T046)
 - [X] T048 [US4] Map `DELETE /admin/lookups/{kind}/{id}` in `backend/src/DarKhadija.Api/Endpoints/Admin/LookupsEndpoints.cs` and the size guide routes in `backend/src/DarKhadija.Api/Endpoints/Admin/SizeGuidesEndpoints.cs` (depends on T047)
-- [ ] T049 [US4] Build `CATALOG/lookups/` with one screen per kind: DataTable, drag order, on/off, a form with BilingualFields (swatch picker for colours, size group for sizes, ages for age groups), and delete that explains `LOOKUP_IN_USE` and offers to deactivate (depends on T011, T012, T013, T048)
-- [ ] T050 [US4] Build the size guide editor in `CATALOG/lookups/size-guides/` (add and remove rows and columns, headers in both languages, attach to a category or a type, notes) (depends on T049)
-- [ ] T051 [US4] Write `frontend/e2e/catalog-lookups.spec.ts` against the real API: add a colour, reorder sizes, refuse deleting a used colour and deactivate it, create a size guide for a category (depends on T050)
+- [X] T049 [US4] Build `CATALOG/lookups/` with one screen per kind: DataTable, drag order, on/off, a form with BilingualFields (swatch picker for colours, size group for sizes, ages for age groups), and delete that explains `LOOKUP_IN_USE` and offers to deactivate (depends on T011, T012, T013, T048)
+- [X] T050 [US4] Build the size guide editor in `CATALOG/lookups/size-guides/` (add and remove rows and columns, headers in both languages, attach to a category or a type, notes) (depends on T049)
+- [X] T051 [US4] Write `frontend/e2e/catalog-lookups.spec.ts` against the real API: add a colour, reorder sizes, refuse deleting a used colour and deactivate it, create a size guide for a category (depends on T050)
 
 **Checkpoint**: every list the product form uses is managed in the dashboard.
 
@@ -169,8 +169,8 @@
 ### Implementation for User Story 5
 
 - [x] T054 [US5] Implement AdjustStock (locked row, inside the transaction), GetStockHistory and ListLowStock (both paged) in `backend/src/DarKhadija.Application/Catalog/Variants/`, and map them (plan.md, Contracts: Variants) in `backend/src/DarKhadija.Api/Endpoints/Admin/StockEndpoints.cs` (depends on T028, T052, T053)
-- [ ] T055 [US5] Build `CATALOG/products/[id]/stock/` (variants with stock, history table, adjust dialog with reason and note) and `CATALOG/stock/low/` (low-stock list with quick adjust), and link the stock page from the product editor (depends on T013, T036, T054)
-- [ ] T056 [US5] Write `frontend/e2e/catalog-stock.spec.ts` against the real API: restock, a refused negative change, the history line, and the low-stock list (depends on T055)
+- [x] T055 [US5] Build `CATALOG/products/[id]/stock/` (variants with stock, history table, adjust dialog with reason and note) and `CATALOG/stock/low/` (low-stock list with quick adjust), and link the stock page from the product editor (depends on T013, T036, T054)
+- [x] T056 [US5] Write `frontend/e2e/catalog-stock.spec.ts` against the real API: restock, a refused negative change, the history line, and the low-stock list (depends on T055)
 
 **Checkpoint**: stock is managed and every change is recorded.
 
@@ -184,13 +184,13 @@
 
 ### Tests for User Story 6
 
-- [ ] T057 [P] [US6] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/ProductListTests.cs`: search finds Arabic text however alef and taa marbuta are written; filters by category, status, best seller, low stock and out of stock; sorting and paging; duplicate gives a Draft with a new slug, no publish date, copied images, and variants with new SKUs and zero stock; bulk deactivate sets Archived and keeps the slug, stock and best-seller place; bulk activate skips products that fail the publish checks and returns `{ updated[], skipped[{ id, code, missing[] }] }` (FR-015); bulk move puts the products last in the new category; bulk best seller adds them last
+- [x] T057 [P] [US6] Write failing integration tests in `backend/tests/DarKhadija.Api.IntegrationTests/Catalog/ProductListTests.cs`: search finds Arabic text however alef and taa marbuta are written; filters by category, status, best seller, low stock and out of stock; sorting and paging; duplicate gives a Draft with a new slug, no publish date, copied images, and variants with new SKUs and zero stock; bulk deactivate sets Archived and keeps the slug, stock and best-seller place; bulk activate skips products that fail the publish checks and returns `{ updated[], skipped[{ id, code, missing[] }] }` (FR-015); bulk move puts the products last in the new category; bulk best seller adds them last
 
 ### Implementation for User Story 6
 
-- [ ] T058 [US6] Implement ListAdmin, Duplicate and BulkUpdate in `backend/src/DarKhadija.Application/Catalog/Products/` and map them (plan.md, Contracts: Products) in `backend/src/DarKhadija.Api/Endpoints/Admin/ProductsEndpoints.cs` (depends on T031, T040, T057)
-- [ ] T059 [US6] Build the product list in `CATALOG/products/page.tsx`: DataTable with cover, name, category, price, stock and status, search, filters kept in the address, selection with a bulk bar (activate, deactivate, move, best seller), a result summary that lists skipped products and why, and duplicate (depends on T013, T036, T058)
-- [ ] T060 [US6] Write `frontend/e2e/catalog-product-list.spec.ts` against the real API: search in Arabic, filter by low stock, duplicate, and both bulk cases above (depends on T059)
+- [x] T058 [US6] Implement ListAdmin, Duplicate and BulkUpdate in `backend/src/DarKhadija.Application/Catalog/Products/` and map them (plan.md, Contracts: Products) in `backend/src/DarKhadija.Api/Endpoints/Admin/ProductsEndpoints.cs` (depends on T031, T040, T057)
+- [X] T059 [US6] Build the product list in `CATALOG/products/page.tsx`: DataTable with cover, name, category, price, stock and status, search, filters kept in the address, selection with a bulk bar (activate, deactivate, move, best seller), a result summary that lists skipped products and why, and duplicate (depends on T013, T036, T058)
+- [X] T060 [US6] Write `frontend/e2e/catalog-product-list.spec.ts` against the real API: search in Arabic, filter by low stock, duplicate, and both bulk cases above (depends on T059)
 
 **Checkpoint**: all six stories work.
 
@@ -198,12 +198,12 @@
 
 ## Phase 9: Polish & Cross-Cutting Concerns
 
-- [ ] T061 [P] Give every new audit action and field a readable name in both languages in `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/use-entry-texts.ts`, and keep rich descriptions and big matrices from breaking `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/AuditTable.tsx`
-- [ ] T062 [P] Measure SC-001 (a 2 × 4 product with 6 images in under 5 minutes), SC-002, SC-003 (storefront refresh within 10 seconds, with the webhook on), product editor load under 500 ms and p95 of the admin catalogue reads against 300 ms; record the results in `specs/004-catalog-management/quickstart.md`
-- [ ] T063 [P] Run `/security-review` on the branch: uploads (magic bytes, sizes, storage keys), rich descriptions through IHtmlSanitizer, cost price kept out of everything but admin answers, bulk and reorder inputs, and role checks on every route; fix findings in `backend/src/` and `frontend/apps/`
-- [ ] T064 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, drag alternatives, reduced motion, no layout shift; fix in `frontend/apps/dashboard/`
-- [ ] T065 [P] Align `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
-- [ ] T066 Write `specs/004-catalog-management/quickstart.md` with a manual check per story and the image storage settings for production, then follow it from a clean database
+- [X] T061 [P] Give every new audit action and field a readable name in both languages in `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/use-entry-texts.ts`, and keep rich descriptions and big matrices from breaking `frontend/apps/dashboard/app/[locale]/(admin)/settings/audit-log/AuditTable.tsx`
+- [X] T062 [P] Measure SC-001 (a 2 × 4 product with 6 images in under 5 minutes), SC-002, SC-003 (storefront refresh within 10 seconds, with the webhook on), product editor load under 500 ms and p95 of the admin catalogue reads against 300 ms; record the results in `specs/004-catalog-management/quickstart.md`
+- [X] T063 [P] Run `/security-review` on the branch: uploads (magic bytes, sizes, storage keys), rich descriptions through IHtmlSanitizer, cost price kept out of everything but admin answers, bulk and reorder inputs, and role checks on every route; fix findings in `backend/src/` and `frontend/apps/`
+- [X] T064 [P] Check every new screen in Arabic light, then English and dark, on mobile and desktop: keyboard, focus, screen reader names, drag alternatives, reduced motion, no layout shift; fix in `frontend/apps/dashboard/`
+- [X] T065 [P] Align `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
+- [X] T066 Write `specs/004-catalog-management/quickstart.md` with a manual check per story and the image storage settings for production, then follow it from a clean database
 
 ---
 

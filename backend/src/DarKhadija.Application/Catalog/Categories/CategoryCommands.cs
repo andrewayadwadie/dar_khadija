@@ -120,13 +120,19 @@ internal sealed class ListCategoryTreeHandler(IAppDbContext db) : IQueryHandler<
         var all = await db.Categories.AsNoTracking()
             .OrderBy(category => category.DisplayOrder).ThenBy(category => category.Id)
             .ToListAsync(cancellationToken);
+        // Counted as the delete check counts, so the number on the row is the one the refusal gives.
+        var counts = await db.Products.AsNoTracking()
+            .GroupBy(product => product.CategoryId)
+            .Select(group => new { group.Key, Count = group.Count() })
+            .ToDictionaryAsync(entry => entry.Key, entry => entry.Count, cancellationToken);
         var children = all.Where(category => category.ParentId is not null).ToLookup(category => category.ParentId!.Value);
-        return [.. all.Where(category => category.ParentId is null).Select(top => Node(top, [.. children[top.Id].Select(child => Node(child, []))]))];
+        return [.. all.Where(category => category.ParentId is null)
+            .Select(top => Node(top, counts, [.. children[top.Id].Select(child => Node(child, counts, []))]))];
     }
 
-    private static CategoryNode Node(Category category, IReadOnlyList<CategoryNode> children) => new(
+    private static CategoryNode Node(Category category, Dictionary<int, int> counts, IReadOnlyList<CategoryNode> children) => new(
         category.Id, category.Name.Ar, category.Name.En, category.Slug.Value, category.ImageUrl?.Value,
-        category.DisplayOrder, category.ShowOnHome, category.IsActive, children);
+        category.DisplayOrder, category.ShowOnHome, category.IsActive, counts.GetValueOrDefault(category.Id), children);
 }
 
 internal sealed class GetCategoryHandler(IAppDbContext db) : IQueryHandler<GetCategory, CategoryView>

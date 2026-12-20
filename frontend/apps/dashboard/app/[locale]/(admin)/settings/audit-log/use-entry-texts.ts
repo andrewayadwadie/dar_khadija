@@ -12,10 +12,45 @@ export const longValue = 280;
 
 /** Page fields come as draftTitleAr or publishedTitleAr: the version, then the field. */
 const pageVersion = /^(draft|published)([A-Z].*)$/;
-const moneyFields = new Set(["shippingFee", "freeShippingThreshold"]);
-const dateFields = new Set(["publishedAt", "announcementStartsAt", "announcementEndsAt"]);
-const htmlFields = /[bB]odyHtml(Ar|En)$/;
-const isoDate = /^\d{4}-\d{2}-\d{2}T/;
+const moneyFields = new Set([
+  "shippingFee",
+  "freeShippingThreshold",
+  "price",
+  "compareAtPrice",
+  "costPrice",
+]);
+const dateFields = new Set([
+  "publishedAt",
+  "announcementStartsAt",
+  "announcementEndsAt",
+  "newUntil",
+]);
+const htmlFields = /([bB]odyHtml|descriptionHtml)(Ar|En)$/;
+const isoDate = /^\d{4}-\d{2}-\d{2}(T|$)/;
+/** Ids, codes and addresses read left to right in Arabic too. */
+const latinFields = new Set([
+  "slug",
+  "sku",
+  "hex",
+  "code",
+  "storageKey",
+  "url",
+  "videoUrl",
+  "widths",
+]);
+/** Entities whose isActive means "shown to shoppers". */
+const shownEntities = new Set([
+  "Category",
+  "ProductType",
+  "AgeGroup",
+  "Color",
+  "Size",
+  "Tag",
+  "Material",
+  "Occasion",
+  "Season",
+  "Fit",
+]);
 
 /** Words for the names in an entry. A name without a translation is shown as it is. */
 export function useEntryTexts() {
@@ -72,7 +107,9 @@ export function useEntryTexts() {
     if (item === null || item === undefined || item === "") return t("common.none");
     if (name === "isActive") {
       if (entity === "Governorate") return t(`store.shipping.${item ? "available" : "stopped"}`);
-      if (entity === "SocialLink") return t(`store.contact.${item ? "visible" : "hidden"}`);
+      if (entity === "SocialLink" || (entity && shownEntities.has(entity)))
+        return t(`store.contact.${item ? "visible" : "hidden"}`);
+      if (entity === "ProductVariant") return t(`audit.values.${item ? "on" : "off"}`);
       if (!entity || entity === "AdminUser") return t(item ? "admins.active" : "admins.suspended");
     }
     if (name === "isVisible") return t(`store.contact.${item ? "visible" : "hidden"}`);
@@ -82,7 +119,10 @@ export function useEntryTexts() {
     }
     const text = typeof item === "string" ? item : JSON.stringify(item);
     if (dateFields.has(name) && isoDate.test(text)) {
-      return `${formatDate(text, lang)} ${formatTime(text, lang)}`;
+      // newUntil is a day, with no time.
+      return text.length === 10
+        ? formatDate(text, lang)
+        : `${formatDate(text, lang)} ${formatTime(text, lang)}`;
     }
     if (name === "role") return translated("roles", text);
     if (name === "preferredTheme") return translated("profile", text);
@@ -91,8 +131,27 @@ export function useEntryTexts() {
       return translated("store.homeSections.types", text);
     if (name === "key" && entity === "ContentPage") return translated("store.pages.names", text);
     if (name === "config") return shorten(config(text));
+    if (name === "status" && entity === "Product")
+      return translated("catalog.products.statuses", text);
+    if (name === "group" && entity === "Size") return translated("catalog.lookups.groups", text);
+    if (name === "table" && entity === "SizeGuide") return table(text);
     if (htmlFields.test(name)) return shorten(plainText(text));
     return shorten(text);
+  }
+
+  /** A size guide's table is JSON: the log says how big it is, not every cell. */
+  function table(text: string) {
+    try {
+      const { columns, rows } = JSON.parse(text) as { columns?: unknown[]; rows?: unknown[] };
+      const counts = { rows: rows?.length ?? 0, columns: columns?.length ?? 0 };
+      return t("audit.values.table", {
+        ...counts,
+        rowsShown: num(counts.rows),
+        columnsShown: num(counts.columns),
+      });
+    } catch {
+      return shorten(text);
+    }
   }
 
   return {
@@ -100,6 +159,8 @@ export function useEntryTexts() {
     entity: (name: string) => translated("audit.entities", name),
     field,
     value,
+    /** Shown left to right: slugs, SKUs, colour codes and addresses. */
+    isLatin: (name: string) => latinFields.has(name),
   };
 }
 

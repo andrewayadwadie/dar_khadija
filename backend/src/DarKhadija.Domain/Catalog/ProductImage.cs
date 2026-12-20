@@ -61,6 +61,14 @@ public sealed class ProductImage : Entity<int>, IAudited, IOrdered
     public IReadOnlyList<int> StoredWidths =>
         [.. Widths.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(width => int.Parse(width, System.Globalization.CultureInfo.InvariantCulture))];
 
+    /// <summary>The same picture stored again at <paramref name="storageKey"/>, with its alt text and colour.</summary>
+    public ProductImage CopyAs(string storageKey, string url)
+    {
+        var copy = new ProductImage(storageKey, url, Width, Height, StoredWidths, Lqip);
+        copy.Describe(AltAr, AltEn, ColorId);
+        return copy;
+    }
+
     public void MoveTo(int position) => DisplayOrder = position;
 
     internal void Describe(string? altAr, string? altEn, int? colorId)

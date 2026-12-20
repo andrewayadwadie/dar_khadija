@@ -1,32 +1,31 @@
 # Dar Khadija — Data Model (SQL Server 2025, EF Core 11)
 
-> Updated 15 Dec 2026: coupons (feature 012), order snapshot fields, lookups for age group/material/occasion/season/fit, outbox, notifications. Each feature's `plan.md` holds the detailed table definitions.
+> Updated 20 Dec 2026 for the catalogue as built (004); 15 Dec 2026: coupons (feature 012), order snapshot fields, lookups for age group/material/occasion/season/fit, outbox, notifications. Each feature's `plan.md` holds the detailed table definitions.
 
 Conventions: `Id` = `int` identity unless noted (`Guid` for public tokens), all tables have `CreatedAt`, `UpdatedAt` (UTC `datetime2`). Bilingual text uses `...Ar` / `...En` columns. Money `decimal(18,2)` EGP. `DisplayOrder int` for any admin-ordered list. Catalogue tables have `IsDeleted` soft delete.
 
 ## Catalogue
-**Category** — Id, ParentId?, NameAr, NameEn, Slug (unique), ImageUrl?, DescriptionAr?, DescriptionEn?, DisplayOrder, HomeProductsCount (default 8), ShowOnHome bit, IsActive, SeoTitleAr/En?, SeoDescriptionAr/En?
+As built in 004 (20 Dec 2026).
 
-**Product** — Id, CategoryId, NameAr, NameEn, Slug (unique), DescriptionAr, DescriptionEn, ProductTypeId, AgeGroup (enum: Women, Girls, Kids), Price, CompareAtPrice?, IsBestSeller bit, BestSellerOrder?, DisplayOrder (inside category), IsActive, PublishedAt, NewUntil?, MaterialAr/En?, CareAr/En?, ModelInfoAr/En?, VideoUrl?, OccasionTags (via ProductAttribute), Season?, RatingAverage decimal(3,2), RatingCount int (denormalised), SoldCount int (denormalised, for "best selling" sort), SearchText nvarchar(max) (normalised, full-text indexed), SeoTitleAr/En?, SeoDescriptionAr/En?
+**Category** — Id, ParentId? (two levels at most), NameAr, NameEn, Slug (unique among live rows), DescriptionAr/En?, ImageUrl?, BannerImageUrl?, DisplayOrder (among its siblings), ShowOnHome bit, HomeProductsCount (default 8), IsActive, IsDeleted, SeoTitleAr/En?, SeoDescriptionAr/En?
 
-**ProductType** — Id, NameAr, NameEn, Slug, DisplayOrder (dress, abaya, bag, shoes, accessory…)
+**Product** — Id, CategoryId, ProductTypeId, AgeGroupId, NameAr?, NameEn? (a draft may be unnamed), Slug (unique among live rows), ShortDescriptionAr/En?, DescriptionHtmlAr/En? (sanitised on save), Price, CompareAtPrice?, CostPrice? (admin only), Status (Draft, Active, Archived), PublishedAt? (set on first publish), NewUntil? (date), IsBestSeller bit, BestSellerOrder?, DisplayOrder (inside its category), MaterialId?, FitId?, SeasonId?, CareAr/En?, ModelInfoAr/En?, VideoUrl?, WeightGrams?, SearchKeywordsAr/En?, SearchText (normalised, rebuilt by the app), RatingAverage decimal(3,2), RatingCount, SoldCount (denormalised), SeoTitleAr/En?, SeoDescriptionAr/En?, IsDeleted, Revision (goes up with every variant or picture change, so RowVersion changes with them), RowVersion
+- Shoppers see a product only when it is Active and its category and that category's parent are active (one shared query filter for 005–008).
 
-**Color** — Id, NameAr, NameEn, Hex, DisplayOrder (shared palette for filters)
+**ProductVariant** — Id, ProductId, ColorId?, SizeId?, Sku? (unique when set; `DK-{productId}-{first 3 letters of the colour slug}-{size code}` when left empty, with -2, -3… if taken), StockQuantity (never below 0), IsActive, HasStockHistory, IsRetired (taken out of the matrix but kept for its stock movements), RowVersion. No per-variant price: the product's Price and CompareAtPrice apply to every variant.
+- Unique (ProductId, ColorId, SizeId). In stock = any active, unretired variant with StockQuantity > 0. Low stock = such a variant with StockQuantity below `SiteSettings.LowStockThreshold` (default 5), out of stock included.
 
-**Size** — Id, Code (XS…XXL, 36…44, One size), SizeGroup (Clothing, Shoes, Bags), DisplayOrder
+**ProductImage** — Id, ProductId, ColorId?, StorageKey (`products/{productId}/{guid}`), Url, Width, Height, Widths (stored WebP widths, such as "480,960,1200,1600"), Lqip (tiny base64 preview), AltAr/En?, DisplayOrder. The first picture is the cover, the second the hover picture.
 
-**ProductVariant** — Id, ProductId, ColorId?, SizeId?, Sku (unique), StockQuantity, IsActive, RowVersion (no per-variant price: the product's Price and CompareAtPrice apply to every variant)
-- Unique (ProductId, ColorId, SizeId). Product "in stock" = any active variant with StockQuantity > 0. Low stock = selected variant StockQuantity between 1 and `Settings.LowStockThreshold - 1` (default threshold 5).
+**ProductTag** — ProductId, TagId · **ProductOccasion** — ProductId, OccasionId
 
-**ProductImage** — Id, ProductId, ColorId? (images per colour), Url, ThumbUrl, AltAr, AltEn, DisplayOrder, Width, Height
+**ProductType**, **Tag**, **Material**, **Occasion**, **Season**, **Fit** — Id, NameAr, NameEn, Slug, DisplayOrder, IsActive · **AgeGroup** — the same plus MinAge?, MaxAge? · **Color** — the same plus Hex (shared palette for filters) · **Size** — Id, Code, Group (Clothing, Shoes, Bags), DisplayOrder, IsActive; unique (Group, Code). Deleting a lookup that products use is refused (`LOOKUP_IN_USE`); it can be switched off instead.
 
-**Tag** — Id, NameAr, NameEn, Slug, NormalizedText · **ProductTag** — ProductId, TagId
+**SizeGuide** — Id, CategoryId? (unique when set), ProductTypeId? (unique when set), TitleAr, TitleEn, TableJson (rows × columns, Arabic and English headers), NotesAr/En?
 
-**ProductAttribute** (occasion, fabric family, etc. for filters) — Id, ProductId, Key, ValueAr, ValueEn
+**StockMovement** — Id bigint, VariantId, Change (+/−), QuantityAfter, Reason (Restock, Damage, Correction, Return, Order, OrderCancel), OrderId?, AdminUserId?, Note?, CreatedAt
 
-**SizeGuide** — Id, CategoryId?, ProductTypeId?, ContentAr, ContentEn (HTML/JSON table)
-
-**StockMovement** — Id, VariantId, Change (+/-), Reason (Order, Cancel, Return, Manual), OrderId?, AdminUserId?, Note
+**SlugRedirect** — Id, Owner (Category, Product), OldSlug (unique per owner), EntityId. It leads to the owner, so an old address always reaches the newest slug in one step.
 
 ## Customers
 **Customer** — Id, FullName, PhoneE164 (unique), PhoneVerifiedAt, DateOfBirth date, Gender (Male, Female), Email?, PreferredLocale (ar/en), IsBlocked, LastLoginAt
@@ -87,12 +86,10 @@ OTP codes live in Redis only (no table).
 **AuditLog** — Id, AdminUserId, Action, EntityType, EntityId, ChangesJson, CreatedAt
 
 ## Key indexes
-Product (CategoryId, IsActive, DisplayOrder) · Product (IsBestSeller, BestSellerOrder) · Product (Price) · Product (PublishedAt) · full-text on Product.SearchText · ProductVariant (ProductId) · Order (CustomerId, PlacedAt) · Order (Status, PlacedAt) · Review (Status, CreatedAt) · Review (ProductId).
+Category (ParentId, DisplayOrder) · Product (CategoryId, Status, DisplayOrder) · Product (IsBestSeller, BestSellerOrder) · Product (Price) · Product (PublishedAt) · Product (SoldCount) · Product (RatingAverage) · ProductImage (ProductId, DisplayOrder) · StockMovement (VariantId, Id) · full-text on Product.SearchText · ProductVariant (ProductId) · Order (CustomerId, PlacedAt) · Order (Status, PlacedAt) · Review (Status, CreatedAt) · Review (ProductId).
 
 ## Additions from the Spec Kit plans (15 Dec 2026)
-- **AgeGroup**, **Material**, **Occasion** (+ ProductOccasion), **Season**, **Fit** lookups replace the free `ProductAttribute` for filterable attributes (004). Product gains AgeGroupId, MaterialId?, FitId?, SeasonId?, ShortDescriptionAr/En?, CostPrice?, Status (Draft/Active/Archived), WeightGrams?, SearchKeywordsAr/En?, Rating1..5Count.
-- **SlugRedirect** — Id, EntityType, OldSlug, EntityId (004).
-- **StockMovement** gains QuantityAfter; reasons Restock, Damage, Correction, Return, Order, OrderCancel (004).
+- Product gains Rating1Count..Rating5Count with reviews (013).
 - **ContentPage** replaces AboutPage (keys: about, returns, delivery, privacy, terms) and SiteSettings.ReturnPolicyAr/En (003). Each page keeps a draft and a published copy of its content (title, HTML body and the editor's JSON per language, hero image, SEO title and description), a RowVersion, plus PublishedAt? (null = never published, hidden from shoppers), PublishedById?, DraftSavedAt? and DraftSavedById?. Governorate gains DeliveryDaysMin?/Max?. SiteSettings gains WorkingHoursAr/En, AnnouncementUrl/StartsAt/EndsAt, DefaultOgImageUrl, ContactSavedAt?/ContactSavedById?, ShippingSavedAt?/ShippingSavedById?, AnnouncementSavedAt?/AnnouncementSavedById?, HomeSectionsSavedAt?/HomeSectionsSavedById? and SeoSavedAt?/SeoSavedById? (who saved that tab last), and ContactVersion, ShippingVersion, AnnouncementVersion and SeoVersion (one per settings tab, so a save in one tab never conflicts with another). Maximum lengths, and the limits of 10 phones and 20 social links, are in `specs/003-site-settings-content/plan.md` → Data model. All settings entities are audited (`IAudited`); the versions, the who-saved-last columns and the editor JSON are left out of audit entries (`[NotAudited]`).
 - **AdminUser** gains MustChangePassword, TwoFactorEnabled, TwoFactorSecretProtected, RecoveryCodesHashJson, FailedAttempts, FirstFailedAttemptAt, LockoutEndsAt, LastTwoFactorStep, TwoFactorEnabledAt? (null while 2FA is off), PasswordChangedAt? (set by every change, reset and server command), PreferredLocale, PreferredTheme. Both dates are null for accounts older than the columns, and neither appears in an audit entry. The number of recovery codes left is counted, not stored. **RefreshToken** gains FamilyId, SessionExpiresAt, RevokeReason (002). **AuditLog** gains Category (Change, Security, SignIn) and Ip; AdminUserId, EntityId and ChangesJson are optional; SignIn entries are deleted after 12 months, the rest are kept (002). **RefreshToken** has only AdminUserId until 010 adds CustomerId.
 - **SecuritySettings** — Id (always 1), RequireTwoFactorForAdmins, UpdatedAt (002).

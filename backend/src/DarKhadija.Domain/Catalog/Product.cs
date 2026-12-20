@@ -271,6 +271,52 @@ public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAud
         BestSellerOrder = isBestSeller ? nextPlace : null;
     }
 
+    /// <summary>
+    /// A draft copy, last in the same category (FR-014): the same fields, tags and occasions, and the same
+    /// colours and sizes without stock or SKUs, which the application makes once the copy has an id. It has no
+    /// publish date, no pictures (their files are copied by the application) and is not a best seller.
+    /// </summary>
+    public Product Duplicate(Slug slug, int displayOrder)
+    {
+        ArgumentNullException.ThrowIfNull(slug);
+        var copy = new Product
+        {
+            Status = ProductStatus.Draft,
+            Slug = slug,
+            DisplayOrder = displayOrder,
+            Price = Price,
+            CompareAtPrice = CompareAtPrice,
+            CostPrice = CostPrice,
+        };
+        copy.Apply(new ProductContent(
+            NameAr, NameEn, ShortDescriptionAr, ShortDescriptionEn, DescriptionHtmlAr, DescriptionHtmlEn,
+            CategoryId, ProductTypeId, AgeGroupId, MaterialId, FitId, SeasonId,
+            CareAr, CareEn, ModelInfoAr, ModelInfoEn, VideoUrl, NewUntil, WeightGrams,
+            SearchKeywordsAr, SearchKeywordsEn, SeoTitleAr, SeoTitleEn, SeoDescriptionAr, SeoDescriptionEn,
+            [.. TagIds], [.. OccasionIds]));
+        foreach (var variant in _variants.Where(variant => !variant.IsRetired).OrderBy(variant => variant.Id))
+        {
+            var copied = new ProductVariant(variant.ColorId, variant.SizeId, null);
+            copied.SetActive(variant.IsActive);
+            copy._variants.Add(copied);
+        }
+
+        return copy;
+    }
+
+    /// <summary>Puts it at <paramref name="place"/> in another category; false when it is already there.</summary>
+    public bool MoveToCategory(int categoryId, int place)
+    {
+        if (categoryId == CategoryId)
+        {
+            return false;
+        }
+
+        CategoryId = categoryId;
+        DisplayOrder = place;
+        return true;
+    }
+
     void IOrdered.MoveTo(int position) => DisplayOrder = position;
 
     internal void PlaceAmongBestSellers(int place) => BestSellerOrder = place;

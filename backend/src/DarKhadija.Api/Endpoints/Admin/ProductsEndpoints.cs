@@ -6,6 +6,7 @@ using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Application.Catalog.Images;
 using DarKhadija.Application.Catalog.Products;
 using DarKhadija.Application.Catalog.Variants;
+using DarKhadija.Domain.Catalog;
 using Microsoft.AspNetCore.Mvc;
 
 namespace DarKhadija.Api.Endpoints.Admin;
@@ -16,12 +17,37 @@ namespace DarKhadija.Api.Endpoints.Admin;
 /// </summary>
 internal sealed class ProductsEndpoints : IEndpointGroup
 {
+    private const int DefaultPageSize = 24;
+
     /// <summary>Ten pictures of 10 MB each, and the form around them.</summary>
     private const long MaxUploadBytes = (UploadProductImages.MaxFiles * UploadProductImages.MaxBytes) + (1024 * 1024);
 
     public void Map(IEndpointRouteBuilder api)
     {
         var products = api.MapAdminGroup("/products").WithTags("Catalog").RequirePermission(Permissions.CatalogRead);
+
+        products.MapGet("/", async (
+                IDispatcher dispatcher, CancellationToken token,
+                string? q = null, int? categoryId = null, ProductStatus? status = null, bool? isBestSeller = null,
+                ProductStockFilter? stock = null, ProductSort sort = ProductSort.Newest, int page = 1, int pageSize = DefaultPageSize) =>
+                (await dispatcher.QueryAsync(new ListProducts(q, categoryId, status, isBestSeller, stock, sort, page, pageSize), token)).ToHttpResult())
+            .WithName("listProducts")
+            .WithSummary("The product list: search in Arabic however it is written or by SKU, filters, sorting and pages")
+            .Produces<PagedList<ProductListItem>>();
+
+        products.MapPost("/{id:int}/duplicate", async (int id, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(new DuplicateProduct(id), token)).ToHttpResult())
+            .RequirePermission(Permissions.CatalogWrite)
+            .WithName("duplicateProduct")
+            .WithSummary("A draft copy last in the same category, with a new slug, copied pictures and new variants without stock")
+            .Produces<ProductView>();
+
+        products.MapPost("/bulk", async (BulkProductsBody body, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(body.ToCommand(), token)).ToHttpResult())
+            .RequirePermission(Permissions.CatalogWrite)
+            .WithName("bulkUpdateProducts")
+            .WithSummary("Activates, deactivates, moves or sets best seller on each product on its own; lists the ones skipped and why")
+            .Produces<BulkProductsResult>();
 
         products.MapPost("/", async (ProductBody body, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(body.ToCreate(), token)).ToHttpResult())

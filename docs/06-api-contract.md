@@ -1,6 +1,6 @@
 # Dar Khadija — API Contract (REST, `/api/v1`)
 
-> Updated 15 Dec 2026 for coupons (012). Detailed request/response shapes per feature are in `specs/NNN-*/plan.md` → Contracts.
+> Updated 20 Dec 2026 for catalogue management (004). Detailed request/response shapes per feature are in `specs/NNN-*/plan.md` → Contracts.
 
 - JSON, camelCase. Localised fields are returned for the request locale (`Accept-Language: ar|en` or `?lang=`); admin endpoints return both `nameAr` and `nameEn`.
 - Errors: RFC 7807 ProblemDetails + `code` (e.g. `OTP_INVALID`, `OUT_OF_STOCK`, `PRICE_CHANGED`).
@@ -78,9 +78,10 @@
 | Auth | POST /admin/auth/login, /admin/auth/2fa, /admin/auth/refresh, /admin/auth/logout |
 | Overview | GET /admin/overview (KPIs, low stock, pending reviews, new messages, top products, top/zero-result searches) |
 | Categories | GET/POST /admin/categories · GET/PUT/DELETE /admin/categories/{id} · PUT /admin/categories/order `[{id, parentId, displayOrder}]` |
-| Products | GET/POST /admin/products · GET/PUT/DELETE /admin/products/{id} · POST /admin/products/{id}/duplicate · PUT /admin/products/{id}/variants (matrix) · POST /admin/products/{id}/images (multipart) · PUT /admin/products/{id}/images/order · DELETE /admin/products/{id}/images/{imageId} · PUT /admin/categories/{id}/products/order · PUT /admin/best-sellers/order · PATCH /admin/products/{id}/best-seller `{ isBestSeller }` |
-| Lookups | CRUD /admin/product-types, /admin/colors, /admin/sizes, /admin/tags, /admin/size-guides |
-| Stock | POST /admin/variants/{id}/stock-adjust `{ change, reason, note }` · GET /admin/stock/low |
+| Products | GET /admin/products `?q&categoryId&status&isBestSeller&stock=(Low\|Out)&sort=(Newest\|Oldest\|Name\|PriceAsc\|PriceDesc\|StockAsc\|Updated)&page&pageSize` · POST /admin/products · GET/PUT/DELETE /admin/products/{id} · POST /admin/products/{id}/publish · POST /admin/products/{id}/archive · POST /admin/products/{id}/duplicate · POST /admin/products/bulk `{ ids, action: Activate\|Deactivate\|Move\|BestSeller, value }` → `{ updated[], skipped[{ id, code, missing[] }] }` · PUT /admin/products/{id}/variants (matrix) · POST /admin/products/{id}/images (multipart, up to 10) · PATCH /admin/products/{id}/images/{imageId} `{ altAr, altEn, colorId }` · PUT /admin/products/{id}/images/order · DELETE /admin/products/{id}/images/{imageId} |
+| Ordering | GET/PUT /admin/categories/{id}/products/order · GET/PUT /admin/best-sellers/order · PATCH /admin/products/{id}/best-seller `{ isBestSeller }` |
+| Lookups | GET/POST /admin/lookups/{kind} · PUT/DELETE /admin/lookups/{kind}/{id} · PUT /admin/lookups/{kind}/order (kind: product-types, age-groups, colors, sizes, tags, materials, occasions, seasons, fits) · GET/POST /admin/size-guides · GET/PUT/DELETE /admin/size-guides/{id} · GET /admin/size-guides/find?categoryId&productTypeId |
+| Stock | POST /admin/variants/{id}/stock-adjust `{ change, reason, note }` · GET /admin/variants/{id}/stock-history · GET /admin/stock/low?page&pageSize |
 | Orders | GET /admin/orders (filters: status, date range, q) · GET /admin/orders/{id} · PATCH /admin/orders/{id}/status `{ status, note }` · GET /admin/orders/export.csv |
 | Coupons | GET/POST /admin/coupons · GET/PUT/DELETE /admin/coupons/{id} (DELETE archives when used) · PATCH /admin/coupons/{id}/active · POST /admin/coupons/{id}/duplicate · GET /admin/coupons/check-code · POST /admin/coupons/generate-code · POST /admin/coupons/batches · GET /admin/coupons/batches/{id}[/export.csv] · GET /admin/coupons/{id}/report · GET /admin/coupons/{id}/redemptions[/export.csv] |
 | Reviews | GET /admin/reviews?status= · PATCH /admin/reviews/{id} `{ status, isFeatured }` |
@@ -89,9 +90,11 @@
 | Settings | GET /admin/settings · PUT /admin/settings/contact, /shipping, /announcement, /seo · GET /admin/social-links · GET /admin/phones · GET /admin/pages · GET /admin/pages/{key} · PUT /admin/pages/{key}/draft · POST /admin/pages/{key}/publish · GET /admin/governorates · GET/PUT /admin/home-sections · POST /admin/uploads/images |
 | Admins | CRUD /admin/users (Owner only) · GET /admin/audit-log |
 
-Every admin write invalidates the related Redis cache tags and the storefront's Next.js revalidation tags (via a signed webhook `POST {storefront}/api/revalidate`). The body is `{ "tags": [...] }` (`settings`, `home`, `content:{key}`); `X-Dk-Timestamp` holds Unix seconds and `X-Dk-Signature` the hex HMAC-SHA256 of `timestamp.body` with `Storefront:RevalidationSecret` (`REVALIDATION_SECRET` on the storefront). The storefront answers 401 to a missing or wrong signature or a timestamp more than 5 minutes off, 400 to an unknown tag, 204 otherwise. If a call is lost, the storefront still reads again within 25 seconds per cache layer, under a minute in all (`specs/003-site-settings-content/quickstart.md`).
+Every admin write invalidates the related Redis cache tags and the storefront's Next.js revalidation tags (via a signed webhook `POST {storefront}/api/revalidate`). The body is `{ "tags": [...] }` (`settings`, `home`, `content:{key}`, and from 004 `catalog`, `best-sellers`, `category:{id}`, `product:{id}`); `X-Dk-Timestamp` holds Unix seconds and `X-Dk-Signature` the hex HMAC-SHA256 of `timestamp.body` with `Storefront:RevalidationSecret` (`REVALIDATION_SECRET` on the storefront). The storefront answers 401 to a missing or wrong signature or a timestamp more than 5 minutes off, 400 to an unknown tag, 204 otherwise. If a call is lost, the storefront still reads again within 25 seconds per cache layer, under a minute in all (`specs/003-site-settings-content/quickstart.md`).
 
 Settings (003): each `PUT /admin/settings/{tab}` carries that tab's own version, saving or publishing a page carries the page's row version, and `PUT /admin/home-sections` carries each section's row version; an old version is refused and nothing is saved. `PUT /admin/settings/contact` also carries the whole lists of phones and social links, in order, so the tab is saved as a whole or not at all. `PUT /admin/settings/shipping` likewise carries both thresholds and every governorate in order; a refused governorate is named by its place in the list (`governorates[4].shippingFee`).
+
+Catalogue (004): the catalogue reads need `catalog.read` and every write `catalog.write`; `POST /admin/uploads/images` takes `catalog.write` or `settings.write`. The cost price is in `GET /admin/products/{id}` only for `catalog.write`, and in no list. `PUT /admin/products/{id}`, the variant matrix and the picture order carry the product's `rowVersion` (409 `CONCURRENCY_CONFLICT`). A reorder names every item of the list exactly once, or it is refused with `ORDER_OUT_OF_DATE`; bulk actions take at most 200 ids. Descriptions are sanitised on save. Pictures are JPEG, PNG or WebP of at most 10 MB, stored as WebP at 480, 960, 1200 and 1600 px with a small LQIP. No public catalogue endpoint is added before 005.
 
 ## Admin sign-in (002)
 - Every answer of a sign-in step has `step`: `SignedIn` (with `accessToken`, `expiresIn` and `admin`), or `TwoFactorCode`, `NewPassword` or `TwoFactorSetup` (with a `challengeToken` for the next call).
@@ -102,6 +105,9 @@ Settings (003): each `PUT /admin/settings/{tab}` carries that tab's own version,
 ## Coupon error codes (012)
 Storefront: `COUPON_INVALID`, `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USAGE_LIMIT_REACHED`, `COUPON_NOT_APPLICABLE`, `COUPON_MIN_SUBTOTAL` (+`remaining`), `COUPON_MIN_ITEMS` (+`remaining`), `COUPON_NOT_ELIGIBLE`, `COUPON_FIRST_ORDER_ONLY`, `COUPON_CUSTOMER_LIMIT_REACHED`, `COUPON_RATE_LIMITED`.
 Admin: `COUPON_CODE_TAKEN`, `COUPON_FIELD_LOCKED`, `COUPON_INVALID_VALUE`, `COUPON_INVALID_DATES`, `COUPON_SCOPE_EMPTY`.
+
+## Catalogue error codes (004)
+`SLUG_TAKEN`, `SLUG_INVALID`, `CATEGORY_NOT_FOUND`, `CATEGORY_DEPTH_EXCEEDED`, `CATEGORY_HAS_PRODUCTS`, `PRODUCT_NOT_FOUND`, `PRODUCT_NOT_PUBLISHABLE` (+`missing[]`), `COMPARE_PRICE_INVALID`, `SKU_TAKEN`, `VARIANT_NOT_FOUND`, `STOCK_NEGATIVE`, `IMAGE_INVALID`, `IMAGE_NOT_FOUND`, `LOOKUP_KIND_NOT_FOUND`, `LOOKUP_NOT_FOUND`, `LOOKUP_IN_USE`, `SIZE_TAKEN`, `SIZE_GUIDE_NOT_FOUND`, `SIZE_GUIDE_TAKEN`, `ORDER_OUT_OF_DATE`, `CONCURRENCY_CONFLICT`.
 
 ## Other endpoints added by the plans
 - `GET /pages/{key}` (about, returns, delivery, privacy, terms) · `POST /newsletter` · `GET /products/{id}/stock` · `GET /products/{id}/variants/availability` · `GET /products/cards?ids=` · `GET /favorites/ids` · `GET /reviews` · `GET /me/reviews` · `POST /me/phone/confirm` · `DELETE /me`

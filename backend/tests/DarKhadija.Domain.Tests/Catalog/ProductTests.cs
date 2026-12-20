@@ -340,4 +340,53 @@ public class ProductTests
             ["variant"],
             product.SetVariants(NoColors, NoSizes, [new VariantRow(null, null, null, 0, IsActive: false)], 7).Error.Missing);
     }
+
+    [Fact]
+    public void A_duplicate_is_a_draft_with_the_same_fields_and_matrix_but_no_stock_skus_pictures_or_date()
+    {
+        var product = WithId(Publishable(), 4);
+        product.SetVariants(
+            new Dictionary<int, string> { [1] = "black", [2] = "rose" }, NoSizes,
+            [new VariantRow(1, null, null, 5, true), new VariantRow(2, null, null, 0, false)], 7);
+        product.Publish(Now);
+        product.MarkBestSeller(true, 3);
+
+        var copy = product.Duplicate(Slug.Create("evening-dress-2").Value, 9);
+
+        Assert.Equal((ProductStatus.Draft, "evening-dress-2", 9), (copy.Status, copy.Slug.Value, copy.DisplayOrder));
+        Assert.Equal((product.NameAr, product.NameEn, product.Price, product.CategoryId), (copy.NameAr, copy.NameEn, copy.Price, copy.CategoryId));
+        Assert.Null(copy.PublishedAt);
+        Assert.False(copy.IsBestSeller);
+        Assert.Null(copy.BestSellerOrder);
+        Assert.Empty(copy.Images);
+        Assert.Equal([(1, true), (2, false)], copy.Variants.Select(variant => (variant.ColorId!.Value, variant.IsActive)));
+        Assert.All(copy.Variants, variant => Assert.Equal((0, null), (variant.StockQuantity, variant.Sku)));
+    }
+
+    [Fact]
+    public void Moving_to_another_category_takes_the_place_given_and_to_the_same_one_changes_nothing()
+    {
+        var product = Draft();
+
+        Assert.False(product.MoveToCategory(1, 8));
+        Assert.Equal(1, product.DisplayOrder);
+
+        Assert.True(product.MoveToCategory(2, 8));
+        Assert.Equal((2, 8), (product.CategoryId, product.DisplayOrder));
+    }
+
+    [Fact]
+    public void A_copied_picture_keeps_its_sizes_alt_text_and_colour()
+    {
+        var product = Publishable();
+        var image = product.Images[0];
+        product.SetVariants(new Dictionary<int, string> { [1] = "black" }, NoSizes, [new VariantRow(1, null, null, 1, true)], 7);
+        product.DescribeImage(image.Id, "صورة", "Picture", 1);
+
+        var copy = image.CopyAs("products/9/new", "https://cdn.test/new-1600.webp");
+
+        Assert.Equal(("products/9/new", "https://cdn.test/new-1600.webp"), (copy.StorageKey, copy.Url));
+        Assert.Equal((image.Width, image.Height, image.Widths, image.Lqip), (copy.Width, copy.Height, copy.Widths, copy.Lqip));
+        Assert.Equal(("صورة", "Picture", (int?)1), (copy.AltAr, copy.AltEn, copy.ColorId));
+    }
 }

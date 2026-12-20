@@ -14,6 +14,10 @@ export class ApiError extends Error implements Problem {
   readonly errors?: Problem["errors"];
   /** Only with AUTH_LOCKED: when a new try is allowed, in UTC. */
   readonly lockoutEndsAt?: Problem["lockoutEndsAt"];
+  /** Only with PRODUCT_NOT_PUBLISHABLE: what publishing still needs, as keys such as "nameEn". */
+  readonly missing?: Problem["missing"];
+  /** Only with LOOKUP_IN_USE: how many products hold the item. */
+  readonly productCount?: Problem["productCount"];
 
   constructor(problem: Problem, options?: ErrorOptions) {
     super(`${problem.code} (${problem.status})`, options);
@@ -23,6 +27,8 @@ export class ApiError extends Error implements Problem {
     this.traceId = problem.traceId;
     this.errors = problem.errors;
     this.lockoutEndsAt = problem.lockoutEndsAt;
+    this.missing = problem.missing;
+    this.productCount = problem.productCount;
   }
 
   static async fromResponse(response: Response): Promise<ApiError> {

@@ -20,7 +20,7 @@ interface ConflictProps {
   onApplyMine: () => void;
 }
 
-/** Someone else saved the same tab: shows what differs and lets her choose. */
+/** Someone else saved the same data: shows what differs and lets her choose. Without a time, says none. */
 export function Conflict({
   savedAt,
   savedBy,
@@ -42,7 +42,9 @@ export function Conflict({
         <Icon name="alert" className="mt-0.5" />
         <div>
           <h2 className="text-title font-semibold">{t("title")}</h2>
-          <p className="text-label font-normal">{t("lead", { name, when: time })}</p>
+          <p className="text-label font-normal">
+            {savedAt ? t("lead", { name, when: time }) : t("leadNoTime", { name })}
+          </p>
         </div>
       </div>
       {differences.length > 0 && (
@@ -57,7 +59,7 @@ export function Conflict({
                   {t("mine")}
                 </th>
                 <th scope="col" className="px-4 py-2.5 text-start font-medium">
-                  {t("latest", { name, when: time })}
+                  {savedAt ? t("latest", { name, when: time }) : t("latestNoTime", { name })}
                 </th>
               </tr>
             </thead>

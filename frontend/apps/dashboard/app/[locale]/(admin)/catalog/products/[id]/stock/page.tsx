@@ -1,0 +1,23 @@
+import { isLocale } from "@dar-khadija/i18n";
+import { setRequestLocale } from "next-intl/server";
+import { notFound } from "next/navigation";
+import { Main } from "@/components/Page";
+import { titled } from "@/lib/metadata";
+import { ProductStock } from "./ProductStock";
+
+type Props = PageProps<"/[locale]/catalog/products/[id]/stock">;
+
+export const generateMetadata = titled((t) => t.catalog.stock.title);
+
+export default async function ProductStockPage({ params }: Props) {
+  const { locale, id } = await params;
+  const productId = Number(id);
+  if (!isLocale(locale) || !Number.isInteger(productId) || productId <= 0) notFound();
+  setRequestLocale(locale);
+
+  return (
+    <Main>
+      <ProductStock key={productId} productId={productId} />
+    </Main>
+  );
+}

@@ -6,6 +6,7 @@ import {
   DndContext,
   type DragEndEvent,
   type DragStartEvent,
+  type KeyboardCoordinateGetter,
   KeyboardSensor,
   PointerSensor,
   type UniqueIdentifier,
@@ -17,6 +18,7 @@ import {
   SortableContext,
   sortableKeyboardCoordinates,
   useSortable,
+  rectSortingStrategy,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { cx, Icon, useLocale } from "@dar-khadija/ui";
@@ -34,14 +36,14 @@ export interface SortableListProps<T extends { id: number }> {
   onReorder: (items: T[]) => void;
   /** For admins who may only look: the same list without handles. */
   disabled?: boolean;
-  /** Separate cards, or the lines of a table. */
+  /** Separate cards, the lines of a table, or tiles in rows, such as pictures. */
   look?: keyof typeof looks;
   children: (item: T) => ReactNode;
 }
 
 const looks = {
   cards: {
-    list: "grid gap-2",
+    list: "grid grid-cols-1 gap-2",
     item: "rounded-md border border-line bg-surface px-2 py-2.5 sm:px-3",
     lifted: "border-accent-text! bg-surface-raised",
   },
@@ -50,7 +52,26 @@ const looks = {
     item: "bg-surface-raised py-3",
     lifted: "rounded-md outline outline-accent-text",
   },
+  grid: {
+    list: "grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6",
+    item: "relative",
+    lifted: "rounded-md outline-2 outline-accent-text",
+  },
 };
+
+/** Mouse, touch and keyboard, shared by every sortable list and tree. */
+export function useSortSensors(
+  coordinateGetter: KeyboardCoordinateGetter = sortableKeyboardCoordinates,
+) {
+  return useSensors(
+    // A small movement first, so that a click on the handle is not a drag.
+    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
+    useSensor(KeyboardSensor, { coordinateGetter }),
+  );
+}
+
+/** Tiles move in two directions; a list only up and down. */
+const isGrid = (look: keyof typeof looks) => look === "grid";
 
 /** A list that is put in order with a handle: by mouse, touch or keyboard. */
 export function SortableList<T extends { id: number }>({
@@ -68,11 +89,7 @@ export function SortableList<T extends { id: number }>({
   const [lifted, setLifted] = useState<{ name: string; position: number }>();
   const id = useId(); // Otherwise dnd-kit counts by itself, differently on the server and in the browser.
   const announcements = useAnnouncements(items, nameOf);
-  const sensors = useSensors(
-    // A small movement first, so that a click on the handle is not a drag.
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
-  );
+  const sensors = useSortSensors();
 
   const positionOf = (id?: UniqueIdentifier) => items.findIndex((item) => item.id === id) + 1;
 
@@ -106,7 +123,11 @@ export function SortableList<T extends { id: number }>({
         screenReaderInstructions: { draggable: t("instructions") },
       }}
     >
-      <SortableContext items={items} strategy={verticalListSortingStrategy} disabled={disabled}>
+      <SortableContext
+        items={items}
+        strategy={isGrid(look) ? rectSortingStrategy : verticalListSortingStrategy}
+        disabled={disabled}
+      >
         <div className="relative">
           {lifted && (
             // Over what is above the list, so that nothing moves. Screen readers hear it already.
@@ -164,8 +185,15 @@ function SortableItem({ id, name, disabled, look, children }: SortableItemProps)
   return (
     <li
       ref={setNodeRef}
-      // Only up and down: a list has no other direction, in Arabic or in English.
-      style={{ transform: transform ? `translateY(${transform.y}px)` : undefined, transition }}
+      // A list only up and down, in Arabic or in English; tiles also sideways.
+      style={{
+        transform: !transform
+          ? undefined
+          : isGrid(look)
+            ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
+            : `translateY(${transform.y}px)`,
+        transition,
+      }}
       className={cx(
         "flex items-start gap-2 motion-reduce:transition-none!",
         looks[look].item,
@@ -183,6 +211,8 @@ function SortableItem({ id, name, disabled, look, children }: SortableItemProps)
           // touch-none: on a phone the handle drags the item and does not scroll the page.
           className={cx(
             "grid size-11 flex-none touch-none place-items-center rounded-pill text-ink-muted transition duration-fast hover:bg-surface-sunken",
+            // Over the corner of the tile, which is all picture.
+            isGrid(look) && "absolute start-2 bottom-2 z-1 size-9 bg-surface-raised shadow-xs",
             isDragging ? "cursor-grabbing bg-accent-soft text-accent-text" : "cursor-grab",
           )}
         >
@@ -195,7 +225,7 @@ function SortableItem({ id, name, disabled, look, children }: SortableItemProps)
 }
 
 /** What a screen reader says while an item moves, instead of dnd-kit's English sentences. */
-function useAnnouncements<T extends { id: number }>(
+export function useAnnouncements<T extends { id: number }>(
   items: T[],
   nameOf: (item: T) => string,
 ): Announcements {
