@@ -3,8 +3,9 @@ import { RevealWords } from "@dar-khadija/motion";
 import { FavoriteButton } from "@/components/card/FavoriteButton";
 import type { ProductDetailView } from "@/lib/api";
 import { PriceBlock } from "./PriceBlock";
+import { RatingSummary } from "./RatingSummary";
 
-/** The top of the info column: name, favourite, short description and price. */
+/** The top of the info column: name, favourite, rating, short description and price. */
 export function ProductInfo({ locale, product }: { locale: Locale; product: ProductDetailView }) {
   return (
     <header className="grid gap-3">
@@ -16,6 +17,7 @@ export function ProductInfo({ locale, product }: { locale: Locale; product: Prod
           <FavoriteButton productId={product.id} name={product.name} />
         </div>
       </div>
+      <RatingSummary locale={locale} rating={product.rating} />
       {product.shortDescription && (
         <p className="wrap-anywhere text-body-lg text-ink-muted">{product.shortDescription}</p>
       )}

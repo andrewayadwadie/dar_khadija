@@ -151,6 +151,9 @@
     },
     "product": {
       "gallery": "صور المنتج",
+      "rating": {
+        "count": "({count, plural, few {{shown} تقييمات} many {{shown} تقييمًا} other {{shown} تقييم}})"
+      },
       "choice": {
         "color": "اللون",
         "size": "المقاس",

@@ -151,6 +151,9 @@
     },
     "product": {
       "gallery": "Product pictures",
+      "rating": {
+        "count": "({count, plural, one {{shown} rating} other {{shown} ratings}})"
+      },
       "choice": {
         "color": "Colour",
         "size": "Size",

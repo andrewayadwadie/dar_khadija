@@ -169,8 +169,8 @@
 
 **Independent Test**: a product with `RatingCount` 2 shows nothing under the title and reserves no space; with count 3 and average 4.3 it shows the stars and "(٣ تقييمات)".
 
-- [ ] T042 [P] [US5] Component test in `PDP/_components/RatingSummary.test.tsx`: hidden below 3 with no empty space; count plurals in Arabic and English; stars have a text alternative ("٤٫٣ من ٥")
-- [ ] T043 [US5] Build `PDP/_components/RatingSummary.tsx` with `UI/Rating.tsx` and put it under the title in `ProductInfo.tsx` (T042 passes)
+- [X] T042 [P] [US5] Component test in `PDP/_components/RatingSummary.test.tsx`: hidden below 3 with no empty space; count plurals in Arabic and English; stars have a text alternative ("٤٫٣ من ٥")
+- [X] T043 [US5] Build `PDP/_components/RatingSummary.tsx` with `UI/Rating.tsx` and put it under the title in `ProductInfo.tsx` (T042 passes)
 
 **Checkpoint**: the summary appears only for products with enough ratings.
 
