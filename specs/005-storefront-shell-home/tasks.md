@@ -151,7 +151,7 @@
 - [X] T041 [P] [US5] Build `STORE/components/home/PromoBand.tsx` as designed, hidden when it has no title, with a button that is not primary (depends on T012)
 - [X] T042 [P] [US5] Build `STORE/components/home/ReviewsCarousel.tsx` (scroll snap, previous and next buttons, position for screen readers, never moving by itself) and show it with sample reviews in `STORE/app/[locale]/gallery/page.tsx`; failing tests first in `STORE/components/home/ReviewsCarousel.test.tsx`. Nothing calls it on the home page until 013
 - [X] T043 [US5] Build `STORE/components/home/Newsletter.tsx`: one mobile field shown LTR, a fixed line that says messages arrive on WhatsApp, translated errors and the too-many-tries message, a thank-you announced to screen readers; failing tests first in `STORE/components/home/Newsletter.test.tsx`; change the dashboard's newsletter summary in `frontend/packages/i18n/src/messages/` from "mobile number or email" to mobile number only (depends on T039)
-- [ ] T044 [US5] Add New in, the promo band and the newsletter (valid, repeated, wrong) to `frontend/e2e/storefront-home.spec.ts` (depends on T040, T041, T043)
+- [X] T044 [US5] Add New in, the promo band and the newsletter (valid, repeated, wrong) to `frontend/e2e/storefront-home.spec.ts` (depends on T040, T041, T043)
 
 **Checkpoint**: every home section works and follows the dashboard.
 
