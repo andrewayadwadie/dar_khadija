@@ -48,10 +48,10 @@ export function CategoryMenu({ links, homeHref, locale, onOpenChange }: Category
   const id = useId();
   const nav = useRef<HTMLElement>(null);
   const ruler = useRef<HTMLDivElement>(null);
-  const [visible, setVisible] = useState(0);
+  const [visible, setVisible] = useState<number | null>(null);
   const [menu, setMenu] = useState<{ key: string; pinned: boolean }>();
   const categories = links.filter((link) => link.category);
-  const overflow = categories.slice(visible);
+  const overflow = categories.slice(visible ?? 0);
   const hidden = new Set(overflow.map((link) => link.href));
   const active =
     menu && (menu.key === "more" ? overflow.length > 0 : !hidden.has(menu.key))
@@ -177,7 +177,13 @@ export function CategoryMenu({ links, homeHref, locale, onOpenChange }: Category
           <FittedLabel label={t("moreCategories")} toggle />
         </div>
       </div>
-      <ul className="flex h-full items-stretch gap-3 2xl:gap-5">
+      <ul
+        className={cx(
+          "flex h-full items-stretch gap-3 2xl:gap-5",
+          // Keep the server's fallback from shifting when the links are first fitted.
+          visible === null && categories.length > 0 && "[@media(scripting:enabled)]:invisible",
+        )}
+      >
         {links.map((link, index) => {
           const panelId = `${id}-panel-${index}`;
           const triggerId = `${id}-trigger-${index}`;
