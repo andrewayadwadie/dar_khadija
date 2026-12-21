@@ -1,5 +1,6 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
+using DarKhadija.Application.Storefront.Newsletter;
 using DarKhadija.Infrastructure.Auth;
 using DarKhadija.Infrastructure.Caching;
 using DarKhadija.Infrastructure.Catalog;
@@ -36,6 +37,8 @@ public static class DependencyInjection
         AddAuth(services);
         AddSettings(services);
         AddStorage(services);
+        services.AddScoped<INewsletterSubscriptions, Newsletter.NewsletterSubscriptions>();
+        services.AddSingleton<INewsletterRateLimit, Newsletter.NewsletterRateLimit>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: HealthTimeout)

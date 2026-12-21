@@ -21,13 +21,14 @@ Languages: Arabic (default, RTL) and English (LTR) **[A]**. Themes: light (defau
 ## 2. Storefront features
 
 ### 2.1 Home page
-- **[A]** For each category, show a row of a few products (default 8, admin can set per category) with a **"عرضي الكل / See all"** button that opens the full category page.
-- **[A]** A **Best sellers (الأكثر مبيعاً)** section built from products flagged `IsBestSeller`, ordered by its own best-seller order.
-- **[A]** Category rows appear in the order set in the dashboard.
-- **[A]** A **"آراء عملائنا / What our customers say"** section with approved reviews (comment, stars, display name).
-- **[S]** Hero on `surface-brand` with the pattern, slogan and one primary button; "New in / وصل حديثاً" row; promo band; newsletter band (from the design system's Home recipe).
+- **[A]** Each category marked for home has a row in dashboard order with **"عرضي الكل / See all"** linking to its category. It shows up to the category's limit (4–24, default 8). A main category shows its own products first, then products from active sub-categories in dashboard order. Empty rows are hidden.
+- **[A]** A **Best sellers (الأكثر مبيعاً)** row uses the separate best-seller order. **See all** opens the paged `/best-sellers` list.
+- **[A]** **"آراء عملائنا / What our customers say"** is a manually operated carousel for approved reviews (comment, stars, display name). Feature 013 supplies the reviews. It is hidden while empty.
+- **[S]** Category tiles show active main categories with products shoppers can see, in dashboard order, with a picture or hanger icon and the product count. The section starts directly after the hero.
+- **[S]** The hero shows the dashboard's title, picture and one primary action. Without a picture it shows the brand mark and pattern. **New in / وصل حديثاً** shows the latest first-time publications. A promo band appears when it has a title.
+- **[S]** The newsletter accepts an Egyptian mobile number for WhatsApp news. It stores the first consent time and locale, and repeat joins get the same confirmation.
 - **[S]** Announcement bar text editable from the dashboard (e.g. free-shipping threshold).
-- **[S]** Home sections themselves (hero, best sellers, categories, reviews, new in) can be toggled and reordered from the dashboard.
+- **[S]** All eight sections can be shown, hidden, ordered and retitled from the dashboard. On mobile, product rows snap sideways with two cards and a preview of the next one.
 
 ### 2.2 Categories and category page
 - **[A]** Categories contain products. Category order and product order inside each category are set in the dashboard (drag and drop).

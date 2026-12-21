@@ -72,6 +72,26 @@ export async function getPublicSettings(locale: Locale): Promise<PublicSettings>
   return lastGood.get(locale) ?? emptySettings(locale);
 }
 
+const lastGoodCategories = new Map<Locale, components["schemas"]["PublicCategory"][]>();
+
+export async function getCategories(locale: Locale) {
+  try {
+    const { data } = await api("catalog").GET("/api/v1/categories", {
+      params: { query: { lang: locale } },
+    });
+    if (Array.isArray(data)) {
+      lastGoodCategories.set(locale, data);
+      return data;
+    }
+  } catch (error) {
+    console.error(
+      "The categories could not be read:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+  return lastGoodCategories.get(locale) ?? [];
+}
+
 /** Null: it was not published at that time. */
 const lastGoodPages = new Map<string, PublicPage | null>();
 
@@ -161,7 +181,9 @@ export const getBestSellers = cache(async (locale: Locale, page: number): Promis
       { params: { query: { lang: locale, page, pageSize: BEST_SELLERS_PAGE_SIZE } } },
     );
     if (!Array.isArray(data?.items)) throw new Error("The API sent no products.");
-    lastGoodBestSellers.set(name, data);
+    // The API returns empty items for a page past the end. Keep fallbacks only
+    // for pages the storefront can render, including an empty first page.
+    if (page === 1 || data.items.length > 0) lastGoodBestSellers.set(name, data);
     return data;
   } catch (error) {
     const known = lastGoodBestSellers.get(name);

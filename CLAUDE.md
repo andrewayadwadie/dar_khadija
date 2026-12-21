@@ -43,6 +43,7 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 - Animate Arabic text by words, never letters. Honour prefers-reduced-motion. No CLS.
 - A command that changes what shoppers see implements `IPublicChange` (or `IPublicSettingsChange` / `IPublicHomeChange` / `IPublicCatalogChange`): after the commit it clears those cache tags and sends the signed webhook. A new tag must also be accepted in `frontend/apps/storefront/lib/tags.ts`.
 - Catalogue (004): every stock change goes through `AdjustStock` so it leaves a `StockMovement`; a reorder sends the whole list (else `ORDER_OUT_OF_DATE`); the cost price is shown only to `catalog.write` in the product editor and the Owner's audit log, never in lists or to shoppers.
+- Storefront (005): use `VisibleToShoppers` and the shared `ProductCardView` projection for public catalogue reads. Keep raw stock and cost out of the card. Keep newsletter phone numbers out of logs and store the original WhatsApp consent on the first join only.
 - Rich HTML is sanitised on the server when saved; never render HTML that did not pass `IHtmlSanitizer`.
 - Prices, discounts, coupons and stock are always re-validated on the server. Money is decimal(18,2) EGP. Phones are E.164 and shown LTR. Coupon codes and order numbers are shown LTR.
 - Business rules live in Domain; endpoints only map HTTP to use cases. Expected failures return Result with an error code.

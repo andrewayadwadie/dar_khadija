@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { LanguageSwitch, ThemeToggle } from "../src";
 import { ApiVersion } from "./ApiVersion";
 import { Basics, Layout } from "./Basics";
@@ -10,7 +11,7 @@ import { Motion } from "./Motion";
 import { Shop } from "./Shop";
 
 /** The same page in both apps. The apps decide when it exists: never in a release build. */
-export function Gallery() {
+export function Gallery({ children }: { children?: ReactNode }) {
   const text = useSample();
 
   return (
@@ -32,6 +33,7 @@ export function Gallery() {
       <Navigation />
       <Feedback />
       <Shop />
+      {children}
       <Motion />
     </main>
   );

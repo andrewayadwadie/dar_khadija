@@ -1,8 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../locale/LocaleProvider";
 import { Breadcrumbs } from "./Breadcrumbs";
+import { CategoryMenu } from "./CategoryMenu";
+import { Header } from "./Header";
+import { MobileMenu } from "./MobileMenu";
 import { Tabs } from "./Tabs";
 
 describe("Tabs", () => {
@@ -83,4 +86,148 @@ it("Breadcrumbs links everything but the current page", () => {
     "/ar/c/dresses",
   ]);
   expect(screen.getByText("ميدي")).toHaveAttribute("aria-current", "page");
+});
+
+describe("desktop category navigation", () => {
+  const evening = { label: "فساتين السهرة والمناسبات الخاصة", href: "/ar/c/evening" };
+  const dresses = {
+    label: "فساتين",
+    href: "/ar/c/dresses",
+    category: true,
+    children: [evening],
+  };
+  const bags = { label: "حقائب", href: "/ar/c/bags", category: true };
+  const toggle = () => screen.getByRole("button", { name: "أقسام فساتين" });
+
+  function renderMenu(width = 900) {
+    const measure = vi
+      .spyOn(HTMLElement.prototype, "getBoundingClientRect")
+      .mockImplementation(function (this: HTMLElement) {
+        return new DOMRect(0, 0, this.tagName === "NAV" ? width : 90, 40);
+      });
+    try {
+      return render(<CategoryMenu links={[dresses, bags]} homeHref="/ar" />);
+    } finally {
+      measure.mockRestore();
+    }
+  }
+
+  it("opens by hover and gives access to both the category and its children", async () => {
+    renderMenu();
+    await userEvent.hover(screen.getByRole("link", { name: /^فساتين$/ }));
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "تسوّقي كل فساتين" })).toHaveAttribute(
+      "href",
+      dresses.href,
+    );
+    expect(screen.getByRole("link", { name: evening.label })).toHaveClass("wrap-anywhere");
+    expect(screen.getByRole("link", { name: bags.label })).toHaveAttribute("href", bags.href);
+    expect(screen.queryByRole("button", { name: /حقائب/ })).toBeNull();
+  });
+
+  it("opens by Enter or click and Escape restores focus from a subcategory", async () => {
+    renderMenu();
+    const user = userEvent.setup();
+    toggle().focus();
+    await user.keyboard("{Enter}");
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    screen.getByRole("link", { name: evening.label }).focus();
+    await user.keyboard("{Escape}");
+    expect(toggle()).toHaveFocus();
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+    await user.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-expanded", "true");
+    await user.click(toggle());
+    expect(toggle()).toHaveAttribute("aria-expanded", "false");
+  });
+
+  it("moves the categories that do not fit into More, including their children", async () => {
+    renderMenu(105);
+    expect(screen.queryByRole("link", { name: /^فساتين$/ })).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "المزيد" }));
+    expect(screen.getByRole("link", { name: "فساتين" })).toHaveAttribute("href", dresses.href);
+    expect(screen.getByRole("link", { name: evening.label })).toHaveAttribute(
+      "href",
+      "/ar/c/evening",
+    );
+    expect(screen.getByRole("link", { name: bags.label })).toBeVisible();
+  });
+});
+
+function mockDialog() {
+  HTMLDialogElement.prototype.showModal = function () {
+    this.setAttribute("open", "");
+  };
+}
+
+it("expands mobile subcategories under their category and links to favourites", async () => {
+  mockDialog();
+  const close = vi.fn();
+  render(
+    <MobileMenu
+      open
+      onClose={close}
+      logoSrc="/logo.png"
+      homeHref="/ar"
+      links={[
+        {
+          label: "فساتين",
+          href: "/ar/c/dresses",
+          children: [{ label: "سهرة", href: "/ar/c/evening" }],
+        },
+        { label: "حقائب", href: "/ar/c/bags" },
+      ]}
+      shortcuts={[{ label: "المفضلة", href: "/ar/favorites", icon: "heart" }]}
+      languageSwitch={false}
+      themeToggle={false}
+    />,
+  );
+  const button = screen.getByRole("button", { name: "أقسام فساتين" });
+  expect(screen.queryByRole("link", { name: "سهرة" })).toBeNull();
+  await userEvent.click(button);
+  expect(button).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByRole("link", { name: "سهرة" })).toHaveAttribute("href", "/ar/c/evening");
+  expect(screen.getByRole("link", { name: "فساتين" })).toHaveAttribute("href", "/ar/c/dresses");
+  expect(screen.getByRole("link", { name: "المفضلة" })).toHaveAttribute("href", "/ar/favorites");
+  await userEvent.click(button);
+  expect(screen.queryByRole("link", { name: "سهرة" })).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "إغلاق" }));
+  expect(close).toHaveBeenCalledOnce();
+});
+
+it("hides on downward scroll, returns compact on upward scroll and stays with the drawer open", async () => {
+  mockDialog();
+  const original = Object.getOwnPropertyDescriptor(window, "scrollY");
+  const scroll = (y: number) => {
+    Object.defineProperty(window, "scrollY", { configurable: true, value: y });
+    fireEvent.scroll(window);
+  };
+  try {
+    scroll(0);
+    render(
+      <Header
+        logoSrc="/logo.png"
+        homeHref="/ar"
+        searchHref="/ar/search"
+        accountHref="/ar/account"
+        wishHref="/ar/favorites"
+        cartHref="/ar/cart"
+        languageSwitch={false}
+        themeToggle={false}
+      />,
+    );
+    const header = screen.getByRole("banner");
+    expect(header).toHaveAttribute("data-scroll", "top");
+    scroll(320);
+    expect(header).toHaveAttribute("data-scroll", "hidden");
+    scroll(280);
+    expect(header).toHaveAttribute("data-scroll", "compact");
+    await userEvent.click(screen.getByRole("button", { name: "القائمة" }));
+    scroll(460);
+    expect(header).toHaveAttribute("data-scroll", "compact");
+    scroll(0);
+    expect(header).toHaveAttribute("data-scroll", "top");
+  } finally {
+    if (original) Object.defineProperty(window, "scrollY", original);
+  }
 });

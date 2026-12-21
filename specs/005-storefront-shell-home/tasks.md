@@ -117,17 +117,17 @@
 
 ### Tests
 
-- [ ] T029 [P] [US4] Write failing integration tests in `API_TESTS/CategoryTreeTests.cs`: dashboard order at both levels, hidden parents hide their children, totals, both languages, a category change shows at once
+- [X] T029 [P] [US4] Write failing integration tests in `API_TESTS/CategoryTreeTests.cs`: dashboard order at both levels, hidden parents hide their children, totals, both languages, a category change shows at once
 
 ### Implementation
 
-- [ ] T030 [US4] Implement ListCategoryTree in `backend/src/DarKhadija.Application/Storefront/Categories/ListCategoryTree.cs` and map `GET /categories` in `backend/src/DarKhadija.Api/Endpoints/Storefront/CatalogEndpoints.cs` (depends on T029)
-- [ ] T031 [US4] Use real data in `STORE/components/Shell.tsx`: categories through a new `getCategories` in `STORE/lib/api.ts` (tag `catalog`), the announcement from the settings or no bar at all, New in to `/new` and Sale to `/search?onSale=true`; failing tests first in `STORE/lib/api.test.ts`; an API failure keeps the last menu (depends on T030)
-- [ ] T032 [P] [US4] Build the desktop menu `frontend/packages/ui/src/components/CategoryMenu.tsx` (plan.md, Frontend design: category menu) with the "More" menu for categories that do not fit; failing tests first in `frontend/packages/ui/src/components/navigation.test.tsx`: hover, click, keyboard, Escape returns focus, a category without children is a plain link, long Arabic names
-- [ ] T033 [US4] Move the drawer's content out of `frontend/packages/ui/src/components/Header.tsx` into `frontend/packages/ui/src/components/MobileMenu.tsx`, add sub-categories that open under their category and the favourites link from the design; failing tests first in `frontend/packages/ui/src/components/navigation.test.tsx`, after T032's cases (depends on T032)
-- [ ] T034 [US4] Make `frontend/packages/ui/src/components/Header.tsx` hide on scroll down, return on scroll up and shrink, by transform only, staying while a menu is open or focus is inside; links underline from the inline start; failing tests first in `frontend/packages/ui/src/components/navigation.test.tsx` (depends on T032, T033)
-- [ ] T035 [US4] Extend `frontend/e2e/storefront-shell.spec.ts`: hide and return without layout shift, the menu by mouse and keyboard, the drawer from the inline start in both languages, an announcement saved in the dashboard appears and disappears (depends on T031, T034)
-- [ ] T036 [US4] Take screenshots of the desktop menu and the "More" menu (Arabic and English, light and dark), get Andrew's approval and record it in `docs/design/005/README.md` (depends on T035)
+- [X] T030 [US4] Implement ListCategoryTree in `backend/src/DarKhadija.Application/Storefront/Categories/ListCategoryTree.cs` and map `GET /categories` in `backend/src/DarKhadija.Api/Endpoints/Storefront/CatalogEndpoints.cs` (depends on T029)
+- [X] T031 [US4] Use real data in `STORE/components/Shell.tsx`: categories through a new `getCategories` in `STORE/lib/api.ts` (tag `catalog`), the announcement from the settings or no bar at all, New in to `/new` and Sale to `/search?onSale=true`; failing tests first in `STORE/lib/api.test.ts`; an API failure keeps the last menu (depends on T030)
+- [X] T032 [P] [US4] Build the desktop menu `frontend/packages/ui/src/components/CategoryMenu.tsx` (plan.md, Frontend design: category menu) with the "More" menu for categories that do not fit; failing tests first in `frontend/packages/ui/src/components/navigation.test.tsx`: hover, click, keyboard, Escape returns focus, a category without children is a plain link, long Arabic names
+- [X] T033 [US4] Move the drawer's content out of `frontend/packages/ui/src/components/Header.tsx` into `frontend/packages/ui/src/components/MobileMenu.tsx`, add sub-categories that open under their category and the favourites link from the design; failing tests first in `frontend/packages/ui/src/components/navigation.test.tsx`, after T032's cases (depends on T032)
+- [X] T034 [US4] Make `frontend/packages/ui/src/components/Header.tsx` hide on scroll down, return on scroll up and shrink, by transform only, staying while a menu is open or focus is inside; links underline from the inline start; failing tests first in `frontend/packages/ui/src/components/navigation.test.tsx` (depends on T032, T033)
+- [X] T035 [US4] Extend `frontend/e2e/storefront-shell.spec.ts`: hide and return without layout shift, the menu by mouse and keyboard, the drawer from the inline start in both languages, an announcement saved in the dashboard appears and disappears (depends on T031, T034)
+- [X] T036 [US4] Take screenshots of the desktop menu and the "More" menu (Arabic and English, light and dark), get Andrew's approval and record it in `docs/design/005/README.md` (depends on T035)
 
 **Checkpoint**: the header works on every page with the real categories.
 
@@ -141,17 +141,17 @@
 
 ### Tests
 
-- [ ] T037 [P] [US5] Write failing tests in `API_TESTS/NewsletterTests.cs` and `backend/tests/DarKhadija.Domain.Tests/Newsletter/NewsletterSubscriberTests.cs`: a local number, `+20` and Arabic digits all store one E.164 number with language and consent time; foreign numbers and landlines get `PHONE_INVALID`; a repeat and two simultaneous joins get 204 with one row; the sixth try in a minute gets 429; the number never reaches the logs
-- [ ] T038 [P] [US5] Write failing cases for New in (order, count, a product put back on sale keeps its first date) in `API_TESTS/HomeTests.cs`
+- [X] T037 [P] [US5] Write failing tests in `API_TESTS/NewsletterTests.cs` and `backend/tests/DarKhadija.Domain.Tests/Newsletter/NewsletterSubscriberTests.cs`: a local number, `+20` and Arabic digits all store one E.164 number with language and consent time; foreign numbers and landlines get `PHONE_INVALID`; a repeat and two simultaneous joins get 204 with one row; the sixth try in a minute gets 429; the number never reaches the logs
+- [X] T038 [P] [US5] Write failing cases for New in (order, count, a product put back on sale keeps its first date) in `API_TESTS/HomeTests.cs`
 
 ### Implementation
 
-- [ ] T039 [US5] Implement NewsletterSubscriber in `backend/src/DarKhadija.Domain/Newsletter/NewsletterSubscriber.cs` with its configuration and migration (plan.md, Data model), JoinNewsletter in `backend/src/DarKhadija.Application/Storefront/Newsletter/JoinNewsletter.cs`, and the rate-limited `POST /newsletter` in `backend/src/DarKhadija.Api/Endpoints/Storefront/NewsletterEndpoints.cs` (depends on T037)
-- [ ] T040 [US5] Add New in to `backend/src/DarKhadija.Application/Storefront/Home/GetHome.cs` and build `STORE/components/home/NewIn.tsx` on ProductRow with See all to `/new` (depends on T018, T038)
-- [ ] T041 [P] [US5] Build `STORE/components/home/PromoBand.tsx` as designed, hidden when it has no title, with a button that is not primary (depends on T012)
-- [ ] T042 [P] [US5] Build `STORE/components/home/ReviewsCarousel.tsx` (scroll snap, previous and next buttons, position for screen readers, never moving by itself) and show it with sample reviews in `STORE/app/[locale]/gallery/page.tsx`; failing tests first in `STORE/components/home/ReviewsCarousel.test.tsx`. Nothing calls it on the home page until 013
-- [ ] T043 [US5] Build `STORE/components/home/Newsletter.tsx`: one mobile field shown LTR, a fixed line that says messages arrive on WhatsApp, translated errors and the too-many-tries message, a thank-you announced to screen readers; failing tests first in `STORE/components/home/Newsletter.test.tsx`; change the dashboard's newsletter summary in `frontend/packages/i18n/src/messages/` from "mobile number or email" to mobile number only (depends on T039)
-- [ ] T044 [US5] Add New in, the promo band and the newsletter (valid, repeated, wrong) to `frontend/e2e/storefront-home.spec.ts` (depends on T040, T041, T043)
+- [X] T039 [US5] Implement NewsletterSubscriber in `backend/src/DarKhadija.Domain/Newsletter/NewsletterSubscriber.cs` with its configuration and migration (plan.md, Data model), JoinNewsletter in `backend/src/DarKhadija.Application/Storefront/Newsletter/JoinNewsletter.cs`, and the rate-limited `POST /newsletter` in `backend/src/DarKhadija.Api/Endpoints/Storefront/NewsletterEndpoints.cs` (depends on T037)
+- [X] T040 [US5] Add New in to `backend/src/DarKhadija.Application/Storefront/Home/GetHome.cs` and build `STORE/components/home/NewIn.tsx` on ProductRow with See all to `/new` (depends on T018, T038)
+- [X] T041 [P] [US5] Build `STORE/components/home/PromoBand.tsx` as designed, hidden when it has no title, with a button that is not primary (depends on T012)
+- [X] T042 [P] [US5] Build `STORE/components/home/ReviewsCarousel.tsx` (scroll snap, previous and next buttons, position for screen readers, never moving by itself) and show it with sample reviews in `STORE/app/[locale]/gallery/page.tsx`; failing tests first in `STORE/components/home/ReviewsCarousel.test.tsx`. Nothing calls it on the home page until 013
+- [X] T043 [US5] Build `STORE/components/home/Newsletter.tsx`: one mobile field shown LTR, a fixed line that says messages arrive on WhatsApp, translated errors and the too-many-tries message, a thank-you announced to screen readers; failing tests first in `STORE/components/home/Newsletter.test.tsx`; change the dashboard's newsletter summary in `frontend/packages/i18n/src/messages/` from "mobile number or email" to mobile number only (depends on T039)
+- [X] T044 [US5] Add New in, the promo band and the newsletter (valid, repeated, wrong) to `frontend/e2e/storefront-home.spec.ts` (depends on T040, T041, T043)
 
 **Checkpoint**: every home section works and follows the dashboard.
 
@@ -159,11 +159,11 @@
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T045 [P] Check the home page, `/best-sellers` and the header in Arabic light, then English and dark, from 320 to 1440 px in `frontend/e2e/storefront-a11y.spec.ts`: axe, keyboard, focus hidden by neither header nor snap, no sideways scroll; fix in `frontend/`
-- [ ] T046 [P] Measure on production builds with 10 categories and 200 products: Lighthouse mobile on `/ar` and `/en` (SC-001), LCP (SC-002), long tasks while scrolling (SC-003), home JavaScript against 120 KB gz, p95 of `GET /home`, `/categories` and `/products/best-sellers` against 300 ms with a cold and a warm cache, and the time from a dashboard save to the changed page; record the results in `specs/005-storefront-shell-home/quickstart.md`
-- [ ] T047 [P] Run `/security-review` on the branch: newsletter input, rate limit and personal data, links and pictures from settings, nothing admin-only (cost price, stock numbers, drafts) in public answers; fix findings in `backend/src/` and `frontend/apps/storefront/`
-- [ ] T048 [P] Align `docs/02-product-spec.md` (§2.1), `docs/03-design-system.md` (§9), `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
-- [ ] T049 Write `specs/005-storefront-shell-home/quickstart.md` with a manual check per story, then follow it from a clean database (after T045 to T048)
+- [X] T045 [P] Check the home page, `/best-sellers` and the header in Arabic light, then English and dark, from 320 to 1440 px in `frontend/e2e/storefront-a11y.spec.ts`: axe, keyboard, focus hidden by neither header nor snap, no sideways scroll; fix in `frontend/`
+- [X] T046 [P] Measure on production builds with 10 categories and 200 products: Lighthouse mobile on `/ar` and `/en` (SC-001), LCP (SC-002), long tasks while scrolling (SC-003), home JavaScript against 120 KB gz, p95 of `GET /home`, `/categories` and `/products/best-sellers` against 300 ms with a cold and a warm cache, and the time from a dashboard save to the changed page; record the results in `specs/005-storefront-shell-home/quickstart.md`
+- [X] T047 [P] Run `/security-review` on the branch: newsletter input, rate limit and personal data, links and pictures from settings, nothing admin-only (cost price, stock numbers, drafts) in public answers; fix findings in `backend/src/` and `frontend/apps/storefront/`
+- [X] T048 [P] Align `docs/02-product-spec.md` (§2.1), `docs/03-design-system.md` (§9), `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
+- [X] T049 Write `specs/005-storefront-shell-home/quickstart.md` with a manual check per story, then follow it from a clean database (after T045 to T048)
 
 ---
 

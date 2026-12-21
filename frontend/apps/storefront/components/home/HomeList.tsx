@@ -1,5 +1,6 @@
 import { Stagger, StaggerItem } from "@dar-khadija/motion";
 import type { ReactNode } from "react";
+import { KeepCardInView } from "./KeepCardInView";
 
 /** Keep the first section usable in the initial HTML, before motion starts. */
 export function HomeList<T extends { id: number }>({
@@ -17,22 +18,26 @@ export function HomeList<T extends { id: number }>({
 }) {
   if (first) {
     return (
-      <ul className={className}>
-        {items.map((item) => (
-          <li className={itemClassName} key={item.id}>
-            {children(item)}
-          </li>
-        ))}
-      </ul>
+      <KeepCardInView>
+        <ul className={className}>
+          {items.map((item) => (
+            <li className={itemClassName} key={item.id}>
+              {children(item)}
+            </li>
+          ))}
+        </ul>
+      </KeepCardInView>
     );
   }
   return (
-    <Stagger as="ul" className={className}>
-      {items.map((item) => (
-        <StaggerItem as="li" className={itemClassName} key={item.id}>
-          {children(item)}
-        </StaggerItem>
-      ))}
-    </Stagger>
+    <KeepCardInView>
+      <Stagger as="ul" className={className}>
+        {items.map((item) => (
+          <StaggerItem as="li" className={itemClassName} key={item.id}>
+            {children(item)}
+          </StaggerItem>
+        ))}
+      </Stagger>
+    </KeepCardInView>
   );
 }

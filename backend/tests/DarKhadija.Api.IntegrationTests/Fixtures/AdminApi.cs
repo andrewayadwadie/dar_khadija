@@ -97,6 +97,13 @@ public sealed class AdminApi : IAsyncDisposable
     public Browser NewBrowser(string? ip = null) =>
         new(_factory.Server.CreateClient(), ip ?? $"10.0.{Interlocked.Increment(ref _browsers)}.1");
 
+    public HttpClient CreateShopperClient(string ip = "10.1.0.1")
+    {
+        var client = _factory.Server.CreateClient();
+        client.DefaultRequestHeaders.Add(Browser.AddressHeader, ip);
+        return client;
+    }
+
     /// <summary>GET /api/v1… as a shopper, whom nobody knows.</summary>
     public async Task<JsonElement> ReadPublicAsync(string path, string? acceptLanguage = null)
     {

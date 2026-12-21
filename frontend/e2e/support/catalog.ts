@@ -66,13 +66,14 @@ export async function makeCategory(
   nameAr: string,
   nameEn: string,
   showOnHome: boolean,
+  parentId: number | null = null,
 ) {
   const made = await api(page, "POST", "/categories", {
     nameAr,
     nameEn,
+    parentId,
     ...nulls([
       "slug",
-      "parentId",
       "descriptionAr",
       "descriptionEn",
       "imageUrl",

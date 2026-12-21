@@ -31,7 +31,6 @@ export async function CategoryTiles({ section, first, locale }: SectionProps) {
             <Link
               href={`/${locale}/c/${tile.slug}`}
               prefetch={false}
-              aria-label={`${tile.name} ${pieces}`}
               className="flex h-full flex-col items-center gap-2 rounded-lg text-center text-ink-heading transition-colors duration-base hover:text-accent-text focus-visible:-outline-offset-2 md:gap-3 md:bg-surface-brand md:px-4 md:py-6"
             >
               <span className="relative grid size-16 place-items-center overflow-hidden rounded-full bg-surface-brand md:size-18 md:bg-surface-raised">
@@ -49,8 +48,8 @@ export async function CategoryTiles({ section, first, locale }: SectionProps) {
               </span>
               <span className="max-w-full text-caption wrap-anywhere md:text-heading-3">
                 {tile.name}
-              </span>
-              <span className="hidden text-caption text-ink-muted md:block">{pieces}</span>
+              </span>{" "}
+              <span className="sr-only text-caption text-ink-muted md:not-sr-only">{pieces}</span>
             </Link>
           );
         }}

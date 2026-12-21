@@ -74,7 +74,9 @@ OTP codes live in Redis only (no table).
 
 **AboutPage** — ContentAr, ContentEn (rich text / blocks), ImageUrls
 
-**HomeSection** — Id, Type (Hero, BestSellers, CategoryRows, NewIn, CustomerReviews, PromoBand, Newsletter; one row each, seeded), IsVisible, DisplayOrder, TitleAr/En?, SubtitleAr/En?, ConfigJson (banner: image and button; lists: item count; none), RowVersion
+**HomeSection** — Id, Type (Hero, CategoryTiles, BestSellers, CategoryRows, NewIn, CustomerReviews, PromoBand, Newsletter; one row each, seeded), IsVisible, DisplayOrder, TitleAr/En?, SubtitleAr/En?, ConfigJson (banner: image and button; lists: item count; none), RowVersion. CategoryTiles is inserted after the hero, preserving the relative order of existing rows. CategoryRows uses each category's HomeProductsCount. Its legacy ItemCount is retained in the saved configuration.
+
+**NewsletterSubscriber** — Id, Phone (`nvarchar(16)`, unique Egyptian mobile in E.164), Locale (ar/en), ConsentedAt (UTC `datetime2`). A repeated opt-in preserves the original locale and time. The table has no soft delete or update timestamp.
 
 **ContactMessage** — Id, Name, Phone, Message, Status (New, Replied, Closed), EmailSentAt?, Ip, Locale
 
@@ -96,5 +98,5 @@ Category (ParentId, DisplayOrder) · Product (CategoryId, Status, DisplayOrder) 
 - **CustomerAddress** gains RecipientName, RecipientPhoneE164, Notes. Customer gains BlockedReason, DeletedAt (010).
 - **Review** gains DisplayNameAr/En, InternalNote, Ip (013). **ContactMessage** gains Type, OrderNumber, IsRead, InternalNote, CustomerId, EmailAttempts (014).
 - **OutboxMessage** — Id, Type, PayloadJson, OccurredAt, ProcessedAt?, Attempts, Error? (011).
-- **NotificationLog**, **BackInStockSubscription** (016). **NewsletterSubscriber** (005). **SearchSynonym**, **ProductSearchTrigram** (008).
+- **NotificationLog**, **BackInStockSubscription** (016). **SearchSynonym**, **ProductSearchTrigram** (008).
 - Extra indexes: Coupon (Code) unique · CouponRedemption (CouponId, CustomerId, ReversedAt) · Order (IdempotencyKey) unique.

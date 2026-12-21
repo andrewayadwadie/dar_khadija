@@ -1,6 +1,7 @@
 import { isLocale } from "@dar-khadija/i18n";
 import type { Metadata } from "next";
-import { setRequestLocale } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
 /** Read when the app is built: a release build answers with the normal 404 page. */
@@ -8,11 +9,42 @@ const enabled = process.env.NODE_ENV === "development" || process.env.ENABLE_GAL
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
+const sample = {
+  ar: [
+    { id: 1, name: "مريم", rating: 5, comment: "المقاس مضبوط والقماش مريح." },
+    { id: 2, name: "هنا", rating: 5, comment: "التفصيل جميل والتوصيل كان سريع." },
+    { id: 3, name: "نور", rating: 4, comment: "لون الشنطة زي ما ظهر في الصور." },
+    { id: 4, name: "ندى", rating: 5, comment: "العباية خفيفة ومناسبة للخروج كل يوم." },
+  ],
+  en: [
+    { id: 1, name: "Mariam", rating: 5, comment: "True to size and comfortable fabric." },
+    { id: 2, name: "Hana", rating: 5, comment: "Lovely tailoring and quick delivery." },
+    { id: 3, name: "Nour", rating: 4, comment: "The bag colour matches the photos." },
+    {
+      id: 4,
+      name: "Nada",
+      rating: 5,
+      comment: "The abaya is lightweight and easy to wear every day.",
+    },
+  ],
+};
+
 export default async function GalleryPage({ params }: PageProps<"/[locale]/gallery">) {
   const { locale } = await params;
   if (!enabled || !isLocale(locale)) notFound();
   setRequestLocale(locale);
-  const { Gallery } = await import("@dar-khadija/ui/gallery");
+  const [{ Gallery }, { ReviewsCarousel }, messages] = await Promise.all([
+    import("@dar-khadija/ui/gallery"),
+    import("@/components/home/ReviewsCarousel"),
+    getMessages({ locale }),
+  ]);
+  const reviews = messages.storefront.reviews;
 
-  return <Gallery />;
+  return (
+    <Gallery>
+      <NextIntlClientProvider messages={{ storefront: { reviews } }}>
+        <ReviewsCarousel title={reviews.title} reviews={sample[locale]} locale={locale} first />
+      </NextIntlClientProvider>
+    </Gallery>
+  );
 }

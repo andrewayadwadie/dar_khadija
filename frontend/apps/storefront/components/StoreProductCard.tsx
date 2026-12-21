@@ -6,7 +6,15 @@ import { getTranslations } from "next-intl/server";
 type Product = components["schemas"]["ProductCardView"];
 const tones = { Sale: "sale", LowStock: "warning", New: "new", BestSeller: "hot" } as const;
 
-export async function StoreProductCard({ product, locale }: { product: Product; locale: Locale }) {
+export async function StoreProductCard({
+  product,
+  locale,
+  headingLevel,
+}: {
+  product: Product;
+  locale: Locale;
+  headingLevel?: 2 | 3;
+}) {
   const t = await getTranslations({ locale, namespace: "storefront.badges" });
   const cover = product.images[0];
   const first = product.badges[0];
@@ -31,6 +39,7 @@ export async function StoreProductCard({ product, locale }: { product: Product; 
       locale={locale}
       href={`/${locale}/p/${product.slug}`}
       name={product.name}
+      headingLevel={headingLevel}
       category={product.categoryName}
       price={product.price}
       compareAt={product.compareAtPrice ?? undefined}

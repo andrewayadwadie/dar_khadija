@@ -4,6 +4,7 @@ using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Newsletter;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.ValueObjects;
 using DarKhadija.Infrastructure.Persistence.Conventions;
@@ -40,6 +41,8 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<Governorate> Governorates => Set<Governorate>();
 
     public DbSet<HomeSection> HomeSections => Set<HomeSection>();
+
+    public DbSet<NewsletterSubscriber> NewsletterSubscribers => Set<NewsletterSubscriber>();
 
     public DbSet<SlugRedirect> SlugRedirects => Set<SlugRedirect>();
 

@@ -55,8 +55,22 @@ it("skips unknown sections, preserves dashboard order and localizes internal lin
   expect(sections[0]).toHaveTextContent("تخفيضات");
   expect(sections[0]?.querySelector("[data-reveal]")).toBeNull();
   expect(sections[0]?.querySelector("a")).toHaveAttribute("href", "https://example.com/sale");
+  expect(sections[0]?.querySelector("a")).toHaveClass("bg-secondary");
   expect(sections[1]?.querySelector("h1")).toHaveTextContent("الشتاء");
   expect(sections[1]?.querySelector("a")).toHaveAttribute("href", "/ar/new");
+});
+
+it("omits the promo when it has no title and leaves reviews to the gallery", () => {
+  const root = html(
+    <HomeSections
+      locale="ar"
+      sections={[
+        { ...hero, type: "PromoBand", title: " " },
+        { ...hero, type: "CustomerReviews" },
+      ]}
+    />,
+  );
+  expect(root.querySelector("section")).toBeNull();
 });
 
 it("renders a first hero and its picture without waiting on motion", () => {

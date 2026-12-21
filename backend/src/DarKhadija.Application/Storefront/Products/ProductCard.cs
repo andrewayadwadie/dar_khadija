@@ -21,6 +21,13 @@ public static class ProductCard
     private const int MaxImages = 5;
     private const int MaxColors = 4;
 
+    public static async Task<IReadOnlyList<ProductCardView>> ReadInOrderAsync(
+        IAppDbContext db, IReadOnlyList<int> ids, Language language, DateTime utcNow, CancellationToken cancellationToken)
+    {
+        var cards = await ReadAsync(db, ids, language, utcNow, cancellationToken);
+        return [.. ids.Where(cards.ContainsKey).Select(id => cards[id])];
+    }
+
     public static async Task<IReadOnlyDictionary<int, ProductCardView>> ReadAsync(
         IAppDbContext db, IReadOnlyCollection<int> ids, Language language, DateTime utcNow, CancellationToken cancellationToken)
     {

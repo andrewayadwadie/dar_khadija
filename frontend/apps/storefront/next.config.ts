@@ -7,6 +7,7 @@ const imagesAddress = process.env.IMAGES_ADDRESS?.replace(/\/$/, "");
 const images: NextConfig["images"] = imagesAddress
   ? {
       remotePatterns: [new URL(`${imagesAddress}/**`)],
+      maximumRedirects: 0,
       // Next.js refuses private addresses, which protects servers. Only a developer's machine needs one.
       dangerouslyAllowLocalIP: new URL(imagesAddress).hostname === "localhost",
     }
