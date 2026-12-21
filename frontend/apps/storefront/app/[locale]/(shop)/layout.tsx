@@ -1,6 +1,7 @@
 import { isLocale } from "@dar-khadija/i18n";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { Providers } from "@/components/Providers";
 import { Shell } from "@/components/Shell";
 
 export default async function ShopLayout({ children, params }: LayoutProps<"/[locale]">) {
@@ -8,5 +9,9 @@ export default async function ShopLayout({ children, params }: LayoutProps<"/[lo
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
 
-  return <Shell locale={locale}>{children}</Shell>;
+  return (
+    <Providers>
+      <Shell locale={locale}>{children}</Shell>
+    </Providers>
+  );
 }

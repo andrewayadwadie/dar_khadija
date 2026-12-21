@@ -14,11 +14,14 @@
     "@dar-khadija/i18n": "workspace:*",
     "@dar-khadija/motion": "workspace:*",
     "@dar-khadija/ui": "workspace:*",
+    "@tanstack/react-query": "catalog:",
+    "embla-carousel-react": "catalog:",
     "htmlparser2": "catalog:",
     "next": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:",
-    "next-intl": "catalog:"
+    "next-intl": "catalog:",
+    "nuqs": "catalog:"
   },
   "devDependencies": {
     "@dar-khadija/config": "workspace:*",

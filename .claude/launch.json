@@ -17,7 +17,13 @@
         "@dar-khadija/storefront",
         "dev"
       ],
-      "port": 3000
+      "port": 3000,
+      "env": {
+        "API_PROXY_TARGET": "https://localhost:7001",
+        "API_URL": "https://localhost:7001",
+        "IMAGES_ADDRESS": "https://localhost:7001/uploads",
+        "NODE_OPTIONS": "--use-system-ca"
+      }
     }
   ]
 }

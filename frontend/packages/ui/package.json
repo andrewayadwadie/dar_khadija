@@ -28,6 +28,7 @@
     "@dar-khadija/api-client": "workspace:*",
     "@dar-khadija/i18n": "workspace:*",
     "@dar-khadija/motion": "workspace:*",
+    "embla-carousel-react": "catalog:",
     "lucide-react": "catalog:",
     "tailwindcss": "catalog:"
   },

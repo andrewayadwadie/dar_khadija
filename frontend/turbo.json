@@ -9,7 +9,8 @@
     },
     "dev": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "passThroughEnv": ["API_PROXY_TARGET", "API_URL", "IMAGES_ADDRESS", "REVALIDATION_SECRET"]
     },
     "typecheck": {
       "dependsOn": ["^typecheck"]
