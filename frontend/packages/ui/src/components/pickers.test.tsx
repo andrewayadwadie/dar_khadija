@@ -58,6 +58,15 @@ describe("ColorSwatches", () => {
     expect(screen.getByRole("group", { name: "اللون: أسود" })).toBeInTheDocument();
   });
 
+  it("strikes a sold-out colour through and says so", () => {
+    render(<ColorSwatches colors={colors} disabledLabel="نفدت الكمية" />);
+    const white = screen.getByRole("radio", { name: "أبيض, نفدت الكمية" });
+    expect(white).toBeDisabled();
+    expect(white.parentElement?.querySelector("span[aria-hidden]")).toHaveClass(
+      "peer-disabled:block",
+    );
+  });
+
   it("has a name without a label", () => {
     render(<ColorSwatches colors={colors} />);
     expect(screen.getByRole("group", { name: "اللون" })).toBeInTheDocument();

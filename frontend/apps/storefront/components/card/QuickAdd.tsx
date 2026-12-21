@@ -1,14 +1,14 @@
 "use client";
 
 import type { Locale } from "@dar-khadija/i18n";
-import { animate, useReducedMotionSafe } from "@dar-khadija/motion";
+import { useReducedMotionSafe } from "@dar-khadija/motion";
 import { Button, IconButton, Toast, useTouchControls } from "@dar-khadija/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import Image from "next/image";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAddToCart } from "@/lib/shop/ShopProvider";
+import { type Flight, FlyToBag, flightFrom } from "../FlyToBag";
 import { variantAvailability, VariantPickerSheet } from "../variant-picker/VariantPickerSheet";
 
 interface QuickAddProps {
@@ -20,65 +20,6 @@ interface QuickAddProps {
   inStock: boolean;
   hasVariants: boolean;
   defaultVariantId: number | null;
-}
-
-interface Flight {
-  url: string;
-  from: DOMRect;
-  x: number;
-  y: number;
-}
-
-function flightFrom(trigger: HTMLElement): Flight | null {
-  const cover = trigger.closest("article")?.querySelector<HTMLImageElement>("[data-card-cover]");
-  const target = document.querySelector<HTMLElement>("[data-cart-target]");
-  if (!cover?.currentSrc || !target) return null;
-  const from = cover.getBoundingClientRect();
-  const to = target.getBoundingClientRect();
-  if (!from.width || !to.width) return null;
-  const headerTop = target.closest("header")?.getBoundingClientRect().top ?? 0;
-  return {
-    url: cover.currentSrc,
-    from,
-    x: to.x + to.width / 2 - (from.x + from.width / 2),
-    y: Math.max(to.y, headerTop) + to.height / 2 - (from.y + from.height / 2),
-  };
-}
-
-function FlyToBag({ flight, finish }: { flight: Flight; finish: () => void }) {
-  const ref = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (!ref.current) return;
-    const motion = animate(
-      ref.current,
-      {
-        x: [0, flight.x],
-        y: [0, flight.y],
-        scale: [1, 0.12],
-        opacity: [1, 1, 0],
-      },
-      { duration: 0.5, ease: "easeInOut", onComplete: finish },
-    );
-    return () => motion.stop();
-  }, [flight, finish]);
-  const rtl = document.documentElement.dir === "rtl";
-  return createPortal(
-    <div
-      ref={ref}
-      data-cart-flight
-      aria-hidden
-      className="pointer-events-none fixed z-toast overflow-hidden rounded-md"
-      style={{
-        insetBlockStart: flight.from.y,
-        insetInlineStart: rtl ? window.innerWidth - flight.from.right : flight.from.x,
-        width: flight.from.width,
-        height: flight.from.height,
-      }}
-    >
-      <Image src={flight.url} alt="" fill unoptimized className="object-cover" />
-    </div>,
-    document.body,
-  );
 }
 
 export function QuickAdd({
@@ -100,7 +41,7 @@ export function QuickAdd({
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState<"unopened" | "open" | "closed">("unopened");
-  const [message, setMessage] = useState<"soldOutNow" | "loadError" | null>(null);
+  const [message, setMessage] = useState<"soldOutNow" | "limitReached" | "loadError" | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
   const open = picker === "open";
   const finishFlight = useCallback(() => setFlight(null), []);
@@ -111,22 +52,28 @@ export function QuickAdd({
     setBusy(true);
     setMessage(null);
     try {
-      const current = await queryClient.fetchQuery({
-        ...variantAvailability(id, locale),
-        staleTime: 0,
-        retry: false,
-      });
-      if (!current.variants.some((variant) => variant.id === variantId && variant.inStock)) {
-        setMessage("soldOutNow");
-        return;
+      const thumbnail =
+        !reduced && anchor.current
+          ? flightFrom(
+              anchor.current
+                .closest("article")
+                ?.querySelector<HTMLImageElement>("[data-card-cover]"),
+            )
+          : null;
+      const outcome = await add({ productId: id, variantId, quantity: 1 });
+      if (outcome === "added") {
+        setFlight(thumbnail);
+        if (open) setPicker("closed");
+      } else if (outcome === "failed") {
+        setMessage("loadError");
+      } else {
+        // Refused: sold out since the sheet opened, or the line already holds the most allowed.
+        const current = await queryClient
+          .fetchQuery({ ...variantAvailability(id, locale), staleTime: 0, retry: false })
+          .catch(() => null);
+        const still = current?.variants.some((v) => v.id === variantId && v.inStock);
+        setMessage(outcome === "refused" && still ? "limitReached" : "soldOutNow");
       }
-
-      const thumbnail = !reduced && anchor.current ? flightFrom(anchor.current) : null;
-      await add(variantId, 1);
-      setFlight(thumbnail);
-      if (open) setPicker("closed");
-    } catch {
-      setMessage("loadError");
     } finally {
       pending.current = false;
       setBusy(false);

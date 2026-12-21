@@ -4,7 +4,11 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { StoredImage } from "@/components/StoredImage";
 import { getProduct } from "@/lib/api";
+import { AddToBag } from "./_components/AddToBag";
 import { ProductInfo } from "./_components/ProductInfo";
+import { ProductMessages } from "./_components/ProductMessages";
+import { ProductSelectionProvider } from "./_components/selection";
+import { VariantSelector } from "./_components/VariantSelector";
 
 type Props = PageProps<"/[locale]/p/[slug]">;
 type Search = Awaited<Props["searchParams"]>;
@@ -52,30 +56,42 @@ export default async function ProductPage({ params, searchParams }: Props) {
           { label: product.name },
         ]}
       />
-      <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-        {/* The gallery (US3) replaces the cover. The fixed 3:4 box keeps the layout still while it loads. */}
-        <section aria-label={t("product.gallery")} className="min-w-0">
-          <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-surface-sunken">
-            {cover && (
-              <StoredImage
-                src={cover.url}
-                alt={cover.alt ?? product.name}
-                fill
-                priority
-                sizes="(min-width: 1024px) 58vw, (min-width: 768px) 50vw, 100vw"
-                placeholder={cover.lqip ? "blur" : "empty"}
-                blurDataURL={cover.lqip || undefined}
-                className="object-cover"
-              />
-            )}
+      {/* The choice of colour and size is shared by both columns: the gallery follows the colour (US3). */}
+      <ProductMessages locale={locale}>
+        <ProductSelectionProvider
+          productId={product.id}
+          colors={product.colors}
+          sizes={product.sizes}
+          rows={product.variants}
+        >
+          <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
+            {/* The gallery (US3) replaces the cover. The fixed 3:4 box keeps the layout still while it loads. */}
+            <section aria-label={t("product.gallery")} className="min-w-0">
+              <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-surface-sunken">
+                {cover && (
+                  <StoredImage
+                    data-product-cover
+                    src={cover.url}
+                    alt={cover.alt ?? product.name}
+                    fill
+                    priority
+                    sizes="(min-width: 1024px) 58vw, (min-width: 768px) 50vw, 100vw"
+                    placeholder={cover.lqip ? "blur" : "empty"}
+                    blurDataURL={cover.lqip || undefined}
+                    className="object-cover"
+                  />
+                )}
+              </div>
+            </section>
+            <div className="grid min-w-0 gap-6 md:sticky md:top-24">
+              <ProductInfo locale={locale} product={product} />
+              <VariantSelector locale={locale} />
+              <AddToBag />
+              {/* Details, size guide, delivery and returns, tags and Share (US4) follow them. */}
+            </div>
           </div>
-        </section>
-        <div className="grid min-w-0 gap-6 md:sticky md:top-24">
-          <ProductInfo locale={locale} product={product} />
-          {/* The colour and size choice with Add to bag (US1) and the stock line (US2) come here. */}
-          {/* Details, size guide, delivery and returns, tags and Share (US4) follow them. */}
-        </div>
-      </div>
+        </ProductSelectionProvider>
+      </ProductMessages>
       {/* Similar products and Recently viewed (US6) go under the columns. */}
     </div>
   );

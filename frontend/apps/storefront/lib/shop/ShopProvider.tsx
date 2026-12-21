@@ -3,13 +3,14 @@
 import { createContext, type ReactNode, useContext, useState, useSyncExternalStore } from "react";
 import { createLocalShopStore } from "./localShopStore";
 import type { ShopStore } from "./shopStore";
+import { validateLine } from "./validateLine";
 
 const Shop = createContext<ShopStore | null>(null);
 const zero = () => 0;
 const unselected = () => false;
 
 export function ShopProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(() => createLocalShopStore());
+  const [store] = useState(() => createLocalShopStore({ validate: validateLine }));
   return <Shop value={store}>{children}</Shop>;
 }
 
@@ -35,6 +36,17 @@ export function useCartCount() {
   return useSyncExternalStore(subscribe, cart.count, zero);
 }
 
+/** The validated add: it resolves to "added" only after the server approved the line's new total. */
 export function useAddToCart() {
   return useShop().cart.add;
+}
+
+/** The pieces of one variant already in the bag, kept current across tabs. */
+export function useBagQuantity(variantId: number | undefined) {
+  const { cart, subscribe } = useShop();
+  return useSyncExternalStore(
+    subscribe,
+    () => (variantId === undefined ? 0 : cart.quantityOf(variantId)),
+    zero,
+  );
 }

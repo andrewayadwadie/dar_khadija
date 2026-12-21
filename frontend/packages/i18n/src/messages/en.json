@@ -82,6 +82,7 @@
       "remove": "Remove {name} from favourites",
       "soldOut": "Sold out",
       "soldOutNow": "That option just sold out",
+      "limitReached": "Your bag already has the most of this option we can add",
       "loadError": "Could not check availability. Try again",
       "retry": "Try again",
       "loading": "Checking availability",
@@ -150,6 +151,24 @@
     },
     "product": {
       "gallery": "Product pictures",
+      "choice": {
+        "color": "Colour",
+        "size": "Size",
+        "quantity": "Quantity",
+        "chooseColor": "Choose a colour",
+        "chooseSize": "Choose a size",
+        "sizeUnavailable": "unavailable in this colour",
+        "colorSoldOut": "sold out"
+      },
+      "add": {
+        "addToBag": "Add to bag",
+        "added": "Added to your bag",
+        "refused": "We can't add that many right now. Try fewer",
+        "failed": "Could not add to your bag. Try again"
+      },
+      "stock": {
+        "noLongerAvailable": "This product is no longer available"
+      },
       "notFound": {
         "title": "This product isn't here",
         "lead": "It may have a new name or be no longer available. Choose from our categories.",

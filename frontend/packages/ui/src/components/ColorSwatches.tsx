@@ -20,6 +20,8 @@ export interface ColorSwatchesProps {
   defaultValue?: string;
   onChange?: (name: string) => void;
   label?: string;
+  /** Added to a sold-out colour's name for screen readers, for example "نفدت الكمية". */
+  disabledLabel?: string;
   size?: "sm" | "md";
 }
 
@@ -29,6 +31,7 @@ export function ColorSwatches({
   defaultValue = colors[0]?.value ?? colors[0]?.name ?? "",
   onChange,
   label,
+  disabledLabel,
   size = "md",
 }: ColorSwatchesProps) {
   const { t } = useLocale();
@@ -49,7 +52,7 @@ export function ColorSwatches({
             type="radio"
             name={group}
             value={value}
-            aria-label={name}
+            aria-label={disabled && disabledLabel ? `${name}, ${disabledLabel}` : name}
             checked={value === selected}
             disabled={disabled}
             onChange={() => select(value)}
@@ -60,6 +63,14 @@ export function ColorSwatches({
             className={cx(
               "pointer-events-none rounded-pill inset-ring inset-ring-line-strong peer-disabled:opacity-35",
               small ? "size-5.5" : "size-7.5",
+            )}
+          />
+          {/* A sold-out colour keeps its place, faded and struck through, so it is not told by colour alone. */}
+          <span
+            aria-hidden
+            className={cx(
+              "pointer-events-none absolute hidden h-0.5 -rotate-45 rounded-pill bg-ink-muted peer-disabled:block",
+              small ? "w-6" : "w-8",
             )}
           />
         </label>
