@@ -6,6 +6,25 @@ namespace DarKhadija.Domain.Tests.Catalog;
 public class SlugRulesTests
 {
     [Theory]
+    [InlineData("best-sellers")]
+    [InlineData("cards")]
+    public void A_product_may_only_keep_a_reserved_slug_it_currently_has(string value)
+    {
+        var reserved = Slug.Create(value).Value;
+
+        Assert.False(SlugRules.CanAssignToProduct(reserved));
+        Assert.False(SlugRules.CanAssignToProduct(reserved, Slug.Create("evening-dress").Value));
+        Assert.True(SlugRules.CanAssignToProduct(reserved, Slug.Create(value).Value));
+    }
+
+    [Theory]
+    [InlineData("best-sellers-2")]
+    [InlineData("cards-2")]
+    [InlineData("occasion-dresses")]
+    public void Other_slugs_can_be_assigned_to_products(string value) =>
+        Assert.True(SlugRules.CanAssignToProduct(Slug.Create(value).Value));
+
+    [Theory]
     [InlineData("Evening Dresses", "evening-dresses")]
     [InlineData("  Abayas & Kaftans!  ", "abayas-kaftans")]
     [InlineData("Café crème", "cafe-creme")]

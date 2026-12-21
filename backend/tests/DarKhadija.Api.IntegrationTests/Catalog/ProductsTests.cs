@@ -98,6 +98,61 @@ public sealed class ProductsTests(Backing backing) : IAsyncLifetime
         Assert.Equal("evening-dress-2", (await _catalog.CreateAsync()).GetProperty("slug").GetString());
     }
 
+    [Theory]
+    [InlineData("best-sellers")]
+    [InlineData("cards")]
+    public async Task A_reserved_slug_cannot_be_assigned_to_a_product(string reserved)
+    {
+        var body = _catalog.Body() with { Slug = reserved };
+        var create = await _owner.PostAsync("/products", body);
+        create.Refused(HttpStatusCode.BadRequest, "SLUG_INVALID");
+        Assert.True(create.Json.GetProperty("errors").TryGetProperty("slug", out _));
+
+        var product = await _catalog.CreateAsync();
+        var update = await _owner.PutAsync($"/products/{Id(product)}", body with { RowVersion = Version(product) });
+        update.Refused(HttpStatusCode.BadRequest, "SLUG_INVALID");
+        Assert.True(update.Json.GetProperty("errors").TryGetProperty("slug", out _));
+        Assert.Equal("evening-dress", (await _owner.GetAsync($"/products/{Id(product)}")).Ok().Text("slug"));
+    }
+
+    [Theory]
+    [InlineData("Best sellers", "best-sellers")]
+    [InlineData("Cards", "cards")]
+    public async Task Products_with_generated_slugs_skip_reserved_words(string name, string reserved)
+    {
+        var created = await _catalog.CreateAsync(_catalog.Body(name));
+        Assert.Equal($"{reserved}-2", created.GetProperty("slug").GetString());
+
+        var duplicate = (await _owner.PostAsync($"/products/{Id(created)}/duplicate")).Ok();
+        Assert.Equal($"{reserved}-3", duplicate.Text("slug"));
+    }
+
+    [Theory]
+    [InlineData("best-sellers")]
+    [InlineData("cards")]
+    public async Task A_product_can_keep_its_reserved_slug_and_leaves_a_redirect_when_renamed(string reserved)
+    {
+        var product = await _catalog.CreateAsync();
+        var id = Id(product);
+        var legacySlug = Slug.Create(reserved).Value;
+        await _api.WithDbAsync(db => db.Products.Where(row => row.Id == id)
+            .ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Slug, legacySlug)));
+
+        var current = (await _owner.GetAsync($"/products/{id}")).Ok().Json;
+        var body = _catalog.Body() with { Slug = reserved, Price = 1300, RowVersion = Version(current) };
+        var kept = (await _owner.PutAsync($"/products/{id}", body)).Ok().Json;
+        Assert.Equal(reserved, kept.GetProperty("slug").GetString());
+        Assert.Equal(1300, kept.GetProperty("price").GetDecimal());
+
+        var renamed = (await _owner.PutAsync($"/products/{id}", body with { Slug = "soiree", RowVersion = Version(kept) })).Ok().Json;
+        Assert.Equal("soiree", renamed.GetProperty("slug").GetString());
+        Assert.True(await _api.WithDbAsync(db => db.SlugRedirects.AnyAsync(redirect =>
+            redirect.Owner == SlugOwner.Product && redirect.EntityId == id && redirect.OldSlug == legacySlug)));
+
+        (await _owner.PutAsync($"/products/{id}", body with { RowVersion = Version(renamed) }))
+            .Refused(HttpStatusCode.BadRequest, "SLUG_INVALID");
+    }
+
     [Fact]
     public async Task A_sku_of_another_product_is_refused()
     {

@@ -48,26 +48,18 @@ From the card the shopper can:
 - Built in 006: one product with a single choice goes straight to the bag; one with sizes or colours opens the picker (a bottom sheet on touch screens, a popover on desktop) that shows only active choices and refuses sold-out ones. Availability is checked again on the server just before adding. A sold-out card offers "Notify me" (a link to the product page until that feature exists). Until 009 the heart and the bag are kept in the browser (see §2.6). Low stock is the product's total stock, shown only while above 0 and below the low-stock setting, and that count is the only stock number a shopper ever sees.
 
 ### 2.4 Product page **[A]**
-Shows: name, description, images (gallery + thumbnails), tags / hashtags, colours, sizes, price, stock status, rating, review form (stars + comment), favourite, add to cart, buy now, and **similar products** below.
 
-Stock rules:
-- **[A]** In stock / out of stock per product and **per colour × size variant**. Unavailable sizes/colours stay visible but disabled (dashed, struck through).
-- **[A]** If the selected variant has **fewer than 5 pieces**, show a warning next to the price: "بقي ٣ قطع فقط / Only 3 left" (`warning` badge). The threshold is a setting (default 5).
-- "Buy now" adds the item and goes straight to checkout.
-- Similar products: same category and shared tags, excluding the current product, ranked by tag overlap then best seller then newest.
+Feature 007 delivers the localized, server-rendered page at `/{locale}/p/{slug}`.
 
-**[S] Suggested extra product-page content (Andrew to confirm):**
-- Compare-at (old) price with automatic discount badge.
-- Size guide per category (table, editable in dashboard).
-- Fabric / material and care instructions.
-- Model info ("Model is 170 cm and wears S").
-- Delivery estimate ("Delivered in 2–4 days") and return/exchange policy summary.
-- Share button (WhatsApp, copy link).
-- "Notify me when back in stock" for sold-out variants (by WhatsApp).
-- Optional product video.
-- Recently viewed products row.
-- Sticky add-to-bag bar on mobile.
-- SEO: slug, meta title/description per language, Open Graph image, Product JSON-LD.
+- Show the name, description, price with compare-at price and discount, favourite, and a primary Add to bag action. Show the rating average and count from 3 ratings. Checkout adds Buy now in 011, the rating form and storage arrive in 013, and the WhatsApp back-in-stock alert arrives in 016.
+- Show product and colour × size availability. Unavailable choices stay visible and are marked and announced as unavailable. Show a warning such as "بقي ٣ قطع فقط / Only 3 left" only when the selected variant has between 1 and the configured threshold minus 1 pieces (default threshold 5). Before selection, show the overall In stock or Sold out status. A fully sold-out product has a disabled Sold out action.
+- Cap the quantity stepper at the disclosed low-stock count, or at 10 for normal stock. The page refreshes its display from the availability API. Before the page or card quick add changes the temporary browser bag, the server approves the resulting total for that variant against live stock and the applicable line limit. A refusal leaves the bag as it was and returns an error code without a stock count. The cart (009) and checkout (011) recheck stock independently.
+- The gallery displays colour-linked photos, thumbnails, desktop hover zoom, mobile swipe, full-screen pinch/zoom and an optional final video. Colours without linked photos show the full gallery.
+- Details include the description, fabric, care, fit and model information. Size & fit includes the size guide, also available in a drawer beside the size picker. Delivery & returns shows the delivery estimate and the Owner's optional summary for the page language. Link to the full policy when it is published. The Owner can save, reopen and clear either summary independently in dashboard Shipping.
+- Localized tags appear as read-only chips in 007. Feature 008 links each chip to `/{locale}/search?tag={slug}` and filters results by that exact tag.
+- Share uses the device share sheet where supported, with WhatsApp and copy link available as fallback. On mobile, show a sticky Add to bag action when the main one scrolls out of view.
+- Show up to 12 similar shopper-visible products from the same category or with at least one shared tag. Exclude the current product and rank by in-stock status, shared tag count, same category, best seller, newest publication date, then ascending product ID. Show a separate recently viewed row from this device.
+- Provide per-language SEO, canonical and hreflang URLs, an Open Graph image, and Product and BreadcrumbList JSON-LD. Preserve existing product URLs and redirects that use the reserved words `best-sellers` and `cards`.
 
 ### 2.5 Search, sort and filters
 - **[A]** Advanced live search with **debounce** ("bounce algorithm"): results update as the shopper types, after ~300 ms pause, minimum 2 characters, previous request cancelled.

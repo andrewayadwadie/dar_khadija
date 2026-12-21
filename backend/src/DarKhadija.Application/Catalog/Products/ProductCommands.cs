@@ -248,7 +248,7 @@ internal sealed class UpdateProductHandler(IAppDbContext db, IHtmlSanitizer sani
             return linked.Error;
         }
 
-        var slug = await store.ChooseSlugAsync(product.Id, command, cancellationToken);
+        var slug = await store.ChooseSlugAsync(product.Id, command, cancellationToken, product.Slug);
         if (slug.IsFailure)
         {
             return slug.Error;
@@ -397,15 +397,18 @@ internal sealed class ProductStore(IAppDbContext db)
             .MaxAsync(product => (int?)product.DisplayOrder, cancellationToken) ?? 0) + 1;
 
     /// <summary>Unique among products; an old slug of another product counts as taken (FR-011).</summary>
-    public Task<Result<Slug>> ChooseSlugAsync(int? exceptId, IProductFields fields, CancellationToken cancellationToken) =>
-        ChooseSlugAsync(exceptId, fields.Slug, fields.NameEn, fields.NameAr, cancellationToken);
+    public Task<Result<Slug>> ChooseSlugAsync(
+        int? exceptId, IProductFields fields, CancellationToken cancellationToken, Slug? current = null) =>
+        ChooseSlugAsync(exceptId, fields.Slug, fields.NameEn, fields.NameAr, cancellationToken, current);
 
-    /// <inheritdoc cref="ChooseSlugAsync(int?, IProductFields, CancellationToken)"/>
-    public Task<Result<Slug>> ChooseSlugAsync(int? exceptId, string? typed, string? nameEn, string? nameAr, CancellationToken cancellationToken) =>
+    /// <inheritdoc cref="ChooseSlugAsync(int?, IProductFields, CancellationToken, Slug?)"/>
+    public Task<Result<Slug>> ChooseSlugAsync(
+        int? exceptId, string? typed, string? nameEn, string? nameAr, CancellationToken cancellationToken, Slug? current = null) =>
         db.ChooseAsync(SlugOwner.Product, exceptId, typed, nameEn, nameAr, (candidates, token) => db.Products
             .Where(product => product.Id != exceptId && candidates.Contains(product.Slug))
             .Select(product => product.Slug)
-            .ToListAsync(token), cancellationToken);
+            .ToListAsync(token), cancellationToken,
+            candidate => SlugRules.CanAssignToProduct(candidate, string.IsNullOrWhiteSpace(typed) ? null : current));
 
     /// <summary>Only for fields the validator accepted. Both descriptions pass the sanitiser on every save.</summary>
     public static ProductContent Content(IProductFields fields, IHtmlSanitizer sanitizer) => new(

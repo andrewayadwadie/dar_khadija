@@ -30,7 +30,8 @@
     "@dar-khadija/motion": "workspace:*",
     "embla-carousel-react": "catalog:",
     "lucide-react": "catalog:",
-    "tailwindcss": "catalog:"
+    "tailwindcss": "catalog:",
+    "yet-another-react-lightbox": "catalog:"
   },
   "peerDependencies": {
     "next": "catalog:",
