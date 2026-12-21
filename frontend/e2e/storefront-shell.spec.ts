@@ -1,5 +1,9 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page, test } from "@playwright/test";
+import type { components } from "../packages/api-client/src/schema";
+import { api, makeCategory, read } from "./support/catalog";
+import { dashboardUrl, signIn } from "./support/dashboard";
+import { inStore } from "./support/storefront";
 
 const html = (page: Page) => page.locator("html");
 const themeButton = (page: Page) =>
@@ -197,7 +201,7 @@ test.describe("shell", () => {
     await open.click();
 
     const menu = page.getByRole("dialog", { name: "القائمة" });
-    await expect(menu.getByRole("link", { name: "فساتين" })).toBeVisible();
+    await expect(menu.getByRole("link", { name: "وصل حديثاً" })).toBeVisible();
     // Opens from the inline-start side: the right, in Arabic.
     await expect
       .poll(async () => {
@@ -239,4 +243,192 @@ test.describe("accessibility", () => {
       });
     }
   }
+});
+
+const storefront = process.env.SHELL_STOREFRONT_URL ?? "http://localhost:3000";
+
+test.describe("live storefront navigation", { tag: "@api" }, () => {
+  test.use({ baseURL: dashboardUrl });
+
+  test.beforeEach(async ({ page }) => {
+    test.slow();
+    await signIn(page);
+  });
+
+  test("opens categories by pointer and keyboard, and keeps the header visible while a menu is open", async ({
+    page,
+  }) => {
+    const run = Date.now().toString(36);
+    const ids: number[] = [];
+    const parent = { ar: "فساتين السهرة", en: `Evening dresses ${run}` };
+    const child = { ar: "فساتين الساتان للمناسبات", en: `Satin occasion dresses ${run}` };
+    try {
+      const parentId = await makeCategory(page, parent.ar, parent.en, false);
+      ids.push(parentId);
+      ids.push(await makeCategory(page, child.ar, child.en, false, parentId));
+      for (const [ar, en] of [
+        ["عبايات للمناسبات الخاصة", "Abayas for special occasions"],
+        ["شنط للسهرات والخروجات", "Bags for evenings and outings"],
+        ["أحذية للمناسبات وحفلات الزفاف", "Shoes for occasions and weddings"],
+        ["إكسسوارات للشغل والمناسبات", "Accessories for work and occasions"],
+        ["تشكيلة ملابس يومية أنيقة", "Elegant everyday collection"],
+        ["مجموعات مختارة للهدايا", "Gift collections"],
+      ] as const) {
+        ids.push(await makeCategory(page, ar, `${en} ${run}`, false));
+      }
+
+      const header = page.getByRole("banner");
+      const desktopNav = header.getByRole("navigation");
+      const more = desktopNav.getByRole("button", { name: "المزيد" });
+      const trigger = desktopNav.getByRole("button", { name: `أقسام ${parent.ar}` });
+      await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
+      await page.setViewportSize({ width: 1440, height: 800 });
+      await inStore(page, `${storefront}/ar/best-sellers`, async () => {
+        await expect(trigger).toBeVisible({ timeout: 2000 });
+      });
+      await expect(desktopNav.getByRole("link", { name: "وصل حديثاً" })).toHaveAttribute(
+        "href",
+        "/ar/new",
+      );
+      await expect(desktopNav.getByRole("link", { name: "تخفيضات" })).toHaveAttribute(
+        "href",
+        "/ar/search?onSale=true",
+      );
+      await desktopNav.getByRole("link", { name: parent.ar, exact: true }).hover();
+      const subcategory = desktopNav.getByRole("link", { name: child.ar });
+      await expect(subcategory).toBeVisible();
+      await expect(more).toBeVisible();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      await page.keyboard.press("Enter");
+      await expect(trigger).toHaveAttribute("aria-expanded", "true");
+      await page.keyboard.press("Tab");
+      await expect(desktopNav.getByRole("link", { name: `تسوّقي كل ${parent.ar}` })).toBeFocused();
+      await page.keyboard.press("Escape");
+      await expect(trigger).toBeFocused();
+      await more.click();
+      await expect(desktopNav.getByRole("link", { name: "مجموعات مختارة للهدايا" })).toBeVisible();
+
+      // Give the empty listing enough space to test the header's behavior on every viewport.
+      await page.getByRole("main").evaluate((el) => {
+        el.style.minHeight = "1600px";
+      });
+      const top = () =>
+        page.getByRole("main").evaluate((el) => el.getBoundingClientRect().top + scrollY);
+      const originalTop = await top();
+      await page.evaluate(() => window.scrollTo(0, 360));
+      await expect(header).toHaveAttribute("data-scroll", "compact");
+      await expect(more).toHaveAttribute("aria-expanded", "true");
+      await page.keyboard.press("Escape");
+      await page.getByRole("main").focus();
+      await page.evaluate(() => window.scrollTo(0, 460));
+      await expect(header).toHaveAttribute("data-scroll", "hidden");
+      await expect
+        .poll(() =>
+          header
+            .locator(":scope > div")
+            .first()
+            .evaluate((el) => el.getBoundingClientRect().bottom),
+        )
+        .toBeLessThanOrEqual(1);
+      // Keyboard focus makes the hidden header reachable without moving the page.
+      await header.getByRole("link", { name: "دار خديجة", exact: true }).evaluate((link) => {
+        if (link instanceof HTMLElement) link.focus({ preventScroll: true });
+      });
+      await expect
+        .poll(() =>
+          header
+            .locator(":scope > div")
+            .first()
+            .evaluate((el) => el.getBoundingClientRect().bottom),
+        )
+        .toBeGreaterThan(0);
+      await page.getByRole("main").focus();
+      await page.evaluate(() => window.scrollTo(0, 400));
+      await expect(header).toHaveAttribute("data-scroll", "compact");
+      await expect
+        .poll(() =>
+          header
+            .locator(":scope > div")
+            .first()
+            .evaluate((el) => el.getBoundingClientRect().bottom),
+        )
+        .toBeGreaterThan(0);
+      expect(await top()).toBe(originalTop);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      for (const [lang, menuName, expandName, subcategoryName, favourites] of [
+        ["ar", "القائمة", `أقسام ${parent.ar}`, child.ar, "المفضلة"],
+        ["en", "Menu", `Subcategories of ${parent.en}`, child.en, "Wishlist"],
+      ] as const) {
+        await page.goto(`${storefront}/${lang}/best-sellers`);
+        const open = header.getByRole("button", { name: menuName, exact: true });
+        await open.click();
+        const drawer = page.getByRole("dialog", { name: menuName });
+        const expand = drawer.getByRole("button", { name: expandName });
+        await expand.click();
+        await expect(expand).toHaveAttribute("aria-expanded", "true");
+        await expect(drawer.getByRole("link", { name: subcategoryName })).toBeVisible();
+        await expect(drawer.getByRole("link", { name: favourites })).toHaveAttribute(
+          "href",
+          `/${lang}/favorites`,
+        );
+        const box = await drawer.boundingBox();
+        if (!box) throw new Error("Drawer has no bounding box");
+        expect(lang === "ar" ? box.x + box.width : box.x).toBeCloseTo(lang === "ar" ? 390 : 0);
+        await page.keyboard.press("Escape");
+        await expect(open).toBeFocused();
+      }
+    } finally {
+      for (const id of ids.reverse())
+        expect((await api(page, "DELETE", `/categories/${id}`)).ok()).toBe(true);
+    }
+  });
+
+  test("a dashboard announcement appears with its link and disappears when switched off", async ({
+    page,
+  }) => {
+    type Settings = components["schemas"]["AdminSettings"];
+    const { announcement: previous } = await read<Settings>(page, "/settings");
+    const shopper = await page.context().newPage();
+    const notice = shopper.getByRole("region", { name: "إعلان" });
+    const text = `شحن مجاني ${Date.now() % 100_000}`;
+    const save = async () => {
+      await page.getByRole("button", { name: "حفظ التغييرات" }).click();
+      await expect(page.getByText("كل التغييرات محفوظة", { exact: true })).toBeVisible();
+    };
+    try {
+      await page.goto("/ar/settings/store/announcement");
+      const enabled = page.getByRole("switch", { name: "مفعّل" });
+      await page.getByLabel("النص بالعربي").fill(text);
+      await page.getByLabel("النص بالإنجليزي").fill("Free shipping this week");
+      await page.getByLabel("الرابط", { exact: true }).fill("/new");
+      await page.getByLabel("يبدأ في (اختياري)").fill("");
+      await page.getByLabel("ينتهي في (اختياري)").fill("");
+      await enabled.check();
+      await save();
+
+      await inStore(shopper, `${storefront}/ar`, async () => {
+        await expect(notice.getByRole("link", { name: text })).toHaveAttribute("href", "/ar/new", {
+          timeout: 1500,
+        });
+      });
+      await enabled.uncheck();
+      await save();
+      await inStore(shopper, `${storefront}/ar`, async () => {
+        await expect(notice).toHaveCount(0, { timeout: 1500 });
+      });
+    } finally {
+      await shopper.close();
+      const { announcement } = await read<Settings>(page, "/settings");
+      expect(
+        (
+          await api(page, "PUT", "/settings/announcement", {
+            ...previous,
+            version: announcement.version,
+          })
+        ).ok(),
+      ).toBe(true);
+    }
+  });
 });

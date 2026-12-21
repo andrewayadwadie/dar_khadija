@@ -21,11 +21,23 @@ export default defineConfig({
     trace: "retain-on-failure",
   },
   projects: [
-    { name: "arabic-mobile", testIgnore: withApi, use: { ...devices["Pixel 7"] } },
-    { name: "arabic-desktop", testIgnore: withApi, use: { ...devices["Desktop Chrome"] } },
+    {
+      name: "arabic-mobile",
+      testIgnore: withApi,
+      grepInvert: /@api/,
+      use: { ...devices["Pixel 7"] },
+    },
+    {
+      name: "arabic-desktop",
+      testIgnore: withApi,
+      grepInvert: /@api/,
+      use: { ...devices["Desktop Chrome"] },
+    },
     {
       name: "dashboard-api",
-      testMatch: withApi,
+      testMatch: [withApi, /storefront-shell\.spec\.ts/],
+      // The other projects run the shell checks that can run without a live API.
+      grep: /^(?!.*\bstorefront-shell\.spec\.ts\b)|@api/,
       workers: 1,
       use: { ...devices["Desktop Chrome"] },
     },
