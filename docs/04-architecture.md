@@ -56,6 +56,8 @@ The frontend uses pnpm workspaces with Turborepo. Always build with `pnpm -C fro
 ## 3. Storefront (Next.js App Router + TypeScript)
 - Routes under `app/[locale]/` with `locale ∈ {ar, en}`; `proxy.ts` redirects `/` to the saved language choice, or `/ar` when there is none (browser language ignored). i18n with `next-intl`.
 - Server Components fetch catalogue data from the API (ISR/revalidate tags), Client Components for cart, favourites, filters, animations. Pages are prebuilt; the API's webhook (`app/api/revalidate`) clears their tags at once, and each copy is read again after 25 seconds in case a call is lost.
+- The home page uses one localised `GET /home` for ordered sections and their card data. Header navigation uses `GET /categories`; the paged best-sellers page uses `GET /products/best-sellers`. These reads share shopper visibility rules and use the `home`, `catalog`, `best-sellers` and `settings` tags as appropriate. They retain the last successful response per locale during an API outage.
+- Newsletter joins are limited in Redis to five parsed requests per minute per address. SQL Server inserts the first consent for each normalised number. Only the command name and outcome appear in application logs.
 - State: TanStack Query for client fetching/mutations; cart & favourites counts in a small store (Zustand) hydrated from the API.
 - Guest identity: API sets `guest_id` HttpOnly cookie on first cart/fav call; requests go through Next.js route handlers or same-site API domain so cookies work.
 - Styling: Tailwind v4 mapped to the CSS variables of `design-tokens.css`. Lint rejects raw hex and left/right properties. Tailwind's own theme is switched off, so its default colours, sizes and animations do not exist.

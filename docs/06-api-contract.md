@@ -14,19 +14,20 @@
 | Method | Path | Notes |
 |---|---|---|
 | GET | /settings/public | contact info, social links, primary WhatsApp number, published page keys, announcement (only while on and inside its dates), free-shipping threshold, low-stock threshold, SEO defaults; never the brand email |
-| GET | /home | ordered home sections with their data (best sellers, category rows with N products each, featured reviews, new in) |
+| GET | /home | dashboard-ordered visible sections with localised banners, category tiles, category rows using each category's limit, best sellers and new arrivals. Empty lists are omitted. Reviews await 013. |
 | GET | /home-sections | visible home sections in order, without catalogue data |
 | GET | /pages/{key} | published about or policy page (about, returns, delivery, privacy, terms); 404 if never published |
 | GET | /governorates | active governorates in order, with fee and delivery days, for checkout |
+| POST | /newsletter | `{ phone, locale }` → 204 for first and repeated joins. Egyptian mobiles only (400 `PHONE_INVALID`). At most five parsed requests per address per minute (429 `RATE_LIMITED` with `Retry-After`). Request bodies over 4 KiB receive 413. |
 | POST | /contact | `{ name, phone, message, captchaToken }` → saves + emails brand email; rate-limited |
 
 ### Catalogue
 | Method | Path | Notes |
 |---|---|---|
-| GET | /categories | ordered tree |
+| GET | /categories | shopper-visible tree, with ordered children and product totals |
 | GET | /categories/{slug} | category + filter facets |
 | GET | /products | list with filters: `categoryId, typeId, ageGroup, minPrice, maxPrice, colorIds, sizeIds, inStock, onSale, minRating, occasion, isNew, isBestSeller, q, sort=(recommended|newest|price_asc|price_desc|best_selling|top_rated)` → items + facets (counts) |
-| GET | /products/best-sellers | ordered by BestSellerOrder |
+| GET | /products/best-sellers | shopper-visible cards ordered by BestSellerOrder, paged (24 by default, at most 48) |
 | GET | /products/{slug} | full detail: images, variants with availability & stock level flag (`inStock`, `lowStockCount?`), tags, rating summary, size guide |
 | GET | /products/{slug}/similar | up to 12 |
 | GET | /search/suggest?q= | debounced typeahead: top 6 products + 3 categories + popular searches |
@@ -110,5 +111,5 @@ Admin: `COUPON_CODE_TAKEN`, `COUPON_FIELD_LOCKED`, `COUPON_INVALID_VALUE`, `COUP
 `SLUG_TAKEN`, `SLUG_INVALID`, `CATEGORY_NOT_FOUND`, `CATEGORY_DEPTH_EXCEEDED`, `CATEGORY_HAS_PRODUCTS`, `PRODUCT_NOT_FOUND`, `PRODUCT_NOT_PUBLISHABLE` (+`missing[]`), `COMPARE_PRICE_INVALID`, `SKU_TAKEN`, `VARIANT_NOT_FOUND`, `STOCK_NEGATIVE`, `IMAGE_INVALID`, `IMAGE_NOT_FOUND`, `LOOKUP_KIND_NOT_FOUND`, `LOOKUP_NOT_FOUND`, `LOOKUP_IN_USE`, `SIZE_TAKEN`, `SIZE_GUIDE_NOT_FOUND`, `SIZE_GUIDE_TAKEN`, `ORDER_OUT_OF_DATE`, `CONCURRENCY_CONFLICT`.
 
 ## Other endpoints added by the plans
-- `GET /pages/{key}` (about, returns, delivery, privacy, terms) · `POST /newsletter` · `GET /products/{id}/stock` · `GET /products/{id}/variants/availability` · `GET /products/cards?ids=` · `GET /favorites/ids` · `GET /reviews` · `GET /me/reviews` · `POST /me/phone/confirm` · `DELETE /me`
+- `GET /pages/{key}` (about, returns, delivery, privacy, terms) · `GET /products/{id}/stock` · `GET /products/{id}/variants/availability` · `GET /products/cards?ids=` · `GET /favorites/ids` · `GET /reviews` · `GET /me/reviews` · `POST /me/phone/confirm` · `DELETE /me`
 - Admin: `/admin/auth/me` (GET, PUT; see "Admin sign-in"), `/admin/auth/2fa/*` (`setup`, `confirm`, `disable`, `recovery-codes`), `/admin/auth/password`, `/admin/auth/password/first`, `/admin/auth/logout-all`, `/admin/users/*` (incl. `DELETE /admin/users/{id}/2fa`), `/admin/security-settings`, `/admin/audit-log`, `/admin/pages/{key}`, `/admin/uploads/images`, `/admin/lookups/{kind}`, `/admin/insights/search`, `/admin/search-synonyms`, `/admin/orders/events` (SSE), `/admin/orders/{id}/invoice.pdf`, `/admin/orders/{id}/packing-slip.pdf`, `/admin/reviews/bulk`, `/admin/customers/{id}/block|unblock`, `/admin/reports/*`.

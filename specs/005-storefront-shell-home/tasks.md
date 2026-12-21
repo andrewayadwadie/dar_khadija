@@ -159,11 +159,11 @@
 
 ## Phase 8: Polish & Cross-Cutting Concerns
 
-- [ ] T045 [P] Check the home page, `/best-sellers` and the header in Arabic light, then English and dark, from 320 to 1440 px in `frontend/e2e/storefront-a11y.spec.ts`: axe, keyboard, focus hidden by neither header nor snap, no sideways scroll; fix in `frontend/`
-- [ ] T046 [P] Measure on production builds with 10 categories and 200 products: Lighthouse mobile on `/ar` and `/en` (SC-001), LCP (SC-002), long tasks while scrolling (SC-003), home JavaScript against 120 KB gz, p95 of `GET /home`, `/categories` and `/products/best-sellers` against 300 ms with a cold and a warm cache, and the time from a dashboard save to the changed page; record the results in `specs/005-storefront-shell-home/quickstart.md`
-- [ ] T047 [P] Run `/security-review` on the branch: newsletter input, rate limit and personal data, links and pictures from settings, nothing admin-only (cost price, stock numbers, drafts) in public answers; fix findings in `backend/src/` and `frontend/apps/storefront/`
-- [ ] T048 [P] Align `docs/02-product-spec.md` (§2.1), `docs/03-design-system.md` (§9), `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
-- [ ] T049 Write `specs/005-storefront-shell-home/quickstart.md` with a manual check per story, then follow it from a clean database (after T045 to T048)
+- [X] T045 [P] Check the home page, `/best-sellers` and the header in Arabic light, then English and dark, from 320 to 1440 px in `frontend/e2e/storefront-a11y.spec.ts`: axe, keyboard, focus hidden by neither header nor snap, no sideways scroll; fix in `frontend/`
+- [X] T046 [P] Measure on production builds with 10 categories and 200 products: Lighthouse mobile on `/ar` and `/en` (SC-001), LCP (SC-002), long tasks while scrolling (SC-003), home JavaScript against 120 KB gz, p95 of `GET /home`, `/categories` and `/products/best-sellers` against 300 ms with a cold and a warm cache, and the time from a dashboard save to the changed page; record the results in `specs/005-storefront-shell-home/quickstart.md`
+- [X] T047 [P] Run `/security-review` on the branch: newsletter input, rate limit and personal data, links and pictures from settings, nothing admin-only (cost price, stock numbers, drafts) in public answers; fix findings in `backend/src/` and `frontend/apps/storefront/`
+- [X] T048 [P] Align `docs/02-product-spec.md` (§2.1), `docs/03-design-system.md` (§9), `docs/04-architecture.md`, `docs/05-data-model.md`, `docs/06-api-contract.md` and `CLAUDE.md` with what was built
+- [X] T049 Write `specs/005-storefront-shell-home/quickstart.md` with a manual check per story, then follow it from a clean database (after T045 to T048)
 
 ---
 
