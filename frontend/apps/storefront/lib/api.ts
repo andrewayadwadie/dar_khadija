@@ -215,6 +215,41 @@ export const getCategoryPage = cache(
   },
 );
 
+export type ProductDetailAnswer = components["schemas"]["ProductDetailAnswer"];
+export type ProductDetailView = components["schemas"]["ProductDetailView"];
+
+/** Only answers that were found, as for category pages. */
+const lastGoodProductPages = new Map<string, ProductDetailAnswer>();
+
+/**
+ * A product's page, or `{ redirectTo }` for an old slug (007). Always read through the qualified by-slug
+ * route, so slugs such as best-sellers and cards reach the product and not the lists. Null when there is no
+ * such visible product; throws when that is not known. The answer carries no id before it is read, and
+ * every product change sends `catalog`, so that tag is enough; stock is refreshed in the browser.
+ */
+export const getProduct = cache(
+  async (locale: Locale, slug: string): Promise<ProductDetailAnswer | null> => {
+    const name = `${locale}/${slug}`;
+    try {
+      const { data } = await api("catalog", "settings").GET("/api/v1/products/by-slug/{slug}", {
+        params: { path: { slug }, query: { lang: locale } },
+      });
+      if (!data || (!data.product && !data.redirectTo)) throw new Error("The API sent no product.");
+      lastGoodProductPages.set(name, data);
+      return data;
+    } catch (error) {
+      if (isMissing(error, "PRODUCT_NOT_FOUND")) {
+        lastGoodProductPages.delete(name);
+        return null;
+      }
+      const known = lastGoodProductPages.get(name);
+      if (known !== undefined) return known;
+      if (process.env.NEXT_PHASE === "phase-production-build") return null;
+      throw error;
+    }
+  },
+);
+
 const lastGoodProducts = new Map<string, ProductPage>();
 
 /** react's cache compares arguments by identity, so the query and tags arrive as text. */

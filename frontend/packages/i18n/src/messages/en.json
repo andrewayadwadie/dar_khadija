@@ -147,6 +147,14 @@
       "helpTitle": "Have a question about your order?",
       "helpLead": "Message us on WhatsApp and we’ll reply as soon as we can.",
       "helpAction": "Message us on WhatsApp"
+    },
+    "product": {
+      "gallery": "Product pictures",
+      "notFound": {
+        "title": "This product isn't here",
+        "lead": "It may have a new name or be no longer available. Choose from our categories.",
+        "categories": "Dar Khadija categories"
+      }
     }
   },
   "dashboard": {

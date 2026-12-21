@@ -52,6 +52,19 @@ internal sealed class CatalogEndpoints : IEndpointGroup
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        api.MapGet("/products/by-slug/{slug}", async (
+                    string slug,
+                    [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.QueryAsync(new GetProductDetail(context.Language(), slug), token)).ToHttpResult())
+            .WithName("getPublicProduct")
+            .WithTags("Storefront")
+            .WithSummary("A visible product's page, or the current slug when this one is old (404 PRODUCT_NOT_FOUND)")
+            .WithDescription("Resolves every slug, including best-sellers and cards, which the literal routes keep as lists.")
+            .Produces<ProductDetailAnswer>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         api.MapGet("/products/{id:int}/variants/availability", async (
                     int id,
                     [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
