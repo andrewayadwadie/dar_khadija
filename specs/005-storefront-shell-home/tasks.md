@@ -127,7 +127,7 @@
 - [X] T033 [US4] Move the drawer's content out of `frontend/packages/ui/src/components/Header.tsx` into `frontend/packages/ui/src/components/MobileMenu.tsx`, add sub-categories that open under their category and the favourites link from the design; failing tests first in `frontend/packages/ui/src/components/navigation.test.tsx`, after T032's cases (depends on T032)
 - [X] T034 [US4] Make `frontend/packages/ui/src/components/Header.tsx` hide on scroll down, return on scroll up and shrink, by transform only, staying while a menu is open or focus is inside; links underline from the inline start; failing tests first in `frontend/packages/ui/src/components/navigation.test.tsx` (depends on T032, T033)
 - [X] T035 [US4] Extend `frontend/e2e/storefront-shell.spec.ts`: hide and return without layout shift, the menu by mouse and keyboard, the drawer from the inline start in both languages, an announcement saved in the dashboard appears and disappears (depends on T031, T034)
-- [ ] T036 [US4] Take screenshots of the desktop menu and the "More" menu (Arabic and English, light and dark), get Andrew's approval and record it in `docs/design/005/README.md` (depends on T035)
+- [X] T036 [US4] Take screenshots of the desktop menu and the "More" menu (Arabic and English, light and dark), get Andrew's approval and record it in `docs/design/005/README.md` (depends on T035)
 
 **Checkpoint**: the header works on every page with the real categories.
 

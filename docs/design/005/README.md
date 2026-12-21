@@ -38,7 +38,7 @@ Chosen while planning (spec.md, Assumptions):
 
 | What | Status |
 |---|---|
-| Desktop category menu and its "More" menu (T036) | Screenshots ready, awaiting Andrew’s approval |
+| Desktop category menu and its "More" menu (T036) | Approved by Andrew on 21 Dec 2026 |
 
 ### Desktop menu review
 
