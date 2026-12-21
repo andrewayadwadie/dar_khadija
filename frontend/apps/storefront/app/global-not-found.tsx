@@ -5,7 +5,7 @@ import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
 import { Document } from "@/components/Document";
 import { NotFoundContent } from "@/components/NotFoundContent";
-import { Shell } from "@/components/Shell";
+import { ShopFrame } from "@/components/ShopFrame";
 import { createMetadata } from "@/lib/metadata";
 
 async function requestedLocale() {
@@ -31,9 +31,9 @@ export default async function GlobalNotFound() {
 
   return (
     <Document locale={locale}>
-      <Shell locale={locale}>
+      <ShopFrame locale={locale}>
         <NotFoundContent locale={locale} />
-      </Shell>
+      </ShopFrame>
     </Document>
   );
 }

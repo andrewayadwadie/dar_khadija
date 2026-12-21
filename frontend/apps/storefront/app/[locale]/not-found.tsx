@@ -1,13 +1,13 @@
 import { getLocale } from "next-intl/server";
 import { NotFoundContent } from "@/components/NotFoundContent";
-import { Shell } from "@/components/Shell";
+import { ShopFrame } from "@/components/ShopFrame";
 
 export default async function NotFound() {
   const locale = await getLocale();
 
   return (
-    <Shell locale={locale}>
+    <ShopFrame locale={locale}>
       <NotFoundContent locale={locale} />
-    </Shell>
+    </ShopFrame>
   );
 }
