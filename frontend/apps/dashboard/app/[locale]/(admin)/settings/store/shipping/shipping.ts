@@ -8,7 +8,11 @@ export type AdminSettings = Schemas["AdminSettings"];
 type T = ReturnType<typeof useTranslations<"dashboard.store">>;
 
 /** As in the API (Governorate, SiteSettings). */
-export const LIMITS = { lowStock: { min: 1, max: 50 }, days: { min: 1, max: 30 } } as const;
+export const LIMITS = {
+  lowStock: { min: 1, max: 50 },
+  days: { min: 1, max: 30 },
+  returnSummary: 300,
+} as const;
 
 /** Shown at first; the rest open with one click. */
 export const FIRST_ROWS = 10;
@@ -27,6 +31,8 @@ export interface GovernorateRow {
 export interface ShippingValues {
   freeShippingThreshold: string;
   lowStockThreshold: string;
+  returnSummaryAr: string;
+  returnSummaryEn: string;
   governorates: GovernorateRow[];
 }
 
@@ -95,7 +101,18 @@ export function shippingSchema(t: T, num: (value: number) => string) {
       }
     });
 
+  const summary = z
+    .string()
+    .trim()
+    .max(
+      LIMITS.returnSummary,
+      t("shipping.returnSummaryLength", { max: num(LIMITS.returnSummary) }),
+    )
+    .refine((text) => !text.includes("<"), t("shipping.returnSummaryPlainText"));
+
   return z.object({
+    returnSummaryAr: summary,
+    returnSummaryEn: summary,
     freeShippingThreshold: z
       .string()
       .refine(
@@ -121,6 +138,8 @@ export function shippingSchema(t: T, num: (value: number) => string) {
 export const toValues = ({ shipping }: AdminSettings, lang: string): ShippingValues => ({
   freeShippingThreshold: shown(shipping.freeShippingThreshold, lang),
   lowStockThreshold: shown(shipping.lowStockThreshold, lang),
+  returnSummaryAr: shipping.returnSummaryAr ?? "",
+  returnSummaryEn: shipping.returnSummaryEn ?? "",
   governorates: shipping.governorates.map((governorate) => ({
     id: governorate.id,
     nameAr: governorate.nameAr,
@@ -136,6 +155,8 @@ export const toValues = ({ shipping }: AdminSettings, lang: string): ShippingVal
 export const toRequest = (values: ShippingValues, version: number): Schemas["UpdateShipping"] => ({
   freeShippingThreshold: amount(values.freeShippingThreshold),
   lowStockThreshold: Number(latin(values.lowStockThreshold)),
+  returnSummaryAr: values.returnSummaryAr.trim() || null,
+  returnSummaryEn: values.returnSummaryEn.trim() || null,
   governorates: values.governorates.map((governorate) => ({
     id: governorate.id,
     shippingFee: amount(governorate.shippingFee),

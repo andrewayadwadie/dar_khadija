@@ -10,6 +10,45 @@ public class SiteSettingsTests
     private readonly SiteSettings _settings = new();
 
     [Fact]
+    public void Return_summaries_are_trimmed_and_cleared_independently_with_the_shipping_version()
+    {
+        var settings = new SiteSettings();
+        var en = new string('a', 300);
+        var now = DateTime.UnixEpoch;
+        Assert.Null(settings.ReturnSummaryAr);
+        Assert.Null(settings.ReturnSummaryEn);
+
+        Assert.True(settings.UpdateShipping(1, null, 5, 7, now, "  الاسترجاع  ", $" {en} ").IsSuccess);
+        Assert.Equal(("الاسترجاع", en, 2), (settings.ReturnSummaryAr, settings.ReturnSummaryEn, settings.ShippingVersion));
+
+        Assert.Equal("CONCURRENCY_CONFLICT", settings.UpdateShipping(1, null, 5, 7, now, null, null).Error.Code);
+        Assert.Equal(("الاسترجاع", en, 2), (settings.ReturnSummaryAr, settings.ReturnSummaryEn, settings.ShippingVersion));
+
+        Assert.True(settings.UpdateShipping(2, null, 5, 7, now, " ", en).IsSuccess);
+        Assert.Equal((null, en, 3), (settings.ReturnSummaryAr, settings.ReturnSummaryEn, settings.ShippingVersion));
+    }
+
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    public void Invalid_return_summary_leaves_shipping_unchanged(bool arabic, bool markup)
+    {
+        var settings = new SiteSettings();
+        var text = markup ? "<b>Returns</b>" : new string('a', 301);
+        var result = settings.UpdateShipping(1, null, 6, 7, DateTime.UnixEpoch,
+            arabic ? text : null, arabic ? null : text);
+
+        Assert.Equal("VALIDATION_FAILED", result.Error.Code);
+        Assert.Equal([arabic ? "returnSummaryAr" : "returnSummaryEn"], result.Error.Fields!.Keys);
+        Assert.Equal(1, settings.ShippingVersion);
+        Assert.Equal(5, settings.LowStockThreshold);
+        Assert.Null(settings.ReturnSummaryAr);
+        Assert.Null(settings.ReturnSummaryEn);
+    }
+
+    [Fact]
     public void Only_the_low_stock_threshold_starts_with_a_value()
     {
         Assert.Equal(SiteSettings.SingleId, _settings.Id);

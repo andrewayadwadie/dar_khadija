@@ -33,7 +33,8 @@ internal static class AdminSettingsQueries
             new ShippingSettings(
                 settings.FreeShippingThreshold?.Amount, settings.LowStockThreshold,
                 await db.ListGovernoratesAsync(cancellationToken),
-                settings.ShippingVersion, settings.ShippingSavedAt, names.NameOf(settings.ShippingSavedById)),
+                settings.ShippingVersion, settings.ShippingSavedAt, names.NameOf(settings.ShippingSavedById),
+                settings.ReturnSummaryAr, settings.ReturnSummaryEn),
             AnnouncementSettings.Of(settings, names.NameOf(settings.AnnouncementSavedById)),
             SeoSettings.Of(settings, names.NameOf(settings.SeoSavedById)));
     }

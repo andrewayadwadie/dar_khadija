@@ -35,7 +35,9 @@ On category, search, best-sellers and new pages she opens the filter drawer: pri
 ---
 
 ### User Story 3 - Shopper searches by tag/hashtag (Priority: P2)
-Tags on product pages link to search; searching a tag word matches products tagged with it; hidden keywords set by admins also match.
+Tags on product pages link to `/{locale}/search?tag={slug}` and filter results by exact tag slug. Free-text search for a tag word and hidden keywords set by admins also match.
+
+**Browser acceptance.** Given an Arabic product tagged `evening-dresses`, when the shopper follows its tag chip, the browser opens `/ar/search?tag=evening-dresses`. Results include visible products with that exact tag and exclude a product that only mentions the tag name in its title or has a different tag with a similar name.
 
 ---
 
@@ -62,6 +64,7 @@ The dashboard shows top searches and searches with zero results for a date range
 - **FR-008**: Filter and sort state MUST live in the URL.
 - **FR-009**: Searches MUST be logged (normalised query, result count, locale) and summarised in the dashboard (top, zero-result).
 - **FR-010**: Search endpoints MUST be rate-limited.
+- **FR-011**: Product tag chips MUST link to `/{locale}/search?tag={slug}`. The results page and API MUST apply the tag filter by exact slug.
 
 ### Key Entities
 - **SearchLog** (query, normalised query, result count, locale, time), **SearchSynonym** (optional admin-managed synonyms, e.g. "عباية ↔ عبايه ↔ abaya").

@@ -6,14 +6,18 @@ import logoOutlined from "../brand/logo-full-outlined.png";
 import logoMark from "../brand/logo-mark-on-white.png";
 import pattern from "../brand/pattern-background.png";
 import {
+  Accordion,
   Button,
   CartItem,
   DataTable,
   type DataTableColumn,
+  Drawer,
+  IconButton,
   OrderSummary,
   ProductCard,
   type ProductCardImage,
   ProductGallery,
+  SizeGuideTable,
   TextField,
   useLocale,
 } from "../src";
@@ -66,6 +70,38 @@ function SampleLightbox({ images }: { images: { src: string; alt: string }[] }) 
         }}
         onClose={() => setOpen(false)}
       />
+    </>
+  );
+}
+
+function SampleSizeGuide() {
+  const { guide } = useSample();
+  const { t } = useLocale();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Accordion items={[{ id: "details", label: guide.details, content: guide.description }]} />
+      <Button variant="link" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {guide.action}
+      </Button>
+      <Drawer open={open} onClose={() => setOpen(false)} label={guide.action}>
+        <div className="grid min-w-0 gap-4 p-5">
+          <header className="flex items-center justify-between gap-3">
+            <h2 className="text-heading-3 text-ink-heading">{guide.title}</h2>
+            <IconButton icon="close" label={t("close")} onClick={() => setOpen(false)} />
+          </header>
+          <SizeGuideTable
+            title={guide.title}
+            columns={guide.columns}
+            rows={[
+              ["S", "86", "68", "94"],
+              ["M", "90", "72", "98"],
+            ]}
+          />
+          <p className="text-body-sm text-ink-muted">{guide.notes}</p>
+        </div>
+      </Drawer>
     </>
   );
 }
@@ -131,6 +167,9 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
         <SampleLightbox
           images={galleryImages.map((image) => ({ src: image.url.src, alt: image.alt }))}
         />
+      </Example>
+      <Example name="Accordion and SizeGuideTable" className="grid max-w-drawer gap-4">
+        <SampleSizeGuide />
       </Example>
       <Example name="CartItem">
         <CartItem {...dress} price={1295} compareAt={1650} variant={text.variant} />

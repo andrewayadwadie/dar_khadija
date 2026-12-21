@@ -1,9 +1,10 @@
 import { ApiProvider } from "@dar-khadija/api-client";
 import { LocaleProvider } from "@dar-khadija/ui";
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { beforeEach, describe, expect, it } from "vitest";
+import enMessages from "../../../../../../../../packages/i18n/src/messages/en.json";
 import messages from "../../../../../../../../packages/i18n/src/messages/ar.json";
 import { ToastProvider } from "@/components/ToastProvider";
 import {
@@ -25,6 +26,8 @@ const names = [
 const savedShipping = (): AdminSettings["shipping"] => ({
   freeShippingThreshold: 1500,
   lowStockThreshold: 5,
+  returnSummaryAr: null,
+  returnSummaryEn: null,
   governorates: names.map((name, index) => ({
     id: index + 1,
     ...name,
@@ -42,21 +45,40 @@ const savedShipping = (): AdminSettings["shipping"] => ({
 let stored: AdminSettings;
 let saves: ReturnType<typeof toRequest>[];
 let answer: Response | null;
+let closeTab: () => void;
 
 beforeEach(async () => {
   stored = { shipping: savedShipping() } as AdminSettings;
   saves = [];
   answer = null;
-  render(
-    <NextIntlClientProvider locale="ar" messages={messages}>
-      <LocaleProvider locale="ar">
+  closeTab = (await openTab()).unmount;
+});
+
+async function openTab(locale: "ar" | "en" = "ar") {
+  const view = render(
+    <NextIntlClientProvider locale={locale} messages={locale === "ar" ? messages : enMessages}>
+      <LocaleProvider locale={locale}>
         <ToastProvider>
           <ApiProvider
             baseUrl="https://api.test"
             fetch={async (request) => {
               if (request.method !== "PUT") return Response.json(stored);
-              saves.push((await request.json()) as ReturnType<typeof toRequest>);
-              return answer ?? Response.json(stored);
+              const body = (await request.json()) as ReturnType<typeof toRequest> & {
+                returnSummaryAr?: string | null;
+                returnSummaryEn?: string | null;
+              };
+              saves.push(body);
+              if (answer) return answer;
+              stored = {
+                ...stored,
+                shipping: {
+                  ...stored.shipping,
+                  ...body,
+                  governorates: stored.shipping.governorates,
+                  version: body.version + 1,
+                },
+              };
+              return Response.json(stored);
             }}
           >
             <ShippingTab />
@@ -65,8 +87,9 @@ beforeEach(async () => {
       </LocaleProvider>
     </NextIntlClientProvider>,
   );
-  await screen.findByRole("group", { name: "القاهرة" });
-});
+  await screen.findByRole("group", { name: locale === "ar" ? "القاهرة" : "Cairo" });
+  return view;
+}
 
 const row = (name: string) => screen.getByRole("group", { name });
 const fee = (name: string) => screen.getByLabelText(`سعر الشحن إلى ${name} بالجنيه`);
@@ -139,6 +162,58 @@ it("marks the row that the API refused, by its place in the list", async () => {
   expect(saves[0]?.freeShippingThreshold).toBeNull();
   expect(fee("الإسكندرية")).toHaveAttribute("aria-invalid", "true");
   expect(row("الإسكندرية")).toHaveTextContent(t.invalid);
+});
+
+it("saves both summaries, reloads them in either interface and clears one language", async () => {
+  const arabic = screen.getByRole("textbox", { name: "ملخص الاسترجاع بالعربية" });
+  const english = screen.getByRole("textbox", { name: "ملخص الاسترجاع بالإنجليزية" });
+  expect(arabic).toHaveAttribute("dir", "rtl");
+  expect(english).toHaveAttribute("dir", "ltr");
+
+  await userEvent.type(arabic, "  خلال أسبوع  ");
+  await userEvent.type(english, "One week");
+  expect(screen.getByText("٨ / ٣٠٠")).toBeInTheDocument();
+  await save();
+  await waitFor(() => expect(stored.shipping.version).toBe(3));
+  expect(saves[0]).toMatchObject({
+    returnSummaryAr: "خلال أسبوع",
+    returnSummaryEn: "One week",
+    version: 2,
+  });
+
+  closeTab();
+  const englishTab = await openTab("en");
+  const reopenedAr = screen.getByRole("textbox", { name: "Arabic return summary" });
+  const reopenedEn = screen.getByRole("textbox", { name: "English return summary" });
+  expect(reopenedAr).toHaveValue("خلال أسبوع");
+  expect(reopenedEn).toHaveValue("One week");
+  expect(reopenedEn).toHaveAttribute("dir", "ltr");
+  expect(screen.getByText("8 / 300")).toBeInTheDocument();
+  await userEvent.clear(reopenedAr);
+  await userEvent.click(screen.getByRole("button", { name: enMessages.dashboard.store.bar.save }));
+  await waitFor(() => expect(stored.shipping.version).toBe(4));
+  expect(saves[1]).toMatchObject({
+    returnSummaryAr: null,
+    returnSummaryEn: "One week",
+    version: 3,
+  });
+
+  englishTab.unmount();
+  await openTab();
+  expect(screen.getByRole("textbox", { name: "ملخص الاسترجاع بالعربية" })).toHaveValue("");
+  expect(screen.getByRole("textbox", { name: "ملخص الاسترجاع بالإنجليزية" })).toHaveValue(
+    "One week",
+  );
+});
+
+it("shows a localized error and counter for a summary of 301 characters", async () => {
+  const field = screen.getByRole("textbox", { name: "ملخص الاسترجاع بالعربية" });
+  await userEvent.click(field);
+  await userEvent.paste("أ".repeat(301));
+  expect(screen.getByText("٣٠١ / ٣٠٠")).toBeInTheDocument();
+  await save();
+  expect(saves).toHaveLength(0);
+  expect(field).toHaveAccessibleDescription(/٣٠٠ حرف/);
 });
 
 describe("helpers", () => {

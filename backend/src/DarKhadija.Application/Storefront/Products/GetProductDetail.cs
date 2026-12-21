@@ -1,9 +1,13 @@
 using System.Text.Json.Serialization;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Catalog;
+using DarKhadija.Application.Catalog.SizeGuides;
+using DarKhadija.Application.Settings.Governorates;
 using DarKhadija.Application.Storefront.Categories;
 using DarKhadija.Domain.Catalog;
+using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.ValueObjects;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -43,6 +47,12 @@ public sealed record ProductAlternates(string Ar, string En);
 
 public sealed record ProductSeo(string? Title, string? Description, string? OgImage, ProductAlternates Alternates);
 
+public sealed record ProductSizeGuideTable(IReadOnlyList<string> Columns, IReadOnlyList<IReadOnlyList<string>> Rows);
+
+public sealed record ProductSizeGuide(string Title, ProductSizeGuideTable Table, string? Notes);
+
+public sealed record ProductDelivery(int MinDays, int MaxDays);
+
 /// <summary>Everything the product page shows (007). No cost price, no quantity cap and no stock number above the threshold.</summary>
 public sealed record ProductDetailView(
     int Id, string Slug, string Name, string? ShortDescription, string? DescriptionHtml,
@@ -50,7 +60,10 @@ public sealed record ProductDetailView(
     decimal Price, decimal? CompareAtPrice, int? DiscountPercent, string Currency,
     IReadOnlyList<ProductDetailImage> Images, string? VideoUrl,
     IReadOnlyList<ProductDetailColor> Colors, IReadOnlyList<ProductDetailSize> Sizes, IReadOnlyList<ProductDetailVariant> Variants,
-    IReadOnlyList<ProductDetailTag> Tags, ProductRating Rating, bool IsBestSeller, bool IsNew, ProductSeo Seo);
+    IReadOnlyList<ProductDetailTag> Tags, ProductRating Rating, bool IsBestSeller, bool IsNew, ProductSeo Seo,
+    string? Material, string? Care, string? Fit, string? ModelInfo, IReadOnlyList<string> Occasions, string? Season,
+    ProductSizeGuide? SizeGuide, ProductDelivery? Delivery, string? ReturnSummary,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? ReturnPolicyUrl = null);
 
 /// <summary>Either the product or, for an old slug of a visible product, the slug it has now.</summary>
 public sealed record ProductDetailAnswer(ProductDetailView? Product, string? RedirectTo);
@@ -87,7 +100,7 @@ internal sealed class GetProductDetailHandler(IAppDbContext db, ICacheService ca
 
         var lang = query.Language == Language.En ? "en" : "ar";
         var found = await cache.GetOrCreateAsync(
-            FormattableString.Invariant($"product-detail:{id}:{lang}"),
+            FormattableString.Invariant($"product-detail:v2:{id}:{lang}"),
             token => ReadAsync(id, query.Language, token),
             [CacheTags.Product(id), CacheTags.Catalog, CacheTags.Settings],
             cancellationToken);
@@ -119,6 +132,7 @@ internal sealed class GetProductDetailHandler(IAppDbContext db, ICacheService ca
         var product = await db.Products.AsNoTracking().VisibleToShoppers(db.Categories)
             .Include(item => item.Variants)
             .Include("_tags")
+            .Include("_occasions")
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
         var sellable = product?.Variants.Where(variant => variant.IsActive && !variant.IsRetired)
             .OrderBy(variant => variant.Id).ToList();
@@ -128,7 +142,12 @@ internal sealed class GetProductDetailHandler(IAppDbContext db, ICacheService ca
         }
 
         var english = language == Language.En;
-        var threshold = await db.SiteSettings.Select(settings => settings.LowStockThreshold).SingleAsync(cancellationToken);
+        var shipping = await db.SiteSettings.Select(settings => new
+        {
+            settings.LowStockThreshold,
+            ReturnSummary = english ? settings.ReturnSummaryEn : settings.ReturnSummaryAr,
+        }).SingleAsync(cancellationToken);
+        var threshold = shipping.LowStockThreshold;
         var category = await db.Categories.AsNoTracking().SingleAsync(item => item.Id == product.CategoryId, cancellationToken);
         var parent = category.ParentId is { } parentId
             ? await db.Categories.AsNoTracking().SingleAsync(item => item.Id == parentId, cancellationToken)
@@ -164,6 +183,25 @@ internal sealed class GetProductDetailHandler(IAppDbContext db, ICacheService ca
         List<CategoryCrumb> breadcrumbs = [.. new[] { parent, category }.OfType<Category>()
             .Select(item => new CategoryCrumb(item.Id, item.Slug.Value, item.Name.In(language)))];
 
+        var material = await NameAsync(db.Materials, product.MaterialId, english, cancellationToken);
+        var fit = await NameAsync(db.Fits, product.FitId, english, cancellationToken);
+        var season = await NameAsync(db.Seasons, product.SeasonId, english, cancellationToken);
+        var occasionIds = product.OccasionIds;
+        var occasions = occasionIds.Count == 0 ? [] : await db.Occasions.AsNoTracking()
+            .Where(occasion => occasionIds.Contains(occasion.Id))
+            .OrderBy(occasion => occasion.DisplayOrder).ThenBy(occasion => occasion.Id)
+            .Select(occasion => english ? occasion.Name.En : occasion.Name.Ar)
+            .ToListAsync(cancellationToken);
+        var guide = await db.FindProductSizeGuideAsync(category.Id, parent?.Id, product.ProductTypeId, cancellationToken);
+        // Active governorates always have both delivery days (Governorate.Change).
+        var delivery = await db.Governorates.AsNoTracking().ServingShoppers()
+            .GroupBy(_ => 1)
+            .Select(group => new ProductDelivery(group.Min(item => item.DeliveryDaysMin!.Value),
+                group.Max(item => item.DeliveryDaysMax!.Value)))
+            .SingleOrDefaultAsync(cancellationToken);
+        var returnsPublished = await db.ContentPages
+            .AnyAsync(page => page.Key == PageKeys.Returns && page.PublishedAt != null, cancellationToken);
+
         var view = new ProductDetailView(
             product.Id, slug, (english ? product.NameEn : product.NameAr)!,
             Text(english ? product.ShortDescriptionEn : product.ShortDescriptionAr),
@@ -177,9 +215,22 @@ internal sealed class GetProductDetailHandler(IAppDbContext db, ICacheService ca
                 Text(english ? product.SeoTitleEn : product.SeoTitleAr),
                 Text(english ? product.SeoDescriptionEn : product.SeoDescriptionAr),
                 images.FirstOrDefault()?.Url,
-                new ProductAlternates($"/ar/p/{slug}", $"/en/p/{slug}")));
+                new ProductAlternates($"/ar/p/{slug}", $"/en/p/{slug}")),
+            material, Text(english ? product.CareEn : product.CareAr), fit,
+            Text(english ? product.ModelInfoEn : product.ModelInfoAr), occasions, season,
+            guide is null ? null : new ProductSizeGuide(guide.Title.In(language),
+                new ProductSizeGuideTable([.. guide.Table.Columns.Select(column => english ? column.HeaderEn : column.HeaderAr)],
+                    guide.Table.Rows),
+                english ? guide.NotesEn : guide.NotesAr),
+            delivery, shipping.ReturnSummary, returnsPublished ? $"/{(english ? "en" : "ar")}/policies/{PageKeys.Returns}" : null);
         return new ProductDetailLookup(view);
     }
+
+    private static Task<string?> NameAsync<T>(
+        IQueryable<T> lookups, int? id, bool english, CancellationToken cancellationToken) where T : CatalogLookup =>
+        id is null ? Task.FromResult<string?>(null) : lookups.Where(item => item.Id == id)
+            .Select(item => english ? item.Name.En : item.Name.Ar)
+            .SingleOrDefaultAsync(cancellationToken);
 
     private static ProductDetailVariant Variant(ProductVariant variant, decimal price, int threshold) =>
         variant.LowStockCount(threshold) is { } low

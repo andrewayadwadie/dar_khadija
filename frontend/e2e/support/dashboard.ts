@@ -48,6 +48,8 @@ const settings: AdminSettings = {
   shipping: {
     freeShippingThreshold: null,
     lowStockThreshold: 5,
+    returnSummaryAr: null,
+    returnSummaryEn: null,
     governorates: [],
     version: 1,
     savedAt: null,

@@ -1,12 +1,12 @@
 "use client";
 
 import { useApi } from "@dar-khadija/api-client";
-import { Alert, Skeleton, TextField, useLocale } from "@dar-khadija/ui";
+import { Alert, Skeleton, TextArea, TextField, useLocale } from "@dar-khadija/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { FormProvider, type Path } from "react-hook-form";
+import { FormProvider, type Path, useFormContext, useWatch } from "react-hook-form";
 import { Card } from "@/components/Card";
 import { FormError } from "@/components/FormError";
 import { LoadError } from "@/components/PageGuard";
@@ -135,6 +135,13 @@ function ShippingForm({ settings }: { settings: AdminSettings }) {
           </div>
         </Card>
 
+        <Card title={t("returns")}>
+          <div className="grid items-start gap-x-6 gap-y-5 md:grid-cols-2">
+            <ReturnSummary field="returnSummaryAr" dir="rtl" readOnly={readOnly} />
+            <ReturnSummary field="returnSummaryEn" dir="ltr" readOnly={readOnly} />
+          </div>
+        </Card>
+
         <GovernoratesCard reveal={reveal} />
 
         {!readOnly && (
@@ -153,6 +160,42 @@ function ShippingForm({ settings }: { settings: AdminSettings }) {
   );
 }
 
+function ReturnSummary({
+  field,
+  dir,
+  readOnly,
+}: {
+  field: "returnSummaryAr" | "returnSummaryEn";
+  dir: "rtl" | "ltr";
+  readOnly: boolean;
+}) {
+  const t = useTranslations("dashboard.store.shipping");
+  const { num } = useLocale();
+  const {
+    control,
+    register,
+    formState: { errors },
+  } = useFormContext<ShippingValues>();
+  const length = useWatch({ control, name: field }).trim().length;
+  const error = errors[field]?.message;
+  const counter = t("returnSummaryCounter", { count: num(length), max: num(LIMITS.returnSummary) });
+
+  return (
+    <div className="grid gap-1.5">
+      <TextArea
+        {...register(field)}
+        readOnly={readOnly}
+        dir={dir}
+        lang={dir === "rtl" ? "ar" : "en"}
+        label={t(field)}
+        hint={counter}
+        error={error}
+      />
+      {error && <p className="text-body-sm text-ink-muted">{counter}</p>}
+    </div>
+  );
+}
+
 type T = ReturnType<typeof useTranslations<"dashboard.store.shipping">>;
 
 /** What she typed against what is saved now, for the conflict panel. */
@@ -168,6 +211,12 @@ function differences(
   };
   add(t("lowStock"), mine.lowStockThreshold, latest.lowStockThreshold);
   add(t("freeShipping"), mine.freeShippingThreshold, latest.freeShippingThreshold);
+
+  for (const field of ["returnSummaryAr", "returnSummaryEn"] as const) {
+    if (mine[field].trim() !== latest[field].trim()) {
+      list.push({ field: t(field), mine: mine[field], latest: latest[field] });
+    }
+  }
 
   const nameOf = (row: ShippingValues["governorates"][number]) =>
     lang === "ar" ? row.nameAr : row.nameEn;

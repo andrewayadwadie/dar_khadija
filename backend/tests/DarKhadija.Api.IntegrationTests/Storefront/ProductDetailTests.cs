@@ -5,6 +5,7 @@ using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 using static DarKhadija.Api.IntegrationTests.Fixtures.CatalogSetup;
+using static DarKhadija.Api.IntegrationTests.Catalog.SizeGuidesTests;
 
 namespace DarKhadija.Api.IntegrationTests.Storefront;
 
@@ -24,6 +25,100 @@ public sealed class ProductDetailTests(Backing backing) : IAsyncLifetime
     }
 
     public ValueTask DisposeAsync() => _api.DisposeAsync();
+
+    [Fact]
+    public async Task Details_localize_and_use_the_most_specific_size_guide()
+    {
+        var category = Id((await _owner.PostAsync("/categories",
+            new CategoryBody("سهرة", "Evening", ParentId: _catalog.CategoryId))).Ok().Json);
+        var body = _catalog.Body() with
+        {
+            Slug = "silk-dress", CategoryId = category,
+            MaterialId = await AttributeAsync("materials", "حرير", "Silk"),
+            FitId = await AttributeAsync("fits", "واسع", "Loose fit"),
+            SeasonId = await AttributeAsync("seasons", "الصيف", "Summer"),
+            OccasionIds = [await AttributeAsync("occasions", "مساء", "Evening")],
+            CareAr = "اغسليها يدوياً", CareEn = "Hand wash",
+            ModelInfoAr = "ترتدي المقاس الصغير", ModelInfoEn = "Wears size S",
+        };
+        await _catalog.PublishedAsync(body);
+
+        var english = await DetailAsync("silk-dress", "en");
+        Assert.Equal(JsonValueKind.Null, english.GetProperty("sizeGuide").ValueKind);
+        Assert.Equal(("Silk", "Loose fit", "Summer", "Hand wash", "Wears size S"), Attributes(english));
+        Assert.Equal("Evening", english.GetProperty("occasions")[0].GetString());
+        var arabic = await DetailAsync("silk-dress");
+        Assert.Equal(("حرير", "واسع", "الصيف", "اغسليها يدوياً", "ترتدي المقاس الصغير"), Attributes(arabic));
+        Assert.Equal("مساء", arabic.GetProperty("occasions")[0].GetString());
+
+        (await _owner.PostAsync("/size-guides", Guide(productTypeId: body.ProductTypeId, titleEn: "By type"))).Ok();
+        Assert.Equal("By type", Text((await DetailAsync("silk-dress", "en")).GetProperty("sizeGuide"), "title"));
+        (await _owner.PostAsync("/size-guides", Guide(_catalog.CategoryId, titleEn: "By parent"))).Ok();
+        Assert.Equal("By parent", Text((await DetailAsync("silk-dress", "en")).GetProperty("sizeGuide"), "title"));
+        (await _owner.PostAsync("/size-guides", Guide(category, titleEn: "By category"))).Ok();
+        var guide = (await DetailAsync("silk-dress", "en")).GetProperty("sizeGuide");
+        Assert.Equal("By category", Text(guide, "title"));
+        Assert.Equal("Measure under the arms", Text(guide, "notes"));
+        Assert.Equal("Bust", guide.GetProperty("table").GetProperty("columns")[1].GetString());
+        var guideAr = (await DetailAsync("silk-dress")).GetProperty("sizeGuide");
+        Assert.Equal("مقاسات الفساتين", Text(guideAr, "title"));
+        Assert.Equal("الصدر", guideAr.GetProperty("table").GetProperty("columns")[1].GetString());
+        Assert.Equal("90", guideAr.GetProperty("table").GetProperty("rows")[1][1].GetString());
+    }
+
+    [Fact]
+    public async Task Delivery_and_returns_follow_the_saved_settings_and_published_policy()
+    {
+        const string slug = "delivery-dress";
+        await _catalog.PublishedAsync(_catalog.Body() with { Slug = slug });
+        var before = await DetailAsync(slug);
+        Assert.Equal(JsonValueKind.Null, before.GetProperty("delivery").ValueKind);
+        Assert.Null(Text(before, "returnSummary"));
+        Assert.False(before.TryGetProperty("returnPolicyUrl", out _));
+
+        var governorates = (await _owner.GetAsync("/settings")).Ok().Json.GetProperty("shipping")
+            .GetProperty("governorates").EnumerateArray().Select(item => new GovernorateBody(Id(item))).ToArray();
+        governorates[0] = governorates[0] with { ShippingFee = 50, DeliveryDaysMin = 3, DeliveryDaysMax = 5, IsActive = true };
+        governorates[1] = governorates[1] with { ShippingFee = 60, DeliveryDaysMin = 2, DeliveryDaysMax = 7, IsActive = true };
+        governorates[2] = governorates[2] with { ShippingFee = 70, DeliveryDaysMin = 1, DeliveryDaysMax = 30 };
+        var shipping = new ShippingBody(ReturnSummaryAr: "استرجاع خلال أسبوع", ReturnSummaryEn: "Returns within one week")
+        {
+            Governorates = governorates,
+        };
+        await DetailAsync(slug, "en");
+        _spy.Clear();
+        (await _owner.PutAsync("/settings/shipping", shipping)).Ok();
+        Assert.Contains("settings", _spy.Tags);
+
+        var arabic = await DetailAsync(slug);
+        var delivery = arabic.GetProperty("delivery");
+        Assert.Equal((2, 7), (delivery.GetProperty("minDays").GetInt32(), delivery.GetProperty("maxDays").GetInt32()));
+        Assert.Equal("استرجاع خلال أسبوع", Text(arabic, "returnSummary"));
+        Assert.Equal("Returns within one week", Text(await DetailAsync(slug, "en"), "returnSummary"));
+        Assert.False(arabic.TryGetProperty("returnPolicyUrl", out _));
+
+        var version = (await _owner.GetAsync("/pages/returns")).Text("version");
+        var draft = (await _owner.PutAsync("/pages/returns/draft", new PageBody(
+            TitleAr: "الاسترجاع", TitleEn: "Returns", BodyHtmlAr: "<p>السياسة</p>", BodyHtmlEn: "<p>Policy</p>",
+            Version: version))).Ok();
+        Assert.False((await DetailAsync(slug)).TryGetProperty("returnPolicyUrl", out _));
+        (await _owner.PostAsync("/pages/returns/publish", new { version = draft.Text("version") })).Ok();
+        Assert.Equal("/ar/policies/returns", Text(await DetailAsync(slug), "returnPolicyUrl"));
+
+        (await _owner.PutAsync("/settings/shipping", shipping with { Version = 2, ReturnSummaryAr = null })).Ok();
+        arabic = await DetailAsync(slug);
+        var english = await DetailAsync(slug, "en");
+        Assert.Null(Text(arabic, "returnSummary"));
+        Assert.Equal("/ar/policies/returns", Text(arabic, "returnPolicyUrl"));
+        Assert.Equal("Returns within one week", Text(english, "returnSummary"));
+        Assert.Equal("/en/policies/returns", Text(english, "returnPolicyUrl"));
+    }
+
+    private async Task<int> AttributeAsync(string kind, string ar, string en) =>
+        Id((await _owner.PostAsync($"/lookups/{kind}", new LookupBody(ar, en))).Ok().Json);
+
+    private static (string?, string?, string?, string?, string?) Attributes(JsonElement detail) =>
+        (Text(detail, "material"), Text(detail, "fit"), Text(detail, "season"), Text(detail, "care"), Text(detail, "modelInfo"));
 
     [Fact]
     public async Task A_visible_product_has_its_page_in_each_language()
@@ -232,7 +327,7 @@ public sealed class ProductDetailTests(Backing backing) : IAsyncLifetime
         foreach (var (name, value) in Walk(answer))
         {
             Assert.False(name.Contains("cost", StringComparison.OrdinalIgnoreCase), name);
-            Assert.False(name.Contains("max", StringComparison.OrdinalIgnoreCase), name);
+            Assert.True(name == "maxDays" || !name.Contains("max", StringComparison.OrdinalIgnoreCase), name);
             Assert.False(name.Contains("quantity", StringComparison.OrdinalIgnoreCase), name);
             if (name.Contains("stock", StringComparison.OrdinalIgnoreCase) && value.ValueKind == JsonValueKind.Number)
             {

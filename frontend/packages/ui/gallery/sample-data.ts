@@ -10,6 +10,14 @@ const hex = {
 };
 
 const ar = {
+  guide: {
+    action: "دليل المقاسات",
+    title: "مقاسات الفساتين",
+    columns: ["المقاس", "محيط الصدر (سم)", "محيط الخصر (سم)", "محيط الأرداف (سم)"],
+    notes: "قيسي حول الجسم بشريط قياس مرن",
+    details: "التفاصيل",
+    description: "قماش ساتان ناعم",
+  },
   title: "معرض المكونات",
   lead: "كل مكونات نظام التصميم والحركة في مكان واحد، للتطوير والاختبار بس.",
   apiVersion: "إصدار الـ API",
@@ -127,6 +135,14 @@ const ar = {
 export type Sample = typeof ar;
 
 const en: Sample = {
+  guide: {
+    action: "Size guide",
+    title: "Dress measurements",
+    columns: ["Size", "Bust (cm)", "Waist (cm)", "Hips (cm)"],
+    notes: "Measure around the body with a soft tape",
+    details: "Details",
+    description: "Soft satin fabric",
+  },
   title: "Component gallery",
   lead: "Every design system component and animation in one place, for development and tests only.",
   apiVersion: "API version",

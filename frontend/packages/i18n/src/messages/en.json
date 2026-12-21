@@ -173,6 +173,29 @@
         "soldOut": "Sold out",
         "noLongerAvailable": "This product is no longer available"
       },
+      "details": {
+        "details": "Details",
+        "sizeFit": "Size & fit",
+        "deliveryReturns": "Delivery & returns",
+        "material": "Fabric",
+        "care": "Care",
+        "fit": "Fit",
+        "model": "Model information",
+        "occasion": "Occasion",
+        "season": "Season",
+        "guide": "Size guide",
+        "deliveryDays": "Arrives in {count, plural, one {1 day} other {{shown} days}}",
+        "deliveryRange": "Arrives in {min}–{max} days",
+        "readPolicy": "Read the full policy"
+      },
+      "share": {
+        "button": "Share product",
+        "whatsApp": "Share on WhatsApp",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "copyFailed": "Could not copy the link. You can select it to copy"
+      },
+      "tags": "Product tags",
       "notFound": {
         "title": "This product isn't here",
         "lead": "It may have a new name or be no longer available. Choose from our categories.",
@@ -904,6 +927,12 @@
         "publishDone": "Page published."
       },
       "shipping": {
+        "returns": "Return summaries",
+        "returnSummaryAr": "Arabic return summary",
+        "returnSummaryEn": "English return summary",
+        "returnSummaryLength": "Use up to {max} characters",
+        "returnSummaryPlainText": "Use plain text without HTML tags",
+        "returnSummaryCounter": "{count} / {max}",
         "limits": "Store limits",
         "lowStock": "“Last pieces” alert threshold",
         "lowStockHint": "From {min} to {max}. When the stock of a size or colour falls below this number, an alert shows next to the price.",

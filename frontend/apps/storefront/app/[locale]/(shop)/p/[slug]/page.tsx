@@ -1,13 +1,19 @@
 import { isLocale } from "@dar-khadija/i18n";
+import { Reveal } from "@dar-khadija/motion";
 import { Breadcrumbs } from "@dar-khadija/ui";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getProduct } from "@/lib/api";
+import { siteAddress } from "@/lib/metadata";
 import { AddToBag } from "./_components/AddToBag";
+import { DetailsTabs } from "./_components/DetailsTabs";
 import { Gallery } from "./_components/Gallery";
 import { LiveProductSelectionProvider } from "./_components/LiveProductSelectionProvider";
 import { ProductInfo } from "./_components/ProductInfo";
 import { ProductMessages } from "./_components/ProductMessages";
+import { ProductTags } from "./_components/ProductTags";
+import { ShareButton } from "./_components/ShareButton";
+import { SizeGuideDrawer } from "./_components/SizeGuideDrawer";
 import { VariantSelector } from "./_components/VariantSelector";
 
 type Props = PageProps<"/[locale]/p/[slug]">;
@@ -40,7 +46,13 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const product = answer?.product;
   if (!product) notFound();
 
-  const t = await getTranslations({ locale, namespace: "storefront" });
+  const [t, details] = await Promise.all([
+    getTranslations({ locale, namespace: "storefront" }),
+    getTranslations({ locale, namespace: "storefront.product.details" }),
+  ]);
+  const canonicalPath = product.seo.alternates[locale];
+  const base = siteAddress();
+  const canonicalUrl = base ? new URL(canonicalPath, base).href : canonicalPath;
 
   return (
     <div className="mx-auto grid max-w-max grid-cols-1 gap-6 px-4 pt-6 pb-16 md:gap-8 md:px-6 md:pt-8 lg:pb-24">
@@ -75,9 +87,18 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </section>
             <div className="grid min-w-0 gap-6 md:sticky md:top-24">
               <ProductInfo locale={locale} product={product} />
-              <VariantSelector locale={locale} />
+              <VariantSelector
+                locale={locale}
+                sizeGuide={
+                  product.sizeGuide ? <SizeGuideDrawer guide={product.sizeGuide} /> : undefined
+                }
+              />
               <AddToBag />
-              {/* Details, size guide, delivery and returns, tags and Share (US4) follow them. */}
+              <Reveal className="grid min-w-0 gap-5">
+                <ShareButton canonicalUrl={canonicalUrl} locale={locale} name={product.name} />
+                <ProductTags tags={product.tags} label={t("product.tags")} />
+                <DetailsTabs product={product} locale={locale} t={details} />
+              </Reveal>
             </div>
           </div>
         </LiveProductSelectionProvider>

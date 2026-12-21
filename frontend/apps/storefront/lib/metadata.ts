@@ -24,7 +24,7 @@ async function defaults(locale: Locale) {
  * The storefront's public address, such as https://darkhadija.com, for canonical and language links. Set it
  * wherever the site is served; without it Next.js writes them for http://localhost:3000.
  */
-function siteAddress() {
+export function siteAddress() {
   const address = process.env.SITE_URL;
   return address ? new URL(address) : undefined;
 }

@@ -1957,6 +1957,12 @@ export interface components {
             /** Format: int32 */
             defaultVariantId: null | number;
         };
+        ProductDelivery: {
+            /** Format: int32 */
+            minDays: number;
+            /** Format: int32 */
+            maxDays: number;
+        };
         ProductDetailAnswer: {
             product: null | components["schemas"]["ProductDetailView"];
             redirectTo: null | string;
@@ -2026,6 +2032,16 @@ export interface components {
             isBestSeller: boolean;
             isNew: boolean;
             seo: components["schemas"]["ProductSeo"];
+            material: null | string;
+            care: null | string;
+            fit: null | string;
+            modelInfo: null | string;
+            occasions: string[];
+            season: null | string;
+            sizeGuide: null | components["schemas"]["ProductSizeGuide"];
+            delivery: null | components["schemas"]["ProductDelivery"];
+            returnSummary: null | string;
+            returnPolicyUrl?: null | string;
         };
         ProductImageView: {
             /** Format: int32 */
@@ -2085,6 +2101,15 @@ export interface components {
             description: null | string;
             ogImage: null | string;
             alternates: components["schemas"]["ProductAlternates"];
+        };
+        ProductSizeGuide: {
+            title: string;
+            table: components["schemas"]["ProductSizeGuideTable"];
+            notes: null | string;
+        };
+        ProductSizeGuideTable: {
+            columns: string[];
+            rows: string[][];
         };
         /** @enum {unknown} */
         ProductSort: "Newest" | "Oldest" | "Name" | "PriceAsc" | "PriceDesc" | "StockAsc" | "Updated";
@@ -2297,6 +2322,8 @@ export interface components {
             /** Format: date-time */
             savedAt: null | string;
             savedBy: null | string;
+            returnSummaryAr: null | string;
+            returnSummaryEn: null | string;
         };
         SignInResponse: {
             step: components["schemas"]["SignInStep"];
@@ -2457,6 +2484,8 @@ export interface components {
             governorates: components["schemas"]["GovernorateInput"][];
             /** Format: int32 */
             version: number;
+            returnSummaryAr?: null | string;
+            returnSummaryEn?: null | string;
         };
         UploadedImage: {
             url: string;

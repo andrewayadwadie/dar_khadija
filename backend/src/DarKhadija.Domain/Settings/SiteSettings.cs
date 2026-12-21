@@ -14,6 +14,9 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
 
     public const int MaxAddressLength = 300;
     public const int MaxWorkingHoursLength = 200;
+    public const int MaxReturnSummaryLength = 300;
+    public const string ReturnSummaryValidationMessage = "Use plain text, at most 300 characters.";
+
     public const int MaxAnnouncementLength = 200;
     public const int MaxSeoTitleLength = 70;
     public const int MaxSeoDescriptionLength = 200;
@@ -36,6 +39,11 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
 
     /// <summary>Null when no order ships free.</summary>
     public Money? FreeShippingThreshold { get; private set; }
+
+    /// <summary>Optional plain text for the product page, set independently in each language.</summary>
+    public string? ReturnSummaryAr { get; private set; }
+
+    public string? ReturnSummaryEn { get; private set; }
 
     /// <summary>Two texts and not a LocalizedText, because an inactive announcement may be half written.</summary>
     public string? AnnouncementAr { get; private set; }
@@ -128,7 +136,8 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
     /// <inheritdoc cref="UpdateContact"/>
     /// <param name="freeShippingThreshold">More than zero, or null when no order ships free.</param>
     public Result UpdateShipping(
-        int version, Money? freeShippingThreshold, byte lowStockThreshold, int? savedById, DateTime savedAt)
+        int version, Money? freeShippingThreshold, byte lowStockThreshold, int? savedById, DateTime savedAt,
+        string? returnSummaryAr = null, string? returnSummaryEn = null)
     {
         if (version != ShippingVersion)
         {
@@ -146,6 +155,15 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
             return SettingsErrors.Invalid("freeShippingThreshold", "More than zero, or empty for none.");
         }
 
+        var invalid = new[] { (Field: "returnSummaryAr", Text: returnSummaryAr), (Field: "returnSummaryEn", Text: returnSummaryEn) }
+            .Where(summary => !IsValidReturnSummary(summary.Text)).Select(summary => summary.Field).ToList();
+        if (invalid.Count > 0)
+        {
+            return SettingsErrors.Invalid(invalid, ReturnSummaryValidationMessage);
+        }
+
+        ReturnSummaryAr = Trimmed(returnSummaryAr);
+        ReturnSummaryEn = Trimmed(returnSummaryEn);
         FreeShippingThreshold = freeShippingThreshold;
         LowStockThreshold = lowStockThreshold;
         ShippingVersion++;
@@ -225,6 +243,9 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
         HomeSectionsSavedById = savedById;
         HomeSectionsSavedAt = savedAt;
     }
+
+    public static bool IsValidReturnSummary(string? text) =>
+        Trimmed(text) is not { } summary || (summary.Length <= MaxReturnSummaryLength && !summary.Contains('<'));
 
     private static string? Trimmed(string? text) => string.IsNullOrWhiteSpace(text) ? null : text.Trim();
 }

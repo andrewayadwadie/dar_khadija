@@ -54,6 +54,8 @@ export {
   useSocialName,
 } from "./components/SocialIcon";
 export { Switch, type SwitchProps } from "./components/Switch";
+export { Accordion, type AccordionItem } from "./components/Accordion";
+export { SizeGuideTable, type SizeGuideTableProps } from "./components/SizeGuideTable";
 export { Tabs, type TabsProps } from "./components/Tabs";
 export { TextArea, type TextAreaProps } from "./components/TextArea";
 export { TextField, type TextFieldProps } from "./components/TextField";

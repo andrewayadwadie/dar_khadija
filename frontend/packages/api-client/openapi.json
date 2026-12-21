@@ -7188,6 +7188,23 @@
           }
         }
       },
+      "ProductDelivery": {
+        "required": [
+          "minDays",
+          "maxDays"
+        ],
+        "type": "object",
+        "properties": {
+          "minDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ProductDetailAnswer": {
         "required": [
           "product",
@@ -7370,7 +7387,16 @@
           "rating",
           "isBestSeller",
           "isNew",
-          "seo"
+          "seo",
+          "material",
+          "care",
+          "fit",
+          "modelInfo",
+          "occasions",
+          "season",
+          "sizeGuide",
+          "delivery",
+          "returnSummary"
         ],
         "type": "object",
         "properties": {
@@ -7473,6 +7499,74 @@
           },
           "seo": {
             "$ref": "#/components/schemas/ProductSeo"
+          },
+          "material": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "care": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelInfo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "occasions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "season": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sizeGuide": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProductSizeGuide"
+              }
+            ]
+          },
+          "delivery": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProductDelivery"
+              }
+            ]
+          },
+          "returnSummary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "returnPolicyUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7704,6 +7798,52 @@
           },
           "alternates": {
             "$ref": "#/components/schemas/ProductAlternates"
+          }
+        }
+      },
+      "ProductSizeGuide": {
+        "required": [
+          "title",
+          "table",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "table": {
+            "$ref": "#/components/schemas/ProductSizeGuideTable"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProductSizeGuideTable": {
+        "required": [
+          "columns",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
           }
         }
       },
@@ -8668,7 +8808,9 @@
           "governorates",
           "version",
           "savedAt",
-          "savedBy"
+          "savedBy",
+          "returnSummaryAr",
+          "returnSummaryEn"
         ],
         "type": "object",
         "properties": {
@@ -8701,6 +8843,18 @@
             "format": "date-time"
           },
           "savedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "returnSummaryAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "returnSummaryEn": {
             "type": [
               "null",
               "string"
@@ -9422,6 +9576,18 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          },
+          "returnSummaryAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "returnSummaryEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

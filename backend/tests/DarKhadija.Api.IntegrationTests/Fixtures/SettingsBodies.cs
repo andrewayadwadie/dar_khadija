@@ -29,7 +29,8 @@ public sealed record GovernorateBody(
     int Id, decimal? ShippingFee = null, int? DeliveryDaysMin = null, int? DeliveryDaysMax = null, bool IsActive = false);
 
 /// <summary>The shipping tab. <see cref="Governorates"/> is every governorate, in the order shoppers see.</summary>
-public sealed record ShippingBody(decimal? FreeShippingThreshold = null, int LowStockThreshold = 5, int Version = 1)
+public sealed record ShippingBody(decimal? FreeShippingThreshold = null, int LowStockThreshold = 5, int Version = 1,
+    string? ReturnSummaryAr = null, string? ReturnSummaryEn = null)
 {
     public IReadOnlyList<GovernorateBody?>? Governorates { get; init; } = [];
 }

@@ -17,6 +17,8 @@ internal sealed class SiteSettingsConfiguration : IEntityTypeConfiguration<SiteS
         builder.Property(settings => settings.Id).ValueGeneratedNever();
         builder.ComplexProperty(settings => settings.Address, text => text.HasMaxLength(SiteSettings.MaxAddressLength));
         builder.ComplexProperty(settings => settings.WorkingHours, text => text.HasMaxLength(SiteSettings.MaxWorkingHoursLength));
+        builder.Property(settings => settings.ReturnSummaryAr).HasMaxLength(SiteSettings.MaxReturnSummaryLength);
+        builder.Property(settings => settings.ReturnSummaryEn).HasMaxLength(SiteSettings.MaxReturnSummaryLength);
         builder.Property(settings => settings.AnnouncementAr).HasMaxLength(SiteSettings.MaxAnnouncementLength);
         builder.Property(settings => settings.AnnouncementEn).HasMaxLength(SiteSettings.MaxAnnouncementLength);
         builder.ComplexProperty(settings => settings.SeoTitle, text => text.HasMaxLength(SiteSettings.MaxSeoTitleLength));

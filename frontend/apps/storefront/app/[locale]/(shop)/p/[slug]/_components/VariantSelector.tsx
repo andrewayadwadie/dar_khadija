@@ -12,7 +12,7 @@ import { type Missing, useProductSelection } from "./selection";
  * through and named unavailable; a sold-out colour keeps its slash. With one colour and one size there is
  * nothing to choose and both pickers are hidden. Nothing here animates while she chooses.
  */
-export function VariantSelector({ locale }: { locale: Locale }) {
+export function VariantSelector({ locale, sizeGuide }: { locale: Locale; sizeGuide?: ReactNode }) {
   const t = useTranslations("storefront.product.choice");
   const { colors, sizes, rows, selection, select, quantity, setQuantity, maxQuantity, missing } =
     useProductSelection();
@@ -40,6 +40,7 @@ export function VariantSelector({ locale }: { locale: Locale }) {
       {pickers && sizes.length > 0 && (
         <Asked option="size" missing={missing} message={t("chooseSize")}>
           <SizePicker
+            action={sizeGuide}
             label={t("size")}
             disabledLabel={t("sizeUnavailable")}
             value={selection.sizeId === null ? "" : String(selection.sizeId)}
@@ -52,6 +53,7 @@ export function VariantSelector({ locale }: { locale: Locale }) {
           />
         </Asked>
       )}
+      {sizeGuide && (!pickers || sizes.length === 0) && <div>{sizeGuide}</div>}
       <QuantityStepper
         label={t("quantity")}
         locale={locale}
