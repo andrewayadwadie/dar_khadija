@@ -103,6 +103,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visible categories and subcategories in dashboard order */
+        get: operations["listPublicCategories"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/best-sellers": {
         parameters: {
             query?: never;
@@ -1899,6 +1916,16 @@ export interface components {
             text: string;
             link: null | string;
         };
+        PublicCategory: {
+            /** Format: int32 */
+            id: number;
+            slug: string;
+            name: string;
+            imageUrl: null | string;
+            /** Format: int32 */
+            total: number;
+            children: components["schemas"]["PublicCategory"][];
+        };
         PublicGovernorate: {
             /** Format: int32 */
             id: number;
@@ -2390,6 +2417,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPublicCategories: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicCategory"][];
                 };
             };
             /** @description Error */

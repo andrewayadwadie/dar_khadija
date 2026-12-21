@@ -3,26 +3,33 @@ import { Reveal } from "@dar-khadija/motion";
 import { AnnouncementBar, Footer, Header, SkipLink } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { getPublicSettings } from "@/lib/api";
+import { getCategories, getPublicSettings } from "@/lib/api";
 import { type PageKey, pagePath, policyKeys } from "@/lib/tags";
 import { HomeSkeleton } from "./home/HomeSkeleton";
 import { OrderOnWhatsApp } from "./OrderOnWhatsApp";
 
-/** Announcement bar, header, main and footer. The categories come from the API in 004. */
+/** Announcement bar, header, main and footer. The categories and announcement come from the API. */
 export async function Shell({ locale, children }: { locale: Locale; children: ReactNode }) {
-  const [t, settings] = await Promise.all([
+  const [t, settings, tree] = await Promise.all([
     getTranslations({ locale, namespace: "storefront" }),
     getPublicSettings(locale),
+    getCategories(locale),
   ]);
   const to = (path: string) => `/${locale}${path}`;
 
-  const categories = [
-    { label: t("nav.dresses"), href: to("/c/dresses") },
-    { label: t("nav.abayas"), href: to("/c/abayas") },
-    { label: t("nav.bags"), href: to("/c/bags") },
-    { label: t("nav.shoes"), href: to("/c/shoes") },
-  ];
-  const sale = { label: t("nav.sale"), href: to("/c/sale") };
+  const categoryLink = ({ name, slug }: { name: string; slug: string }) => ({
+    label: name,
+    href: to(`/c/${slug}`),
+  });
+  const categories = tree.map((category) => ({
+    ...categoryLink(category),
+    category: true,
+    children: category.children.map(categoryLink),
+  }));
+  const { announcement } = settings;
+  const address = announcement?.link;
+  const announcementHref =
+    address?.startsWith("/") && !/^\/(ar|en)(?:[/?#]|$)/.test(address) ? to(address) : address;
   /** A page that is not published would only lead to "not found". */
   const pages = (...keys: PageKey[]) =>
     keys
@@ -34,15 +41,16 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
   return (
     <div className="group/shop flex min-h-dvh flex-col">
       <SkipLink>{t("skipToContent")}</SkipLink>
-      <AnnouncementBar>{t("announcement")}</AnnouncementBar>
+      {announcement && (
+        <AnnouncementBar href={announcementHref ?? undefined}>{announcement.text}</AnnouncementBar>
+      )}
       <Header
         homeHref={to("")}
         nav={[
           { label: t("nav.home"), href: to("") },
           ...categories,
-          { label: t("nav.accessories"), href: to("/c/accessories") },
-          { label: t("nav.new"), href: to("/c/new") },
-          { ...sale, sale: true },
+          { label: t("nav.new"), href: to("/new") },
+          { label: t("nav.sale"), href: to("/search?onSale=true"), sale: true },
         ]}
         menuLinks={[{ label: t("nav.orders"), href: to("/account/orders"), icon: "bag" }]}
         searchHref={to("/search")}
@@ -64,7 +72,7 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
             {
               title: t("footer.shop"),
               links: [
-                { label: t("footer.new"), href: to("/c/new") },
+                { label: t("footer.new"), href: to("/new") },
                 { label: t("footer.bestSellers"), href: to("/best-sellers") },
                 { label: t("footer.favorites"), href: to("/favorites") },
               ],

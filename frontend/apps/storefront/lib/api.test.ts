@@ -227,3 +227,31 @@ describe("best sellers", () => {
     expect(await getBestSellers("ar", 1)).toEqual({ items: [], page: 1, pageSize: 24, total: 0 });
   });
 });
+
+describe("categories", () => {
+  it("uses the catalog tag and remembers the last tree in each language", async () => {
+    const ar = [{ id: 1, slug: "dresses", name: "فساتين", total: 0, children: [] }];
+    const en = [{ ...ar[0], name: "Dresses" }];
+    network.mockResolvedValueOnce(Response.json(ar)).mockResolvedValueOnce(Response.json(en));
+    const { getCategories } = await open();
+    expect(await getCategories("ar")).toEqual(ar);
+    expect(await getCategories("en")).toEqual(en);
+    expect(firstCall()[0].url).toBe("https://api.test/api/v1/categories?lang=ar");
+    expect(firstCall()[1]).toMatchObject({ next: { tags: ["catalog"], revalidate: 25 } });
+    network.mockRejectedValue(new TypeError("offline"));
+    expect(await getCategories("ar")).toEqual(ar);
+    expect(await getCategories("en")).toEqual(en);
+  });
+
+  it("uses an empty menu before a successful read and respects a later empty tree", async () => {
+    const { getCategories } = await open();
+    network.mockRejectedValueOnce(new TypeError("offline"));
+    expect(await getCategories("ar")).toEqual([]);
+    network.mockResolvedValueOnce(Response.json([{ id: 1, slug: "dresses", name: "فساتين" }]));
+    expect(await getCategories("ar")).toHaveLength(1);
+    network.mockResolvedValueOnce(Response.json([]));
+    expect(await getCategories("ar")).toEqual([]);
+    network.mockRejectedValueOnce(new TypeError("offline"));
+    expect(await getCategories("ar")).toEqual([]);
+  });
+});

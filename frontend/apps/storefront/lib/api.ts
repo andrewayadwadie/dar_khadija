@@ -72,6 +72,26 @@ export async function getPublicSettings(locale: Locale): Promise<PublicSettings>
   return lastGood.get(locale) ?? emptySettings(locale);
 }
 
+const lastGoodCategories = new Map<Locale, components["schemas"]["PublicCategory"][]>();
+
+export async function getCategories(locale: Locale) {
+  try {
+    const { data } = await api("catalog").GET("/api/v1/categories", {
+      params: { query: { lang: locale } },
+    });
+    if (Array.isArray(data)) {
+      lastGoodCategories.set(locale, data);
+      return data;
+    }
+  } catch (error) {
+    console.error(
+      "The categories could not be read:",
+      error instanceof Error ? error.message : error,
+    );
+  }
+  return lastGoodCategories.get(locale) ?? [];
+}
+
 /** Null: it was not published at that time. */
 const lastGoodPages = new Map<string, PublicPage | null>();
 

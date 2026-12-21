@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using DarKhadija.Api.Middleware;
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Storefront.Categories;
 using DarKhadija.Application.Storefront.Products;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,6 +11,15 @@ internal sealed class CatalogEndpoints : IEndpointGroup
 {
     public void Map(IEndpointRouteBuilder api)
     {
+        api.MapGet("/categories", async (
+                    [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.QueryAsync(new ListCategoryTree(context.Language()), token)).ToHttpResult())
+            .WithName("listPublicCategories")
+            .WithTags("Storefront")
+            .WithSummary("Visible categories and subcategories in dashboard order")
+            .Produces<IReadOnlyList<PublicCategory>>();
+
         api.MapGet("/products/best-sellers", async (
                     [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
                     HttpContext context, IDispatcher dispatcher, CancellationToken token,
