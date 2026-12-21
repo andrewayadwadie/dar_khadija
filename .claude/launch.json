@@ -6,6 +6,18 @@
       "runtimeExecutable": "./scripts/dev.sh",
       "runtimeArgs": [],
       "port": 3000
+    },
+    {
+      "name": "storefront",
+      "runtimeExecutable": "pnpm",
+      "runtimeArgs": [
+        "-C",
+        "frontend",
+        "--filter",
+        "@dar-khadija/storefront",
+        "dev"
+      ],
+      "port": 3000
     }
   ]
 }
