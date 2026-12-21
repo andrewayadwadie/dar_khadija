@@ -1,1 +1,6 @@
 @import "@dar-khadija/ui/styles.css";
+
+/* Keep focus and the skip-link destination clear of the sticky header. */
+html {
+  scroll-padding-block-start: calc(var(--header-height) + 4px);
+}

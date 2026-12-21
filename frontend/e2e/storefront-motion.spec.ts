@@ -6,7 +6,7 @@ import { inStore } from "./support/storefront";
 /** docs/03-design-system.md §8 on the home page, with a shelf of its own so every kind of section is there. */
 test.use({ baseURL: dashboardUrl });
 
-const home = "http://localhost:3000/ar";
+const home = `${process.env.SHELL_STOREFRONT_URL ?? "http://localhost:3000"}/ar`;
 const shelf = "فساتين السهرة والمناسبات الخاصة";
 
 declare global {

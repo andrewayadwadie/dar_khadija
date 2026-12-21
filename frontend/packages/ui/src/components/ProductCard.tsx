@@ -13,6 +13,7 @@ import { Rating } from "./Rating";
 
 export interface ProductCardProps {
   name: string;
+  headingLevel?: 2 | 3;
   price: number;
   image?: ProductImageProps["src"];
   imageAlt?: string;
@@ -38,6 +39,7 @@ const MAX_COLORS = 4;
 
 export function ProductCard({
   name,
+  headingLevel = 3,
   price,
   image,
   imageAlt,
@@ -59,6 +61,7 @@ export function ProductCard({
   locale,
 }: ProductCardProps) {
   const { t } = useLocale(locale);
+  const Heading = headingLevel === 2 ? "h2" : "h3";
 
   return (
     <article className="group/card grid content-start gap-3">
@@ -101,11 +104,15 @@ export function ProductCard({
       </ProductImage>
       <div className="grid justify-items-start gap-1.5">
         {category && <p className="text-caption font-normal text-ink-muted">{category}</p>}
-        <h3 className="line-clamp-2 text-title">
-          <Link href={href} prefetch={false} className="text-ink hover:text-accent-text">
+        <Heading className="text-title">
+          <Link
+            href={href}
+            prefetch={false}
+            className="line-clamp-2 text-ink hover:text-accent-text focus-visible:-outline-offset-2"
+          >
             {name}
           </Link>
-        </h3>
+        </Heading>
         {rating && <Rating {...rating} size={14} locale={locale} />}
         {soldOut ? (
           <Badge tone="danger">{t("soldOut")}</Badge>

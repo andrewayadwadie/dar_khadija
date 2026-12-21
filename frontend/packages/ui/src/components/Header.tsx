@@ -181,6 +181,7 @@ export function Header({
         homeHref={homeHref}
         links={links}
         shortcuts={[
+          { label: t("search"), href: searchHref, icon: "search" },
           { label: t("account"), href: accountHref, icon: "user" },
           ...menuLinks,
           { label: t("wishlist"), href: wishHref, icon: "heart" },

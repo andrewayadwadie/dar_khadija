@@ -64,7 +64,7 @@ export default async function BestSellersPage({ params, searchParams }: Props) {
           <ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4 lg:gap-6">
             {list.items.map((product) => (
               <li key={product.id} className="min-w-0 wrap-anywhere">
-                <StoreProductCard product={product} locale={locale} />
+                <StoreProductCard product={product} locale={locale} headingLevel={2} />
               </li>
             ))}
           </ul>
