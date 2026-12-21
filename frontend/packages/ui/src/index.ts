@@ -28,6 +28,18 @@ export { Price, type PriceProps } from "./components/Price";
 export { ProductCard, type ProductCardProps } from "./components/ProductCard";
 export type { ProductCardImage } from "./components/ProductCardMedia";
 export { ProductImage, type ProductImageProps } from "./components/ProductImage";
+export {
+  type GalleryImage,
+  type GalleryVideo,
+  ProductGallery,
+  type ProductGalleryProps,
+} from "./components/ProductGallery";
+// Types only: ProductGallery loads the viewer (and its library and stylesheet) on first open.
+export type {
+  LightboxSlide,
+  ProductLightboxLabels,
+  ProductLightboxProps,
+} from "./components/ProductLightbox";
 export { QuantityStepper, type QuantityStepperProps } from "./components/QuantityStepper";
 export { Rating, type RatingProps } from "./components/Rating";
 export { Select, type SelectProps } from "./components/Select";

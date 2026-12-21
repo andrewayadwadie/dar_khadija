@@ -1,6 +1,9 @@
 "use client";
 
 import { type ComponentProps, useState } from "react";
+import logoFull from "../brand/logo-full-on-pattern.png";
+import logoOutlined from "../brand/logo-full-outlined.png";
+import logoMark from "../brand/logo-mark-on-white.png";
 import pattern from "../brand/pattern-background.png";
 import {
   Button,
@@ -10,10 +13,13 @@ import {
   OrderSummary,
   ProductCard,
   type ProductCardImage,
+  ProductGallery,
   TextField,
   useLocale,
 } from "../src";
+import { ProductLightbox } from "../src/components/ProductLightbox";
 import { Example, Group, useSample } from "./Example";
+import { sampleVideo } from "./sample-data";
 
 interface Sale {
   product: string;
@@ -36,6 +42,34 @@ function SampleCard({ wished = false, ...props }: ComponentProps<typeof ProductC
   );
 }
 
+function SampleLightbox({ images }: { images: { src: string; alt: string }[] }) {
+  const text = useSample();
+  const { dir, t } = useLocale();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        {text.productGallery.openLightbox}
+      </Button>
+      <ProductLightbox
+        open={open}
+        index={0}
+        slides={images}
+        dir={dir}
+        labels={{
+          viewer: t("imageViewer"),
+          close: t("close"),
+          previous: t("previous"),
+          next: t("next"),
+          zoomIn: t("zoomIn"),
+          zoomOut: t("zoomOut"),
+        }}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  );
+}
+
 export function Shop({ productCardImages }: { productCardImages?: ProductCardImage[] }) {
   const text = useSample();
   const { num, money } = useLocale();
@@ -52,6 +86,10 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
     { id: "revenue", header: text.table.revenue, cell: (sale) => money(sale.revenue) },
   ];
   const table = { columns, rowKey: (sale: Sale) => sale.product, empty: text.table.empty };
+  const galleryImages = [pattern, logoMark, logoFull, logoOutlined].map((url, index) => ({
+    url,
+    alt: text.productGallery.alts[index] ?? "",
+  }));
 
   return (
     <Group title={text.groups.shop}>
@@ -81,6 +119,18 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
           ]}
         />
         <SampleCard {...evening} price={2400} soldOut />
+      </Example>
+      <Example name="ProductGallery" className="max-w-[40rem]">
+        <ProductGallery
+          images={galleryImages}
+          video={sampleVideo}
+          sizes="(min-width: 768px) 40rem, 100vw"
+        />
+      </Example>
+      <Example name="ProductLightbox">
+        <SampleLightbox
+          images={galleryImages.map((image) => ({ src: image.url.src, alt: image.alt }))}
+        />
       </Example>
       <Example name="CartItem">
         <CartItem {...dress} price={1295} compareAt={1650} variant={text.variant} />

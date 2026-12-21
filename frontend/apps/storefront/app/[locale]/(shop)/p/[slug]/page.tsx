@@ -2,9 +2,9 @@ import { isLocale } from "@dar-khadija/i18n";
 import { Breadcrumbs } from "@dar-khadija/ui";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, permanentRedirect } from "next/navigation";
-import { StoredImage } from "@/components/StoredImage";
 import { getProduct } from "@/lib/api";
 import { AddToBag } from "./_components/AddToBag";
+import { Gallery } from "./_components/Gallery";
 import { LiveProductSelectionProvider } from "./_components/LiveProductSelectionProvider";
 import { ProductInfo } from "./_components/ProductInfo";
 import { ProductMessages } from "./_components/ProductMessages";
@@ -41,7 +41,6 @@ export default async function ProductPage({ params, searchParams }: Props) {
   if (!product) notFound();
 
   const t = await getTranslations({ locale, namespace: "storefront" });
-  const cover = product.images[0];
 
   return (
     <div className="mx-auto grid max-w-max grid-cols-1 gap-6 px-4 pt-6 pb-16 md:gap-8 md:px-6 md:pt-8 lg:pb-24">
@@ -67,23 +66,12 @@ export default async function ProductPage({ params, searchParams }: Props) {
           rows={product.variants}
         >
           <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-            {/* The gallery (US3) replaces the cover. The fixed 3:4 box keeps the layout still while it loads. */}
+            {/* The fixed 3:4 frame keeps the layout still while the pictures load. */}
             <section aria-label={t("product.gallery")} className="min-w-0">
-              <div className="relative aspect-[3/4] overflow-hidden rounded-lg bg-surface-sunken">
-                {cover && (
-                  <StoredImage
-                    data-product-cover
-                    src={cover.url}
-                    alt={cover.alt ?? product.name}
-                    fill
-                    priority
-                    sizes="(min-width: 1024px) 58vw, (min-width: 768px) 50vw, 100vw"
-                    placeholder={cover.lqip ? "blur" : "empty"}
-                    blurDataURL={cover.lqip || undefined}
-                    className="object-cover"
-                  />
-                )}
-              </div>
+              <Gallery
+                locale={locale}
+                product={{ name: product.name, images: product.images, videoUrl: product.videoUrl }}
+              />
             </section>
             <div className="grid min-w-0 gap-6 md:sticky md:top-24">
               <ProductInfo locale={locale} product={product} />

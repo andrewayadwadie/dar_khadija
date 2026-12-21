@@ -1,6 +1,6 @@
 import { devices, expect, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
-import { api, makeCategory, makeProduct, read } from "./support/catalog";
+import { addProductPicture, api, makeCategory, makeProduct, read } from "./support/catalog";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { inStore } from "./support/storefront";
 
@@ -144,3 +144,164 @@ test("a shopper chooses a colour and a size, adds it and keeps the choice in the
     expect((await api(page, "DELETE", `/categories/${categoryId}`)).ok()).toBe(true);
   }
 });
+
+test("a shopper explores the gallery, which follows the colour (US3)", async ({
+  browser,
+  page,
+}) => {
+  test.slow();
+  await signIn(page);
+  const run = Date.now().toString(36);
+  const name = { ar: "فستان بأربع صور", en: `Four-picture dress ${run}` };
+  const categoryId = await makeCategory(page, "فساتين بالصور", `Pictured dresses ${run}`, false);
+  let productId: number | undefined;
+
+  try {
+    const colors = (await read<Lookup[]>(page, "/lookups/colors")).filter((c) => c.isActive);
+    const [size] = (await read<Lookup[]>(page, "/lookups/sizes")).filter(
+      (s) => s.isActive && s.group === "Clothing" && s.code === "L",
+    );
+    expect(colors.length).toBeGreaterThanOrEqual(2);
+    const [black, rose] = colors as [Lookup, Lookup];
+    if (!size) throw new Error("No size L");
+
+    productId = await makeProduct(page, categoryId, name, { stock: 0, picture: true });
+    for (const color of [
+      [190, 90, 120],
+      [170, 70, 100],
+      [60, 60, 60],
+    ] as const)
+      await addProductPicture(page, productId, [...color]);
+    const { rowVersion } = await read<ProductView>(page, `/products/${productId}`);
+    const saved = await api(page, "PUT", `/products/${productId}/variants`, {
+      rowVersion,
+      colorIds: [black.id, rose.id],
+      sizeIds: [size.id],
+      rows: [black.id, rose.id].map((colorId) => ({
+        colorId,
+        sizeId: size.id,
+        sku: null,
+        stockQuantity: 8,
+        isActive: true,
+      })),
+    });
+    expect(saved.ok(), `variants: ${await saved.text()}`).toBe(true);
+    // The cover and the last picture show every colour; the middle two show rose.
+    const { images, slug } = await read<ProductView>(page, `/products/${productId}`);
+    const alts = ["الغلاف", "وردي من الأمام", "وردي من الخلف", "تفصيلة القماش"];
+    for (const [index, image] of images.entries()) {
+      const described = await api(page, "PATCH", `/products/${productId}/images/${image.id}`, {
+        altAr: alts[index],
+        altEn: null,
+        colorId: index === 1 || index === 2 ? rose.id : null,
+      });
+      expect(described.ok(), `describe: ${await described.text()}`).toBe(true);
+    }
+    const published = await api(page, "POST", `/products/${productId}/publish`);
+    expect(published.ok(), await published.text()).toBe(true);
+    const path = `/ar/p/${slug}`;
+    const thumbnails = page.locator("[data-gallery-thumbs] button");
+    const picture = (alt: string) => page.getByRole("img", { name: alt, exact: true });
+
+    await test.step("Arabic desktop: nothing moves while the pictures load", async () => {
+      await page.addInitScript(() => {
+        const shifts: number[] = [];
+        (window as unknown as { shifts: number[] }).shifts = shifts;
+        new PerformanceObserver((list) => {
+          for (const entry of list.getEntries() as (PerformanceEntry & { value: number })[])
+            shifts.push(entry.value);
+        }).observe({ type: "layout-shift", buffered: true });
+      });
+      await inStore(page, `${storefront}${path}`, async () => {
+        await expect(thumbnails).toHaveCount(4, { timeout: 2000 });
+      });
+      await expect(picture("الغلاف")).toBeVisible();
+      await page.waitForLoadState("networkidle");
+      const shift = await page.evaluate(() =>
+        (window as unknown as { shifts: number[] }).shifts.reduce((sum, value) => sum + value, 0),
+      );
+      expect(shift).toBeLessThan(0.01);
+    });
+
+    await test.step("a thumbnail changes the picture, and hovering zooms it", async () => {
+      await page.getByRole("button", { name: "صورة ٤ من ٤" }).click();
+      await expect(picture("تفصيلة القماش")).toBeVisible();
+      await expect(page.getByRole("button", { name: "صورة ٤ من ٤" })).toHaveAttribute(
+        "aria-current",
+        "true",
+      );
+      // The open button covers the picture, so the pointer goes to it.
+      await page.getByRole("button", { name: "اعرضي الصورة كاملة: تفصيلة القماش" }).hover();
+      await expect(picture("تفصيلة القماش")).toHaveCSS("transform", /matrix\(2, 0, 0, 2/);
+    });
+
+    await test.step("rose shows only its pictures, black shows them all", async () => {
+      await page.getByRole("radio", { name: rose.nameAr }).check();
+      await expect(thumbnails).toHaveCount(2);
+      await expect(picture("وردي من الأمام")).toBeVisible();
+      await page.getByRole("radio", { name: black.nameAr }).check();
+      await expect(thumbnails).toHaveCount(4);
+      await expect(picture("الغلاف")).toBeVisible();
+    });
+
+    await test.step("the viewer opens right to left and Escape gives focus back", async () => {
+      const opener = page.getByRole("button", { name: "اعرضي الصورة كاملة: الغلاف" });
+      await opener.click();
+      const viewer = page.locator(".yarl__root");
+      await expect(viewer).toBeVisible();
+      await expect(viewer).toHaveCSS("direction", "rtl");
+      await page.keyboard.press("Escape");
+      await expect(viewer).toBeHidden();
+      await expect(opener).toBeFocused();
+    });
+
+    await test.step("an approved add flies the picture she sees to the bag", async () => {
+      await page.getByRole("radio", { name: rose.nameAr }).check();
+      await page.getByRole("button", { name: "صورة ٢ من ٢" }).click();
+      const shown = await picture("وردي من الخلف").evaluate(
+        (image: HTMLImageElement) => image.currentSrc,
+      );
+      await page.getByRole("button", { name: "أضيفي إلى الحقيبة" }).click();
+      await expect(page.locator("[data-cart-flight] img")).toHaveAttribute("src", shown);
+      await expect(bagCount(page)).toHaveText("الحقيبة ١");
+    });
+
+    await test.step("Arabic mobile: a swipe moves the counter", async () => {
+      const context = await browser.newContext({ ...devices["Pixel 7"], colorScheme: "light" });
+      try {
+        const mobile = await context.newPage();
+        await mobile.goto(`${storefront}${path}`);
+        const counter = mobile.locator("[data-gallery-counter]");
+        await expect(counter).toHaveText("١ / ٤");
+        const box = await mobile.locator("[data-gallery-viewport]").boundingBox();
+        if (!box) throw new Error("The gallery has no box");
+        const y = box.y + box.height / 2;
+        // Right to left: the next picture waits at the left, so the finger moves to the right.
+        await swipe(mobile, box.x + box.width * 0.2, box.x + box.width * 0.85, y);
+        await expect(counter).toHaveText("٢ / ٤");
+        await expect(mobile.locator("[data-gallery-thumbs] button").nth(1)).toHaveAttribute(
+          "aria-current",
+          "true",
+        );
+      } finally {
+        await context.close();
+      }
+    });
+  } finally {
+    if (productId) expect((await api(page, "DELETE", `/products/${productId}`)).ok()).toBe(true);
+    expect((await api(page, "DELETE", `/categories/${categoryId}`)).ok()).toBe(true);
+  }
+});
+
+/** A finger drag across the page, as touch events, from `from` to `to` at height `y`. */
+async function swipe(page: Page, from: number, to: number, y: number) {
+  const session = await page.context().newCDPSession(page);
+  const point = (x: number) => [{ x, y }];
+  await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: point(from) });
+  for (let step = 1; step <= 8; step++)
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchMove",
+      touchPoints: point(from + ((to - from) * step) / 8),
+    });
+  await session.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+}

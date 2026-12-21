@@ -119,14 +119,14 @@
 
 ### Tests
 
-- [ ] T023 [P] [US3] Component tests in `UI/ProductGallery.test.tsx`: thumbnails select the main image, arrow keys move between thumbnails, counter text "٢ / ٥" in Arabic digits, video is the last item with its own control and no autoplay, lightbox opens on click and Enter and closes on Escape with focus back, reduced motion swaps zoom and cross-fade for an instant change
-- [ ] T024 [P] [US3] E2E in `frontend/e2e/storefront-product.spec.ts`: mobile swipe changes the counter; desktop thumbnail click; choosing a colour with linked images filters them; lightbox opens and closes; no layout shift while images load. Verify fly-to-bag uses the product image after an approved add.
+- [X] T023 [P] [US3] Component tests in `UI/ProductGallery.test.tsx`: thumbnails select the main image, arrow keys move between thumbnails, counter text "٢ / ٥" in Arabic digits, video is the last item with its own control and no autoplay, lightbox opens on click and Enter and closes on Escape with focus back, reduced motion swaps zoom and cross-fade for an instant change
+- [X] T024 [P] [US3] E2E in `frontend/e2e/storefront-product.spec.ts`: mobile swipe changes the counter; desktop thumbnail click; choosing a colour with linked images filters them; lightbox opens and closes; no layout shift while images load. Verify fly-to-bag uses the product image after an approved add.
 
 ### Implementation
 
-- [ ] T025 [US3] Build `UI/ProductGallery.tsx` (client, Embla main + thumbs, `aspect-[3/4]` with fixed sizes for CLS 0, first image `priority` + `sizes` for LCP, cross-fade with opacity only, desktop hover zoom with `transform-origin` at the pointer and `scale(2)`, dots + counter on mobile, logical layout so thumbnails sit at inline-start in both directions, video item) and `UI/ProductLightbox.tsx` (yet-another-react-lightbox with zoom plugin, `dir` from the page, labels passed in); export both from `frontend/packages/ui/src/index.ts` (T023 passes)
-- [ ] T026 [US3] Add the gallery and lightbox to `frontend/packages/ui/gallery/Shop.tsx` with sample images and a video in `gallery/sample-data.ts`, and describe them (anatomy, states, motion, RTL) in `docs/03-design-system.md`. Pass `frontend/e2e/gallery.spec.ts` before either component is integrated into the product page (depends on T025).
-- [ ] T027 [US3] Build `PDP/_components/Gallery.tsx` (client): images filtered by the selected colour from the selection context (fallback all), alt text in the page language, uses `StoredImage` widths; put it in the gallery column of `PDP/page.tsx` (T024 passes) (depends on T016, T017, T026).
+- [X] T025 [US3] Build `UI/ProductGallery.tsx` (client, Embla main + thumbs, `aspect-[3/4]` with fixed sizes for CLS 0, first image `priority` + `sizes` for LCP, cross-fade with opacity only, desktop hover zoom with `transform-origin` at the pointer and `scale(2)`, dots + counter on mobile, logical layout so thumbnails sit at inline-start in both directions, video item) and `UI/ProductLightbox.tsx` (yet-another-react-lightbox with zoom plugin, `dir` from the page, labels passed in); export both from `frontend/packages/ui/src/index.ts` (T023 passes)
+- [X] T026 [US3] Add the gallery and lightbox to `frontend/packages/ui/gallery/Shop.tsx` with sample images and a video in `gallery/sample-data.ts`, and describe them (anatomy, states, motion, RTL) in `docs/03-design-system.md`. Pass `frontend/e2e/gallery.spec.ts` before either component is integrated into the product page (depends on T025).
+- [X] T027 [US3] Build `PDP/_components/Gallery.tsx` (client): images filtered by the selected colour from the selection context (fallback all), alt text in the page language, uses `StoredImage` widths; put it in the gallery column of `PDP/page.tsx` (T024 passes) (depends on T016, T017, T026).
 
 **Checkpoint**: the gallery works on phone and desktop and follows the chosen colour.
 

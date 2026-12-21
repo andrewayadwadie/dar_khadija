@@ -99,6 +99,10 @@ const ar = {
     { name: "شنطة يد جلد صغيرة", category: "شنط" },
     { name: "فستان سهرة ساتان", category: "فساتين" },
   ],
+  productGallery: {
+    alts: ["نقشة الدار", "شعار الدار على الأبيض", "الشعار كاملاً على النقشة", "الشعار بالخطوط"],
+    openLightbox: "اعرضي الصور كاملة",
+  },
   variant: "وردي، مقاس M",
   cartNote: "باقي قطعتين بس",
   summary: { subtotal: "المجموع", discount: "الخصم", delivery: "الشحن", free: "مجاني" },
@@ -212,6 +216,15 @@ const en: Sample = {
     { name: "Small leather handbag", category: "Bags" },
     { name: "Satin evening dress", category: "Dresses" },
   ],
+  productGallery: {
+    alts: [
+      "The house pattern",
+      "The logo on white",
+      "The full logo on the pattern",
+      "The outlined logo",
+    ],
+    openLightbox: "Open the pictures full screen",
+  },
   variant: "Pink, size M",
   cartNote: "Only two left",
   summary: { subtotal: "Subtotal", discount: "Discount", delivery: "Delivery", free: "Free" },
@@ -234,3 +247,6 @@ const en: Sample = {
 };
 
 export const samples = { ar, en };
+
+/** The gallery's sample video. Nothing is fetched until she presses play, and there is no such file. */
+export const sampleVideo = { url: "/gallery-sample.mp4" };
