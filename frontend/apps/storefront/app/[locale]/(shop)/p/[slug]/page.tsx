@@ -12,7 +12,9 @@ import { LiveProductSelectionProvider } from "./_components/LiveProductSelection
 import { ProductInfo } from "./_components/ProductInfo";
 import { ProductMessages } from "./_components/ProductMessages";
 import { ProductTags } from "./_components/ProductTags";
+import { RecentlyViewed } from "./_components/RecentlyViewed";
 import { ShareButton } from "./_components/ShareButton";
+import { SimilarProducts } from "./_components/SimilarProducts";
 import { SizeGuideDrawer } from "./_components/SizeGuideDrawer";
 import { VariantSelector } from "./_components/VariantSelector";
 
@@ -102,8 +104,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
             </div>
           </div>
         </LiveProductSelectionProvider>
+        {/* Under the columns (US6). The cards' browser parts use the same messages. */}
+        <SimilarProducts locale={locale} productId={product.id} slug={product.slug} />
+        <RecentlyViewed key={product.id} productId={product.id} locale={locale} />
       </ProductMessages>
-      {/* Similar products and Recently viewed (US6) go under the columns. */}
     </div>
   );
 }

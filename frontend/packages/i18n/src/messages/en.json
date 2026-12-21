@@ -151,6 +151,8 @@
     },
     "product": {
       "gallery": "Product pictures",
+      "similar": "You may also like",
+      "recentlyViewed": "Recently viewed",
       "rating": {
         "count": "({count, plural, one {{shown} rating} other {{shown} ratings}})"
       },

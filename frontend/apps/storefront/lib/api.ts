@@ -2,7 +2,13 @@ import { ApiError, type components, createApi } from "@dar-khadija/api-client";
 import type { Locale } from "@dar-khadija/i18n";
 import { getTranslations } from "next-intl/server";
 import { cache } from "react";
-import { LISTING_PAGE_SIZE, listingQuery, type ProductPage, type ProductQuery } from "./listing";
+import {
+  LISTING_PAGE_SIZE,
+  listingQuery,
+  type ProductCardView,
+  type ProductPage,
+  type ProductQuery,
+} from "./listing";
 import type { PageKey, Tag } from "./tags";
 
 export type PublicSettings = components["schemas"]["PublicSettings"];
@@ -246,6 +252,33 @@ export const getProduct = cache(
       if (known !== undefined) return known;
       if (process.env.NEXT_PHASE === "phase-production-build") return null;
       throw error;
+    }
+  },
+);
+
+const lastGoodSimilar = new Map<string, ProductCardView[]>();
+
+/**
+ * "You may also like" under a product (007 US6). Never throws: the row is extra, so without an answer it is
+ * the last good copy or empty, and the page still draws.
+ */
+export const getSimilarProducts = cache(
+  async (locale: Locale, id: number, slug: string): Promise<ProductCardView[]> => {
+    const name = `${locale}/${slug}`;
+    try {
+      const { data } = await api("catalog", "settings", `product:${id}`).GET(
+        "/api/v1/products/{slug}/similar",
+        { params: { path: { slug }, query: { lang: locale } } },
+      );
+      if (!Array.isArray(data)) throw new Error("The API sent no similar products.");
+      lastGoodSimilar.set(name, data);
+      return data;
+    } catch (error) {
+      if (isMissing(error, "PRODUCT_NOT_FOUND")) {
+        lastGoodSimilar.delete(name);
+        return [];
+      }
+      return lastGoodSimilar.get(name) ?? [];
     }
   },
 );

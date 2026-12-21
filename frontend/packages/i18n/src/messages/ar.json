@@ -151,6 +151,8 @@
     },
     "product": {
       "gallery": "صور المنتج",
+      "similar": "منتجات مشابهة",
+      "recentlyViewed": "شاهدتِ مؤخراً",
       "rating": {
         "count": "({count, plural, few {{shown} تقييمات} many {{shown} تقييمًا} other {{shown} تقييم}})"
       },

@@ -293,6 +293,62 @@ test("a shopper explores the gallery, which follows the colour (US3)", async ({
   }
 });
 
+test("a shopper sees similar products and the ones she opened before (US6)", async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  const run = Date.now().toString(36);
+  const categoryId = await makeCategory(page, "فساتين مشابهة", `Similar dresses ${run}`, false);
+  const first = { ar: `فستان الأول ${run}`, en: `Dress 1 ${run}` };
+  const second = { ar: `فستان الثاني ${run}`, en: `Dress 2 ${run}` };
+  const third = { ar: `فستان الثالث ${run}`, en: `Dress 3 ${run}` };
+  const ids: number[] = [];
+
+  try {
+    for (const name of [first, second, third]) {
+      ids.push(
+        await makeProduct(page, categoryId, name, { stock: 8, picture: true, publish: true }),
+      );
+    }
+    const slugs = await Promise.all(
+      ids.map(async (id) => (await read<ProductView>(page, `/products/${id}`)).slug),
+    );
+    const similar = page.getByRole("region", { name: "منتجات مشابهة" });
+    const recent = page.getByRole("region", { name: "شاهدتِ مؤخراً" });
+    const titles = (row: typeof similar) => row.getByRole("heading", { level: 3 });
+
+    await test.step("the first page shows the others of its category, newest first, and no recently viewed row", async () => {
+      await inStore(page, `${storefront}/ar/p/${slugs[0]}`, async () => {
+        await expect(titles(similar)).toHaveText([third.ar, second.ar], { timeout: 2000 });
+      });
+      await expect(page.getByRole("heading", { level: 1, name: first.ar })).toBeVisible();
+      await expect(recent).toHaveCount(0);
+    });
+
+    await test.step("later pages list the products opened before, newest first", async () => {
+      await page.goto(`${storefront}/ar/p/${slugs[1]}`);
+      await expect(titles(recent)).toHaveText([first.ar]);
+      await expect(titles(similar)).toHaveText([third.ar, first.ar]);
+
+      await page.goto(`${storefront}/ar/p/${slugs[2]}`);
+      await expect(titles(recent)).toHaveText([second.ar, first.ar]);
+      await recent.getByRole("link", { name: first.ar }).first().click();
+      await expect(page.getByRole("heading", { level: 1, name: first.ar })).toBeVisible();
+      await expect(titles(recent)).toHaveText([third.ar, second.ar]);
+    });
+
+    await test.step("a product taken off sale leaves the row", async () => {
+      expect((await api(page, "POST", `/products/${ids[1]}/archive`)).ok()).toBe(true);
+      await page.goto(`${storefront}/en/p/${slugs[0]}`);
+      await expect(
+        page.getByRole("region", { name: "Recently viewed" }).getByRole("heading", { level: 3 }),
+      ).toHaveText([third.en]);
+    });
+  } finally {
+    for (const id of ids) expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
+    expect((await api(page, "DELETE", `/categories/${categoryId}`)).ok()).toBe(true);
+  }
+});
+
 /** A finger drag across the page, as touch events, from `from` to `to` at height `y`. */
 async function swipe(page: Page, from: number, to: number, y: number) {
   const session = await page.context().newCDPSession(page);
