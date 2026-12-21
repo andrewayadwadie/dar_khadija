@@ -66,8 +66,8 @@ public sealed class NewsletterTests(Backing backing) : IAsyncLifetime
         Assert.Equal(1, await SubscriberCountAsync());
 
         await Eventually.TrueAsync(() => Task.FromResult(_logs.Events.Count(entry =>
-            entry.Properties.TryGetValue("RequestPath", out var path)
-            && path is ScalarValue { Value: "/api/v1/newsletter" }) == 2), TimeSpan.FromSeconds(10));
+            entry.RenderMessage(CultureInfo.InvariantCulture).Contains("/api/v1/newsletter", StringComparison.Ordinal)) == 2),
+            TimeSpan.FromSeconds(10));
         Assert.All(_logs.Events, entry =>
         {
             var logged = entry.RenderMessage(CultureInfo.InvariantCulture) + entry.Exception

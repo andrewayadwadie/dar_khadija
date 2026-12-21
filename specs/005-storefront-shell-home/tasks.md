@@ -146,7 +146,7 @@
 
 ### Implementation
 
-- [ ] T039 [US5] Implement NewsletterSubscriber in `backend/src/DarKhadija.Domain/Newsletter/NewsletterSubscriber.cs` with its configuration and migration (plan.md, Data model), JoinNewsletter in `backend/src/DarKhadija.Application/Storefront/Newsletter/JoinNewsletter.cs`, and the rate-limited `POST /newsletter` in `backend/src/DarKhadija.Api/Endpoints/Storefront/NewsletterEndpoints.cs` (depends on T037)
+- [X] T039 [US5] Implement NewsletterSubscriber in `backend/src/DarKhadija.Domain/Newsletter/NewsletterSubscriber.cs` with its configuration and migration (plan.md, Data model), JoinNewsletter in `backend/src/DarKhadija.Application/Storefront/Newsletter/JoinNewsletter.cs`, and the rate-limited `POST /newsletter` in `backend/src/DarKhadija.Api/Endpoints/Storefront/NewsletterEndpoints.cs` (depends on T037)
 - [ ] T040 [US5] Add New in to `backend/src/DarKhadija.Application/Storefront/Home/GetHome.cs` and build `STORE/components/home/NewIn.tsx` on ProductRow with See all to `/new` (depends on T018, T038)
 - [ ] T041 [P] [US5] Build `STORE/components/home/PromoBand.tsx` as designed, hidden when it has no title, with a button that is not primary (depends on T012)
 - [ ] T042 [P] [US5] Build `STORE/components/home/ReviewsCarousel.tsx` (scroll snap, previous and next buttons, position for screen readers, never moving by itself) and show it with sample reviews in `STORE/app/[locale]/gallery/page.tsx`; failing tests first in `STORE/components/home/ReviewsCarousel.test.tsx`. Nothing calls it on the home page until 013

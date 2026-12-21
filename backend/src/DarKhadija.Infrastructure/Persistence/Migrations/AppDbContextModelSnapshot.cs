@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261220205728_CategoryTiles";
+    public override string LastMigrationId => "20261221034117_AddNewsletterSubscribers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1338,6 +1338,37 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("VariantId", "Id");
 
                 b.ToTable("StockMovements");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Newsletter.NewsletterSubscriber", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("ConsentedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Locale")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(2)");
+
+                b.Property<string>("Phone")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .IsUnicode(true)
+                    .HasColumnType("nvarchar(16)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Phone")
+                    .IsUnique();
+
+                b.ToTable("NewsletterSubscribers");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Settings.ContentPage", b =>

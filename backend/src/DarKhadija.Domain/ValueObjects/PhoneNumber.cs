@@ -12,6 +12,9 @@ public sealed partial record PhoneNumber
 
     public string Value { get; }
 
+    public bool IsEgyptianMobile =>
+        Value.StartsWith("+20", StringComparison.Ordinal) && EgyptianMobile().IsMatch(Value[2..]);
+
     public static Result<PhoneNumber> Create(string? input)
     {
         var digits = Clean(input ?? string.Empty);
