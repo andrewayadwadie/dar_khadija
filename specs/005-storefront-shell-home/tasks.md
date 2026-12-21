@@ -117,7 +117,7 @@
 
 ### Tests
 
-- [ ] T029 [P] [US4] Write failing integration tests in `API_TESTS/CategoryTreeTests.cs`: dashboard order at both levels, hidden parents hide their children, totals, both languages, a category change shows at once
+- [X] T029 [P] [US4] Write failing integration tests in `API_TESTS/CategoryTreeTests.cs`: dashboard order at both levels, hidden parents hide their children, totals, both languages, a category change shows at once
 
 ### Implementation
 
