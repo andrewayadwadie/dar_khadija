@@ -5,9 +5,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { StoredImage } from "@/components/StoredImage";
 import { getProduct } from "@/lib/api";
 import { AddToBag } from "./_components/AddToBag";
+import { LiveProductSelectionProvider } from "./_components/LiveProductSelectionProvider";
 import { ProductInfo } from "./_components/ProductInfo";
 import { ProductMessages } from "./_components/ProductMessages";
-import { ProductSelectionProvider } from "./_components/selection";
 import { VariantSelector } from "./_components/VariantSelector";
 
 type Props = PageProps<"/[locale]/p/[slug]">;
@@ -58,8 +58,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
       />
       {/* The choice of colour and size is shared by both columns: the gallery follows the colour (US3). */}
       <ProductMessages locale={locale}>
-        <ProductSelectionProvider
+        <LiveProductSelectionProvider
+          key={product.id}
           productId={product.id}
+          locale={locale}
           colors={product.colors}
           sizes={product.sizes}
           rows={product.variants}
@@ -90,7 +92,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
               {/* Details, size guide, delivery and returns, tags and Share (US4) follow them. */}
             </div>
           </div>
-        </ProductSelectionProvider>
+        </LiveProductSelectionProvider>
       </ProductMessages>
       {/* Similar products and Recently viewed (US6) go under the columns. */}
     </div>

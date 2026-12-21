@@ -1,7 +1,7 @@
 import type { Locale } from "@dar-khadija/i18n";
-import { Price } from "@dar-khadija/ui";
 import { FavoriteButton } from "@/components/card/FavoriteButton";
 import type { ProductDetailView } from "@/lib/api";
+import { PriceBlock } from "./PriceBlock";
 
 /** The top of the info column: name, favourite, short description and price. */
 export function ProductInfo({ locale, product }: { locale: Locale; product: ProductDetailView }) {
@@ -18,10 +18,9 @@ export function ProductInfo({ locale, product }: { locale: Locale; product: Prod
       {product.shortDescription && (
         <p className="wrap-anywhere text-body-lg text-ink-muted">{product.shortDescription}</p>
       )}
-      <Price
+      <PriceBlock
         amount={product.price}
         compareAt={product.compareAtPrice ?? undefined}
-        size="lg"
         locale={locale}
       />
     </header>

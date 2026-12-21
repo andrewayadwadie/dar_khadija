@@ -25,10 +25,12 @@ export interface ProductOptions {
 
 /** What the picker asks for when Add is pressed before the choice is complete. */
 export type Missing = "color" | "size";
+type RefreshAvailability = () => Promise<readonly VariantRow[] | undefined>;
 
 export interface ProductChoice extends ProductOptions {
   /** The display map: the first read's rows, or the refreshed ones (US2). Never the authority for an add. */
   rows: readonly VariantRow[];
+  refreshAvailability?: RefreshAvailability;
   selection: Selection;
   select(next: Selection): void;
   /** The complete choice, even when it is sold out; undefined while a colour or size is missing. */
@@ -51,11 +53,16 @@ const Choice = createContext<ProductChoice | null>(null);
  */
 export function ProductSelectionProvider({
   rows,
+  refreshAvailability,
   children,
   productId,
   colors,
   sizes,
-}: ProductOptions & { rows: readonly VariantRow[]; children: ReactNode }) {
+}: ProductOptions & {
+  rows: readonly VariantRow[];
+  refreshAvailability?: RefreshAvailability;
+  children: ReactNode;
+}) {
   const [params, setParams] = useQueryStates(productParsers, productParamOptions);
   const [chosenQuantity, setQuantity] = useState(1);
   const [missing, setMissing] = useState<ProductChoice["missing"]>(null);
@@ -77,6 +84,7 @@ export function ProductSelectionProvider({
     colors,
     sizes,
     rows,
+    refreshAvailability,
     selection,
     select: (next) => {
       setMissing(null);

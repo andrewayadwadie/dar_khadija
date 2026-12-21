@@ -3,12 +3,13 @@
 import { useReducedMotionSafe } from "@dar-khadija/motion";
 import { Button, Toast } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { type Flight, FlyToBag, flightFrom } from "@/components/FlyToBag";
 import { useAddToCart } from "@/lib/shop/ShopProvider";
+import { sellable } from "@/lib/variants";
 import { useProductSelection } from "./selection";
 
-type Problem = "refused" | "gone" | "failed";
+type Problem = "refused" | "gone" | "failed" | "soldOut";
 
 /**
  * The page's one primary button (US1). The bag changes only after the server approves the line's new
@@ -19,16 +20,50 @@ export function AddToBag() {
   const t = useTranslations("storefront.product");
   const reduced = useReducedMotionSafe();
   const add = useAddToCart();
-  const { productId, colors, selection, variant, quantity, askFor } = useProductSelection();
+  const choice = useProductSelection();
+  const { productId, colors, rows, selection, variant, quantity, askFor, refreshAvailability } =
+    choice;
+  const latestChoice = useRef(choice);
+  useEffect(() => {
+    latestChoice.current = choice;
+  }, [choice]);
+
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
+  const [removed, setRemoved] = useState(false);
   const [added, setAdded] = useState(0);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
   const finishFlight = useCallback(() => setFlight(null), []);
+  const soldOut = !rows.some(sellable);
+
+  async function handleRefusal(rejectedVariantId: number) {
+    const refreshed = await refreshAvailability?.();
+    if (!refreshed || refreshed.some((row) => row.id === rejectedVariantId && sellable(row)))
+      return;
+
+    setProblem("soldOut");
+    const current = latestChoice.current;
+    // Keep any selection made while the approval and refresh were in flight.
+    if (
+      current.selection.colorId !== selection.colorId ||
+      current.selection.sizeId !== selection.sizeId
+    ) {
+      return;
+    }
+
+    const alternatives = refreshed.filter(sellable);
+    if (alternatives.some((row) => row.colorId === selection.colorId)) {
+      current.select({ ...selection, sizeId: null });
+      current.askFor("size");
+    } else if (alternatives.length > 0) {
+      current.select({ colorId: null, sizeId: null });
+      current.askFor("color");
+    }
+  }
 
   async function addToBag() {
-    if (pending.current) return;
+    if (pending.current || removed || soldOut) return;
     if (!variant || variant.stock === "out") {
       askFor(colors.length > 0 && selection.colorId === null ? "color" : "size");
       return;
@@ -40,6 +75,8 @@ export function AddToBag() {
       const outcome = await add({ productId, variantId: variant.id, quantity });
       if (outcome !== "added") {
         setProblem(outcome);
+        if (outcome === "gone") setRemoved(true);
+        if (outcome === "refused") await handleRefusal(variant.id);
         return;
       }
       setAdded((count) => count + 1);
@@ -55,12 +92,20 @@ export function AddToBag() {
     refused: t("add.refused"),
     gone: t("stock.noLongerAvailable"),
     failed: t("add.failed"),
+    soldOut: t("add.optionSoldOut"),
   } satisfies Record<Problem, string>;
 
   return (
     <div className="grid gap-3">
-      <Button block size="lg" iconStart="bag" loading={busy} onClick={() => void addToBag()}>
-        {t("add.addToBag")}
+      <Button
+        block
+        size="lg"
+        iconStart={soldOut ? undefined : "bag"}
+        disabled={removed || soldOut}
+        loading={busy}
+        onClick={() => void addToBag()}
+      >
+        {soldOut ? t("stock.soldOut") : t("add.addToBag")}
       </Button>
       <p role="status" aria-atomic="true" className="sr-only">
         {/* The key makes a second add announce again. */}

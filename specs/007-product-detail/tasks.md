@@ -98,14 +98,14 @@
 
 ### Tests
 
-- [ ] T018 [P] [US2] Component tests in `PDP/_components/StockBadge.test.tsx`: success "متوفر", warning with Arabic plurals for 1, 2, 3–10 and English one/other, danger "نفدت الكمية"; no count before a variant is chosen even if every variant is low; whole product sold out → Add replaced by a disabled "Sold out" button
-- [ ] T019 [P] [US2] Integration test in `API_TESTS/VariantAvailabilityTests.cs`: after `AdjustStock` through `AdminApi` drops a variant to 2 and another to 0, product detail returns `low` with 2 and `out` on the next read. The 006 availability route returns `inStock: true` with `lowStockCount: 2` and `inStock: false` without a count.
+- [X] T018 [P] [US2] Component tests in `PDP/_components/StockBadge.test.tsx`: success "متوفر", warning with Arabic plurals for 1, 2, 3–10 and English one/other, danger "نفدت الكمية"; no count before a variant is chosen even if every variant is low; whole product sold out → Add replaced by a disabled "Sold out" button
+- [X] T019 [P] [US2] Integration test in `API_TESTS/VariantAvailabilityTests.cs`: after `AdjustStock` through `AdminApi` drops a variant to 2 and another to 0, product detail returns `low` with 2 and `out` on the next read. The 006 availability route returns `inStock: true` with `lowStockCount: 2` and `inStock: false` without a count.
 
 ### Implementation
 
-- [ ] T020 [US2] Build `PDP/_components/StockBadge.tsx` and `PDP/_components/PriceBlock.tsx` (`Price lg` + `StockBadge` with `Badge` tones success/warning/danger and words, never colour alone); replace the price in `ProductInfo.tsx` with `PriceBlock` (T018 passes)
-- [ ] T021 [US2] Keep the stock display fresh in `PDP/_components/useLiveAvailability.ts`: TanStack Query on `getVariantAvailability` with a 60 s stale time and refetch on focus. Normalize the 006 wire format and use the refreshed variant rows in place of the initial server rows. VariantSelector, PriceBlock and AddToBag use that display map. The T064 validation call remains the authority for each add (spec Assumptions).
-- [ ] T022 [US2] In `AddToBag.tsx`: whole product sold out → disabled "نفدت الكمية / Sold out" button (016 replaces it with Notify me); server validation returns 404 → toast "لم يعد هذا المنتج متاحاً / This product is no longer available" and Add disabled; validation refuses the line → refresh display availability, and if the variant is now out, update the picker and ask for a size again (spec Edge Cases) (depends on T017, T021).
+- [X] T020 [US2] Build `PDP/_components/StockBadge.tsx` and `PDP/_components/PriceBlock.tsx` (`Price lg` + `StockBadge` with `Badge` tones success/warning/danger and words, never colour alone); replace the price in `ProductInfo.tsx` with `PriceBlock` (T018 passes)
+- [X] T021 [US2] Keep the stock display fresh in `PDP/_components/useLiveAvailability.ts`: TanStack Query on `getVariantAvailability` with a 60 s stale time and refetch on focus. Normalize the 006 wire format and use the refreshed variant rows in place of the initial server rows. VariantSelector, PriceBlock and AddToBag use that display map. The T064 validation call remains the authority for each add (spec Assumptions).
+- [X] T022 [US2] In `AddToBag.tsx`: whole product sold out → disabled "نفدت الكمية / Sold out" button (016 replaces it with Notify me); server validation returns 404 → toast "لم يعد هذا المنتج متاحاً / This product is no longer available" and Add disabled; validation refuses the line → refresh display availability, and if the variant is now out, update the picker and ask for a size again (spec Edge Cases) (depends on T017, T021).
 
 **Checkpoint**: stock status is right before and after choosing, and a sold-out or removed product cannot be added.
 
