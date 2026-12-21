@@ -79,6 +79,15 @@
       "page": "صفحة {page}",
       "pageTitle": "{title}، صفحة {page}"
     },
+    "listing": {
+      "count": "{count, plural, =0 {لا توجد قطع} one {قطعة واحدة} two {قطعتان} few {{shown} قطع} many {{shown} قطعة} other {{shown} قطعة}}",
+      "toolbar": "ترتيب القطع وتصفيتها",
+      "products": "القطع",
+      "loading": "جارٍ تحميل القطع",
+      "empty": "لا توجد قطع هنا الآن",
+      "emptyLead": "اختاري من اللي وصل حديثاً، وارجعي هنا قريباً.",
+      "emptyAction": "تسوّقي الجديد"
+    },
     "notFound": {
       "code": "خطأ ٤٠٤",
       "title": "الصفحة دي مش موجودة",

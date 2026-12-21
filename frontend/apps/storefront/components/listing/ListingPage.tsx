@@ -1,0 +1,77 @@
+import type { components } from "@dar-khadija/api-client";
+import { formatNumber, type Locale } from "@dar-khadija/i18n";
+import { Breadcrumbs, Button } from "@dar-khadija/ui";
+import { getTranslations } from "next-intl/server";
+import type { ReactNode } from "react";
+import { ProductGrid } from "./ProductGrid";
+
+type Product = components["schemas"]["ProductCardView"];
+
+export interface ListingPageProps {
+  locale: Locale;
+  /** From the home page down to this page, which has no link. */
+  breadcrumbs: { label: string; href?: string }[];
+  title: string;
+  /** Every product in the list, not only those on this page. */
+  count: number;
+  description?: string | null;
+  /** Sub-category chips, quick chips and sort (US1, US5). */
+  toolbar?: ReactNode;
+  /** The filter drawer of 008. */
+  filters?: ReactNode;
+  products: Product[];
+  /** Load more or page links, under the grid. */
+  footer?: ReactNode;
+}
+
+/** The frame shared by a category, /new and /best-sellers (006 FR-002, FR-008). */
+export async function ListingPage({
+  locale,
+  breadcrumbs,
+  title,
+  count,
+  description,
+  toolbar,
+  filters,
+  products,
+  footer,
+}: ListingPageProps) {
+  const t = await getTranslations({ locale, namespace: "storefront.listing" });
+
+  return (
+    <div className="mx-auto grid max-w-max grid-cols-1 gap-8 px-4 pt-8 pb-16 md:px-6 lg:pb-24">
+      <Breadcrumbs items={breadcrumbs} locale={locale} />
+      <header className="grid gap-2">
+        <h1 className="font-display text-display-lg wrap-anywhere text-ink-heading">{title}</h1>
+        <p className="text-body-sm text-ink-muted">
+          {t("count", { count, shown: formatNumber(count, locale) })}
+        </p>
+        {description && <p className="max-w-140 wrap-anywhere md:text-body-lg">{description}</p>}
+      </header>
+      {(toolbar || filters) && (
+        <div
+          role="group"
+          aria-label={t("toolbar")}
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          {toolbar}
+          {filters}
+        </div>
+      )}
+      {products.length ? (
+        <>
+          <ProductGrid products={products} locale={locale} label={t("products")} />
+          {footer}
+        </>
+      ) : (
+        <section className="grid justify-items-center gap-4 rounded-xl bg-surface-sunken px-6 py-16 text-center">
+          <h2 className="font-display text-heading-2 text-ink-heading">{t("empty")}</h2>
+          <p className="max-w-115">{t("emptyLead")}</p>
+          <Button href={`/${locale}/new`} prefetch={false} size="lg">
+            {t("emptyAction")}
+          </Button>
+        </section>
+      )}
+    </div>
+  );
+}

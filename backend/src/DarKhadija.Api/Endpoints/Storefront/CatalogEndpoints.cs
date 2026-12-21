@@ -20,6 +20,38 @@ internal sealed class CatalogEndpoints : IEndpointGroup
             .WithSummary("Visible categories and subcategories in dashboard order")
             .Produces<IReadOnlyList<PublicCategory>>();
 
+        api.MapGet("/categories/{slug}", async (
+                    string slug,
+                    [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.QueryAsync(new GetCategoryPage(context.Language(), slug), token)).ToHttpResult())
+            .WithName("getPublicCategory")
+            .WithTags("Storefront")
+            .WithSummary("A visible category's page, or the current slug when this one is old (404 CATEGORY_NOT_FOUND)")
+            .Produces<CategoryPageAnswer>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        api.MapGet("/products", async (
+                    [FromQuery, Description("A category slug. Lists it and its children. Give this or collection.")] string? category,
+                    [FromQuery, Description("new or best-sellers. Give this or category.")] string? collection,
+                    [FromQuery, Description("recommended (default), newest, price_asc, price_desc, best_selling or top_rated.")] string? sort,
+                    [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
+                    [FromQuery, Description("Only products with a choice in stock.")] bool? inStock,
+                    [FromQuery, Description("Only products with an old price.")] bool? onSale,
+                    [FromQuery, Description("Only products still marked New.")] bool? isNew,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token,
+                    int page = 1, [Description("From 1 to 48 products.")] int pageSize = 24) =>
+                (await dispatcher.QueryAsync(
+                    new ListProducts(context.Language(), category, collection, sort, page, pageSize, inStock, onSale, isNew),
+                    token)).ToHttpResult())
+            .WithName("listPublicProducts")
+            .WithTags("Storefront")
+            .WithSummary("One page of a category, new arrivals or best sellers; sold-out products last")
+            .Produces<PagedList<ProductCardView>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         api.MapGet("/products/best-sellers", async (
                     [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
                     HttpContext context, IDispatcher dispatcher, CancellationToken token,

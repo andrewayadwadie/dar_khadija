@@ -163,9 +163,22 @@ export async function getHome(locale: Locale): Promise<HomeView> {
 
 export type ProductCardView = components["schemas"]["ProductCardView"];
 export type ProductPage = components["schemas"]["PagedListOfProductCardView"];
+export type CategoryPageAnswer = components["schemas"]["CategoryPageAnswer"];
+export type CategoryPageView = components["schemas"]["CategoryPageView"];
 
-/** As many as a grid of 2, 3 or 4 columns fills evenly. */
-export const BEST_SELLERS_PAGE_SIZE = 24;
+/** As many as a grid of 2, 3 or 4 columns fills evenly. Every product listing uses it. */
+export const LISTING_PAGE_SIZE = 24;
+
+const emptyPage = (): ProductPage => ({
+  items: [],
+  page: 1,
+  pageSize: LISTING_PAGE_SIZE,
+  total: 0,
+});
+
+/** Not found, or not a slug at all: either way the shopper sees the 404 page. */
+const isMissing = (error: unknown, code: string) =>
+  error instanceof ApiError && (error.code === code || error.code === "VALIDATION_FAILED");
 
 const lastGoodBestSellers = new Map<string, ProductPage>();
 
@@ -178,7 +191,7 @@ export const getBestSellers = cache(async (locale: Locale, page: number): Promis
   try {
     const { data } = await api("best-sellers", "catalog", "settings").GET(
       "/api/v1/products/best-sellers",
-      { params: { query: { lang: locale, page, pageSize: BEST_SELLERS_PAGE_SIZE } } },
+      { params: { query: { lang: locale, page, pageSize: LISTING_PAGE_SIZE } } },
     );
     if (!Array.isArray(data?.items)) throw new Error("The API sent no products.");
     // The API returns empty items for a page past the end. Keep fallbacks only
@@ -189,9 +202,112 @@ export const getBestSellers = cache(async (locale: Locale, page: number): Promis
     const known = lastGoodBestSellers.get(name);
     if (known) return known;
     // CI builds without an API.
-    if (process.env.NEXT_PHASE === "phase-production-build") {
-      return { items: [], page: 1, pageSize: BEST_SELLERS_PAGE_SIZE, total: 0 };
-    }
+    if (process.env.NEXT_PHASE === "phase-production-build") return emptyPage();
     throw error;
   }
 });
+
+/** Null: the category was hidden or unknown at that time. */
+const lastGoodCategoryPages = new Map<string, CategoryPageAnswer | null>();
+
+/**
+ * The top of a category page, or `{ redirectTo }` for an old slug. Null when there is no such visible
+ * category. Throws when that is not known, so an outage never turns a category into "not found". The
+ * answer carries no id before it is read, and every category change sends `catalog`, so that tag is enough.
+ */
+export const getCategoryPage = cache(
+  async (locale: Locale, slug: string): Promise<CategoryPageAnswer | null> => {
+    const name = `${locale}/${slug}`;
+    try {
+      const { data } = await api("catalog").GET("/api/v1/categories/{slug}", {
+        params: { path: { slug }, query: { lang: locale } },
+      });
+      if (!data || (!data.category && !data.redirectTo))
+        throw new Error("The API sent no category.");
+      lastGoodCategoryPages.set(name, data);
+      return data;
+    } catch (error) {
+      if (isMissing(error, "CATEGORY_NOT_FOUND")) {
+        lastGoodCategoryPages.set(name, null);
+        return null;
+      }
+      const known = lastGoodCategoryPages.get(name);
+      if (known !== undefined) return known;
+      if (process.env.NEXT_PHASE === "phase-production-build") return null;
+      throw error;
+    }
+  },
+);
+
+export type ProductSort =
+  "recommended" | "newest" | "price_asc" | "price_desc" | "best_selling" | "top_rated";
+
+export type ProductQuery = {
+  page: number;
+  sort?: ProductSort;
+  inStock?: boolean;
+  onSale?: boolean;
+  isNew?: boolean;
+} & (
+  | {
+      category: string;
+      /** Known once the category page was read: adds that category's own tag. Never sent. */
+      categoryId?: number;
+      collection?: never;
+    }
+  | { collection: "new" | "best-sellers"; category?: never; categoryId?: never }
+);
+
+/**
+ * The parameters in one fixed order, defaults left out, so the same list always has the same address and
+ * shares one copy in every cache.
+ */
+function listingQuery(locale: Locale, query: ProductQuery) {
+  return {
+    lang: locale,
+    ...(query.category ? { category: query.category } : {}),
+    ...(query.collection ? { collection: query.collection } : {}),
+    ...(query.sort && query.sort !== "recommended" ? { sort: query.sort } : {}),
+    page: query.page,
+    pageSize: LISTING_PAGE_SIZE,
+    ...(query.inStock ? { inStock: true } : {}),
+    ...(query.onSale ? { onSale: true } : {}),
+    ...(query.isNew ? { isNew: true } : {}),
+  };
+}
+
+const lastGoodProducts = new Map<string, ProductPage | null>();
+
+/** react's cache compares arguments by identity, so the query and tags arrive as text. */
+const readProducts = cache(async (search: string, tags: string): Promise<ProductPage | null> => {
+  const query: ReturnType<typeof listingQuery> = JSON.parse(search);
+  try {
+    const { data } = await api(...(tags.split(",") as Tag[])).GET("/api/v1/products", {
+      params: { query },
+    });
+    if (!Array.isArray(data?.items)) throw new Error("The API sent no products.");
+    // A page past the end is empty. Keep only pages a listing can draw, as for best sellers.
+    if (data.page === 1 || data.items.length > 0) lastGoodProducts.set(search, data);
+    return data;
+  } catch (error) {
+    if (isMissing(error, "CATEGORY_NOT_FOUND")) {
+      lastGoodProducts.set(search, null);
+      return null;
+    }
+    const known = lastGoodProducts.get(search);
+    if (known !== undefined) return known;
+    if (process.env.NEXT_PHASE === "phase-production-build") return emptyPage();
+    throw error;
+  }
+});
+
+/**
+ * One page of a category, /new or /best-sellers (006 FR-001, FR-008). Null when the category is not
+ * found; throws when the API cannot say, as getPublicPage does.
+ */
+export function getProducts(locale: Locale, query: ProductQuery): Promise<ProductPage | null> {
+  const tags: Tag[] = ["catalog", "settings"];
+  if (query.categoryId) tags.push(`category:${query.categoryId}`);
+  if (query.collection === "best-sellers") tags.push("best-sellers");
+  return readProducts(JSON.stringify(listingQuery(locale, query)), tags.join(","));
+}

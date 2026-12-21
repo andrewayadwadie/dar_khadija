@@ -79,6 +79,15 @@
       "page": "Page {page}",
       "pageTitle": "{title}, page {page}"
     },
+    "listing": {
+      "count": "{count, plural, =0 {No pieces} one {1 piece} other {{shown} pieces}}",
+      "toolbar": "Sort and filter pieces",
+      "products": "Pieces",
+      "loading": "Loading pieces",
+      "empty": "Nothing here right now",
+      "emptyLead": "Have a look at what just arrived, and check back here soon.",
+      "emptyAction": "Shop new in"
+    },
     "notFound": {
       "code": "Error 404",
       "title": "This page does not exist",
