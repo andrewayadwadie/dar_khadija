@@ -27,12 +27,6 @@ internal static class BestSellerQueries
             .OrderBy(product => product.BestSellerOrder).ThenBy(product => product.Id)
             .Select(product => product.Id);
 
-    public static async Task<IReadOnlyList<ProductCardView>> ReadBestSellersAsync(
-        this IAppDbContext db, IReadOnlyList<int> ids, Language language, DateTime utcNow, CancellationToken cancellationToken)
-    {
-        var cards = await ProductCard.ReadAsync(db, ids, language, utcNow, cancellationToken);
-        return [.. ids.Where(cards.ContainsKey).Select(id => cards[id])];
-    }
 }
 
 internal sealed class ListBestSellersHandler(IAppDbContext db, ICacheService cache, IClock clock)
@@ -52,7 +46,7 @@ internal sealed class ListBestSellersHandler(IAppDbContext db, ICacheService cac
     private async Task<PagedList<ProductCardView>> ReadAsync(ListBestSellers query, CancellationToken cancellationToken)
     {
         var page = await db.BestSellerIds().ToPageAsync(query.Page, query.PageSize, cancellationToken);
-        var items = await db.ReadBestSellersAsync(page.Items, query.Language, clock.UtcNow, cancellationToken);
+        var items = await ProductCard.ReadInOrderAsync(db, page.Items, query.Language, clock.UtcNow, cancellationToken);
         return new PagedList<ProductCardView>(items, page.Page, page.PageSize, page.Total);
     }
 }

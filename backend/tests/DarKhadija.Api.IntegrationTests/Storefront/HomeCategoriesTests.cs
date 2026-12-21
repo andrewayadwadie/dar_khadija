@@ -141,9 +141,9 @@ public sealed class HomeCategoriesTests(Backing backing) : IAsyncLifetime
         Assert.Single(Tiles(await HomeAsync()));
         await SaveSectionsAsync(showTiles: true);
         var home = await HomeAsync();
-        Assert.Equal([HomeSectionType.Newsletter, HomeSectionType.CategoryTiles, HomeSectionType.Hero],
+        Assert.Equal([HomeSectionType.Newsletter, HomeSectionType.NewIn, HomeSectionType.CategoryTiles, HomeSectionType.Hero],
             home.Sections.Select(section => section.Type));
-        Assert.Equal("اختاري القسم", home.Sections[1].Title);
+        Assert.Equal("اختاري القسم", Assert.Single(home.Sections, section => section.Type == HomeSectionType.CategoryTiles).Title);
         Assert.Single(Tiles(home));
 
         await SaveSectionsAsync(showTiles: false);

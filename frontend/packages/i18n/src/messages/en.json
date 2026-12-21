@@ -50,6 +50,23 @@
       "title": "Elegance tailored for you",
       "lead": "Carefully chosen dresses, abayas, bags and shoes, delivered to your door with cash on delivery."
     },
+    "newsletter": {
+      "title": "Subscribe to our newsletter",
+      "phone": "Mobile number",
+      "submit": "Subscribe",
+      "consent": "By subscribing, you’ll receive news about new styles and offers on WhatsApp.",
+      "invalid": "Enter a valid Egyptian mobile number.",
+      "rateLimited": "Too many attempts. Wait a moment and try again.",
+      "thanks": "Thanks for subscribing. You’ll receive our news on WhatsApp.",
+      "failed": "We couldn’t complete your signup. Try again."
+    },
+    "reviews": {
+      "title": "What our customers say",
+      "previous": "Previous review",
+      "next": "Next review",
+      "position": "Review {first} of {total}",
+      "range": "Reviews {first}–{last} of {total}"
+    },
     "bestSellers": {
       "title": "Best sellers",
       "description": "The pieces our customers choose most, from every category at Dar Khadija.",
@@ -894,7 +911,7 @@
           "NewIn": "The latest products added • {count}",
           "CustomerReviews": "Approved reviews only • {count}",
           "PromoBand": "Offer banner in the brand colour",
-          "Newsletter": "Sign-up by mobile number or email"
+          "Newsletter": "Sign-up by mobile number"
         },
         "products": "{count, plural, one {{shown} product} other {{shown} products}}",
         "reviews": "{count, plural, one {{shown} review} other {{shown} reviews}}",

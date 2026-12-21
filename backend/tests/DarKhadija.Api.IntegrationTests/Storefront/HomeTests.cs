@@ -90,11 +90,11 @@ public sealed class HomeTests(Backing backing) : IAsyncLifetime
         Assert.NotNull(firstDate);
         Assert.Equal(oldId, CatalogSetup.Id(Assert.Single(await NewInAsync())));
 
-        _api.Clock.Advance(TimeSpan.FromDays(1));
+        _api.Clock.Advance(TimeSpan.FromMinutes(1));
         var second = CatalogSetup.Id(await catalog.PublishedAsync(catalog.Body("First today")));
         var third = CatalogSetup.Id(await catalog.PublishedAsync(catalog.Body("Second today")));
         var hiddenCategory = CatalogSetup.Id((await _owner.PostAsync("/categories", new CategoryBody("مخفي", "Hidden"))).Ok().Json);
-        _api.Clock.Advance(TimeSpan.FromDays(1));
+        _api.Clock.Advance(TimeSpan.FromMinutes(1));
         await catalog.PublishedAsync(catalog.Body("Hidden product") with { CategoryId = hiddenCategory });
         (await _owner.PutAsync($"/categories/{hiddenCategory}", new CategoryBody("مخفي", "Hidden", IsActive: false))).Ok();
 
@@ -103,18 +103,20 @@ public sealed class HomeTests(Backing backing) : IAsyncLifetime
         Assert.DoesNotContain(await NewInAsync(), item => CatalogSetup.Id(item) == CatalogSetup.Id(unpublished));
         (await _owner.PostAsync($"/products/{oldId}/archive")).Ok();
         Assert.Equal(new[] { third, second }, (await NewInAsync()).Select(CatalogSetup.Id));
-        _api.Clock.Advance(TimeSpan.FromDays(1));
+        _api.Clock.Advance(TimeSpan.FromMinutes(1));
         Assert.Equal(firstDate, (await _owner.PostAsync($"/products/{oldId}/publish")).Ok().Text("publishedAt"));
         Assert.Equal(new[] { third, second, oldId }, (await NewInAsync()).Select(CatalogSetup.Id));
 
+        var fourth = CatalogSetup.Id(await catalog.PublishedAsync(catalog.Body("Fourth")));
+        var fifth = CatalogSetup.Id(await catalog.PublishedAsync(catalog.Body("Fifth")));
         var current = (await _owner.GetAsync("/home-sections")).Ok().Json.GetProperty("sections");
         var sections = current.EnumerateArray().Select(item =>
         {
             var section = item.Deserialize<HomeSectionBody>(JsonSerializerOptions.Web)!;
-            return item.GetProperty("type").GetString() == "NewIn" ? section with { ItemCount = 2 } : section;
+            return item.GetProperty("type").GetString() == "NewIn" ? section with { ItemCount = 4 } : section;
         }).ToList();
         (await _owner.PutAsync("/home-sections", new HomeSectionsBody(sections))).Ok();
-        Assert.Equal(new[] { third, second }, (await NewInAsync("en")).Select(CatalogSetup.Id));
+        Assert.Equal(new[] { fifth, fourth, third, second }, (await NewInAsync("en")).Select(CatalogSetup.Id));
     }
 
     private async Task<JsonElement[]> NewInAsync(string language = "ar")
