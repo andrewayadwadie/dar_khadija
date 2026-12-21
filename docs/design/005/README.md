@@ -38,4 +38,13 @@ Chosen while planning (spec.md, Assumptions):
 
 | What | Status |
 |---|---|
-| Desktop category menu and its "More" menu (T036) | waiting for screenshots |
+| Desktop category menu and its "More" menu (T036) | Screenshots ready, awaiting Andrew’s approval |
+
+### Desktop menu review
+
+| Language and theme | Category menu | More menu |
+|---|---|---|
+| Arabic light | [Category](category-menu-review/ar-light-category.png) | [More](category-menu-review/ar-light-more.png) |
+| Arabic dark | [Category](category-menu-review/ar-dark-category.png) | [More](category-menu-review/ar-dark-more.png) |
+| English light | [Category](category-menu-review/en-light-category.png) | [More](category-menu-review/en-light-more.png) |
+| English dark | [Category](category-menu-review/en-dark-category.png) | [More](category-menu-review/en-dark-more.png) |
