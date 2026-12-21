@@ -141,8 +141,8 @@
 
 ### Tests
 
-- [ ] T037 [P] [US5] Write failing tests in `API_TESTS/NewsletterTests.cs` and `backend/tests/DarKhadija.Domain.Tests/Newsletter/NewsletterSubscriberTests.cs`: a local number, `+20` and Arabic digits all store one E.164 number with language and consent time; foreign numbers and landlines get `PHONE_INVALID`; a repeat and two simultaneous joins get 204 with one row; the sixth try in a minute gets 429; the number never reaches the logs
-- [ ] T038 [P] [US5] Write failing cases for New in (order, count, a product put back on sale keeps its first date) in `API_TESTS/HomeTests.cs`
+- [X] T037 [P] [US5] Write failing tests in `API_TESTS/NewsletterTests.cs` and `backend/tests/DarKhadija.Domain.Tests/Newsletter/NewsletterSubscriberTests.cs`: a local number, `+20` and Arabic digits all store one E.164 number with language and consent time; foreign numbers and landlines get `PHONE_INVALID`; a repeat and two simultaneous joins get 204 with one row; the sixth try in a minute gets 429; the number never reaches the logs
+- [X] T038 [P] [US5] Write failing cases for New in (order, count, a product put back on sale keeps its first date) in `API_TESTS/HomeTests.cs`
 
 ### Implementation
 
