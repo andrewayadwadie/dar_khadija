@@ -14,6 +14,28 @@ describe("ProductCard", () => {
     expect(screen.getByText("١٬٢٩٥ ج.م")).toBeInTheDocument();
   });
 
+  it("offers the pictures without adding a second link to the keyboard tab order", async () => {
+    render(
+      <ProductCard
+        {...product}
+        sizes="50vw"
+        images={[
+          { url: "/dress-front.webp", alt: "الواجهة" },
+          { url: "/dress-back.webp", alt: "الظهر" },
+        ]}
+      />,
+    );
+
+    const user = userEvent.setup();
+    expect(screen.getByRole("img", { name: "الواجهة" })).toHaveAttribute("sizes", "50vw");
+    await user.tab();
+    expect(screen.getByRole("button", { name: "صورة ١ من ٢" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("link", { name: product.name })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "صورة ٢ من ٢" }));
+    expect(screen.getByRole("img", { name: "الظهر" })).toBeVisible();
+  });
+
   it("hides actions without handlers", () => {
     render(<ProductCard {...product} />);
     expect(screen.queryByRole("button")).toBeNull();
@@ -43,6 +65,40 @@ describe("ProductCard", () => {
     expect(screen.getByText("نفدت الكمية")).toBeInTheDocument();
     expect(screen.queryByText("١٬٢٩٥ ج.م")).toBeNull();
     expect(screen.queryByRole("button", { name: "أضيفي إلى الحقيبة" })).toBeNull();
+  });
+
+  it("shows up to two badges in the given order, each with its tone", () => {
+    render(
+      <ProductCard
+        {...product}
+        badges={[
+          { tone: "sale", label: "−٢٠٪" },
+          { tone: "warning", label: "بقي ٣ قطع فقط" },
+          { tone: "new", label: "جديد" },
+        ]}
+      />,
+    );
+    const sale = screen.getByText("−٢٠٪");
+    const lowStock = screen.getByText("بقي ٣ قطع فقط");
+    expect(sale).toHaveClass("text-accent-text");
+    expect(lowStock).toHaveClass("text-warning");
+    expect(sale.compareDocumentPosition(lowStock) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.queryByText("جديد")).toBeNull();
+  });
+
+  it("strikes the old price through and says it was the price before", () => {
+    render(<ProductCard {...product} price={1200} compareAt={1500} />);
+    const old = screen.getByText("١٬٥٠٠ ج.م").closest("s");
+    expect(old).toHaveTextContent("السعر السابق ١٬٥٠٠ ج.م");
+    expect(screen.getByText("١٬٢٠٠ ج.م")).toBeInTheDocument();
+  });
+
+  it("draws four colour dots before the +N count", () => {
+    const colors = ["وردي", "أسود", "أبيض", "كحلي"].map((name) => ({ name, hex: "red" }));
+    render(<ProductCard {...product} colors={colors} moreColors={3} locale="en" />);
+    const dots = screen.getByRole("img", { name: /Colours/ });
+    expect(dots.querySelectorAll("span[style]")).toHaveLength(4);
+    expect(dots).toHaveTextContent("+3");
   });
 
   it("names its colours and counts the ones that do not fit", () => {

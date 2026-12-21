@@ -61,6 +61,16 @@ function png([r, g, b]: [number, number, number]) {
 
 const nulls = (keys: string[]) => Object.fromEntries(keys.map((key) => [key, null]));
 
+export async function addProductPicture(page: Page, id: number, color: [number, number, number]) {
+  const uploaded = await page.request.post(`/api/v1/admin/products/${id}/images`, {
+    headers: { Authorization: `Bearer ${await token(page)}`, Origin: dashboardUrl },
+    multipart: {
+      files: { name: "listed.png", mimeType: "image/png", buffer: png(color) },
+    },
+  });
+  expect(uploaded.ok(), `picture: ${await uploaded.text()}`).toBe(true);
+}
+
 export async function makeCategory(
   page: Page,
   nameAr: string,
@@ -103,7 +113,16 @@ export async function makeProduct(
     stock,
     picture = false,
     publish = false,
-  }: { stock: number; picture?: boolean; publish?: boolean },
+    price = 1250,
+    compareAtPrice = null,
+  }: {
+    stock: number;
+    picture?: boolean;
+    publish?: boolean;
+    price?: number;
+    /** An old price above `price` puts the product on sale. */
+    compareAtPrice?: number | null;
+  },
 ) {
   const [type] = (await read<Lookup[]>(page, "/lookups/product-types")).filter((l) => l.isActive);
   const [age] = (await read<Lookup[]>(page, "/lookups/age-groups")).filter((l) => l.isActive);
@@ -142,7 +161,8 @@ export async function makeProduct(
     categoryId,
     productTypeId: type?.id,
     ageGroupId: age?.id,
-    price: 1250,
+    price,
+    compareAtPrice,
   });
   expect(made.ok(), `make ${name.en}: ${await made.text()}`).toBe(true);
   const { id } = (await made.json()) as { id: number };
@@ -157,13 +177,7 @@ export async function makeProduct(
   expect(saved.ok(), `variants: ${await saved.text()}`).toBe(true);
 
   if (picture) {
-    const uploaded = await page.request.post(`/api/v1/admin/products/${id}/images`, {
-      headers: { Authorization: `Bearer ${await token(page)}`, Origin: dashboardUrl },
-      multipart: {
-        files: { name: "listed.png", mimeType: "image/png", buffer: png([180, 90, 130]) },
-      },
-    });
-    expect(uploaded.ok(), `picture: ${await uploaded.text()}`).toBe(true);
+    await addProductPicture(page, id, [180, 90, 130]);
   }
   if (publish) {
     const published = await api(page, "POST", `/products/${id}/publish`);

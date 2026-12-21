@@ -31,10 +31,17 @@ export function ProductRow({ title, href, seeAll, products, locale, first }: Pro
       <HomeList
         first={first}
         items={products}
-        className="grid grid-flow-col auto-cols-[calc((100%_-_1.5rem)/2.2)] snap-x snap-mandatory gap-3 overflow-x-auto pb-1 lg:grid-flow-row lg:grid-cols-4 lg:gap-6 lg:overflow-visible"
+        className="relative grid grid-flow-col auto-cols-[calc((100%_-_1.5rem)/2.2)] snap-x snap-mandatory gap-3 overflow-x-auto pb-1 lg:grid-flow-row lg:grid-cols-4 lg:gap-6 lg:overflow-visible"
         itemClassName="min-w-0 snap-start wrap-anywhere"
       >
-        {(product) => <StoreProductCard product={product} locale={locale} />}
+        {(product, index) => (
+          <StoreProductCard
+            product={product}
+            locale={locale}
+            eager={first && index < 2}
+            sizes="(min-width: 1024px) 25vw, 45vw"
+          />
+        )}
       </HomeList>
     </HomeSection>
   );

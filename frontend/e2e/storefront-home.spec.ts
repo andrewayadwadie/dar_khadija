@@ -272,24 +272,18 @@ test("best sellers keep the dashboard order on the home page and across pages", 
       .toBe(4);
     expect((await productLinks(grid)).slice(0, 24)).toEqual(paths.slice(0, 24));
 
-    const pages = page.getByRole("navigation", { name: "الصفحات" });
-    await expect(pages.getByRole("link", { name: "صفحة ١" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
-    await pages.getByRole("link", { name: "الصفحة التالية" }).click();
+    // Load more appends the next page in place and keeps the list in the address by replace.
+    const more = page.getByRole("link", { name: "عرض المزيد" });
+    await expect(more).toHaveAttribute("href", "/ar/best-sellers?page=2");
+    await more.click();
     await expect(page).toHaveURL(`${storefront}/ar/best-sellers?page=2`);
-    expect((await productLinks(grid))[0]).toBe(paths[24]);
-    await expect(pages.getByRole("link", { name: "صفحة ٢" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    // Best sellers made before this test come after ours.
+    await expect.poll(() => grid.getByRole("article").count()).toBeGreaterThan(24);
+    expect((await productLinks(grid))[24]).toBe(paths[24]);
 
-    await pages.getByRole("link", { name: "الصفحة السابقة" }).click();
-    await expect(page).toHaveURL(`${storefront}/ar/best-sellers`);
-    await page.goBack();
-    await expect(page).toHaveURL(`${storefront}/ar/best-sellers?page=2`);
-    await page.goBack();
+    await page.reload();
+    await expect.poll(() => grid.getByRole("article").count()).toBeGreaterThan(24);
+    expect((await productLinks(grid))[24]).toBe(paths[24]);
     await page.goBack();
     await expect(page).toHaveURL(`${storefront}/ar`);
 

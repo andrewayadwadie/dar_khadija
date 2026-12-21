@@ -63,6 +63,7 @@ export function IconButton({
       {count > 0 && (
         <span
           aria-hidden
+          data-icon-count
           className="absolute end-0 top-0.5 h-4.5 min-w-4.5 rounded-pill bg-primary px-1 text-center text-[11px] leading-4.5 font-bold text-on-primary"
         >
           {shown}

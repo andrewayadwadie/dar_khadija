@@ -51,7 +51,7 @@ export default async function AboutPage({ params }: Props) {
             </h1>
             {lead && <p className="max-w-140 text-body-lg wrap-anywhere">{lead}</p>}
             <div className="flex flex-wrap gap-3">
-              <Button size="lg" href={`/${locale}/c/new`}>
+              <Button size="lg" href={`/${locale}/new`}>
                 {t("page.shop")}
               </Button>
               <Button size="lg" variant="outline" href={`/${locale}/contact`}>

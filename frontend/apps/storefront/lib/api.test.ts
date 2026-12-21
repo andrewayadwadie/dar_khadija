@@ -192,49 +192,9 @@ describe("home", () => {
   });
 });
 
-describe("best sellers", () => {
-  const card = { id: 7, slug: "abaya", name: "عباية" };
-  const page = (items: unknown[], number = 1) => ({ items, page: number, pageSize: 24, total: 30 });
-
-  it("asks for one page in its language, 24 at a time, under the catalogue's tags", async () => {
-    network.mockResolvedValueOnce(Response.json(page([card], 2)));
-    const { getBestSellers } = await open();
-    expect(await getBestSellers("en", 2)).toEqual(page([card], 2));
-    const [request, options] = firstCall();
-    expect(request.url).toBe(
-      "https://api.test/api/v1/products/best-sellers?lang=en&page=2&pageSize=24",
-    );
-    expect(options).toMatchObject({
-      next: { tags: ["best-sellers", "catalog", "settings"], revalidate: 25 },
-    });
-  });
-
-  it("keeps the last good copy of each page and language when a refresh fails", async () => {
-    network
-      .mockResolvedValueOnce(Response.json(page([card])))
-      .mockRejectedValueOnce(new TypeError("offline"));
-    const { getBestSellers } = await open();
-    await getBestSellers("ar", 1);
-    expect(await getBestSellers("ar", 1)).toEqual(page([card]));
-    network.mockRejectedValueOnce(new TypeError("offline"));
-    await expect(getBestSellers("en", 1)).rejects.toThrow();
-  });
-
-  it("is an empty first page while building without an API, as CI does", async () => {
-    vi.stubEnv("NEXT_PHASE", "phase-production-build");
-    network.mockRejectedValue(new TypeError("offline"));
-    const { getBestSellers } = await open();
-    expect(await getBestSellers("ar", 1)).toEqual({ items: [], page: 1, pageSize: 24, total: 0 });
-  });
-
-  it("does not keep an out-of-range page as the last good copy", async () => {
-    network
-      .mockResolvedValueOnce(Response.json(page([], 3)))
-      .mockRejectedValueOnce(new TypeError("offline"));
-    const { getBestSellers } = await open();
-    expect(await getBestSellers("en", 3)).toEqual(page([], 3));
-    await expect(getBestSellers("en", 3)).rejects.toMatchObject({ code: "NETWORK_ERROR" });
-  });
+it("uses the shared listing page size", async () => {
+  const { LISTING_PAGE_SIZE } = await open();
+  expect(LISTING_PAGE_SIZE).toBe(24);
 });
 
 describe("categories", () => {
@@ -262,5 +222,137 @@ describe("categories", () => {
     expect(await getCategories("ar")).toEqual([]);
     network.mockRejectedValueOnce(new TypeError("offline"));
     expect(await getCategories("ar")).toEqual([]);
+  });
+});
+
+describe("a category page", () => {
+  const ar = { category: { id: 4, slug: "dresses", name: "فساتين" }, redirectTo: null };
+  const en = { category: { ...ar.category, name: "Dresses" }, redirectTo: null };
+  const missing = async () =>
+    Response.json({ code: "CATEGORY_NOT_FOUND", status: 404, title: "" }, { status: 404 });
+
+  it("is asked for in its language under the catalogue's tag, one copy per language", async () => {
+    network.mockResolvedValueOnce(Response.json(ar)).mockResolvedValueOnce(Response.json(en));
+    const { getCategoryPage } = await open();
+    expect(await getCategoryPage("ar", "dresses")).toEqual(ar);
+    expect(await getCategoryPage("en", "dresses")).toEqual(en);
+    const [request, options] = firstCall();
+    expect(request.url).toBe("https://api.test/api/v1/categories/dresses?lang=ar");
+    expect(network.mock.calls[1]?.[0].url).toBe(
+      "https://api.test/api/v1/categories/dresses?lang=en",
+    );
+    expect(options).toMatchObject({ next: { tags: ["catalog"], revalidate: 25 } });
+  });
+
+  it("passes an old slug's redirect on as it is", async () => {
+    const moved = { category: null, redirectTo: "gowns" };
+    network.mockResolvedValueOnce(Response.json(moved));
+    const { getCategoryPage } = await open();
+    expect(await getCategoryPage("ar", "dresses")).toEqual(moved);
+  });
+
+  it("is nothing when the category is hidden, unknown or not a slug at all", async () => {
+    network
+      .mockImplementationOnce(missing)
+      .mockResolvedValueOnce(
+        Response.json({ code: "VALIDATION_FAILED", status: 400, title: "" }, { status: 400 }),
+      );
+    const { getCategoryPage } = await open();
+    expect(await getCategoryPage("ar", "hidden")).toBeNull();
+    expect(await getCategoryPage("ar", "Not_A_Slug")).toBeNull();
+  });
+
+  it("keeps the last good copy when a refresh fails, and never turns an outage into not found", async () => {
+    network.mockResolvedValueOnce(Response.json(ar)).mockRejectedValue(new TypeError("offline"));
+    const { getCategoryPage } = await open();
+    await getCategoryPage("ar", "dresses");
+    expect(await getCategoryPage("ar", "dresses")).toEqual(ar);
+    await expect(getCategoryPage("en", "dresses")).rejects.toThrow();
+  });
+
+  it("forgets a category once it is not found, so made-up addresses are never kept", async () => {
+    network
+      .mockResolvedValueOnce(Response.json(ar))
+      .mockImplementationOnce(missing)
+      .mockRejectedValue(new TypeError("offline"));
+    const { getCategoryPage } = await open();
+    await getCategoryPage("ar", "dresses");
+    expect(await getCategoryPage("ar", "dresses")).toBeNull();
+    await expect(getCategoryPage("ar", "dresses")).rejects.toThrow();
+  });
+});
+
+describe("a product listing", () => {
+  const card = { id: 7, slug: "abaya", name: "عباية" };
+  const page = (items: unknown[], number = 1) => ({ items, page: number, pageSize: 24, total: 30 });
+
+  it("asks with its parameters in one order whatever order they are given in", async () => {
+    network.mockImplementation(async () => Response.json(page([card], 2)));
+    const { getProducts } = await open();
+    await getProducts("en", { onSale: true, page: 2, sort: "price_asc", category: "dresses" });
+    await getProducts("en", { category: "dresses", sort: "price_asc", page: 2, onSale: true });
+    const urls = network.mock.calls.map(([request]) => request.url);
+    expect(urls[0]).toBe(
+      "https://api.test/api/v1/products?lang=en&category=dresses&sort=price_asc&page=2&pageSize=24&onSale=true",
+    );
+    expect(urls[1]).toBe(urls[0]);
+  });
+
+  it("leaves out the default order, page 1 and chips that are off", async () => {
+    network.mockImplementation(async () => Response.json(page([card])));
+    const { getProducts } = await open();
+    await getProducts("ar", { collection: "new", sort: "recommended", page: 1, inStock: false });
+    expect(firstCall()[0].url).toBe(
+      "https://api.test/api/v1/products?lang=ar&collection=new&page=1&pageSize=24",
+    );
+  });
+
+  it("is kept under the catalogue's tags, the category's own and best-sellers for that list", async () => {
+    network.mockImplementation(async () => Response.json(page([card])));
+    const { getProducts } = await open();
+    await getProducts("ar", { category: "dresses", categoryId: 4, page: 1 });
+    await getProducts("ar", { collection: "best-sellers", page: 1 });
+    expect(network.mock.calls[0]?.[1]).toMatchObject({
+      next: { tags: ["catalog", "settings", "category:4"], revalidate: 25 },
+    });
+    expect(network.mock.calls[0]?.[0].url).not.toContain("categoryId");
+    expect(network.mock.calls[1]?.[1]).toMatchObject({
+      next: { tags: ["catalog", "settings", "best-sellers"], revalidate: 25 },
+    });
+  });
+
+  it("keeps a copy per language and query, and the last good one when a refresh fails", async () => {
+    network
+      .mockResolvedValueOnce(Response.json(page([card])))
+      .mockResolvedValueOnce(Response.json(page([{ ...card, name: "Abaya" }])))
+      .mockRejectedValue(new TypeError("offline"));
+    const { getProducts } = await open();
+    await getProducts("ar", { category: "dresses", page: 1 });
+    await getProducts("en", { category: "dresses", page: 1 });
+    expect(await getProducts("ar", { category: "dresses", page: 1 })).toEqual(page([card]));
+    expect((await getProducts("en", { category: "dresses", page: 1 }))?.items[0]).toMatchObject({
+      name: "Abaya",
+    });
+    await expect(getProducts("ar", { category: "dresses", page: 2 })).rejects.toThrow();
+  });
+
+  it("is nothing for a category that is not found", async () => {
+    network.mockResolvedValueOnce(
+      Response.json({ code: "CATEGORY_NOT_FOUND", status: 404, title: "" }, { status: 404 }),
+    );
+    const { getProducts } = await open();
+    expect(await getProducts("ar", { category: "hidden", page: 1 })).toBeNull();
+  });
+
+  it("is an empty first page while building without an API, as CI does", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    network.mockRejectedValue(new TypeError("offline"));
+    const { getProducts } = await open();
+    expect(await getProducts("ar", { collection: "new", page: 1 })).toEqual({
+      items: [],
+      page: 1,
+      pageSize: 24,
+      total: 0,
+    });
   });
 });

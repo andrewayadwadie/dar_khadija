@@ -14,29 +14,31 @@ III ✓ · IV (swipe direction RTL-aware, chevrons mirrored) ✓ · V (badges vi
 
 ## Project Structure
 ```text
-backend/src/Application/Storefront/Catalog/
-├── GetCategoryTree, GetCategoryBySlug (with child ids, breadcrumbs, redirect info)
-├── ListProducts (ProductListQuery: categorySlug?, sort, page, pageSize, + filters from 008)
-└── Projections/ ProductCardProjection.cs, BadgeCalculator.cs
-backend/src/Api/Endpoints/Storefront/ CategoriesEndpoints, ProductsEndpoints
-frontend/packages/ui/product-card/ ProductCard.tsx (RSC-safe shell) + ProductCardMedia.client.tsx + FavoriteButton.client.tsx + QuickAdd.client.tsx
+backend/src/DarKhadija.Domain/Catalog/ProductBadges.cs (005; low-stock rule changed)
+backend/src/DarKhadija.Application/Storefront/
+├── Categories/ GetCategoryPage.cs (ListCategoryTree.cs from 005)
+└── Products/ ListProducts.cs, ProductListScope.cs, GetVariantAvailability.cs (ProductCard.cs from 005)
+backend/src/DarKhadija.Api/Endpoints/Storefront/CatalogEndpoints.cs
+frontend/packages/ui/src/components/ ProductCard.tsx, ProductCardMedia.tsx, Drawer.tsx (bottom side), Popover.tsx
 frontend/apps/storefront/
-├── app/[locale]/(shop)/c/[slug]/page.tsx (+ loading.tsx skeleton grid, not-found.tsx)
-├── app/[locale]/(shop)/new/page.tsx
-├── components/listing/ ProductGrid, LoadMore.client, SortSelect.client, QuickChips.client, SubcategoryChips
-└── components/variant-picker/ VariantPickerSheet.client.tsx
+├── next.config.ts (forwards /api/v1 to API_PROXY_TARGET, like the dashboard)
+├── app/[locale]/(shop)/c/[slug]/ page.tsx, loading.tsx, not-found.tsx · new/page.tsx · best-sellers/page.tsx
+├── components/listing/ ListingPage, ProductGrid, ListingSkeleton, LoadMore, SubcategoryChips, SortSelect, QuickChips
+├── components/card/ FavoriteButton, QuickAdd · components/variant-picker/ VariantPickerSheet
+└── lib/shop/ shopStore.ts, localShopStore.ts, ShopProvider.tsx
 ```
 
 ## Contracts
 - `GET /categories` → ordered tree `[{ id, slug, name, imageUrl, children[] }]` (cached, tag `catalog`) — built in 005
-- `GET /categories/{slug}` → `{ id, slug, name, description, breadcrumbs[], children[], seo }` or 301-style `{ redirectTo }`
-- `GET /products?category={slug}&sort=recommended|newest|price_asc|price_desc|best_selling|top_rated&page=1&pageSize=24` → `{ items: ProductCardDto[], page, pageSize, total }`
+- `GET /categories/{slug}` → `{ category: { id, slug, name, description, breadcrumbs[], children[], seo } | null, redirectTo: string | null }`; 404 `CATEGORY_NOT_FOUND`
+- `GET /products?category={slug}|collection=new|best-sellers&sort=recommended|newest|price_asc|price_desc|best_selling|top_rated&page=1&pageSize=24&inStock&onSale&isNew` → `{ items: ProductCardDto[], page, pageSize, total }`
 - `GET /products/{id}/variants/availability` → `{ options: { colors:[{id,name,hex,available}], sizes:[{id,code,available}] }, variants:[{ id, colorId, sizeId, inStock, lowStockCount? }] }` for the quick-add sheet
 
 ## Backend design
-- Sort `recommended` = category `DisplayOrder` (or best-seller order on `/best-sellers`, `PublishedAt desc` on `/new`); stable tiebreaker `Id`.
+- Sort `recommended` = category `DisplayOrder` (or best-seller order on `/best-sellers`, `PublishedAt desc` on `/new`); a category's own products first, then each child's in child order; sold-out products last under every sort; stable tiebreaker `Id`.
 - Category scope = category id + child ids (max depth 2).
-- `BadgeCalculator` in Domain: inputs (now, NewUntil, CompareAtPrice, IsBestSeller, total stock, lowest in-stock variant qty, threshold) → ordered badges, max 2.
+- `ProductBadges` in Domain (built in 005, extended here): inputs (now, NewUntil, CompareAtPrice, IsBestSeller, total stock across in-stock variants, threshold; Low stock when 0 < total < threshold, showing the total) → ordered badges, max 2.
+  - Change from 005 (clarify 2026-12-21): Low stock used to fire when *every* in-stock variant was below the threshold and carried no number; it now uses the total and returns the count for the card DTO.
 - Card images: cover + up to 4 more ordered images (cover first, hover = second).
 - Cache: `products:list:{hash(query)}:{locale}` 5 min, tags `catalog`, `category:{id}`.
 
@@ -52,10 +54,12 @@ frontend/apps/storefront/
 - Skeleton grid with shimmer matches card dimensions exactly (CLS 0).
 
 ## Testing
-- Unit: BadgeCalculator priority and max-2 rule; sort mapping.
+- Unit: ProductBadges priority, max-2 and low-stock total rules; sort mapping.
 - Integration: listing includes child categories, excludes drafts/deleted, paging totals.
 - Component: card dots keyboard navigation; RTL swipe direction.
 - E2E: quick add with size sheet adds to bag; Load more + back restores list.
 
 ## Complexity Tracking
-None.
+| Deviation | Why | Simpler alternative rejected | Ends |
+|---|---|---|---|
+| Favourites and cart kept in the browser (localStorage), not Redis (constitution IX) | 009 builds the guest store; the card needs to work and be tested now (spec Clarifications Q1) | Hiding the heart and quick add until 009: the card's main actions and the fly-to-bag motion would go untested until then | 009 replaces the adapter. The browser data is never trusted: every add re-reads availability from the server, and 009 re-checks prices and stock |

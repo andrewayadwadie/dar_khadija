@@ -1,5 +1,6 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Catalog;
+using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.ValueObjects;
 using FluentValidation;
@@ -20,13 +21,15 @@ internal sealed class ListBestSellersValidator : AbstractValidator<ListBestSelle
 
 internal static class BestSellerQueries
 {
+    /// <summary>Visible products marked Best seller, in no order yet.</summary>
+    public static IQueryable<Product> BestSellers(this IAppDbContext db) =>
+        db.Products.AsNoTracking().VisibleToShoppers(db.Categories).Where(product => product.IsBestSeller);
+
     // Filter before taking the home section or a page so hidden products never use a place.
     public static IQueryable<int> BestSellerIds(this IAppDbContext db) =>
-        db.Products.AsNoTracking().VisibleToShoppers(db.Categories)
-            .Where(product => product.IsBestSeller)
+        db.BestSellers()
             .OrderBy(product => product.BestSellerOrder).ThenBy(product => product.Id)
             .Select(product => product.Id);
-
 }
 
 internal sealed class ListBestSellersHandler(IAppDbContext db, ICacheService cache, IClock clock)

@@ -83,3 +83,4 @@ The bag shows subtotal, an estimated shipping line ("calculated at checkout" or 
 ## Assumptions
 - No "save for later" or multiple carts.
 - Guest data loss when Redis is flushed is acceptable (persistence enabled on Redis to reduce risk).
+- 006 kept favourites and the cart in the browser (localStorage) behind a favourites/cart client interface. 009 replaces that adapter with the API. On first load, browser-stored favourites and cart from 006 are copied into the guest store once, re-checked against stock, then cleared.

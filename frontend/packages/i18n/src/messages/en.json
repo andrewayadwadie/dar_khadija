@@ -38,8 +38,9 @@
     },
     "badges": {
       "Sale": "Sale",
-      "discount": "{percent} off",
+      "discount": "−{percent}",
       "LowStock": "Low stock",
+      "lowStockLeft": "Only {left} left",
       "New": "New",
       "BestSeller": "Best seller"
     },
@@ -70,14 +71,68 @@
     "bestSellers": {
       "title": "Best sellers",
       "description": "The pieces our customers choose most, from every category at Dar Khadija.",
-      "lead": "The pieces our customers choose most, from every category.",
-      "empty": "Nothing here yet",
-      "emptyLead": "Browse what is new while we put this list together.",
-      "pages": "Pages",
-      "previous": "Previous page",
-      "next": "Next page",
-      "page": "Page {page}",
-      "pageTitle": "{title}, page {page}"
+      "lead": "The pieces our customers choose most, from every category."
+    },
+    "quickAdd": {
+      "title": "Choose options",
+      "addToBag": "Add to bag",
+      "add": "Add",
+      "notify": "Notify me",
+      "save": "Save {name} to favourites",
+      "remove": "Remove {name} from favourites",
+      "soldOut": "Sold out",
+      "soldOutNow": "That option just sold out",
+      "loadError": "Could not check availability. Try again",
+      "retry": "Try again",
+      "loading": "Checking availability",
+      "lowStock": "Only {count} left",
+      "color": "Colour",
+      "size": "Size",
+      "bagCount": "Bag {count}"
+    },
+    "listing": {
+      "count": "{count, plural, =0 {No pieces} one {1 piece} other {{shown} pieces}}",
+      "toolbar": "Sort and filter pieces",
+      "products": "Pieces",
+      "loading": "Loading pieces",
+      "empty": "Nothing here right now",
+      "emptyLead": "Have a look at what just arrived, and check back here soon.",
+      "emptyAction": "Shop new in",
+      "pageTitle": "{title}, page {page}",
+      "more": "Load more",
+      "moreLoading": "Loading more",
+      "moreFailed": "We could not load more pieces. Please try again.",
+      "subcategories": "{name} sections",
+      "all": "All",
+      "sort": "Sort by",
+      "sorts": {
+        "recommended": "Recommended",
+        "newest": "Newest",
+        "price_asc": "Price: low to high",
+        "price_desc": "Price: high to low",
+        "best_selling": "Best selling",
+        "top_rated": "Top rated"
+      },
+      "quick": "Quick filters",
+      "chips": {
+        "inStock": "In stock",
+        "onSale": "On sale",
+        "new": "New"
+      },
+      "updating": "Updating pieces",
+      "noMatch": "No pieces match these choices",
+      "noMatchLead": "Remove one of them to see more pieces.",
+      "clearChoices": "Clear choices"
+    },
+    "categoryNotFound": {
+      "title": "This category does not exist",
+      "lead": "It may have been renamed or removed. Choose one of our categories.",
+      "categories": "Dar Khadija categories"
+    },
+    "newIn": {
+      "title": "New in",
+      "description": "The latest pieces at Dar Khadija, from every category.",
+      "lead": "The latest pieces to arrive, from every category."
     },
     "notFound": {
       "code": "Error 404",

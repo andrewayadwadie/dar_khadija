@@ -1,5 +1,6 @@
 <!--
 Sync Impact Report
+- Version: 1.1.0 (21 Dec 2026): principle V gains one exception. A screen with no Claude Design image may be built from existing design-system parts if any missing part is first added to the design system and the Owner approves the screen from screenshots. Covers the 005 desktop category menu and the 006 category page and quick-add sheet. Decided by Andrew in 006 analyze. Modified: V. Added/removed sections: none. Templates: no change needed (plan Constitution Check reads principles at run time).
 - Version: 1.0.1 (16 Dec 2026): SkiaSharp replaces ImageSharp in the Technology Baseline, because every patched ImageSharp release needs a licence key to build. Decided by Andrew in 003.
 - Version: 1.0.0 (initial ratification)
 - Principles added: I–XII
@@ -38,6 +39,7 @@ Dar Khadija (دار خديجة) is an e-commerce storefront and a full-control a
 - `docs/03-design-system.md`, `docs/design-tokens.css` and `docs/design-system-components.d.ts` (from the Dar Khadija system in Claude Design) define every colour, type style, spacing, radius, shadow and component.
 - Semantic tokens only (`surface`, `ink`, `primary`…); no raw hex in UI code. One pink `primary` action per view, and text on pink is `on-primary` burgundy, never white.
 - Every screen is designed in Claude Design first; code matches the design, not the other way round.
+- Exception: a screen with no Claude Design image MAY be built only from the design system's components, tokens and existing screen patterns. Any part it needs that the system lacks (for example a popover or a bottom sheet) MUST first be added to `docs/03-design-system.md` and the storefront gallery. The Owner MUST approve the screen from screenshots (Arabic, light, mobile and desktop) before the feature is finished. The spec names each screen that uses this exception.
 
 ### VI. Motion everywhere, accessible always
 - Every section animates in, sections transition into each other, and titles, text and buttons react to scroll and hover, following `docs/03-design-system.md` §8.
@@ -91,4 +93,4 @@ Upgrading a major version of any of these is a spec'd change of its own.
 - Amendments: a pull request that edits this file, explains the reason, bumps the version (MAJOR: principle removed or redefined; MINOR: principle added; PATCH: wording) and updates dependent templates.
 - A plan that must break a principle records it in its Complexity Tracking table with the simpler alternative it rejected.
 
-**Version**: 1.0.1 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-16
+**Version**: 1.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-21

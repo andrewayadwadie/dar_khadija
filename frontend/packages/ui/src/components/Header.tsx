@@ -76,7 +76,7 @@ export function Header({
   themeToggle = true,
   locale,
 }: HeaderProps) {
-  const { t } = useLocale(locale);
+  const { t, num } = useLocale(locale);
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
@@ -93,7 +93,8 @@ export function Header({
       <div
         className={cx(
           "border-b border-line bg-surface-raised motion-safe:transition-transform motion-safe:duration-base",
-          shown === "hidden" && "-translate-y-full focus-within:translate-y-0",
+          shown === "hidden" &&
+            "-translate-y-full focus-within:translate-y-0 group-has-[[data-cart-confirmation]]/header:translate-y-0",
           shown === "compact" && "-translate-y-2",
         )}
       >
@@ -169,7 +170,9 @@ export function Header({
               href={wishHref}
               className="max-md:hidden"
             />
-            <IconButton icon="bag" label={t("bag")} count={cartCount} href={cartHref} />
+            <span data-cart-target className="inline-flex">
+              <IconButton icon="bag" label={t("bag")} count={cartCount} href={cartHref} />
+            </span>
           </div>
         </div>
       </div>
@@ -184,7 +187,11 @@ export function Header({
           { label: t("search"), href: searchHref, icon: "search" },
           { label: t("account"), href: accountHref, icon: "user" },
           ...menuLinks,
-          { label: t("wishlist"), href: wishHref, icon: "heart" },
+          {
+            label: wishCount ? `${t("wishlist")} ${num(wishCount)}` : t("wishlist"),
+            href: wishHref,
+            icon: "heart",
+          },
         ]}
         languageSwitch={languageSwitch}
         themeToggle={themeToggle}

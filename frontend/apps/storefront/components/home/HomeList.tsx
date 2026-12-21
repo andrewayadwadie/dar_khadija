@@ -14,15 +14,15 @@ export function HomeList<T extends { id: number }>({
   first: boolean;
   className: string;
   itemClassName: string;
-  children: (item: T) => ReactNode;
+  children: (item: T, index: number) => ReactNode;
 }) {
   if (first) {
     return (
       <KeepCardInView>
         <ul className={className}>
-          {items.map((item) => (
+          {items.map((item, index) => (
             <li className={itemClassName} key={item.id}>
-              {children(item)}
+              {children(item, index)}
             </li>
           ))}
         </ul>
@@ -32,9 +32,9 @@ export function HomeList<T extends { id: number }>({
   return (
     <KeepCardInView>
       <Stagger as="ul" className={className}>
-        {items.map((item) => (
+        {items.map((item, index) => (
           <StaggerItem as="li" className={itemClassName} key={item.id}>
-            {children(item)}
+            {children(item, index)}
           </StaggerItem>
         ))}
       </Stagger>

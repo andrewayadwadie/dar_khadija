@@ -1,12 +1,14 @@
 import { formatNumber, type Locale } from "@dar-khadija/i18n";
 import { Reveal } from "@dar-khadija/motion";
-import { AnnouncementBar, Footer, Header, SkipLink } from "@dar-khadija/ui";
+import { AnnouncementBar, Footer, SkipLink } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { getCategories, getPublicSettings } from "@/lib/api";
 import { type PageKey, pagePath, policyKeys } from "@/lib/tags";
 import { HomeSkeleton } from "./home/HomeSkeleton";
+import { ListingSkeleton } from "./listing/ListingSkeleton";
 import { OrderOnWhatsApp } from "./OrderOnWhatsApp";
+import { ShopHeader } from "./ShopHeader";
 
 /** Announcement bar, header, main and footer. The categories and announcement come from the API. */
 export async function Shell({ locale, children }: { locale: Locale; children: ReactNode }) {
@@ -20,6 +22,7 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
   const categoryLink = ({ name, slug }: { name: string; slug: string }) => ({
     label: name,
     href: to(`/c/${slug}`),
+    listing: true,
   });
   const categories = tree.map((category) => ({
     ...categoryLink(category),
@@ -44,12 +47,13 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
       {announcement && (
         <AnnouncementBar href={announcementHref ?? undefined}>{announcement.text}</AnnouncementBar>
       )}
-      <Header
+      <ShopHeader
+        locale={locale}
         homeHref={to("")}
         nav={[
           { label: t("nav.home"), href: to("") },
           ...categories,
-          { label: t("nav.new"), href: to("/new") },
+          { label: t("nav.new"), href: to("/new"), listing: true },
           { label: t("nav.sale"), href: to("/search?onSale=true"), sale: true },
         ]}
         menuLinks={[{ label: t("nav.orders"), href: to("/account/orders"), icon: "bag" }]}
@@ -59,12 +63,17 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
         cartHref={to("/cart")}
       />
       <main id="content" tabIndex={-1} className="flex-1 outline-none">
-        {/* A route-level loading.tsx streams the hero into hidden HTML that needs JS to reveal.
-            Keep the first paint intact and show the skeleton only during navigation home. */}
+        {/* A route-level loading.tsx streams the page into hidden HTML that needs JS to reveal.
+            Keep the first paint intact and show a skeleton only while a header link opens. */}
         <div className="hidden group-has-[[data-home-pending]]/shop:block">
           <HomeSkeleton />
         </div>
-        <div className="contents group-has-[[data-home-pending]]/shop:hidden">{children}</div>
+        <div className="hidden group-has-[[data-listing-pending]]/shop:block">
+          <ListingSkeleton locale={locale} />
+        </div>
+        <div className="contents group-has-[[data-home-pending]]/shop:hidden group-has-[[data-listing-pending]]/shop:hidden">
+          {children}
+        </div>
       </main>
       <Reveal>
         <Footer

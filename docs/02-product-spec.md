@@ -34,6 +34,7 @@ Languages: Arabic (default, RTL) and English (LTR) **[A]**. Themes: light (defau
 - **[A]** Categories contain products. Category order and product order inside each category are set in the dashboard (drag and drop).
 - **[S]** Optional parent/child categories (e.g. Dresses → Evening dresses), max two levels.
 - Category page: breadcrumbs, title + result count, quick-filter chips, filter drawer, sort, product grid (2 / 3 / 4 columns by breakpoint), "Load more" or infinite scroll.
+- Built in 006: `/c/[slug]` lists the category and its active children in dashboard order, with breadcrumbs, title + count, sub-category chips, sort, the quick chips In stock / On sale / New (combined with AND), the grid and "Load more" (24 a page; a real link to `?page=n+1`). Sold-out products come last under every sort. Sort, chips and page live in the address (`sort`, `inStock`, `onSale`, `new`, `page`). An old slug redirects permanently to the current one; a hidden or unknown category shows a not-found page listing the categories. `/new` (every published product, newest first) and `/best-sellers` share the same listing. The filter drawer and its facets come in 008.
 
 ### 2.3 Product card (outside the product page) **[A]**
 From the card the shopper can:
@@ -44,6 +45,7 @@ From the card the shopper can:
 - see the product's star rating (show only when ≥ 3 ratings, per design system).
 - **[S]** Badges: New, Sale −x%, Best seller, Low stock, Sold out (max two on the image).
 - **[S]** Colour dots (up to 4).
+- Built in 006: one product with a single choice goes straight to the bag; one with sizes or colours opens the picker (a bottom sheet on touch screens, a popover on desktop) that shows only active choices and refuses sold-out ones. Availability is checked again on the server just before adding. A sold-out card offers "Notify me" (a link to the product page until that feature exists). Until 009 the heart and the bag are kept in the browser (see §2.6). Low stock is the product's total stock, shown only while above 0 and below the low-stock setting, and that count is the only stock number a shopper ever sees.
 
 ### 2.4 Product page **[A]**
 Shows: name, description, images (gallery + thumbnails), tags / hashtags, colours, sizes, price, stock status, rating, review form (stars + comment), favourite, add to cart, buy now, and **similar products** below.
@@ -81,6 +83,7 @@ Stock rules:
 - Guests are identified by a `guest_id` cookie (HttpOnly, 30-day sliding). Guest favourites and cart live in **Redis** (TTL 30 days).
 - **[S]** On login/registration, guest favourites and cart **merge** into the customer's (quantities added, capped by stock). Logged-in carts and favourites are persisted in SQL Server with Redis as cache.
 - Cart shows price changes and stock problems before checkout ("This size is no longer available").
+- Until 009 (decided in 006 clarify, 21 Dec 2026): favourites and the cart live in the shopper's browser (`localStorage`) behind the storefront's shop store interface; 009 swaps in the API above and hands the browser copy over once.
 - **[S]** Free-shipping progress alert in cart ("أضيفي ٢٠٠ ج.م للشحن المجاني").
 
 ### 2.7 Customer accounts **[A]**

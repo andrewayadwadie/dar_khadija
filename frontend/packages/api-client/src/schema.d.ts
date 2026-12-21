@@ -120,6 +120,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/categories/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A visible category's page, or the current slug when this one is old (404 CATEGORY_NOT_FOUND) */
+        get: operations["getPublicCategory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One page of a category, new arrivals or best sellers; sold-out products last */
+        get: operations["listPublicProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{id}/variants/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Available options and variants for a visible product */
+        get: operations["getVariantAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/best-sellers": {
         parameters: {
             query?: never;
@@ -1261,6 +1312,19 @@ export interface components {
             };
             ip: null | string;
         };
+        AvailableColor: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            hex: string;
+            available: boolean;
+        };
+        AvailableSize: {
+            /** Format: int32 */
+            id: number;
+            code: string;
+            available: boolean;
+        };
         BeginTwoFactorSetup: {
             challengeToken?: null | string;
         };
@@ -1318,6 +1382,12 @@ export interface components {
             seoDescriptionAr: null | string;
             seoDescriptionEn: null | string;
         };
+        CategoryCrumb: {
+            /** Format: int32 */
+            id: number;
+            slug: string;
+            name: string;
+        };
         CategoryNode: {
             /** Format: int32 */
             id: number;
@@ -1340,6 +1410,35 @@ export interface components {
             parentId: null | number;
             /** Format: int32 */
             displayOrder: number;
+        };
+        CategoryPageAnswer: {
+            category: null | components["schemas"]["CategoryPageView"];
+            redirectTo: null | string;
+        };
+        CategoryPageChild: {
+            /** Format: int32 */
+            id: number;
+            slug: string;
+            name: string;
+            imageUrl: null | string;
+            /** Format: int32 */
+            total: number;
+        };
+        CategoryPageView: {
+            /** Format: int32 */
+            id: number;
+            slug: string;
+            name: string;
+            description: null | string;
+            /** Format: int32 */
+            total: number;
+            breadcrumbs: components["schemas"]["CategoryCrumb"][];
+            children: components["schemas"]["CategoryPageChild"][];
+            seo: components["schemas"]["CategorySeo"];
+        };
+        CategorySeo: {
+            title: null | string;
+            description: null | string;
         };
         CategoryView: {
             /** Format: int32 */
@@ -1807,6 +1906,8 @@ export interface components {
             /** Format: int32 */
             ratingCount: number;
             badges: components["schemas"]["ProductBadge"][];
+            /** Format: int32 */
+            lowStockLeft: null | number;
             inStock: boolean;
             hasVariants: boolean;
             /** Format: int32 */
@@ -2238,6 +2339,25 @@ export interface components {
             /** Format: int32 */
             height: number;
         };
+        VariantAvailabilityView: {
+            options: components["schemas"]["VariantOptions"];
+            variants: components["schemas"]["VariantChoice"][];
+        };
+        VariantChoice: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            colorId: null | number;
+            /** Format: int32 */
+            sizeId: null | number;
+            inStock: boolean;
+            /** Format: int32 */
+            lowStockCount?: null | number;
+        };
+        VariantOptions: {
+            colors: components["schemas"]["AvailableColor"][];
+            sizes: components["schemas"]["AvailableSize"][];
+        };
         VariantRowInput: {
             /** Format: int32 */
             colorId: null | number;
@@ -2470,6 +2590,175 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicCategory"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getPublicCategory: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryPageAnswer"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPublicProducts: {
+        parameters: {
+            query?: {
+                /** @description A category slug. Lists it and its children. Give this or collection. */
+                category?: string;
+                /** @description new or best-sellers. Give this or category. */
+                collection?: string;
+                /** @description recommended (default), newest, price_asc, price_desc, best_selling or top_rated. */
+                sort?: string;
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+                /** @description Only products with a choice in stock. */
+                inStock?: boolean;
+                /** @description Only products with an old price. */
+                onSale?: boolean;
+                /** @description Only products still marked New. */
+                isNew?: boolean;
+                page?: number;
+                /** @description From 1 to 48 products. */
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfProductCardView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getVariantAvailability: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantAvailabilityView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Error */

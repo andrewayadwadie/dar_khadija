@@ -13,7 +13,7 @@ public sealed record CardColor(string Name, string Hex);
 public sealed record ProductCardView(
     int Id, string Slug, string Name, string CategoryName, decimal Price, decimal? CompareAtPrice, int? DiscountPercent,
     IReadOnlyList<CardImage> Images, IReadOnlyList<CardColor> Colors, int MoreColors, decimal RatingAverage, int RatingCount,
-    IReadOnlyList<ProductBadge> Badges, bool InStock, bool HasVariants, int? DefaultVariantId);
+    IReadOnlyList<ProductBadge> Badges, int? LowStockLeft, bool InStock, bool HasVariants, int? DefaultVariantId);
 
 /// <summary>Read a whole set of cards once. The calling list owns the order and may use a card in several rows.</summary>
 public static class ProductCard
@@ -73,6 +73,8 @@ public static class ProductCard
             select new
             {
                 variant.ProductId,
+                variant.ColorId,
+                variant.SizeId,
                 Stock = new VariantStock(variant.Id, variant.StockQuantity, variant.IsActive, variant.IsRetired),
                 Color = color == null ? null : new CardColor(english ? color.Name.En : color.Name.Ar, color.Hex),
             }).ToListAsync(cancellationToken);
@@ -84,10 +86,12 @@ public static class ProductCard
                 .Select(option => option.Color).OfType<CardColor>().Distinct().ToList();
             var result = ProductBadges.For(card.Price.Amount, card.CompareAtPrice?.Amount, card.NewUntil, today,
                 card.IsBestSeller, threshold, [.. options.Select(option => option.Stock)]);
+            var hasOptions = options.Any(option => option.Stock.IsActive && !option.Stock.IsRetired &&
+                (option.ColorId is not null || option.SizeId is not null));
             return new ProductCardView(
                 card.Id, card.Slug.Value, card.Name!, card.CategoryName, card.Price.Amount, card.CompareAtPrice?.Amount,
                 result.DiscountPercent, card.Images, [.. colors.Take(MaxColors)], Math.Max(0, colors.Count - MaxColors),
-                card.RatingAverage, card.RatingCount, result.Badges, result.InStock, result.HasVariants, result.DefaultVariantId);
+                card.RatingAverage, card.RatingCount, result.Badges, result.LowStockLeft, result.InStock, hasOptions, hasOptions ? null : result.DefaultVariantId);
         });
     }
 }

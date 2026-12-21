@@ -6,11 +6,12 @@ import { useControlled } from "../use-controlled";
 import { Picker } from "./Picker";
 
 export interface SizePickerProps {
-  sizes: (string | { label: string; disabled?: boolean })[];
+  sizes: (string | { label: string; value?: string; disabled?: boolean })[];
   value?: string;
   defaultValue?: string;
   onChange?: (size: string) => void;
   label?: string;
+  disabledLabel?: string;
   /** For example the size guide link. */
   action?: ReactNode;
 }
@@ -21,25 +22,32 @@ export function SizePicker({
   defaultValue = "",
   onChange,
   label,
+  disabledLabel,
   action,
 }: SizePickerProps) {
   const { t } = useLocale();
   const group = useId();
   const [selected, select] = useControlled(value, defaultValue, onChange);
 
+  const options = sizes.map((size) => (typeof size === "string" ? { label: size } : size));
+  const displayed = options.find((item) => (item.value ?? item.label) === selected)?.label;
+
   return (
-    <Picker label={label} name={t("size")} value={selected} action={action}>
-      {sizes.map((size) => {
-        const item = typeof size === "string" ? { label: size } : size;
+    <Picker label={label} name={t("size")} value={displayed} action={action}>
+      {options.map((item) => {
+        const choice = item.value ?? item.label;
         return (
-          <label key={item.label} className="relative">
+          <label key={choice} className="relative">
             <input
               type="radio"
               name={group}
-              value={item.label}
-              checked={item.label === selected}
+              value={choice}
+              checked={choice === selected}
               disabled={item.disabled}
-              onChange={() => select(item.label)}
+              aria-label={
+                item.disabled && disabledLabel ? `${item.label}, ${disabledLabel}` : undefined
+              }
+              onChange={() => select(choice)}
               className="peer absolute inset-0 size-full cursor-pointer appearance-none rounded-sm disabled:cursor-not-allowed"
             />
             <span

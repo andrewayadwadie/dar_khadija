@@ -1,4 +1,4 @@
-import type { Locale } from "@dar-khadija/i18n";
+import { formatNumber, type Locale, locales } from "@dar-khadija/i18n";
 import appleIcon from "@dar-khadija/ui/icons/apple-touch-icon.png";
 import favicon from "@dar-khadija/ui/icons/favicon.png";
 import type { Metadata } from "next";
@@ -20,10 +20,20 @@ async function defaults(locale: Locale) {
   };
 }
 
+/**
+ * The storefront's public address, such as https://darkhadija.com, for canonical and language links. Set it
+ * wherever the site is served; without it Next.js writes them for http://localhost:3000.
+ */
+function siteAddress() {
+  const address = process.env.SITE_URL;
+  return address ? new URL(address) : undefined;
+}
+
 /** What every page starts from; a page only adds its own title and description. */
 export async function createMetadata(locale: Locale): Promise<Metadata> {
   const { siteName, template, title, description, image } = await defaults(locale);
   return {
+    metadataBase: siteAddress(),
     title: { default: title, template },
     description,
     icons: { icon: favicon.src, apple: appleIcon.src },
@@ -55,6 +65,58 @@ export async function createPageMetadata(page: PublicPage, locale: Locale): Prom
       title: page.seoTitle ?? page.title,
       description,
       images: page.heroImageUrl ?? image ?? undefined,
+    },
+  };
+}
+
+/**
+ * A category, /new or /best-sellers (006 FR-007). From page 2 on the title names the page, and each page
+ * is its own canonical address, since it holds every card before it too.
+ */
+export async function createListingMetadata(
+  locale: Locale,
+  {
+    title,
+    seoTitle,
+    description,
+    path,
+    page,
+  }: {
+    title: string;
+    seoTitle?: string | null;
+    description?: string | null;
+    /** The address after the language, such as /c/abayas. */
+    path: string;
+    page: number;
+  },
+): Promise<Metadata> {
+  const [{ siteName, description: fallback, image }, t] = await Promise.all([
+    defaults(locale),
+    getTranslations({ locale, namespace: "storefront.listing" }),
+  ]);
+  const numbered = (name: string) =>
+    page === 1 ? name : t("pageTitle", { title: name, page: formatNumber(page, locale) });
+  const address = (language: Locale) => `/${language}${path}${page > 1 ? `?page=${page}` : ""}`;
+  const text = description ?? fallback;
+  return {
+    // As for pages from the dashboard: a title written for search engines is complete as it is.
+    title: seoTitle ? { absolute: numbered(seoTitle) } : numbered(title),
+    description: text,
+    alternates: {
+      canonical: address(locale),
+      languages: {
+        ...Object.fromEntries(locales.map((language) => [language, address(language)])),
+        "x-default": address("ar"),
+      },
+    },
+    openGraph: {
+      type: "website",
+      siteName,
+      locale,
+      url: address(locale),
+      title: numbered(seoTitle ?? title),
+      description: text,
+      images: image ?? undefined,
     },
   };
 }

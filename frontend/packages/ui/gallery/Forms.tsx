@@ -6,6 +6,7 @@ import {
   Button,
   Checkbox,
   Chip,
+  ChipLink,
   CodeInput,
   ColorSwatches,
   Menu,
@@ -86,6 +87,13 @@ export function Forms() {
           <ToggleChip key={filter} label={filter} />
         ))}
         <RemovableChip label={text.applied} />
+      </Example>
+      <Example name="ChipLink" className={row}>
+        {text.filters.map((filter, index) => (
+          <ChipLink key={filter} href="#ChipLink" current={index === 0} prefetch={false}>
+            {filter}
+          </ChipLink>
+        ))}
       </Example>
     </Group>
   );

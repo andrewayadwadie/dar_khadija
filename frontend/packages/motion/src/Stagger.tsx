@@ -13,12 +13,14 @@ const items = { div: motion.div, li: motion.li };
 export interface StaggerProps {
   as?: keyof typeof lists;
   className?: string;
+  /** Names a list, such as a grid of products. */
+  "aria-label"?: string;
   /** StaggerItem elements; anything else shows at once. */
   children: ReactNode;
 }
 
 /** Shows its items one after the other when it comes into view. */
-export function Stagger({ as = "div", className, children }: StaggerProps) {
+export function Stagger({ as = "div", className, "aria-label": label, children }: StaggerProps) {
   const reduced = useReducedMotionSafe();
   const [ref, revealed] = useRevealed<HTMLDivElement>();
   const Element = lists[as] as typeof motion.div;
@@ -27,6 +29,7 @@ export function Stagger({ as = "div", className, children }: StaggerProps) {
     <Element
       ref={ref}
       className={className}
+      aria-label={label}
       variants={{ visible: { transition: { delayChildren: reduced ? 0 : stagger(STAGGER) } } }}
       initial="hidden"
       animate={revealed ? "visible" : "hidden"}
