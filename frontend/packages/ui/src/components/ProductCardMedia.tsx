@@ -10,11 +10,11 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
 } from "react";
 import pattern from "../../brand/pattern-background.png";
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
+import { useTouchControls } from "../use-touch-controls";
 import { Icon } from "./Icon";
 
 export interface ProductCardImage {
@@ -36,16 +36,6 @@ interface ProductCardMediaProps {
   children?: ReactNode;
 }
 
-const touchQuery = "(hover: none) and (pointer: coarse)";
-const mediaFallback = () => false;
-const isTouch = () => window.matchMedia?.(touchQuery).matches ?? false;
-
-function subscribeToTouch(onChange: () => void) {
-  const query = window.matchMedia?.(touchQuery);
-  query?.addEventListener?.("change", onChange);
-  return () => query?.removeEventListener?.("change", onChange);
-}
-
 export function ProductCardMedia({
   images,
   href,
@@ -57,7 +47,7 @@ export function ProductCardMedia({
   children,
 }: ProductCardMediaProps) {
   const { dir, num, t } = useLocale(locale);
-  const touch = useSyncExternalStore(subscribeToTouch, isTouch, mediaFallback);
+  const touch = useTouchControls();
   const multiple = images.length > 1;
   const swipe = touch && multiple;
   const [viewportRef, carousel] = useEmblaCarousel({
@@ -152,6 +142,7 @@ export function ProductCardMedia({
               {(index === 0 || loadMore || swipe) && (
                 <Picture
                   image={image}
+                  cover={index === 0}
                   sizes={sizes}
                   eager={index === 0 && eager}
                   soldOut={soldOut}
@@ -211,12 +202,14 @@ export function ProductCardMedia({
 
 function Picture({
   image,
+  cover,
   sizes,
   eager,
   soldOut,
   unoptimized,
 }: {
   image?: ProductCardImage;
+  cover?: boolean;
   sizes: string;
   eager?: boolean;
   soldOut?: boolean;
@@ -241,6 +234,7 @@ function Picture({
     <Image
       src={image.url}
       alt={image.alt}
+      data-card-cover={cover || undefined}
       {...dimensions}
       sizes={sizes}
       loading={eager ? "eager" : "lazy"}

@@ -64,12 +64,22 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
           price={1295}
           images={productCardImages}
           compareAt={1650}
-          badge={{ tone: "new", label: text.badges.new }}
+          badges={[
+            { tone: "sale", label: text.badges.sale },
+            { tone: "new", label: text.badges.new },
+          ]}
           rating={{ value: 4.5, count: 38 }}
           colors={text.colors}
         />
         <SampleCard {...abaya} price={1850} images={[{ url: pattern, alt: "" }]} wished />
-        <SampleCard {...bag} price={890} badge={{ tone: "hot", label: text.badges.hot }} />
+        <SampleCard
+          {...bag}
+          price={890}
+          badges={[
+            { tone: "warning", label: text.badges.warning },
+            { tone: "hot", label: text.badges.hot },
+          ]}
+        />
         <SampleCard {...evening} price={2400} soldOut />
       </Example>
       <Example name="CartItem">

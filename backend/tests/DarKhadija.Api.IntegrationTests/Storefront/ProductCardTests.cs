@@ -47,7 +47,8 @@ public sealed class ProductCardTests(Backing backing) : IAsyncLifetime
         Assert.StartsWith("data:image/", ar.Images[0].Lqip, StringComparison.Ordinal);
         Assert.Equal(["Black", "White", "Beige", "Rose"], en.Colors.Select(color => color.Name));
         Assert.Equal(2, ar.MoreColors);
-        Assert.Equal([ProductBadge.Sale, ProductBadge.LowStock], ar.Badges);
+        Assert.Equal([ProductBadge.Sale], ar.Badges);
+        Assert.Null(ar.LowStockLeft);
         Assert.Equal(33, ar.DiscountPercent);
         Assert.True(ar.InStock);
         Assert.True(ar.HasVariants);
@@ -56,6 +57,37 @@ public sealed class ProductCardTests(Backing backing) : IAsyncLifetime
         Assert.DoesNotContain("costPrice", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("stockQuantity", json, StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("variants\":[", json, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public async Task Low_stock_shows_the_total_left_and_at_most_two_badges_in_priority_order()
+    {
+        var product = await _catalog.CreateWithPictureAsync(_catalog.Body() with
+        {
+            CostPrice = 721,
+            CompareAtPrice = 1800,
+            NewUntil = new DateOnly(2026, 12, 31),
+        });
+        var id = Id(product);
+        int[] sizes = [await _catalog.LookupAsync("sizes"), await _catalog.LookupAsync("sizes", 1)];
+        (await _owner.PutAsync($"/products/{id}/variants", new VariantsBody(Version(product), [], sizes,
+            [new(null, sizes[0], 1), new(null, sizes[1], 2)]))).Ok();
+        (await _owner.PostAsync($"/products/{id}/publish")).Ok();
+
+        var card = await ReadAsync(id);
+        Assert.Equal([ProductBadge.Sale, ProductBadge.LowStock], card.Badges);
+        Assert.Equal(3, card.LowStockLeft);
+        var json = JsonSerializer.Serialize(card, JsonSerializerOptions.Web);
+        Assert.DoesNotContain("costPrice", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("stockQuantity", json, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("\"quantity\"", json, StringComparison.OrdinalIgnoreCase);
+
+        var current = (await _owner.GetAsync($"/products/{id}")).Ok().Json;
+        var variant = Id(current.GetProperty("variants")[1]);
+        (await _owner.PostAsync($"/variants/{variant}/stock-adjust", new { change = 38, reason = "Restock", note = (string?)null })).Ok();
+        var restocked = await ReadAsync(id);
+        Assert.Equal([ProductBadge.Sale, ProductBadge.New], restocked.Badges);
+        Assert.Null(restocked.LowStockLeft);
     }
 
     [Fact]
@@ -68,6 +100,7 @@ public sealed class ProductCardTests(Backing backing) : IAsyncLifetime
         Assert.False(soldOut.HasVariants);
         Assert.Null(soldOut.DefaultVariantId);
         Assert.Equal([ProductBadge.SoldOut, ProductBadge.New], soldOut.Badges);
+        Assert.Null(soldOut.LowStockLeft);
 
         var saved = (await _owner.PutAsync($"/products/{id}/variants",
             new VariantsBody(Version(product), [], [], [new(null, null, 5)]))).Ok().Json;

@@ -43,6 +43,7 @@ const products: components["schemas"]["ProductCardView"][] = Array.from({ length
   badges: [],
   inStock: true,
   hasVariants: false,
+  lowStockLeft: null,
   defaultVariantId: null,
 }));
 const section = {

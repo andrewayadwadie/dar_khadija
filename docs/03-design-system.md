@@ -64,7 +64,11 @@ Rebuild them as typed React components in the storefront (`packages/ui`) using `
 
 Icons: custom set on a 24px grid, 1.75 stroke, round caps (bag, heart, search, user, menu, close, plus, minus, check, chevron-down, chevron-end, arrow-end, truck, trash, info, alert, hanger, filter, star, sun, moon, globe). Extra icons: Lucide at stroke-width 1.75. `chevron-end`/`arrow-end` mirror in RTL.
 
+**Variant picker surfaces.** A bottom Drawer uses the native modal dialog, a handle, and safe-area padding. It scrolls internally and returns focus to its trigger. The desktop Popover anchors to its trigger at the inline edge, flips when space is limited, and closes on Escape or an outside press. Both surfaces use `surface-raised` and appear in the storefront gallery. Unavailable size tiles have a dashed border, struck-through text, and a spoken sold-out label.
+
 **Product card media.** The cover and up to four alternate pictures share a 3:4 frame with `radius-md` on `surface-brand`. The brand pattern and hanger fill the frame when a picture is missing. Hover loads the alternatives and fades to the second picture. Moving across the frame previews pictures in reading order. On touch screens, horizontal swipes advance in that direction and vertical gestures scroll the page. Dot buttons select pictures in either mode. Arrow keys move focus and selection, the current dot uses `aria-current`, and a polite announcement gives the localized position. Reduced motion swaps pictures without a cross-fade. The storefront gallery includes a multi-picture example.
+
+**Product card badges.** At most two badges stack in the top start corner of the picture, in priority order: Sold out > Sale > Low stock > New > Best seller. Sale reads "−٢٠٪" / "−20%" (`sale` tone). Low stock reads "بقي ٣ قطع فقط" / "Only 3 left" (`warning` tone) and appears only when the product's total stock is above 0 and below the low-stock setting. New uses `new` and Best seller `hot`. A sold-out card shows only the "نفدت الكمية" notice in place of the price. The old price is struck through with a screen-reader "was" before it; stars appear from 3 ratings; four colour dots, then "+N".
 
 ## 7. Bilingual and theming rules
 - URLs `/ar/...` and `/en/...`; server renders `<html lang dir>`. Logical CSS only.

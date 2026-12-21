@@ -52,6 +52,18 @@ internal sealed class CatalogEndpoints : IEndpointGroup
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        api.MapGet("/products/{id:int}/variants/availability", async (
+                    int id,
+                    [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.QueryAsync(new GetVariantAvailability(context.Language(), id), token)).ToHttpResult())
+            .WithName("getVariantAvailability")
+            .WithTags("Storefront")
+            .WithSummary("Available options and variants for a visible product")
+            .Produces<VariantAvailabilityView>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         api.MapGet("/products/best-sellers", async (
                     [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
                     HttpContext context, IDispatcher dispatcher, CancellationToken token,

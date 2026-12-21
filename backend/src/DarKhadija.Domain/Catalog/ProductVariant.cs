@@ -51,6 +51,9 @@ public sealed class ProductVariant : Entity<int>, IAudited
 
     public bool IsDefault => ColorId is null && SizeId is null;
 
+    public int? LowStockCount(int threshold) =>
+        IsActive && !IsRetired && StockQuantity > 0 && StockQuantity < threshold ? StockQuantity : null;
+
     /// <summary>The reasons an admin can give. Orders and their cancellations (011) move stock on their own.</summary>
     public static bool IsAdminReason(StockReason reason) =>
         reason is StockReason.Restock or StockReason.Damage or StockReason.Correction or StockReason.Return;

@@ -59,6 +59,7 @@ const product = (id: number): components["schemas"]["ProductCardView"] => ({
   badges: [],
   inStock: true,
   hasVariants: false,
+  lowStockLeft: null,
   defaultVariantId: null,
 });
 

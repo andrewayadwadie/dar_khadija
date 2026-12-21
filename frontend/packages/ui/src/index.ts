@@ -23,6 +23,7 @@ export { LanguageSwitch, type LanguageSwitchProps } from "./components/LanguageS
 export { Menu, type MenuItem, type MenuProps } from "./components/Menu";
 export { Modal, type ModalProps } from "./components/Modal";
 export { OrderSummary, type OrderSummaryProps } from "./components/OrderSummary";
+export { Popover, type PopoverProps } from "./components/Popover";
 export { Price, type PriceProps } from "./components/Price";
 export { ProductCard, type ProductCardProps } from "./components/ProductCard";
 export type { ProductCardImage } from "./components/ProductCardMedia";
@@ -61,3 +62,5 @@ export { strings } from "./locale/strings";
 export { theme, type ThemeName, useTheme } from "./theme/theme";
 export { ThemeScript } from "./theme/ThemeScript";
 export { cx } from "./cx";
+
+export { useTouchControls } from "./use-touch-controls";

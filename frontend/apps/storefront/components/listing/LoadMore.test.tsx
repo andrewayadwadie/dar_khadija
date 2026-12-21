@@ -7,6 +7,7 @@ import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import ar from "../../../../packages/i18n/src/messages/ar.json";
+import { ShopProvider } from "@/lib/shop/ShopProvider";
 import { LoadMore } from "./LoadMore";
 
 type Product = components["schemas"]["ProductCardView"];
@@ -27,6 +28,7 @@ const product = (id: number): Product => ({
   badges: [],
   inStock: true,
   hasVariants: false,
+  lowStockLeft: null,
   defaultVariantId: null,
 });
 
@@ -88,22 +90,24 @@ function show({
   render(
     <NextIntlClientProvider locale="ar" messages={ar} timeZone="Africa/Cairo">
       <QueryClientProvider client={client}>
-        <NuqsTestingAdapter
-          searchParams={page > 1 ? { page: String(page) } : {}}
-          onUrlUpdate={(event) => updates.push(event)}
-        >
-          <LoadMore
-            locale="ar"
-            query={{ category: "abayas" }}
-            path="/ar/c/abayas"
-            total={total}
-            shown={shown}
-            label="القطع"
-            {...props}
+        <ShopProvider>
+          <NuqsTestingAdapter
+            searchParams={page > 1 ? { page: String(page) } : {}}
+            onUrlUpdate={(event) => updates.push(event)}
           >
-            {items}
-          </LoadMore>
-        </NuqsTestingAdapter>
+            <LoadMore
+              locale="ar"
+              query={{ category: "abayas" }}
+              path="/ar/c/abayas"
+              total={total}
+              shown={shown}
+              label="القطع"
+              {...props}
+            >
+              {items}
+            </LoadMore>
+          </NuqsTestingAdapter>
+        </ShopProvider>
       </QueryClientProvider>
     </NextIntlClientProvider>,
   );

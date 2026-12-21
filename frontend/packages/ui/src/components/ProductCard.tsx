@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
 import { Badge, type BadgeProps } from "./Badge";
@@ -22,13 +23,16 @@ export interface ProductCardProps {
   href?: string;
   category?: string;
   compareAt?: number;
-  badge?: { tone: BadgeProps["tone"]; label: string };
+  /** Badges in priority order; only the first two are drawn. */
+  badges?: { tone: BadgeProps["tone"]; label: string }[];
   rating?: { value: number; count?: number };
   colors?: ColorOption[];
   moreColors?: number;
   wished?: boolean;
   onWish?: (wished: boolean) => void;
+  wishAction?: ReactNode;
   onAdd?: () => void;
+  addAction?: ReactNode;
   addLabel?: string;
   soldOut?: boolean;
   currency?: string;
@@ -36,6 +40,7 @@ export interface ProductCardProps {
 }
 
 const MAX_COLORS = 4;
+const MAX_BADGES = 2;
 
 export function ProductCard({
   name,
@@ -48,13 +53,15 @@ export function ProductCard({
   href = "#",
   category,
   compareAt,
-  badge,
+  badges = [],
   rating,
   colors = [],
   moreColors = 0,
   wished = false,
   onWish,
+  wishAction,
   onAdd,
+  addAction,
   addLabel,
   soldOut,
   currency,
@@ -74,34 +81,54 @@ export function ProductCard({
         sizes={sizes}
         eager={eager}
       >
-        {badge && (
-          <div className="pointer-events-none absolute start-3 top-3">
-            <Badge tone={badge.tone}>{badge.label}</Badge>
+        {badges.length > 0 && (
+          <div className="pointer-events-none absolute start-3 top-3 flex flex-col items-start gap-1.5">
+            {badges.slice(0, MAX_BADGES).map(({ tone, label }) => (
+              <Badge key={label} tone={tone}>
+                {label}
+              </Badge>
+            ))}
           </div>
         )}
-        {onWish && (
-          <IconButton
-            icon="heart"
-            variant="soft"
-            size="sm"
-            active={wished}
-            label={t(wished ? "wishRemove" : "wishAdd")}
-            onClick={() => onWish(!wished)}
-            className="absolute! end-2 top-2"
-          />
+        {wishAction ? (
+          <div className="absolute end-2 top-2">{wishAction}</div>
+        ) : (
+          onWish && (
+            <IconButton
+              icon="heart"
+              variant="soft"
+              size="sm"
+              active={wished}
+              label={t(wished ? "wishRemove" : "wishAdd")}
+              onClick={() => onWish(!wished)}
+              className="absolute! end-2 top-2"
+            />
+          )
         )}
-        {onAdd && !soldOut && (
-          // Touch screens have no hover: there she adds it on the product page.
+        {addAction ? (
           <div
             className={cx(
-              "absolute inset-x-3 opacity-0 transition duration-base group-focus-within/card:opacity-100 group-hover/card:opacity-100 motion-safe:translate-y-2 motion-safe:group-focus-within/card:translate-y-0 motion-safe:group-hover/card:translate-y-0 [@media(hover:none)]:hidden",
+              "pointer-events-none absolute inset-x-3 flex justify-end group-focus-within/card:opacity-100 group-hover/card:opacity-100 motion-safe:transition-[opacity,translate] motion-safe:duration-base [@media(hover:hover)]:opacity-0 motion-safe:[@media(hover:hover)]:translate-y-2 motion-safe:group-hover/card:translate-y-0 motion-safe:group-focus-within/card:translate-y-0",
               images.length > 1 ? "bottom-10" : "bottom-3",
             )}
           >
-            <Button size="sm" block iconStart="bag" onClick={onAdd}>
-              {addLabel ?? t("addToBag")}
-            </Button>
+            {addAction}
           </div>
+        ) : (
+          onAdd &&
+          !soldOut && (
+            // Touch screens have no hover: there she adds it on the product page.
+            <div
+              className={cx(
+                "absolute inset-x-3 opacity-0 transition duration-base group-focus-within/card:opacity-100 group-hover/card:opacity-100 motion-safe:translate-y-2 motion-safe:group-focus-within/card:translate-y-0 motion-safe:group-hover/card:translate-y-0 [@media(hover:none)]:hidden",
+                images.length > 1 ? "bottom-10" : "bottom-3",
+              )}
+            >
+              <Button size="sm" block iconStart="bag" onClick={onAdd}>
+                {addLabel ?? t("addToBag")}
+              </Button>
+            </div>
+          )
         )}
       </ProductCardMedia>
       <div className="grid justify-items-start gap-1.5">

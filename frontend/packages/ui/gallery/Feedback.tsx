@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
-import { Alert, type AlertProps, Button, Drawer, Modal, Skeleton, Toast } from "../src";
+import { useRef, useState } from "react";
+import { Alert, type AlertProps, Button, Drawer, Modal, Popover, Skeleton, Toast } from "../src";
 import { Example, Group, useSample } from "./Example";
 
 export function Feedback() {
   const text = useSample();
-  const [open, setOpen] = useState<"toast" | "modal" | "drawer">();
+  const [open, setOpen] = useState<"toast" | "modal" | "drawer" | "sheet" | "popover">();
+  const popoverAnchor = useRef<HTMLSpanElement>(null);
   const close = () => setOpen(undefined);
 
   return (
@@ -62,6 +63,32 @@ export function Feedback() {
             </Button>
           </div>
         </Drawer>
+      </Example>
+      <Example name="Bottom drawer">
+        <Button variant="outline" onClick={() => setOpen("sheet")}>
+          {text.sizeGuide}
+        </Button>
+        <Drawer open={open === "sheet"} onClose={close} label={text.sizeGuide} side="bottom">
+          <div className="p-6">
+            <Button variant="outline" onClick={close}>
+              {text.cancel}
+            </Button>
+          </div>
+        </Drawer>
+      </Example>
+      <Example name="Popover">
+        <span ref={popoverAnchor}>
+          <Button variant="outline" onClick={() => setOpen("popover")}>
+            {text.applied}
+          </Button>
+        </span>
+        <Popover anchor={popoverAnchor} open={open === "popover"} onClose={close} label={text.size}>
+          <div className="p-4">
+            <Button variant="outline" onClick={close}>
+              {text.cancel}
+            </Button>
+          </div>
+        </Popover>
       </Example>
       <Example name="Skeleton" className="grid gap-3">
         <Skeleton className="h-6 w-1/2" />

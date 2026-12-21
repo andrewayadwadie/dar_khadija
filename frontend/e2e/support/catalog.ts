@@ -113,7 +113,16 @@ export async function makeProduct(
     stock,
     picture = false,
     publish = false,
-  }: { stock: number; picture?: boolean; publish?: boolean },
+    price = 1250,
+    compareAtPrice = null,
+  }: {
+    stock: number;
+    picture?: boolean;
+    publish?: boolean;
+    price?: number;
+    /** An old price above `price` puts the product on sale. */
+    compareAtPrice?: number | null;
+  },
 ) {
   const [type] = (await read<Lookup[]>(page, "/lookups/product-types")).filter((l) => l.isActive);
   const [age] = (await read<Lookup[]>(page, "/lookups/age-groups")).filter((l) => l.isActive);
@@ -152,7 +161,8 @@ export async function makeProduct(
     categoryId,
     productTypeId: type?.id,
     ageGroupId: age?.id,
-    price: 1250,
+    price,
+    compareAtPrice,
   });
   expect(made.ok(), `make ${name.en}: ${await made.text()}`).toBe(true);
   const { id } = (await made.json()) as { id: number };

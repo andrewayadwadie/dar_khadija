@@ -154,6 +154,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}/variants/availability": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Available options and variants for a visible product */
+        get: operations["getVariantAvailability"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/best-sellers": {
         parameters: {
             query?: never;
@@ -1295,6 +1312,19 @@ export interface components {
             };
             ip: null | string;
         };
+        AvailableColor: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            hex: string;
+            available: boolean;
+        };
+        AvailableSize: {
+            /** Format: int32 */
+            id: number;
+            code: string;
+            available: boolean;
+        };
         BeginTwoFactorSetup: {
             challengeToken?: null | string;
         };
@@ -1876,6 +1906,8 @@ export interface components {
             /** Format: int32 */
             ratingCount: number;
             badges: components["schemas"]["ProductBadge"][];
+            /** Format: int32 */
+            lowStockLeft: null | number;
             inStock: boolean;
             hasVariants: boolean;
             /** Format: int32 */
@@ -2307,6 +2339,25 @@ export interface components {
             /** Format: int32 */
             height: number;
         };
+        VariantAvailabilityView: {
+            options: components["schemas"]["VariantOptions"];
+            variants: components["schemas"]["VariantChoice"][];
+        };
+        VariantChoice: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            colorId: null | number;
+            /** Format: int32 */
+            sizeId: null | number;
+            inStock: boolean;
+            /** Format: int32 */
+            lowStockCount?: null | number;
+        };
+        VariantOptions: {
+            colors: components["schemas"]["AvailableColor"][];
+            sizes: components["schemas"]["AvailableSize"][];
+        };
         VariantRowInput: {
             /** Format: int32 */
             colorId: null | number;
@@ -2638,6 +2689,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PagedListOfProductCardView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getVariantAvailability: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VariantAvailabilityView"];
                 };
             };
             /** @description Bad Request */

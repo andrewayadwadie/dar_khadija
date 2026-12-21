@@ -1,6 +1,6 @@
 import { formatNumber, type Locale } from "@dar-khadija/i18n";
 import { Reveal } from "@dar-khadija/motion";
-import { AnnouncementBar, Footer, Header, SkipLink } from "@dar-khadija/ui";
+import { AnnouncementBar, Footer, SkipLink } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
 import { getCategories, getPublicSettings } from "@/lib/api";
@@ -8,6 +8,7 @@ import { type PageKey, pagePath, policyKeys } from "@/lib/tags";
 import { HomeSkeleton } from "./home/HomeSkeleton";
 import { ListingSkeleton } from "./listing/ListingSkeleton";
 import { OrderOnWhatsApp } from "./OrderOnWhatsApp";
+import { ShopHeader } from "./ShopHeader";
 
 /** Announcement bar, header, main and footer. The categories and announcement come from the API. */
 export async function Shell({ locale, children }: { locale: Locale; children: ReactNode }) {
@@ -46,7 +47,8 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
       {announcement && (
         <AnnouncementBar href={announcementHref ?? undefined}>{announcement.text}</AnnouncementBar>
       )}
-      <Header
+      <ShopHeader
+        locale={locale}
         homeHref={to("")}
         nav={[
           { label: t("nav.home"), href: to("") },

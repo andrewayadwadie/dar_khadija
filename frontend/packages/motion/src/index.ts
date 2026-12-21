@@ -1,3 +1,4 @@
+export { animate } from "motion";
 export { FlutterLogo } from "./FlutterLogo";
 export { HoverTitle, type HoverTitleProps } from "./HoverTitle";
 export { MagneticButton } from "./MagneticButton";

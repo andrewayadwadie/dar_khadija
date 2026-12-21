@@ -26,6 +26,21 @@ public class ValueObjectTests
         Assert.Equal(Money.Create(10.5m).Value, Money.Create(10.50m).Value);
 
     [Fact]
+    public void Money_compares_by_amount_and_no_amount_is_lowest()
+    {
+        var less = Money.Create(99.99m).Value;
+        var more = Money.Create(100m).Value;
+        Assert.True(more > less);
+        Assert.True(less < more);
+        Assert.True(more >= Money.Create(100.00m).Value);
+        Assert.True(less <= more);
+        Assert.False(less > more);
+        Assert.True(less > null);
+        Assert.False(null > less);
+        Assert.True(more.CompareTo(less) > 0);
+    }
+
+    [Fact]
     public void LocalizedText_trims_both_languages()
     {
         var text = LocalizedText.Create("  فستان سهرة ", " Evening dress ", 50).Value;

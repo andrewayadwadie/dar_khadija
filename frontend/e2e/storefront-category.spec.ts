@@ -1,4 +1,4 @@
-import { devices, expect, type Locator, test } from "@playwright/test";
+import { devices, expect, type Locator, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { addProductPicture, api, makeCategory, makeProduct, read } from "./support/catalog";
 import { dashboardUrl, signIn } from "./support/dashboard";
@@ -285,5 +285,230 @@ test("Arabic category lists its own and its child's products and Load more keeps
       expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
     expect((await api(page, "DELETE", `/categories/${childId}`)).ok()).toBe(true);
     expect((await api(page, "DELETE", `/categories/${parentId}`)).ok()).toBe(true);
+  }
+});
+
+test("category cards keep favourites and add available variants to the bag", async ({
+  browser,
+  page,
+}) => {
+  test.slow();
+  await signIn(page);
+  const run = Date.now().toString(36);
+  const categoryId = await makeCategory(
+    page,
+    "فساتين للإضافة السريعة",
+    `Quick add dresses ${run}`,
+    false,
+  );
+  const ids: number[] = [];
+  try {
+    const simple = await makeProduct(
+      page,
+      categoryId,
+      { ar: "فستان بدون مقاس", en: `One size ${run}` },
+      { stock: 5, picture: true, publish: true },
+    );
+    ids.push(simple);
+    const sized = await makeProduct(
+      page,
+      categoryId,
+      { ar: "فستان بمقاسات", en: `Sizes ${run}` },
+      { stock: 0, picture: true },
+    );
+    ids.push(sized);
+
+    const { rowVersion } = await read<components["schemas"]["ProductView"]>(
+      page,
+      `/products/${sized}`,
+    );
+    const sizes = await read<{ id: number; code: string; isActive: boolean }[]>(
+      page,
+      "/lookups/sizes",
+    );
+    const small = sizes.find((size) => size.code === "S" && size.isActive);
+    const medium = sizes.find((size) => size.code === "M" && size.isActive);
+    if (!small || !medium) throw new Error("The fixture needs the S and M sizes");
+    const saved = await api(page, "PUT", `/products/${sized}/variants`, {
+      rowVersion,
+      colorIds: [],
+      sizeIds: [small.id, medium.id],
+      rows: [
+        { colorId: null, sizeId: small.id, sku: null, stockQuantity: 3, isActive: true },
+        { colorId: null, sizeId: medium.id, sku: null, stockQuantity: 0, isActive: true },
+      ],
+    });
+    expect(saved.ok(), await saved.text()).toBe(true);
+    const published = await api(page, "POST", `/products/${sized}/publish`);
+    expect(published.ok(), await published.text()).toBe(true);
+    const { slug } = await read<CategoryView>(page, `/categories/${categoryId}`);
+
+    for (const [device, reducedMotion] of [
+      ["Desktop Chrome", "no-preference"],
+      ["Pixel 7", "reduce"],
+    ] as const) {
+      await test.step(device, async () => {
+        const context = await browser.newContext({
+          ...devices[device],
+          colorScheme: "light",
+          reducedMotion,
+        });
+        try {
+          const store = await context.newPage();
+          await store.goto(`${storefront}/ar/c/${slug}`);
+          const card = (name: string) =>
+            store
+              .getByRole("article")
+              .filter({ has: store.getByRole("link", { name, exact: true }) });
+          const plain = card("فستان بدون مقاس");
+          const choice = card("فستان بمقاسات");
+          const heart = plain.getByRole("button", { name: /فستان بدون مقاس/ });
+          await heart.click();
+          await expect(heart).toHaveAttribute("aria-pressed", "true");
+          await store.reload();
+          await expect(heart).toHaveAttribute("aria-pressed", "true");
+
+          if (device === "Desktop Chrome") await plain.hover();
+          await plain.getByRole("button", { name: "أضيفي إلى الحقيبة" }).click();
+          await expect(store.getByRole("link", { name: "الحقيبة ١" })).toBeVisible();
+          if (reducedMotion === "reduce") {
+            await expect(store.locator("[data-cart-flight]")).toHaveCount(0);
+          } else {
+            await expect(store.locator("[data-cart-flight]")).toBeVisible();
+          }
+
+          if (device === "Desktop Chrome") await choice.hover();
+          await choice.getByRole("button", { name: "أضيفي إلى الحقيبة" }).click();
+          const sheet = store.getByRole("dialog", { name: "اختاري الخيارات" });
+          await expect(sheet.getByRole("radio", { name: /M/ })).toBeDisabled();
+          await expect(sheet.getByRole("button", { name: "أضيفي", exact: true })).toBeDisabled();
+          await sheet.getByRole("radio", { name: "S", exact: true }).check();
+          await sheet.getByRole("button", { name: "أضيفي", exact: true }).click();
+          await expect(store.getByRole("link", { name: "الحقيبة ٢" })).toBeVisible();
+          await expect(sheet).toBeHidden();
+        } finally {
+          await context.close();
+        }
+      });
+    }
+  } finally {
+    for (const id of ids) expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
+    expect((await api(page, "DELETE", `/categories/${categoryId}`)).ok()).toBe(true);
+  }
+});
+
+/** The address's query as a plain object, whatever order nuqs wrote it in. */
+const queryOf = (page: Page) => Object.fromEntries(new URL(page.url()).searchParams);
+
+test("sort and quick chips stay in the address, Load more keeps them and back restores the list", async ({
+  page,
+}) => {
+  test.slow();
+  await signIn(page);
+  const run = Date.now().toString(36);
+  const categoryId = await makeCategory(page, "فساتين للترتيب", `Sorted dresses ${run}`, false);
+  const products: number[] = [];
+  /** In the dashboard's order. Each costs less than the one before, and all but the last four are on sale. */
+  const names: string[] = [];
+
+  try {
+    for (let i = 1; i <= 30; i++) {
+      const price = 2000 - i * 10;
+      products.push(
+        await makeProduct(
+          page,
+          categoryId,
+          { ar: `فستان ${i}`, en: `Sorted dress ${run} ${i}` },
+          {
+            stock: 8,
+            picture: true,
+            publish: true,
+            price,
+            compareAtPrice: i <= 26 ? price + 200 : null,
+          },
+        ),
+      );
+      names.push(`فستان ${i}`);
+    }
+    // The cheapest of all, on sale, but sold out: last under every sort.
+    products.push(
+      await makeProduct(
+        page,
+        categoryId,
+        { ar: "فستان نفد", en: `Sorted dress ${run} sold out` },
+        { stock: 0, picture: true, publish: true, price: 100, compareAtPrice: 300 },
+      ),
+    );
+    const category = await read<CategoryView>(page, `/categories/${categoryId}`);
+    const path = `${storefront}/ar/c/${category.slug}`;
+    const grid = page.getByRole("list", { name: "القطع" });
+    const sort = page.getByRole("combobox", { name: "ترتيب حسب" });
+    const onSale = page
+      .getByRole("group", { name: "تصفية سريعة" })
+      .getByRole("button", { name: "تخفيضات" });
+    const cheapestFirst = [...names].reverse();
+
+    await test.step("the dashboard's order by default", async () => {
+      await inStore(page, path, async () => {
+        await expect(page.getByText("٣١ قطعة")).toBeVisible({ timeout: 2000 });
+      });
+      await expect(sort).toHaveValue("recommended");
+      expect(await cardNames(grid)).toEqual(names.slice(0, 24));
+    });
+
+    await test.step("price low to high puts the sold-out piece last and is in the address", async () => {
+      // As a shopper's own click or key would, which also focuses the select.
+      await sort.focus();
+      await sort.selectOption("price_asc");
+      await expect(page).toHaveURL(`${path}?sort=price_asc`);
+      await expect(grid.locator("article h2").first()).toHaveText("فستان 30");
+      expect(await cardNames(grid)).toEqual(cheapestFirst.slice(0, 24));
+      await expect(sort).toBeFocused();
+    });
+
+    await test.step("On sale narrows the list and keeps the sort", async () => {
+      await onSale.click();
+      await expect(onSale).toHaveAttribute("aria-pressed", "true");
+      await expect(page.getByText("٢٧ قطعة")).toBeVisible();
+      await expect(onSale).toBeFocused();
+      expect(queryOf(page)).toEqual({ sort: "price_asc", onSale: "true" });
+      await expect(grid.locator("article h2").first()).toHaveText("فستان 26");
+      await expect(page.getByRole("link", { name: "عرض المزيد" })).toHaveAttribute(
+        "href",
+        `/ar/c/${category.slug}?sort=price_asc&onSale=true&page=2`,
+      );
+    });
+
+    await test.step("Load more keeps the sort and the chip", async () => {
+      await page.getByRole("link", { name: "عرض المزيد" }).click();
+      await expect(grid.getByRole("article")).toHaveCount(27);
+      expect(queryOf(page)).toEqual({ sort: "price_asc", onSale: "true", page: "2" });
+      expect(await cardNames(grid)).toEqual([...cheapestFirst.slice(4), "فستان نفد"]);
+    });
+
+    await test.step("back brings the list from before the chip, then from before the sort", async () => {
+      await page.goBack();
+      await expect(page).toHaveURL(`${path}?sort=price_asc`);
+      await expect(onSale).toHaveAttribute("aria-pressed", "false");
+      await expect(page.getByText("٣١ قطعة")).toBeVisible();
+      await expect(grid.locator("article h2").first()).toHaveText("فستان 30");
+
+      await page.goBack();
+      await expect(page).toHaveURL(path);
+      await expect(sort).toHaveValue("recommended");
+      await expect(grid.locator("article h2").first()).toHaveText("فستان 1");
+    });
+
+    await test.step("an address with the sort and chip draws the same list on the server", async () => {
+      await page.goto(`${path}?onSale=true&sort=price_asc&page=2`);
+      await expect(grid.getByRole("article")).toHaveCount(27);
+      await expect(onSale).toHaveAttribute("aria-pressed", "true");
+      await expect(sort).toHaveValue("price_asc");
+      await expect(grid.locator("article h2").last()).toHaveText("فستان نفد");
+    });
+  } finally {
+    for (const id of products)
+      expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
+    expect((await api(page, "DELETE", `/categories/${categoryId}`)).ok()).toBe(true);
   }
 });

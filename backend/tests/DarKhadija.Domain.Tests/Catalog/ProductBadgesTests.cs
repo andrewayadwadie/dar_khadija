@@ -27,13 +27,42 @@ public sealed class ProductBadgesTests
     }
 
     [Fact]
-    public void Low_stock_requires_all_sellable_variants_below_the_threshold()
+    public void Low_stock_counts_the_total_of_sellable_variants_below_the_threshold()
     {
-        VariantStock[] variants = [new(1, 0, true, false), new(2, 4, true, false), new(3, 10, false, false), new(4, 10, true, true)];
-        var result = ProductBadges.For(100, 150, Today, Today, true, 5, variants);
-        Assert.Equal([ProductBadge.Sale, ProductBadge.LowStock, ProductBadge.New, ProductBadge.BestSeller], result.Badges);
+        VariantStock[] variants = [new(1, 0, true, false), new(2, 1, true, false), new(3, 2, true, false), new(4, 10, false, false), new(5, 10, true, true)];
+        var result = ProductBadges.For(100, null, null, Today, false, 5, variants);
+        Assert.Equal([ProductBadge.LowStock], result.Badges);
+        Assert.Equal(3, result.LowStockLeft);
         Assert.True(result.InStock);
-        Assert.Empty(ProductBadges.For(100, null, null, Today, false, 4, variants).Badges);
+
+        var atThreshold = ProductBadges.For(100, null, null, Today, false, 3, variants);
+        Assert.Empty(atThreshold.Badges);
+        Assert.Null(atThreshold.LowStockLeft);
+    }
+
+    [Fact]
+    public void Low_stock_ignores_one_nearly_gone_size_when_the_total_is_high()
+    {
+        VariantStock[] variants = [new(1, 1, true, false), new(2, 20, true, false), new(3, 19, true, false)];
+        var result = ProductBadges.For(100, null, null, Today, false, 5, variants);
+        Assert.DoesNotContain(ProductBadge.LowStock, result.Badges);
+        Assert.Null(result.LowStockLeft);
+    }
+
+    [Fact]
+    public void At_most_two_badges_are_kept_by_priority()
+    {
+        VariantStock[] few = [new(1, 2, true, false)];
+        var lowStock = ProductBadges.For(100, 150, Today, Today, true, 5, few);
+        Assert.Equal([ProductBadge.Sale, ProductBadge.LowStock], lowStock.Badges);
+        Assert.Equal(2, lowStock.LowStockLeft);
+
+        var plenty = ProductBadges.For(100, null, Today, Today, true, 5, [new(1, 10, true, false)]);
+        Assert.Equal([ProductBadge.New, ProductBadge.BestSeller], plenty.Badges);
+
+        var sale = ProductBadges.For(100, 150, Today, Today, true, 5, [new(1, 10, true, false)]);
+        Assert.Equal([ProductBadge.Sale, ProductBadge.New], sale.Badges);
+        Assert.Equal(33, sale.DiscountPercent);
     }
 
     [Fact]
@@ -41,7 +70,8 @@ public sealed class ProductBadgesTests
     {
         VariantStock[] variants = [new(1, 0, true, false), new(2, 10, false, false), new(3, 10, true, true)];
         var result = ProductBadges.For(100, 150, Today, Today, true, 5, variants);
-        Assert.Equal([ProductBadge.SoldOut, ProductBadge.Sale, ProductBadge.New, ProductBadge.BestSeller], result.Badges);
+        Assert.Equal([ProductBadge.SoldOut, ProductBadge.Sale], result.Badges);
+        Assert.Null(result.LowStockLeft);
         Assert.False(result.InStock);
         Assert.Equal([ProductBadge.SoldOut], ProductBadges.For(100, null, null, Today, false, 5, []).Badges);
     }

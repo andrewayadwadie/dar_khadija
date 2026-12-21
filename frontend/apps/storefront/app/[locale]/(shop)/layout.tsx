@@ -16,7 +16,13 @@ export default async function ShopLayout({ children, params }: LayoutProps<"/[lo
     <NextIntlClientProvider
       locale={locale}
       timeZone="Africa/Cairo"
-      messages={{ storefront: { badges: storefront.badges, listing: storefront.listing } }}
+      messages={{
+        storefront: {
+          badges: storefront.badges,
+          listing: storefront.listing,
+          quickAdd: storefront.quickAdd,
+        },
+      }}
     >
       <Providers>
         <Shell locale={locale}>{children}</Shell>

@@ -3,9 +3,17 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { ListingPage } from "@/components/listing/ListingPage";
+import { QuickChips } from "@/components/listing/QuickChips";
+import { SortSelect } from "@/components/listing/SortSelect";
 import { SubcategoryChips } from "@/components/listing/SubcategoryChips";
 import { getCategoryPage, getProducts } from "@/lib/api";
 import { lastPage, readPage, SERVER_PAGES } from "@/lib/listing";
+import {
+  choiceParams,
+  choiceQuery,
+  clearChoicesHref,
+  loadListingChoices,
+} from "@/lib/listing-params";
 import { createListingMetadata } from "@/lib/metadata";
 
 type Props = PageProps<"/[locale]/c/[slug]">;
@@ -39,8 +47,9 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
 }
 
 /**
- * A category with its children's products, in the dashboard's order (006 US1). The address's page says
- * how many pages are shown: the server draws up to five of them and Load more the rest.
+ * A category with its children's products, in the dashboard's order unless the shopper sorts (006 US1,
+ * US5). The address's page says how many pages are shown: the server draws up to five of them and Load
+ * more the rest. The sort and chips in the address apply to every page.
  */
 export default async function CategoryPage({ params, searchParams }: Props) {
   const [{ locale, slug }, search] = await Promise.all([params, searchParams]);
@@ -53,11 +62,13 @@ export default async function CategoryPage({ params, searchParams }: Props) {
   const category = answer?.category;
   if (!category) notFound();
 
+  const choices = loadListingChoices(search);
+  const list = { category: category.slug, ...choiceQuery(choices) };
   const shown = Math.min(page, SERVER_PAGES);
   const [t, ...pages] = await Promise.all([
     getTranslations({ locale, namespace: "storefront" }),
     ...Array.from({ length: shown }, (_, index) =>
-      getProducts(locale, { category: category.slug, categoryId: category.id, page: index + 1 }),
+      getProducts(locale, { ...list, categoryId: category.id, page: index + 1 }),
     ),
   ]);
   // Hidden between the two reads.
@@ -81,9 +92,16 @@ export default async function CategoryPage({ params, searchParams }: Props) {
       title={category.name}
       count={total}
       description={category.description}
-      toolbar={<SubcategoryChips locale={locale} category={category} items={category.children} />}
+      toolbar={
+        <>
+          <SubcategoryChips locale={locale} category={category} items={category.children} />
+          <QuickChips />
+          <SortSelect />
+        </>
+      }
       products={pages.flatMap((each) => each?.items ?? [])}
-      more={{ query: { category: category.slug }, path, total, shown }}
+      more={{ query: list, path, params: choiceParams(choices), total, shown }}
+      clearChoicesHref={clearChoicesHref(path, choices)}
     />
   );
 }

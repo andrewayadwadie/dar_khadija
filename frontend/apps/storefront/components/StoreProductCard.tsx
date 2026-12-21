@@ -2,6 +2,8 @@ import type { components } from "@dar-khadija/api-client";
 import { formatNumber, type Locale } from "@dar-khadija/i18n";
 import { ProductCard } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
+import { FavoriteButton } from "./card/FavoriteButton";
+import { QuickAdd } from "./card/QuickAdd";
 import { storedImageOptions } from "./StoredImage";
 
 type Product = components["schemas"]["ProductCardView"];
@@ -32,27 +34,31 @@ export function StoreProductCard({
     alt: alt || product.name,
     blurDataURL: lqip,
   }));
-  const first = product.badges[0];
-  // ProductCard already replaces the price with the sold-out notice.
-  const badge =
-    first && first !== "SoldOut"
-      ? {
-          tone: tones[first],
-          label:
-            first === "Sale" && product.discountPercent
-              ? t("discount", {
-                  percent: formatNumber(product.discountPercent / 100, locale, {
-                    style: "percent",
-                  }),
-                })
-              : t(first),
-        }
-      : undefined;
+  // The server sends at most two, in priority order. A sold-out card shows only the notice
+  // ProductCard puts in place of the price: a discount on something she cannot buy is noise.
+  const badges = product.inStock
+    ? product.badges.flatMap((badge) =>
+        badge === "SoldOut" ? [] : [{ tone: tones[badge], label: badgeLabel(badge) }],
+      )
+    : [];
 
+  function badgeLabel(badge: Exclude<Product["badges"][number], "SoldOut">) {
+    if (badge === "Sale" && product.discountPercent) {
+      const percent = formatNumber(product.discountPercent / 100, locale, { style: "percent" });
+      return t("discount", { percent });
+    }
+    if (badge === "LowStock" && product.lowStockLeft) {
+      const left = formatNumber(product.lowStockLeft, locale);
+      return t("lowStockLeft", { count: product.lowStockLeft, left });
+    }
+    return t(badge);
+  }
+
+  const href = `/${locale}/p/${product.slug}`;
   return (
     <ProductCard
       locale={locale}
-      href={`/${locale}/p/${product.slug}`}
+      href={href}
       name={product.name}
       headingLevel={headingLevel}
       category={product.categoryName}
@@ -62,7 +68,20 @@ export function StoreProductCard({
       sizes={sizes}
       eager={eager}
       {...storedImageOptions}
-      badge={badge}
+      badges={badges}
+      wishAction={<FavoriteButton productId={product.id} name={product.name} />}
+      addAction={
+        <QuickAdd
+          id={product.id}
+          locale={locale}
+          price={product.price}
+          compareAt={product.compareAtPrice ?? undefined}
+          href={href}
+          inStock={product.inStock}
+          hasVariants={product.hasVariants}
+          defaultVariantId={product.defaultVariantId}
+        />
+      }
       soldOut={!product.inStock}
       colors={product.colors}
       moreColors={product.moreColors}

@@ -25,6 +25,8 @@ export interface ListingPageProps {
   more?: MoreOptions;
   /** Anything else under the grid. */
   footer?: ReactNode;
+  /** When a chip is on: an empty list says nothing matches and leads here, the list without chips. */
+  clearChoicesHref?: string;
 }
 
 /** The frame shared by a category, /new and /best-sellers (006 FR-002, FR-008). */
@@ -39,6 +41,7 @@ export async function ListingPage({
   products,
   more,
   footer,
+  clearChoicesHref,
 }: ListingPageProps) {
   const t = await getTranslations({ locale, namespace: "storefront.listing" });
 
@@ -56,26 +59,31 @@ export async function ListingPage({
         <div
           role="group"
           aria-label={t("toolbar")}
-          className="flex flex-wrap items-center justify-between gap-3"
+          className="flex flex-wrap items-end justify-between gap-3"
         >
           {toolbar}
           {filters}
         </div>
       )}
-      {products.length ? (
-        <>
-          <ProductGrid products={products} locale={locale} label={t("products")} more={more} />
-          {footer}
-        </>
-      ) : (
-        <section className="grid justify-items-center gap-4 rounded-xl bg-surface-sunken px-6 py-16 text-center">
-          <h2 className="font-display text-heading-2 text-ink-heading">{t("empty")}</h2>
-          <p className="max-w-115">{t("emptyLead")}</p>
-          <Button href={`/${locale}/new`} prefetch={false} size="lg">
-            {t("emptyAction")}
-          </Button>
-        </section>
-      )}
+      {/* Dims while a new sort or chip is drawn (ResultsPending). */}
+      <div className="grid gap-8 transition-opacity duration-200 group-has-[[data-results-pending]]/shop:opacity-50 motion-reduce:transition-none">
+        {products.length ? (
+          <>
+            <ProductGrid products={products} locale={locale} label={t("products")} more={more} />
+            {footer}
+          </>
+        ) : (
+          <section className="grid justify-items-center gap-4 rounded-xl bg-surface-sunken px-6 py-16 text-center">
+            <h2 className="font-display text-heading-2 text-ink-heading">
+              {t(clearChoicesHref ? "noMatch" : "empty")}
+            </h2>
+            <p className="max-w-115">{t(clearChoicesHref ? "noMatchLead" : "emptyLead")}</p>
+            <Button href={clearChoicesHref ?? `/${locale}/new`} prefetch={false} size="lg">
+              {t(clearChoicesHref ? "clearChoices" : "emptyAction")}
+            </Button>
+          </section>
+        )}
+      </div>
     </div>
   );
 }
