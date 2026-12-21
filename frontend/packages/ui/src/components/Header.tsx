@@ -3,8 +3,9 @@
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import logoMark from "../../brand/logo-mark-transparent.png";
+import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
 import { CategoryMenu } from "./CategoryMenu";
 import { HomePending, type NavLink } from "./header-links";
@@ -35,11 +36,34 @@ export interface HeaderProps {
   locale?: Locale;
 }
 
+const emptyNav: NavLink[] = [];
+
+function useHeaderScroll() {
+  const [scroll, setScroll] = useState<"top" | "compact" | "hidden">("top");
+  useEffect(() => {
+    let last = 0;
+    function update() {
+      const y = Math.max(0, window.scrollY);
+      if (y <= 8) {
+        last = y;
+        setScroll("top");
+      } else if (y < last - 6 || y > last + 6) {
+        setScroll(y > last && y > 72 ? "hidden" : "compact");
+        last = y;
+      }
+    }
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+  return scroll;
+}
+
 export function Header({
   logoSrc = logoMark,
   brandName,
   homeHref,
-  nav = [],
+  nav = emptyNav,
   menuLinks = [],
   searchHref,
   accountHref,
@@ -56,73 +80,97 @@ export function Header({
   const pathname = usePathname();
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
-  const links = nav.map((link) => ({ ...link, active: link.active ?? link.href === pathname }));
+  const [desktopOpen, setDesktopOpen] = useState(false);
+  const scroll = useHeaderScroll();
+  const shown = scroll === "hidden" && (menuOpen || desktopOpen) ? "compact" : scroll;
+  const links = useMemo(
+    () => nav.map((link) => ({ ...link, active: link.active ?? link.href === pathname })),
+    [nav, pathname],
+  );
 
   return (
-    <header className="sticky top-0 z-sticky border-b border-line bg-surface-raised">
-      <div className="relative mx-auto flex h-15 max-w-max items-center gap-2 px-4 xl:h-(--header-height) xl:gap-6 xl:px-6">
-        <IconButton
-          icon="menu"
-          label={t("menu")}
-          aria-haspopup="dialog"
-          className="xl:hidden"
-          onClick={() => setMenuOpen(true)}
-        />
-        <Link
-          href={homeHref}
-          className="inline-flex items-center shrink-0 gap-2 font-display text-[17px] leading-7 font-bold whitespace-nowrap text-ink-heading xl:text-[20px]"
+    <header data-scroll={shown} className="group/header sticky top-0 z-sticky">
+      <div
+        className={cx(
+          "border-b border-line bg-surface-raised motion-safe:transition-transform motion-safe:duration-base",
+          shown === "hidden" && "-translate-y-full focus-within:translate-y-0",
+          shown === "compact" && "-translate-y-2",
+        )}
+      >
+        <div
+          className={cx(
+            "relative mx-auto flex h-15 max-w-max items-center gap-2 px-4 xl:h-(--header-height) xl:gap-6 xl:px-6 motion-safe:transition-transform motion-safe:duration-base",
+            shown === "compact" && "translate-y-1",
+          )}
         >
-          <Image
-            src={logoSrc}
-            alt=""
-            width={38}
-            height={52}
-            preload
-            className="h-10 w-auto xl:h-13"
-          />
-          <HomePending />
-          <span className="max-[359px]:sr-only">{brandName ?? t("brandName")}</span>
-        </Link>
-
-        <CategoryMenu links={links} homeHref={homeHref} locale={locale} />
-
-        <div className="ms-auto flex min-w-0 items-center gap-1 xl:shrink-0 xl:justify-end">
           <IconButton
-            icon="search"
-            label={t("search")}
-            href={searchHref}
-            className="max-sm:hidden xl:hidden"
+            icon="menu"
+            label={t("menu")}
+            aria-haspopup="dialog"
+            className="xl:hidden"
+            onClick={() => setMenuOpen(true)}
           />
-          <form
-            role="search"
-            action={searchHref}
-            className="me-2 hidden h-10.5 w-32 min-w-0 2xl:w-52 items-center gap-2 rounded-pill bg-surface-sunken px-4 text-ink-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus xl:flex"
+          <Link
+            href={homeHref}
+            className="inline-flex items-center shrink-0 gap-2 font-display text-[17px] leading-7 font-bold whitespace-nowrap text-ink-heading xl:text-[20px]"
           >
-            <Icon name="search" size={18} />
-            <input
-              type="search"
-              name="q"
-              aria-label={t("search")}
-              placeholder={searchPlaceholder ?? t("searchPlaceholder")}
-              className="min-w-0 flex-1 bg-transparent text-label font-normal text-ink text-ellipsis outline-none placeholder:text-ink-subtle"
+            <Image
+              src={logoSrc}
+              alt=""
+              width={38}
+              height={52}
+              preload
+              className="h-10 w-auto xl:h-13"
             />
-          </form>
-          {languageSwitch && <LanguageSwitch variant="compact" />}
-          {themeToggle && <ThemeToggle className="max-md:hidden" />}
-          <IconButton
-            icon="user"
-            label={t("account")}
-            href={accountHref}
-            className="max-md:hidden"
+            <HomePending />
+            <span className="max-[359px]:sr-only">{brandName ?? t("brandName")}</span>
+          </Link>
+
+          <CategoryMenu
+            links={links}
+            homeHref={homeHref}
+            locale={locale}
+            onOpenChange={setDesktopOpen}
           />
-          <IconButton
-            icon="heart"
-            label={t("wishlist")}
-            count={wishCount}
-            href={wishHref}
-            className="max-md:hidden"
-          />
-          <IconButton icon="bag" label={t("bag")} count={cartCount} href={cartHref} />
+
+          <div className="ms-auto flex min-w-0 items-center gap-1 xl:shrink-0 xl:justify-end">
+            <IconButton
+              icon="search"
+              label={t("search")}
+              href={searchHref}
+              className="max-sm:hidden xl:hidden"
+            />
+            <form
+              role="search"
+              action={searchHref}
+              className="me-2 hidden h-10.5 w-32 min-w-0 2xl:w-52 items-center gap-2 rounded-pill bg-surface-sunken px-4 text-ink-muted focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-focus xl:flex"
+            >
+              <Icon name="search" size={18} />
+              <input
+                type="search"
+                name="q"
+                aria-label={t("search")}
+                placeholder={searchPlaceholder ?? t("searchPlaceholder")}
+                className="min-w-0 flex-1 bg-transparent text-label font-normal text-ink text-ellipsis outline-none placeholder:text-ink-subtle"
+              />
+            </form>
+            {languageSwitch && <LanguageSwitch variant="compact" />}
+            {themeToggle && <ThemeToggle className="max-md:hidden" />}
+            <IconButton
+              icon="user"
+              label={t("account")}
+              href={accountHref}
+              className="max-md:hidden"
+            />
+            <IconButton
+              icon="heart"
+              label={t("wishlist")}
+              count={wishCount}
+              href={wishHref}
+              className="max-md:hidden"
+            />
+            <IconButton icon="bag" label={t("bag")} count={cartCount} href={cartHref} />
+          </div>
         </div>
       </div>
 

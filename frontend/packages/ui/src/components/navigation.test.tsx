@@ -1,9 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../locale/LocaleProvider";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { CategoryMenu } from "./CategoryMenu";
+import { Header } from "./Header";
 import { MobileMenu } from "./MobileMenu";
 import { Tabs } from "./Tabs";
 
@@ -113,7 +114,7 @@ describe("desktop category navigation", () => {
 
   it("opens by hover and gives access to both the category and its children", async () => {
     renderMenu();
-    await userEvent.hover(screen.getByRole("link", { name: "فساتين", exact: true }));
+    await userEvent.hover(screen.getByRole("link", { name: /^فساتين$/ }));
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
     expect(screen.getByRole("link", { name: "تسوّقي كل فساتين" })).toHaveAttribute(
       "href",
@@ -142,7 +143,7 @@ describe("desktop category navigation", () => {
 
   it("moves the categories that do not fit into More, including their children", async () => {
     renderMenu(105);
-    expect(screen.queryByRole("link", { name: "فساتين", exact: true })).toBeNull();
+    expect(screen.queryByRole("link", { name: /^فساتين$/ })).toBeNull();
     await userEvent.click(screen.getByRole("button", { name: "المزيد" }));
     expect(screen.getByRole("link", { name: "فساتين" })).toHaveAttribute("href", dresses.href);
     expect(screen.getByRole("link", { name: evening.label })).toHaveAttribute(
@@ -153,10 +154,14 @@ describe("desktop category navigation", () => {
   });
 });
 
-it("expands mobile subcategories under their category and links to favourites", async () => {
+function mockDialog() {
   HTMLDialogElement.prototype.showModal = function () {
     this.setAttribute("open", "");
   };
+}
+
+it("expands mobile subcategories under their category and links to favourites", async () => {
+  mockDialog();
   const close = vi.fn();
   render(
     <MobileMenu
@@ -188,4 +193,41 @@ it("expands mobile subcategories under their category and links to favourites", 
   expect(screen.queryByRole("link", { name: "سهرة" })).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "إغلاق" }));
   expect(close).toHaveBeenCalledOnce();
+});
+
+it("hides on downward scroll, returns compact on upward scroll and stays with the drawer open", async () => {
+  mockDialog();
+  const original = Object.getOwnPropertyDescriptor(window, "scrollY");
+  const scroll = (y: number) => {
+    Object.defineProperty(window, "scrollY", { configurable: true, value: y });
+    fireEvent.scroll(window);
+  };
+  try {
+    scroll(0);
+    render(
+      <Header
+        logoSrc="/logo.png"
+        homeHref="/ar"
+        searchHref="/ar/search"
+        accountHref="/ar/account"
+        wishHref="/ar/favorites"
+        cartHref="/ar/cart"
+        languageSwitch={false}
+        themeToggle={false}
+      />,
+    );
+    const header = screen.getByRole("banner");
+    expect(header).toHaveAttribute("data-scroll", "top");
+    scroll(320);
+    expect(header).toHaveAttribute("data-scroll", "hidden");
+    scroll(280);
+    expect(header).toHaveAttribute("data-scroll", "compact");
+    await userEvent.click(screen.getByRole("button", { name: "القائمة" }));
+    scroll(460);
+    expect(header).toHaveAttribute("data-scroll", "compact");
+    scroll(0);
+    expect(header).toHaveAttribute("data-scroll", "top");
+  } finally {
+    if (original) Object.defineProperty(window, "scrollY", original);
+  }
 });

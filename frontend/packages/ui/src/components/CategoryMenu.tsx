@@ -36,7 +36,7 @@ function CategoryPanel({
       id={id}
       role="region"
       aria-labelledby={triggerId}
-      className="absolute inset-x-0 top-full z-10 max-h-[70dvh] overflow-auto rounded-b-xl border border-line bg-surface-raised px-6 py-5 shadow-lg"
+      className="absolute inset-x-0 top-full group-data-[scroll=compact]/header:-translate-y-1 z-10 max-h-[70dvh] overflow-auto rounded-b-xl border border-line bg-surface-raised px-6 py-5 shadow-lg"
     >
       {children}
     </div>
@@ -64,7 +64,10 @@ export function CategoryMenu({ links, homeHref, locale, onOpenChange }: Category
     if (!container || !measure) return;
     const update = () => {
       const available = container.getBoundingClientRect().width;
-      if (!available) return;
+      if (!available) {
+        setMenu(undefined);
+        return;
+      }
       const gap = parseFloat(getComputedStyle(measure).columnGap) || 0;
       const widths = Array.from(measure.children, (item) => item.getBoundingClientRect().width);
       const more = widths.pop() ?? 0;
