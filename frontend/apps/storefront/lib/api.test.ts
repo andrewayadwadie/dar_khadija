@@ -226,6 +226,15 @@ describe("best sellers", () => {
     const { getBestSellers } = await open();
     expect(await getBestSellers("ar", 1)).toEqual({ items: [], page: 1, pageSize: 24, total: 0 });
   });
+
+  it("does not keep an out-of-range page as the last good copy", async () => {
+    network
+      .mockResolvedValueOnce(Response.json(page([], 3)))
+      .mockRejectedValueOnce(new TypeError("offline"));
+    const { getBestSellers } = await open();
+    expect(await getBestSellers("en", 3)).toEqual(page([], 3));
+    await expect(getBestSellers("en", 3)).rejects.toMatchObject({ code: "NETWORK_ERROR" });
+  });
 });
 
 describe("categories", () => {

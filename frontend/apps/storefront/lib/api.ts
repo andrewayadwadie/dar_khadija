@@ -181,7 +181,9 @@ export const getBestSellers = cache(async (locale: Locale, page: number): Promis
       { params: { query: { lang: locale, page, pageSize: BEST_SELLERS_PAGE_SIZE } } },
     );
     if (!Array.isArray(data?.items)) throw new Error("The API sent no products.");
-    lastGoodBestSellers.set(name, data);
+    // The API returns empty items for a page past the end. Keep fallbacks only
+    // for pages the storefront can render, including an empty first page.
+    if (page === 1 || data.items.length > 0) lastGoodBestSellers.set(name, data);
     return data;
   } catch (error) {
     const known = lastGoodBestSellers.get(name);

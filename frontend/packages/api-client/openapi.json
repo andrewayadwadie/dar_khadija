@@ -422,6 +422,16 @@
           "204": {
             "description": "No Content"
           },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
           "429": {
             "description": "Too Many Requests",
             "content": {
