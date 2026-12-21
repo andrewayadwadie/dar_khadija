@@ -3,6 +3,7 @@ import { Skeleton } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
 import { LISTING_PAGE_SIZE } from "@/lib/listing";
 import { gridClass } from "./grid";
+import { SkeletonCard } from "./SkeletonCard";
 
 /**
  * A listing while it loads: the page frame and a full page of cards in the grid's columns. Each card has
@@ -24,14 +25,7 @@ export async function ListingSkeleton({ locale }: { locale: Locale }) {
       </div>
       <ul className={gridClass} aria-hidden>
         {Array.from({ length: LISTING_PAGE_SIZE }, (_, index) => (
-          <li key={index} data-card className="grid content-start gap-3">
-            <Skeleton className="aspect-product rounded-md" />
-            <div className="grid justify-items-start gap-1.5">
-              <Skeleton className="h-lh w-1/3 text-caption" />
-              <Skeleton className="h-lh w-4/5 text-title" />
-              <Skeleton className="h-lh w-1/4 text-body" />
-            </div>
-          </li>
+          <SkeletonCard key={index} />
         ))}
       </ul>
     </div>

@@ -21,6 +21,12 @@ function Example() {
         locale="ar"
       >
         <button>Small</button>
+        <label>
+          <input type="radio" name="size" /> M
+        </label>
+        <label>
+          <input type="radio" name="size" /> L
+        </label>
       </Popover>
     </>
   );
@@ -41,4 +47,26 @@ it("focuses the popover, mirrors its placement, and restores focus on Escape and
   fireEvent.pointerDown(screen.getByRole("button", { name: "Outside" }));
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(trigger).toHaveFocus();
+});
+
+it("keeps Tab inside the open popover in both directions", async () => {
+  render(<Example />);
+  const user = userEvent.setup();
+  await user.click(screen.getByRole("button", { name: "Choose size" }));
+  const small = screen.getByRole("button", { name: "Small" });
+  const medium = screen.getByRole("radio", { name: "M" });
+  await user.tab();
+  expect(small).toHaveFocus();
+  await user.tab();
+  expect(medium).toHaveFocus();
+  await user.tab();
+  expect(small).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(medium).toHaveFocus();
+  const large = screen.getByRole("radio", { name: "L" });
+  await user.click(large);
+  await user.tab();
+  expect(small).toHaveFocus();
+  await user.tab({ shift: true });
+  expect(large).toHaveFocus();
 });

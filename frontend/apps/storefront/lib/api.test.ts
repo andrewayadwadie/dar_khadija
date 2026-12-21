@@ -269,6 +269,17 @@ describe("a category page", () => {
     expect(await getCategoryPage("ar", "dresses")).toEqual(ar);
     await expect(getCategoryPage("en", "dresses")).rejects.toThrow();
   });
+
+  it("forgets a category once it is not found, so made-up addresses are never kept", async () => {
+    network
+      .mockResolvedValueOnce(Response.json(ar))
+      .mockImplementationOnce(missing)
+      .mockRejectedValue(new TypeError("offline"));
+    const { getCategoryPage } = await open();
+    await getCategoryPage("ar", "dresses");
+    expect(await getCategoryPage("ar", "dresses")).toBeNull();
+    await expect(getCategoryPage("ar", "dresses")).rejects.toThrow();
+  });
 });
 
 describe("a product listing", () => {

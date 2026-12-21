@@ -163,6 +163,39 @@ describe("LoadMore", () => {
     expect(within(grid()).getAllByRole("listitem")).toHaveLength(48);
   });
 
+  it("holds the next page's place with placeholder cards until it is drawn, so nothing moves later", async () => {
+    let release = () => {};
+    network.mockImplementationOnce(
+      (request) =>
+        new Promise((resolve) => {
+          release = () =>
+            resolve(answer(pageOf(Number(new URL(request.url).searchParams.get("page")), 30)));
+        }),
+    );
+    const user = show({ shown: 1, total: 30 });
+    const placeholders = () => grid().querySelectorAll("li[data-card][aria-hidden]");
+    expect(placeholders()).toHaveLength(0);
+    await user.click(more());
+
+    // Only as many as the next page holds: 30 products, 24 already drawn.
+    await waitFor(() => expect(placeholders()).toHaveLength(6));
+    expect(within(grid()).getAllByRole("listitem")).toHaveLength(24);
+    release();
+    await waitFor(() => expect(within(grid()).getAllByRole("listitem")).toHaveLength(30));
+    expect(placeholders()).toHaveLength(0);
+  });
+
+  it("drops the placeholders when the page could not be loaded", async () => {
+    network.mockResolvedValueOnce(
+      answer({ status: 503, title: "Unavailable", code: "UNAVAILABLE" }, 503),
+    );
+    const user = show();
+    await user.click(more());
+
+    await screen.findByRole("alert");
+    expect(grid().querySelectorAll("li[data-card][aria-hidden]")).toHaveLength(0);
+  });
+
   it("moves the focus to the first new card", async () => {
     const user = show();
     await user.click(more());

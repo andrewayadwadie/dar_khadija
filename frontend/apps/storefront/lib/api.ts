@@ -183,8 +183,8 @@ const emptyPage = (): ProductPage => ({
 const isMissing = (error: unknown, code: string) =>
   error instanceof ApiError && (error.code === code || error.code === "VALIDATION_FAILED");
 
-/** Null: the category was hidden or unknown at that time. */
-const lastGoodCategoryPages = new Map<string, CategoryPageAnswer | null>();
+/** Only answers that were found: an address anyone can make up must never grow these. */
+const lastGoodCategoryPages = new Map<string, CategoryPageAnswer>();
 
 /**
  * The top of a category page, or `{ redirectTo }` for an old slug. Null when there is no such visible
@@ -204,7 +204,7 @@ export const getCategoryPage = cache(
       return data;
     } catch (error) {
       if (isMissing(error, "CATEGORY_NOT_FOUND")) {
-        lastGoodCategoryPages.set(name, null);
+        lastGoodCategoryPages.delete(name);
         return null;
       }
       const known = lastGoodCategoryPages.get(name);
@@ -215,7 +215,7 @@ export const getCategoryPage = cache(
   },
 );
 
-const lastGoodProducts = new Map<string, ProductPage | null>();
+const lastGoodProducts = new Map<string, ProductPage>();
 
 /** react's cache compares arguments by identity, so the query and tags arrive as text. */
 const readProducts = cache(async (search: string, tags: string): Promise<ProductPage | null> => {
@@ -230,7 +230,7 @@ const readProducts = cache(async (search: string, tags: string): Promise<Product
     return data;
   } catch (error) {
     if (isMissing(error, "CATEGORY_NOT_FOUND")) {
-      lastGoodProducts.set(search, null);
+      lastGoodProducts.delete(search);
       return null;
     }
     const known = lastGoodProducts.get(search);

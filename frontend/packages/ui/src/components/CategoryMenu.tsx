@@ -167,7 +167,7 @@ export function CategoryMenu({ links, homeHref, locale, onOpenChange }: Category
         aria-hidden="true"
         className="pointer-events-none invisible absolute inset-x-0 top-0 h-0 overflow-hidden"
       >
-        <div ref={ruler} className="flex w-max gap-3 font-medium 2xl:gap-5">
+        <div ref={ruler} className="flex w-[max-content] gap-3 font-medium 2xl:gap-5">
           {links.map((link) => (
             <span className="flex items-center" key={link.href}>
               <FittedLabel label={link.label} />

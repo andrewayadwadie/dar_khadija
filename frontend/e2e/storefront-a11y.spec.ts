@@ -1,6 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page, test } from "@playwright/test";
-import { api, makeCategory, makeProduct } from "./support/catalog";
+import { devices, expect, type Locator, type Page, test } from "@playwright/test";
+import type { components } from "../packages/api-client/src/schema";
+import { addProductPicture, api, makeCategory, makeProduct, read } from "./support/catalog";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { inStore } from "./support/storefront";
 
@@ -9,6 +10,8 @@ const widths = [320, 390, 768, 1024, 1280, 1440];
 const pathToProduct = "main a[href*='/p/']";
 const categories: number[] = [];
 const products: number[] = [];
+const sizedName = { ar: "فستان كتان بمقاسين", en: "Linen dress in two sizes" };
+let categorySlug = "";
 
 test.use({ baseURL: dashboardUrl, reducedMotion: "reduce" });
 
@@ -37,6 +40,42 @@ test.beforeAll(async ({ browser }) => {
         (await api(page, "PATCH", `/products/${id}/best-seller`, { isBestSeller: true })).ok(),
       ).toBe(true);
     }
+    categorySlug = (
+      await read<components["schemas"]["CategoryView"]>(page, `/categories/${parent}`)
+    ).slug;
+
+    // Two pictures give the card its dots; two sizes make quick add open the picker.
+    const sized = await makeProduct(
+      page,
+      parent,
+      { ar: sizedName.ar, en: `${sizedName.en} ${run}` },
+      { stock: 0, picture: true },
+    );
+    products.push(sized);
+    await addProductPicture(page, sized, [190, 150, 160]);
+    const { rowVersion } = await read<components["schemas"]["ProductView"]>(
+      page,
+      `/products/${sized}`,
+    );
+    const sizes = await read<{ id: number; code: string; isActive: boolean }[]>(
+      page,
+      "/lookups/sizes",
+    );
+    const small = sizes.find((size) => size.code === "S" && size.isActive);
+    const medium = sizes.find((size) => size.code === "M" && size.isActive);
+    if (!small || !medium) throw new Error("The fixture needs the S and M sizes");
+    const saved = await api(page, "PUT", `/products/${sized}/variants`, {
+      rowVersion,
+      colorIds: [],
+      sizeIds: [small.id, medium.id],
+      rows: [
+        { colorId: null, sizeId: small.id, sku: null, stockQuantity: 3, isActive: true },
+        { colorId: null, sizeId: medium.id, sku: null, stockQuantity: 2, isActive: true },
+      ],
+    });
+    expect(saved.ok(), await saved.text()).toBe(true);
+    const published = await api(page, "POST", `/products/${sized}/publish`);
+    expect(published.ok(), await published.text()).toBe(true);
   } finally {
     await page.close();
   }
@@ -105,13 +144,75 @@ async function checkKeyboard(page: Page, productCount: number) {
   expect(visited.size).toBe(productCount);
 }
 
+const sizedCard = (page: Page, locale: "ar" | "en") =>
+  page.getByRole("article").filter({
+    has: page.getByRole("link", { name: new RegExp(`^${sizedName[locale]}`) }),
+  });
+
+/** The card's tab stops in order: the active dot, the heart, quick add, then the name. */
+async function checkCard(page: Page, card: Locator) {
+  const dot = card.locator("button[aria-current]");
+  await dot.focus();
+  const stops = [dot];
+  for (const next of [
+    card.getByRole("button", { name: /مفضلة|favourites/ }),
+    card.getByRole("button", { name: /^(أضيفي إلى الحقيبة|Add to bag)$/ }),
+    card.getByRole("heading").getByRole("link"),
+  ]) {
+    await page.keyboard.press("Tab");
+    await expect(next).toBeFocused();
+    stops.push(next);
+  }
+  for (const stop of stops.reverse().slice(1)) {
+    await page.keyboard.press("Shift+Tab");
+    await expect(stop).toBeFocused();
+  }
+}
+
+/** Opens the picker from the keyboard, walks its focus both ways, then closes it with Escape. */
+async function checkPicker(page: Page, card: Locator) {
+  const trigger = card.getByRole("button", { name: /^(أضيفي إلى الحقيبة|Add to bag)$/ });
+  await trigger.focus();
+  await page.keyboard.press("Enter");
+  const picker = page.getByRole("dialog", { name: /^(اختاري الخيارات|Choose options)$/ });
+  await expect(picker.getByRole("radio").first()).toBeVisible();
+  // The desktop popover sits by the card at its content's width, never across the page.
+  if (!(await picker.evaluate((element) => element.matches("dialog"))))
+    expect((await picker.boundingBox())?.width).toBeLessThanOrEqual(440);
+  await expect(picker.locator(":focus").or(picker.and(page.locator(":focus")))).toHaveCount(1);
+  for (const key of ["Tab", "Shift+Tab"])
+    for (let index = 0; index < 6; index++) {
+      await page.keyboard.press(key);
+      // A native modal dialog may hand Tab to the browser's own controls, never to the page behind.
+      const inside = await picker.evaluate(
+        (dialog) =>
+          dialog.contains(document.activeElement) ||
+          (dialog.matches("dialog") && document.activeElement === document.body),
+      );
+      expect(inside, `${key} ${index + 1} left the picker`).toBe(true);
+      const outline = await page.evaluate(() => {
+        const element = document.activeElement;
+        if (!element || element === document.body || element.matches("[role=dialog], dialog"))
+          return null;
+        return getComputedStyle(element).outlineStyle;
+      });
+      expect(outline, `${key} ${index + 1} has no visible focus`).not.toBe("none");
+    }
+  expect(
+    (await new AxeBuilder({ page }).include("[role=dialog], dialog").analyze()).violations,
+  ).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(picker).toBeHidden();
+  await expect(trigger).toBeFocused();
+}
+
 for (const [locale, colorScheme] of [
   ["ar", "light"],
   ["en", "light"],
   ["ar", "dark"],
   ["en", "dark"],
 ] as const) {
-  test(`${locale} ${colorScheme}: home, best sellers and navigation stay accessible`, async ({
+  test(`${locale} ${colorScheme}: home, listings, cards and navigation stay accessible`, async ({
     page,
   }) => {
     test.slow();
@@ -119,7 +220,12 @@ for (const [locale, colorScheme] of [
     for (const width of widths) {
       await test.step(`at ${width}px`, async () => {
         await page.setViewportSize({ width, height: 844 });
-        for (const path of [`/${locale}`, `/${locale}/best-sellers`]) {
+        for (const path of [
+          `/${locale}`,
+          `/${locale}/best-sellers`,
+          `/${locale}/c/${categorySlug}`,
+          `/${locale}/new`,
+        ]) {
           await inStore(page, `${storefront}${path}`, async () => {
             expect(await page.locator(pathToProduct).count()).toBeGreaterThanOrEqual(4);
           });
@@ -138,6 +244,12 @@ for (const [locale, colorScheme] of [
           ).toHaveCSS("opacity", "1");
           expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
         }
+
+        await test.step("card and quick-add popover", async () => {
+          await page.goto(`${storefront}/${locale}/c/${categorySlug}`);
+          await checkCard(page, sizedCard(page, locale));
+          await checkPicker(page, sizedCard(page, locale));
+        });
 
         await page.goto(`${storefront}/${locale}`);
         const mobile = page.getByRole("button", { name: /^(القائمة|Menu)$/ });
@@ -173,6 +285,37 @@ for (const [locale, colorScheme] of [
           await expect(toggle).toHaveAttribute("aria-expanded", "false");
         }
       });
+    }
+  });
+}
+
+for (const [locale, colorScheme] of [
+  ["ar", "light"],
+  ["en", "dark"],
+] as const) {
+  test(`${locale} ${colorScheme}: the quick-add sheet on a phone keeps focus and gives it back`, async ({
+    browser,
+  }) => {
+    const context = await browser.newContext({
+      ...devices["Pixel 7"],
+      colorScheme,
+      reducedMotion: "reduce",
+    });
+    try {
+      const page = await context.newPage();
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(`${storefront}/${locale}/c/${categorySlug}`);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+        expect(
+          await page.evaluate(
+            () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          ),
+        ).toBe(0);
+        await checkPicker(page, sizedCard(page, locale));
+      }
+    } finally {
+      await context.close();
     }
   });
 }

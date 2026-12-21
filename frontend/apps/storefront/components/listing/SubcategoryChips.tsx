@@ -23,7 +23,7 @@ export async function SubcategoryChips({
   return (
     <nav aria-label={t("subcategories", { name: category.name })} className="w-full min-w-0">
       {/* The padding keeps the focus ring inside the scrolling row. */}
-      <ul className="-m-1 flex snap-x gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
+      <ul className="relative -m-1 flex snap-x gap-2 overflow-x-auto overscroll-x-contain p-1 [scrollbar-width:none] md:flex-wrap md:overflow-visible">
         <li className="shrink-0 snap-start">
           <ChipLink href={href(category.slug)} current prefetch={false}>
             {t("all")}

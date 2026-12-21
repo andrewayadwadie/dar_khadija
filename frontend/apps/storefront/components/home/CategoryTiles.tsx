@@ -19,7 +19,7 @@ export async function CategoryTiles({ section, first, locale }: SectionProps) {
       <HomeList
         first={first}
         items={section.tiles ?? []}
-        className="flex gap-3 overflow-x-auto pb-1 md:flex-wrap md:gap-4 md:overflow-visible"
+        className="relative flex gap-3 overflow-x-auto pb-1 md:flex-wrap md:gap-4 md:overflow-visible"
         itemClassName="w-19 flex-none md:min-w-0 md:flex-[1_1_180px]"
       >
         {(tile) => {

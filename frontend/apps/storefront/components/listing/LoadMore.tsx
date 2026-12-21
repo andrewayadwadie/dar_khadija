@@ -7,10 +7,17 @@ import { Button } from "@dar-khadija/ui";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { parseAsInteger, useQueryState } from "nuqs";
-import { type MouseEvent, type ReactNode, useEffect, useRef } from "react";
-import { type ListQuery, lastPage, listingQuery, type ProductPage } from "@/lib/listing";
+import { type MouseEvent, type ReactNode, useEffect, useRef, useState } from "react";
+import {
+  LISTING_PAGE_SIZE,
+  type ListQuery,
+  lastPage,
+  listingQuery,
+  type ProductPage,
+} from "@/lib/listing";
 import { StoreProductCard } from "../StoreProductCard";
 import { cellClass, gridClass } from "./grid";
+import { SkeletonCard } from "./SkeletonCard";
 
 export interface LoadMoreProps {
   locale: Locale;
@@ -67,6 +74,12 @@ export function LoadMore({
   const box = useRef<HTMLDivElement>(null);
   /** The list item to focus once the next page is drawn. */
   const focusFrom = useRef<number | null>(null);
+  /**
+   * The page count when Load more was pressed. Until the next page is drawn, placeholder cards hold its
+   * place: they push what follows down while the press still excuses it, and the cards then take their
+   * place as new elements, so nothing on screen moves however long the page takes (006 SC-001, CLS 0).
+   */
+  const [waitingAt, setWaitingAt] = useState<number | null>(null);
 
   const list = useInfiniteQuery({
     // The same list from the same first page shares its loaded pages, also after back.
@@ -87,6 +100,10 @@ export function LoadMore({
   const busy = list.isFetching;
   const missing = visible - shown - loaded.length;
   const failed = list.isError && !busy;
+  const placeholders =
+    waitingAt === visible
+      ? Math.min(LISTING_PAGE_SIZE, latestTotal - visible * LISTING_PAGE_SIZE)
+      : 0;
 
   // An address like ?page=7 when the server drew 5: load 6 and 7 here, one after the other.
   useEffect(() => {
@@ -110,9 +127,11 @@ export function LoadMore({
     const next = visible + 1;
     focusFrom.current = box.current?.querySelector("ul")?.children.length ?? null;
     if (loaded.length < next - shown) {
+      setWaitingAt(visible);
       const result = await list.fetchNextPage();
       if (result.isError) {
         focusFrom.current = null;
+        setWaitingAt(null);
         return;
       }
     }
@@ -130,9 +149,14 @@ export function LoadMore({
             <StoreProductCard product={product} locale={locale} headingLevel={2} />
           </StaggerItem>
         ))}
+        {Array.from({ length: placeholders }, (_, index) => (
+          <SkeletonCard key={`waiting-${index}`} />
+        ))}
       </Stagger>
       {visible < last && (
-        <div className="grid justify-items-center gap-3">
+        // A new block for each page: the old one leaves as the cards arrive instead of being pushed
+        // down, which counts as a layout shift once the page takes longer than half a second to load.
+        <div key={visible} className="grid justify-items-center gap-3">
           {failed && (
             <p role="alert" className="text-body-sm text-danger">
               {t("moreFailed")}
