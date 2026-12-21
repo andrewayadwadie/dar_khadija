@@ -1,69 +1,14 @@
 import type { Locale } from "@dar-khadija/i18n";
-import { Button } from "@dar-khadija/ui";
-import logo from "@dar-khadija/ui/brand/logo-full-on-pattern.png";
-import Image from "next/image";
 import type { HomeSectionContent } from "@/lib/api";
 import { StoredImage } from "../StoredImage";
+import { BannerButton } from "./BannerButton";
 import { BestSellers } from "./BestSellers";
 import { CategoryRows } from "./CategoryRows";
 import { CategoryTiles } from "./CategoryTiles";
-import { HomeSection, HomeTitle } from "./HomeSection";
-import { heroLayout, heroPicture, heroText, homeLayout, newsletterLayout } from "./layout";
-
-export interface SectionProps {
-  section: HomeSectionContent;
-  first: boolean;
-  locale: Locale;
-}
-
-function BannerButton({ section, locale }: SectionProps) {
-  const { buttonText, buttonLink } = section;
-  if (!buttonText || !buttonLink) return null;
-  const local = buttonLink.startsWith("/") && !/^\/(ar|en)(?:[/?#]|$)/.test(buttonLink);
-  const hero = section.type === "Hero";
-  return (
-    <Button
-      href={local ? `/${locale}${buttonLink}` : buttonLink}
-      prefetch={false}
-      variant={hero ? "primary" : "secondary"}
-      iconEnd={hero ? "arrow-end" : undefined}
-      size="lg"
-      className="h-auto! min-h-13.5 max-w-full py-2 whitespace-normal! wrap-anywhere md:w-fit"
-    >
-      {buttonText}
-    </Button>
-  );
-}
-
-function Hero(props: SectionProps) {
-  const {
-    first,
-    section: { title, subtitle, imageUrl },
-  } = props;
-  const picture = {
-    fill: true,
-    sizes: "(min-width: 1024px) 45vw, 100vw",
-    className: imageUrl ? "object-cover" : "object-cover object-[center_65%]",
-    preload: first,
-    fetchPriority: first ? "high" : "auto",
-  } as const;
-  return (
-    <HomeSection first={first} className={heroLayout}>
-      <div className={heroText}>
-        <HomeTitle first={first} title={title} hero />
-        {subtitle && <p className="max-w-115 wrap-anywhere md:text-body-lg">{subtitle}</p>}
-        <BannerButton {...props} />
-      </div>
-      <div className={heroPicture}>
-        {imageUrl ? (
-          <StoredImage src={imageUrl} alt="" {...picture} />
-        ) : (
-          <Image src={logo} alt="" {...picture} />
-        )}
-      </div>
-    </HomeSection>
-  );
-}
+import { Hero } from "./Hero";
+import { HomeSection, HomeText, HomeTitle } from "./HomeSection";
+import { homeLayout, newsletterLayout } from "./layout";
+import type { SectionProps } from "./section-props";
 
 function PromoBand(props: SectionProps) {
   const { section, first } = props;
@@ -74,7 +19,9 @@ function PromoBand(props: SectionProps) {
     >
       <div className="grid min-w-0 max-w-140 gap-2">
         <HomeTitle first={first} title={section.title} />
-        {section.subtitle && <p className="wrap-anywhere md:text-body-lg">{section.subtitle}</p>}
+        <HomeText first={first} className="md:text-body-lg">
+          {section.subtitle}
+        </HomeText>
       </div>
       {section.imageUrl && (
         <div className="relative h-48 w-full overflow-hidden rounded-lg md:w-64">
@@ -95,7 +42,7 @@ function PromoBand(props: SectionProps) {
 function Newsletter({ section, first }: SectionProps) {
   return (
     <HomeSection first={first} title={section.title} className={newsletterLayout}>
-      {section.subtitle && <p className="wrap-anywhere">{section.subtitle}</p>}
+      <HomeText first={first}>{section.subtitle}</HomeText>
     </HomeSection>
   );
 }

@@ -23,9 +23,9 @@ export function ProductRow({ title, href, seeAll, products, locale, first }: Pro
           href={href}
           aria-label={`${seeAll} ${title}`}
           prefetch={false}
-          className="inline-flex min-h-11 items-center text-label text-accent-text hover:underline"
+          className="inline-flex min-h-11 items-center text-label text-accent-text"
         >
-          {seeAll}
+          <span className="underline-grow">{seeAll}</span>
         </Link>
       </div>
       <HomeList

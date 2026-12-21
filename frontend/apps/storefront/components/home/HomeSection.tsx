@@ -1,4 +1,4 @@
-import { HoverTitle, RevealWords, SectionTransition } from "@dar-khadija/motion";
+import { HoverTitle, RevealLines, RevealWords, SectionTransition } from "@dar-khadija/motion";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -23,6 +23,25 @@ export function HomeTitle({ first, title, href, hero }: TitleProps & { hero?: bo
         words
       )}
     </Heading>
+  );
+}
+
+/** Body text: in the first paint for the first section, faded in line by line for the rest. */
+export function HomeText({
+  first,
+  className = "",
+  children,
+}: {
+  first?: boolean;
+  className?: string;
+  children?: string | null;
+}) {
+  if (!children) return null;
+  const classes = `wrap-anywhere ${className}`;
+  return first ? (
+    <p className={classes}>{children}</p>
+  ) : (
+    <RevealLines className={classes}>{children}</RevealLines>
   );
 }
 

@@ -1,7 +1,9 @@
+export { FlutterLogo } from "./FlutterLogo";
 export { HoverTitle, type HoverTitleProps } from "./HoverTitle";
 export { MagneticButton } from "./MagneticButton";
 export { MotionFallback } from "./MotionFallback";
 export { PageTransition } from "./PageTransition";
+export { ParallaxPattern } from "./ParallaxPattern";
 export { PressableButton, type PressableButtonProps } from "./PressableButton";
 export { Reveal, type RevealProps } from "./Reveal";
 export { RevealLines } from "./RevealLines";

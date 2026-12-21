@@ -80,3 +80,10 @@ it("keeps every card in keyboard order, including those beyond the scroll area",
   expect(screen.getByRole("list")).toHaveClass("snap-x", "snap-mandatory");
   expect(screen.getByRole("list").querySelector("[data-reveal]")).toBeNull();
 });
+
+it("grows the See all underline from the inline start instead of switching it on", async () => {
+  render(await CategoryRows({ section, locale: "ar", first: true }));
+  const all = screen.getByRole("link", { name: `عرضي الكل ${title}` });
+  expect(all).not.toHaveClass("hover:underline");
+  expect(all.querySelector(".underline-grow")).toHaveTextContent("عرضي الكل");
+});

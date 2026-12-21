@@ -4,8 +4,8 @@ import { getTranslations } from "next-intl/server";
 import Link from "next/link";
 import { StoredImage } from "../StoredImage";
 import { HomeList } from "./HomeList";
-import { HomeSection } from "./HomeSection";
-import type { SectionProps } from "./HomeSections";
+import { HomeSection, HomeText } from "./HomeSection";
+import type { SectionProps } from "./section-props";
 
 export async function CategoryTiles({ section, first, locale }: SectionProps) {
   const t = await getTranslations({ locale, namespace: "storefront.home" });
@@ -15,7 +15,7 @@ export async function CategoryTiles({ section, first, locale }: SectionProps) {
       title={section.title}
       className="grid min-w-0 grid-cols-1 gap-4 md:gap-5"
     >
-      {section.subtitle && <p className="wrap-anywhere">{section.subtitle}</p>}
+      <HomeText first={first}>{section.subtitle}</HomeText>
       <HomeList
         first={first}
         items={section.tiles ?? []}

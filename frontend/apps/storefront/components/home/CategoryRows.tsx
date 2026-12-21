@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
-import { HomeSection } from "./HomeSection";
-import type { SectionProps } from "./HomeSections";
+import { HomeSection, HomeText } from "./HomeSection";
+import type { SectionProps } from "./section-props";
 import { ProductRow } from "./ProductRow";
 
 export async function CategoryRows({ section, first, locale }: SectionProps) {
@@ -9,7 +9,7 @@ export async function CategoryRows({ section, first, locale }: SectionProps) {
     <>
       {(section.title || section.subtitle) && (
         <HomeSection first={first} title={section.title} className="grid gap-2">
-          {section.subtitle && <p className="wrap-anywhere">{section.subtitle}</p>}
+          <HomeText first={first}>{section.subtitle}</HomeText>
         </HomeSection>
       )}
       {section.rows?.map(({ category, products }, index) => (
