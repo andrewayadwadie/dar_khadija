@@ -1,0 +1,89 @@
+import { isLocale } from "@dar-khadija/i18n";
+import type { Metadata } from "next";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { notFound, permanentRedirect } from "next/navigation";
+import { ListingPage } from "@/components/listing/ListingPage";
+import { SubcategoryChips } from "@/components/listing/SubcategoryChips";
+import { getCategoryPage, getProducts } from "@/lib/api";
+import { lastPage, readPage, SERVER_PAGES } from "@/lib/listing";
+import { createListingMetadata } from "@/lib/metadata";
+
+type Props = PageProps<"/[locale]/c/[slug]">;
+type Search = Awaited<Props["searchParams"]>;
+
+/** REFRESH_SECONDS in lib/api.ts. Next.js reads only a number written here. */
+export const revalidate = 25;
+
+/** The same query on another address, for an old slug. */
+function withQuery(path: string, search: Search) {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(search))
+    for (const each of [value ?? []].flat()) query.append(key, each);
+  const text = query.toString();
+  return text ? `${path}?${text}` : path;
+}
+
+export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
+  const [{ locale, slug }, { page: query }] = await Promise.all([params, searchParams]);
+  const page = readPage(query);
+  if (!isLocale(locale) || !page) return {};
+  const category = (await getCategoryPage(locale, slug))?.category;
+  if (!category) return {};
+  return createListingMetadata(locale, {
+    title: category.name,
+    seoTitle: category.seo.title,
+    description: category.seo.description ?? category.description,
+    path: `/c/${category.slug}`,
+    page,
+  });
+}
+
+/**
+ * A category with its children's products, in the dashboard's order (006 US1). The address's page says
+ * how many pages are shown: the server draws up to five of them and Load more the rest.
+ */
+export default async function CategoryPage({ params, searchParams }: Props) {
+  const [{ locale, slug }, search] = await Promise.all([params, searchParams]);
+  const page = readPage(search.page);
+  if (!isLocale(locale) || !page) notFound();
+  setRequestLocale(locale);
+
+  const answer = await getCategoryPage(locale, slug);
+  if (answer?.redirectTo) permanentRedirect(withQuery(`/${locale}/c/${answer.redirectTo}`, search));
+  const category = answer?.category;
+  if (!category) notFound();
+
+  const shown = Math.min(page, SERVER_PAGES);
+  const [t, ...pages] = await Promise.all([
+    getTranslations({ locale, namespace: "storefront" }),
+    ...Array.from({ length: shown }, (_, index) =>
+      getProducts(locale, { category: category.slug, categoryId: category.id, page: index + 1 }),
+    ),
+  ]);
+  // Hidden between the two reads.
+  if (pages.some((each) => !each)) notFound();
+  const total = pages[0]?.total ?? 0;
+  if (page > lastPage(total)) notFound();
+  const path = `/${locale}/c/${category.slug}`;
+
+  return (
+    <ListingPage
+      locale={locale}
+      breadcrumbs={[
+        { label: t("nav.home"), href: `/${locale}` },
+        // The category itself comes last, without a link.
+        ...category.breadcrumbs.map((crumb) =>
+          crumb.id === category.id
+            ? { label: crumb.name }
+            : { label: crumb.name, href: `/${locale}/c/${crumb.slug}` },
+        ),
+      ]}
+      title={category.name}
+      count={total}
+      description={category.description}
+      toolbar={<SubcategoryChips locale={locale} category={category} items={category.children} />}
+      products={pages.flatMap((each) => each?.items ?? [])}
+      more={{ query: { category: category.slug }, path, total, shown }}
+    />
+  );
+}

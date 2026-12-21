@@ -9,6 +9,7 @@ import {
   type DataTableColumn,
   OrderSummary,
   ProductCard,
+  type ProductCardImage,
   TextField,
   useLocale,
 } from "../src";
@@ -35,7 +36,7 @@ function SampleCard({ wished = false, ...props }: ComponentProps<typeof ProductC
   );
 }
 
-export function Shop() {
+export function Shop({ productCardImages }: { productCardImages?: ProductCardImage[] }) {
   const text = useSample();
   const { num, money } = useLocale();
   const [dress, abaya, bag, evening] = text.products.map((product) => ({ ...product, href: "#" }));
@@ -61,12 +62,13 @@ export function Shop() {
         <SampleCard
           {...dress}
           price={1295}
+          images={productCardImages}
           compareAt={1650}
           badge={{ tone: "new", label: text.badges.new }}
           rating={{ value: 4.5, count: 38 }}
           colors={text.colors}
         />
-        <SampleCard {...abaya} price={1850} image={pattern} wished />
+        <SampleCard {...abaya} price={1850} images={[{ url: pattern, alt: "" }]} wished />
         <SampleCard {...bag} price={890} badge={{ tone: "hot", label: text.badges.hot }} />
         <SampleCard {...evening} price={2400} soldOut />
       </Example>

@@ -1,6 +1,7 @@
 "use client";
 
-import type { ButtonHTMLAttributes } from "react";
+import Link from "next/link";
+import type { ButtonHTMLAttributes, ReactNode } from "react";
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
 import { Icon } from "./Icon";
@@ -60,5 +61,34 @@ export function Chip({
       {selected && <Icon name="check" size={16} />}
       {children}
     </button>
+  );
+}
+
+export interface ChipLinkProps {
+  href: string;
+  /** The page the shopper is on: drawn like a selected chip and announced as the current page. */
+  current?: boolean;
+  prefetch?: boolean;
+  className?: string;
+  children: ReactNode;
+}
+
+/** A chip that leads to another page, such as a sub-category. Looks like a Chip that can be selected. */
+export function ChipLink({ href, current = false, prefetch, className, children }: ChipLinkProps) {
+  return (
+    <Link
+      href={href}
+      prefetch={prefetch}
+      aria-current={current ? "page" : undefined}
+      className={cx(
+        base,
+        "px-4 no-underline",
+        current ? on : "border-line-strong bg-surface-raised hover:bg-surface-sunken",
+        className,
+      )}
+    >
+      {current && <Icon name="check" size={16} />}
+      {children}
+    </Link>
   );
 }

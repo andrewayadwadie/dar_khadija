@@ -101,7 +101,7 @@ export interface HeaderProps { logoSrc?: string; brandName?: string; homeHref?: 
 export declare function Header(props: HeaderProps): React.ReactElement;
 
 export interface ProductCardProps {
-  name: string; price: number; image?: string; href?: string; category?: string; compareAt?: number;
+  name: string; price: number; images?: Array<{ url: string; width?: number; height?: number; alt: string; blurDataURL?: string }>; href?: string; category?: string; compareAt?: number;
   badge?: { tone: BadgeProps['tone']; label: string }; rating?: { value: number; count?: number }; colors?: ColorOption[];
   wished?: boolean; onWish?: (wished: boolean) => void; onAdd?: () => void; addLabel?: string; soldOut?: boolean; locale?: Locale; currency?: string;
 }

@@ -192,54 +192,9 @@ describe("home", () => {
   });
 });
 
-describe("best sellers", () => {
-  const card = { id: 7, slug: "abaya", name: "عباية" };
-  const page = (items: unknown[], number = 1) => ({ items, page: number, pageSize: 24, total: 30 });
-
-  it("asks for one page in its language, 24 at a time, under the catalogue's tags", async () => {
-    network.mockResolvedValueOnce(Response.json(page([card], 2)));
-    const { getBestSellers } = await open();
-    expect(await getBestSellers("en", 2)).toEqual(page([card], 2));
-    const [request, options] = firstCall();
-    expect(request.url).toBe(
-      "https://api.test/api/v1/products/best-sellers?lang=en&page=2&pageSize=24",
-    );
-    expect(options).toMatchObject({
-      next: { tags: ["best-sellers", "catalog", "settings"], revalidate: 25 },
-    });
-  });
-
-  it("keeps the last good copy of each page and language when a refresh fails", async () => {
-    network
-      .mockResolvedValueOnce(Response.json(page([card])))
-      .mockRejectedValueOnce(new TypeError("offline"));
-    const { getBestSellers } = await open();
-    await getBestSellers("ar", 1);
-    expect(await getBestSellers("ar", 1)).toEqual(page([card]));
-    network.mockRejectedValueOnce(new TypeError("offline"));
-    await expect(getBestSellers("en", 1)).rejects.toThrow();
-  });
-
-  it("is an empty first page while building without an API, as CI does", async () => {
-    vi.stubEnv("NEXT_PHASE", "phase-production-build");
-    network.mockRejectedValue(new TypeError("offline"));
-    const { getBestSellers } = await open();
-    expect(await getBestSellers("ar", 1)).toEqual({ items: [], page: 1, pageSize: 24, total: 0 });
-  });
-
-  it("uses the shared listing page size", async () => {
-    const { LISTING_PAGE_SIZE } = await open();
-    expect(LISTING_PAGE_SIZE).toBe(24);
-  });
-
-  it("does not keep an out-of-range page as the last good copy", async () => {
-    network
-      .mockResolvedValueOnce(Response.json(page([], 3)))
-      .mockRejectedValueOnce(new TypeError("offline"));
-    const { getBestSellers } = await open();
-    expect(await getBestSellers("en", 3)).toEqual(page([], 3));
-    await expect(getBestSellers("en", 3)).rejects.toMatchObject({ code: "NETWORK_ERROR" });
-  });
+it("uses the shared listing page size", async () => {
+  const { LISTING_PAGE_SIZE } = await open();
+  expect(LISTING_PAGE_SIZE).toBe(24);
 });
 
 describe("categories", () => {

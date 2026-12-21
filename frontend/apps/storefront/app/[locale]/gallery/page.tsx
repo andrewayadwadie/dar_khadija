@@ -1,4 +1,6 @@
 import { isLocale } from "@dar-khadija/i18n";
+import logo from "@dar-khadija/ui/brand/logo-full-on-pattern.png";
+import pattern from "@dar-khadija/ui/brand/pattern-background.png";
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
@@ -41,7 +43,12 @@ export default async function GalleryPage({ params }: PageProps<"/[locale]/galle
   const reviews = messages.storefront.reviews;
 
   return (
-    <Gallery>
+    <Gallery
+      productCardImages={[
+        { url: pattern, alt: locale === "ar" ? "نقشة دار خديجة" : "Dar Khadija pattern" },
+        { url: logo, alt: locale === "ar" ? "شعار دار خديجة" : "Dar Khadija logo" },
+      ]}
+    >
       <NextIntlClientProvider messages={{ storefront: { reviews } }}>
         <ReviewsCarousel title={reviews.title} reviews={sample[locale]} locale={locale} first />
       </NextIntlClientProvider>

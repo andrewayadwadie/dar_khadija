@@ -59,10 +59,12 @@ Rules: one `primary` per view; status colour always paired with a word; sage nev
 - Shadows are burgundy-tinted in light, black in dark: xs, sm (cards at rest), md (hover, dropdowns), lg (cart drawer, toasts), xl (modals), `shadow-pink` only on primary button hover.
 
 ## 6. Components (React 18, `window.DarKhadija` in the Claude Design bundle)
-LocaleProvider, LanguageSwitch, ThemeToggle, Icon, Button (primary/secondary/outline/ghost/link; sm 36 / md 46 / lg 54), IconButton, Badge (new, sale, hot, brand, success, warning, danger, neutral), Price, Rating, TextField, Select, Checkbox, QuantityStepper, SizePicker, ColorSwatches, Chip, Tabs, Breadcrumbs, Alert (also toast), AnnouncementBar, Header, Footer, ProductCard, CartItem, OrderSummary.
+LocaleProvider, LanguageSwitch, ThemeToggle, Icon, Button (primary/secondary/outline/ghost/link; sm 36 / md 46 / lg 54), IconButton, Badge (new, sale, hot, brand, success, warning, danger, neutral), Price, Rating, TextField, Select, Checkbox, QuantityStepper, SizePicker, ColorSwatches, Chip (ChipLink: the same chip as a link, `aria-current` drawn as selected; sub-category chips), Tabs, Breadcrumbs, Alert (also toast), AnnouncementBar, Header, Footer, ProductCard, CartItem, OrderSummary.
 Rebuild them as typed React components in the storefront (`packages/ui`) using `design-tokens.css`, matching the props in `design-system-components.d.ts`.
 
 Icons: custom set on a 24px grid, 1.75 stroke, round caps (bag, heart, search, user, menu, close, plus, minus, check, chevron-down, chevron-end, arrow-end, truck, trash, info, alert, hanger, filter, star, sun, moon, globe). Extra icons: Lucide at stroke-width 1.75. `chevron-end`/`arrow-end` mirror in RTL.
+
+**Product card media.** The cover and up to four alternate pictures share a 3:4 frame with `radius-md` on `surface-brand`. The brand pattern and hanger fill the frame when a picture is missing. Hover loads the alternatives and fades to the second picture. Moving across the frame previews pictures in reading order. On touch screens, horizontal swipes advance in that direction and vertical gestures scroll the page. Dot buttons select pictures in either mode. Arrow keys move focus and selection, the current dot uses `aria-current`, and a polite announcement gives the localized position. Reduced motion swaps pictures without a cross-fade. The storefront gallery includes a multi-picture example.
 
 ## 7. Bilingual and theming rules
 - URLs `/ar/...` and `/en/...`; server renders `<html lang dir>`. Logical CSS only.
@@ -99,7 +101,7 @@ Rules: never animate layout-shifting properties on scroll (use transform/opacity
 
 ## 9. Page recipes (from the design system)
 - **Home:** AnnouncementBar + Header, then the visible dashboard-ordered sections, then Footer. Start with the hero on surface-brand (radius-xl, display-xl, one primary button, uploaded picture or brand mark on the pattern), followed by category tiles. Best sellers, category rows grouped together, and New in use sideways snap on mobile and four columns on desktop. Tiles have a category picture or hanger icon. Reviews ("آراء عملائنا") use a manual carousel and are hidden while empty. The promo uses a secondary action. The newsletter has one LTR phone field and explains WhatsApp consent.
-- **Category:** Breadcrumbs, heading-1 + count in ink-muted, Chip quick filters + filter IconButton opening the drawer (Checkbox, ColorSwatches sm, price range), removable applied chips, grid, "عرض المزيد" outline button.
+- **Category:** Breadcrumbs, heading-1 + count in ink-muted, Chip quick filters + filter IconButton opening the drawer (Checkbox, ColorSwatches sm, price range), removable applied chips, grid, "عرض المزيد" outline button (a real link to `?page=n+1`; with JavaScript it appends in place and shows the Button loading state).
 - **Product:** 3:4 gallery with thumbnails; info column: heading-1 name, Rating, Price lg (+ low-stock warning badge), ColorSwatches, SizePicker + size-guide link, QuantityStepper, primary "أضيفي إلى الحقيبة", secondary "اشتري الآن", wishlist IconButton outline; Tabs (details, size & fit, delivery & returns); similar products row; sticky add-to-bag bar on mobile.
 - **Cart:** CartItem list + OrderSummary (sticky on desktop), free-shipping Alert.
 - **Checkout:** container-narrow single column, TextField/Select groups (contact, address, governorate), payment = cash on delivery, compact OrderSummary, one primary "تأكيد الطلب".

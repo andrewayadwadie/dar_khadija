@@ -14,6 +14,28 @@ describe("ProductCard", () => {
     expect(screen.getByText("١٬٢٩٥ ج.م")).toBeInTheDocument();
   });
 
+  it("offers the pictures without adding a second link to the keyboard tab order", async () => {
+    render(
+      <ProductCard
+        {...product}
+        sizes="50vw"
+        images={[
+          { url: "/dress-front.webp", alt: "الواجهة" },
+          { url: "/dress-back.webp", alt: "الظهر" },
+        ]}
+      />,
+    );
+
+    const user = userEvent.setup();
+    expect(screen.getByRole("img", { name: "الواجهة" })).toHaveAttribute("sizes", "50vw");
+    await user.tab();
+    expect(screen.getByRole("button", { name: "صورة ١ من ٢" })).toHaveFocus();
+    await user.tab();
+    expect(screen.getByRole("link", { name: product.name })).toHaveFocus();
+    await user.click(screen.getByRole("button", { name: "صورة ٢ من ٢" }));
+    expect(screen.getByRole("img", { name: "الظهر" })).toBeVisible();
+  });
+
   it("hides actions without handlers", () => {
     render(<ProductCard {...product} />);
     expect(screen.queryByRole("button")).toBeNull();

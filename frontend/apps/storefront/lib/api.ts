@@ -2,6 +2,7 @@ import { ApiError, type components, createApi } from "@dar-khadija/api-client";
 import type { Locale } from "@dar-khadija/i18n";
 import { getTranslations } from "next-intl/server";
 import { cache } from "react";
+import { LISTING_PAGE_SIZE, listingQuery, type ProductPage, type ProductQuery } from "./listing";
 import type { PageKey, Tag } from "./tags";
 
 export type PublicSettings = components["schemas"]["PublicSettings"];
@@ -161,13 +162,15 @@ export async function getHome(locale: Locale): Promise<HomeView> {
   };
 }
 
-export type ProductCardView = components["schemas"]["ProductCardView"];
-export type ProductPage = components["schemas"]["PagedListOfProductCardView"];
 export type CategoryPageAnswer = components["schemas"]["CategoryPageAnswer"];
 export type CategoryPageView = components["schemas"]["CategoryPageView"];
-
-/** As many as a grid of 2, 3 or 4 columns fills evenly. Every product listing uses it. */
-export const LISTING_PAGE_SIZE = 24;
+export {
+  LISTING_PAGE_SIZE,
+  type ProductCardView,
+  type ProductPage,
+  type ProductQuery,
+  type ProductSort,
+} from "./listing";
 
 const emptyPage = (): ProductPage => ({
   items: [],
@@ -179,33 +182,6 @@ const emptyPage = (): ProductPage => ({
 /** Not found, or not a slug at all: either way the shopper sees the 404 page. */
 const isMissing = (error: unknown, code: string) =>
   error instanceof ApiError && (error.code === code || error.code === "VALIDATION_FAILED");
-
-const lastGoodBestSellers = new Map<string, ProductPage>();
-
-/**
- * One page of /best-sellers. Throws when it cannot be read and there is no earlier copy, so Next.js keeps
- * showing what it has.
- */
-export const getBestSellers = cache(async (locale: Locale, page: number): Promise<ProductPage> => {
-  const name = `${locale}/${page}`;
-  try {
-    const { data } = await api("best-sellers", "catalog", "settings").GET(
-      "/api/v1/products/best-sellers",
-      { params: { query: { lang: locale, page, pageSize: LISTING_PAGE_SIZE } } },
-    );
-    if (!Array.isArray(data?.items)) throw new Error("The API sent no products.");
-    // The API returns empty items for a page past the end. Keep fallbacks only
-    // for pages the storefront can render, including an empty first page.
-    if (page === 1 || data.items.length > 0) lastGoodBestSellers.set(name, data);
-    return data;
-  } catch (error) {
-    const known = lastGoodBestSellers.get(name);
-    if (known) return known;
-    // CI builds without an API.
-    if (process.env.NEXT_PHASE === "phase-production-build") return emptyPage();
-    throw error;
-  }
-});
 
 /** Null: the category was hidden or unknown at that time. */
 const lastGoodCategoryPages = new Map<string, CategoryPageAnswer | null>();
@@ -238,43 +214,6 @@ export const getCategoryPage = cache(
     }
   },
 );
-
-export type ProductSort =
-  "recommended" | "newest" | "price_asc" | "price_desc" | "best_selling" | "top_rated";
-
-export type ProductQuery = {
-  page: number;
-  sort?: ProductSort;
-  inStock?: boolean;
-  onSale?: boolean;
-  isNew?: boolean;
-} & (
-  | {
-      category: string;
-      /** Known once the category page was read: adds that category's own tag. Never sent. */
-      categoryId?: number;
-      collection?: never;
-    }
-  | { collection: "new" | "best-sellers"; category?: never; categoryId?: never }
-);
-
-/**
- * The parameters in one fixed order, defaults left out, so the same list always has the same address and
- * shares one copy in every cache.
- */
-function listingQuery(locale: Locale, query: ProductQuery) {
-  return {
-    lang: locale,
-    ...(query.category ? { category: query.category } : {}),
-    ...(query.collection ? { collection: query.collection } : {}),
-    ...(query.sort && query.sort !== "recommended" ? { sort: query.sort } : {}),
-    page: query.page,
-    pageSize: LISTING_PAGE_SIZE,
-    ...(query.inStock ? { inStock: true } : {}),
-    ...(query.onSale ? { onSale: true } : {}),
-    ...(query.isNew ? { isNew: true } : {}),
-  };
-}
 
 const lastGoodProducts = new Map<string, ProductPage | null>();
 

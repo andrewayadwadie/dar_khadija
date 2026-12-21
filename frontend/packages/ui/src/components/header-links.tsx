@@ -9,12 +9,20 @@ export interface NavLink {
   active?: boolean;
   sale?: boolean;
   category?: boolean;
+  /** Leads to a product listing: the page shows the listing skeleton while it opens. */
+  listing?: boolean;
   children?: NavLink[];
 }
 
 export function HomePending() {
   const { pending } = useLinkStatus();
   return pending ? <span hidden data-home-pending /> : null;
+}
+
+/** Like HomePending, for a link to a category or another product listing. */
+export function ListingPending() {
+  const { pending } = useLinkStatus();
+  return pending ? <span hidden data-listing-pending /> : null;
 }
 
 export const desktopLink =
@@ -40,6 +48,7 @@ export function MenuLink({
       className={cx(className, link.sale && "text-accent-text")}
     >
       {link.href === homeHref && <HomePending />}
+      {link.listing && <ListingPending />}
       {link.label}
     </Link>
   );

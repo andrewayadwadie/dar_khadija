@@ -3,7 +3,7 @@ import { formatNumber, type Locale } from "@dar-khadija/i18n";
 import { Breadcrumbs, Button } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
 import type { ReactNode } from "react";
-import { ProductGrid } from "./ProductGrid";
+import { type MoreOptions, ProductGrid } from "./ProductGrid";
 
 type Product = components["schemas"]["ProductCardView"];
 
@@ -19,8 +19,11 @@ export interface ListingPageProps {
   toolbar?: ReactNode;
   /** The filter drawer of 008. */
   filters?: ReactNode;
+  /** The cards the server drew: every page up to the one in the address. */
   products: Product[];
-  /** Load more or page links, under the grid. */
+  /** Load more under the grid (US1). */
+  more?: MoreOptions;
+  /** Anything else under the grid. */
   footer?: ReactNode;
 }
 
@@ -34,6 +37,7 @@ export async function ListingPage({
   toolbar,
   filters,
   products,
+  more,
   footer,
 }: ListingPageProps) {
   const t = await getTranslations({ locale, namespace: "storefront.listing" });
@@ -60,7 +64,7 @@ export async function ListingPage({
       )}
       {products.length ? (
         <>
-          <ProductGrid products={products} locale={locale} label={t("products")} />
+          <ProductGrid products={products} locale={locale} label={t("products")} more={more} />
           {footer}
         </>
       ) : (

@@ -4,13 +4,19 @@
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
-      "env": ["NEXT_PUBLIC_*", "ENABLE_GALLERY", "API_PROXY_TARGET", "IMAGES_ADDRESS"],
+      "env": ["NEXT_PUBLIC_*", "ENABLE_GALLERY", "API_PROXY_TARGET", "IMAGES_ADDRESS", "SITE_URL"],
       "outputs": [".next/**", "!.next/cache/**", "!.next/server/route-cache/**"]
     },
     "dev": {
       "cache": false,
       "persistent": true,
-      "passThroughEnv": ["API_PROXY_TARGET", "API_URL", "IMAGES_ADDRESS", "REVALIDATION_SECRET"]
+      "passThroughEnv": [
+        "API_PROXY_TARGET",
+        "API_URL",
+        "IMAGES_ADDRESS",
+        "REVALIDATION_SECRET",
+        "SITE_URL"
+      ]
     },
     "typecheck": {
       "dependsOn": ["^typecheck"]

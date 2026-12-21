@@ -1,5 +1,5 @@
 import Link from "next/link";
-import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from "react";
+import type { ButtonHTMLAttributes, MouseEvent, MouseEventHandler, ReactNode } from "react";
 import { cx } from "../cx";
 import { Icon, type IconProps } from "./Icon";
 
@@ -12,7 +12,7 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   loading?: boolean;
   iconStart?: IconProps["name"];
   iconEnd?: IconProps["name"];
-  /** Makes it a link that looks like a button. */
+  /** Makes it a link that looks like a button. `onClick` and `loading` still apply. */
   href?: string;
   prefetch?: boolean;
   children?: ReactNode;
@@ -86,7 +86,14 @@ export function Button({
 
   if (href) {
     return (
-      <Link href={href} prefetch={prefetch} className={classes}>
+      <Link
+        href={href}
+        prefetch={prefetch}
+        onClick={(loading ? ignore : onClick) as MouseEventHandler<HTMLAnchorElement> | undefined}
+        aria-disabled={loading || undefined}
+        aria-busy={loading || undefined}
+        className={classes}
+      >
         {content}
       </Link>
     );

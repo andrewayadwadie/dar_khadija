@@ -2,29 +2,43 @@ import type { components } from "@dar-khadija/api-client";
 import type { Locale } from "@dar-khadija/i18n";
 import { Stagger, StaggerItem } from "@dar-khadija/motion";
 import { StoreProductCard } from "../StoreProductCard";
+import { cellClass, gridClass } from "./grid";
+import { LoadMore, type LoadMoreProps } from "./LoadMore";
 
 type Product = components["schemas"]["ProductCardView"];
 
-/** The columns every listing uses: 2 on phones, 3 on tablets, 4 on wide screens. ListingSkeleton matches them. */
-export const gridClass = "grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-5 lg:grid-cols-4 lg:gap-6";
+/** What a grid with Load more needs besides its cards. */
+export type MoreOptions = Omit<LoadMoreProps, "locale" | "label" | "children">;
 
-/** A listing's cards, shown one after the other as the grid comes into view. */
+/**
+ * A listing's cards, shown one after the other as the grid comes into view. With `more`, the grid is
+ * Load more's, which adds the next pages to the same list.
+ */
 export function ProductGrid({
   products,
   locale,
   label,
+  more,
 }: {
   products: Product[];
   locale: Locale;
   label: string;
+  more?: MoreOptions;
 }) {
-  return (
+  // The first two covers are in the first row at every column count.
+  const items = products.map((product, index) => (
+    <StaggerItem as="li" key={product.id} className={cellClass}>
+      <StoreProductCard product={product} locale={locale} headingLevel={2} eager={index < 2} />
+    </StaggerItem>
+  ));
+
+  return more ? (
+    <LoadMore {...more} locale={locale} label={label}>
+      {items}
+    </LoadMore>
+  ) : (
     <Stagger as="ul" className={gridClass} aria-label={label}>
-      {products.map((product) => (
-        <StaggerItem as="li" key={product.id} className="min-w-0 wrap-anywhere">
-          <StoreProductCard product={product} locale={locale} headingLevel={2} />
-        </StaggerItem>
-      ))}
+      {items}
     </Stagger>
   );
 }

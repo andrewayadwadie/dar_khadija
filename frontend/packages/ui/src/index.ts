@@ -6,7 +6,7 @@ export { Breadcrumbs, type BreadcrumbsProps } from "./components/Breadcrumbs";
 export { Button, type ButtonProps } from "./components/Button";
 export { CartItem, type CartItemProps } from "./components/CartItem";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox";
-export { Chip, type ChipProps } from "./components/Chip";
+export { Chip, ChipLink, type ChipLinkProps, type ChipProps } from "./components/Chip";
 export { CodeInput, type CodeInputProps } from "./components/CodeInput";
 export {
   ColorSwatches,
@@ -25,6 +25,7 @@ export { Modal, type ModalProps } from "./components/Modal";
 export { OrderSummary, type OrderSummaryProps } from "./components/OrderSummary";
 export { Price, type PriceProps } from "./components/Price";
 export { ProductCard, type ProductCardProps } from "./components/ProductCard";
+export type { ProductCardImage } from "./components/ProductCardMedia";
 export { ProductImage, type ProductImageProps } from "./components/ProductImage";
 export { QuantityStepper, type QuantityStepperProps } from "./components/QuantityStepper";
 export { Rating, type RatingProps } from "./components/Rating";

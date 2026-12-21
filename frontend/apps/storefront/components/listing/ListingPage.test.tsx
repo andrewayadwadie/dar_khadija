@@ -3,6 +3,7 @@ import { render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ListingPage } from "./ListingPage";
 import { ListingSkeleton } from "./ListingSkeleton";
+import { SubcategoryChips } from "./SubcategoryChips";
 
 vi.mock("next-intl/server", async () => {
   const { createTranslator } = await import("next-intl");
@@ -144,5 +145,42 @@ describe("ListingSkeleton", () => {
     const status = screen.getByRole("status");
     expect(status).toHaveAccessibleName("جارٍ تحميل القطع");
     expect(status.querySelectorAll("[data-card]")).toHaveLength(24);
+  });
+});
+
+describe("SubcategoryChips", () => {
+  const children = [
+    { id: 7, slug: "evening", name: "سهرة" },
+    { id: 3, slug: "casual", name: "كاجوال" },
+  ];
+
+  it("marks All as the current page and links each child in order", async () => {
+    render(
+      await SubcategoryChips({
+        locale: "ar",
+        category: { slug: "dresses", name: "فساتين" },
+        items: children,
+      }),
+    );
+    const nav = screen.getByRole("navigation", { name: "أقسام فساتين" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => [link.textContent, link.getAttribute("href")])).toEqual([
+      ["الكل", "/ar/c/dresses"],
+      ["سهرة", "/ar/c/evening"],
+      ["كاجوال", "/ar/c/casual"],
+    ]);
+    expect(links[0]).toHaveAttribute("aria-current", "page");
+    expect(links[1]).not.toHaveAttribute("aria-current");
+  });
+
+  it("draws nothing for a category without children", async () => {
+    const { container } = render(
+      await SubcategoryChips({
+        locale: "ar",
+        category: { slug: "evening", name: "سهرة" },
+        items: [],
+      }),
+    );
+    expect(container).toBeEmptyDOMElement();
   });
 });

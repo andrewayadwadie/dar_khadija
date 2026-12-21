@@ -1,8 +1,8 @@
 import type { Locale } from "@dar-khadija/i18n";
 import { Skeleton } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
-import { LISTING_PAGE_SIZE } from "@/lib/api";
-import { gridClass } from "./ProductGrid";
+import { LISTING_PAGE_SIZE } from "@/lib/listing";
+import { gridClass } from "./grid";
 
 /**
  * A listing while it loads: the page frame and a full page of cards in the grid's columns. Each card has
