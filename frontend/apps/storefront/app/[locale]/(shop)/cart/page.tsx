@@ -21,7 +21,8 @@ export default async function CartPage({ params }: Props) {
   setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "storefront.cart" });
   return (
-    <div className="mx-auto grid max-w-max grid-cols-1 gap-6 px-4 pt-8 pb-16 md:px-6 lg:pb-24">
+    // The footer starts below the screen, so it does not move when the placeholders make way.
+    <div className="mx-auto grid min-h-dvh max-w-max grid-cols-1 content-start gap-6 px-4 pt-8 pb-16 md:px-6 lg:pb-24">
       <h1 className="font-display text-display-lg text-ink-heading">{t("title")}</h1>
       <CartView locale={locale} layout="page" />
     </div>

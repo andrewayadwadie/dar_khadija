@@ -121,7 +121,7 @@ export function CartView({ locale, layout, open = true, action }: CartViewProps)
                 key={line.variantId}
                 data-line={line.variantId}
                 tabIndex={-1}
-                className="rounded-xs outline-none focus-visible:outline-2 focus-visible:outline-focus"
+                className="rounded-xs"
               >
                 <CartLineRow
                   line={line}

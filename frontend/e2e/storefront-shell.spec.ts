@@ -238,7 +238,8 @@ test.describe("accessibility", () => {
 
         await page.setViewportSize({ width: 390, height: 844 });
         await page.getByRole("button", { name: /^(القائمة|Menu)$/ }).click();
-        await expect(page.getByRole("dialog")).toBeVisible();
+        // The menu fades in; until then its words have too little contrast.
+        await expect(page.getByRole("dialog")).toHaveCSS("opacity", "1");
         expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
       });
     }

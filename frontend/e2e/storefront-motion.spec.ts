@@ -407,3 +407,150 @@ test("search and filters move once, only fade on request, and shift nothing", as
     expect((await api(page, "DELETE", `/categories/${category}`)).ok()).toBe(true);
   }
 });
+
+test("the bag slides in, only fades on request, and shifts nothing", async ({ page, browser }) => {
+  test.slow();
+  await signIn(page);
+  const run = Date.now().toString(36);
+  const category = await makeCategory(page, "قطع لحركة الحقيبة", `Bag motion ${run}`, false);
+  const products: number[] = [];
+  const variants: number[] = [];
+  const origin = new URL(home).origin;
+  const bagIcon = (shop: Page) =>
+    shop.getByRole("banner").getByRole("link", { name: /^الحقيبة [٠-٩]/ });
+  /** A new guest's browser, with this many different pieces in the bag and as favourites. */
+  const guest = async (count: number, options: Parameters<typeof browser.newContext>[0]) => {
+    const context = await browser.newContext({ locale: "ar-EG", ...options });
+    for (let i = 0; i < count; i++) {
+      const added = await context.request.post(`${origin}/api/v1/cart/items`, {
+        data: { variantId: variants[i], quantity: 1 },
+      });
+      expect(added.ok(), await added.text()).toBe(true);
+      const saved = await context.request.put(`${origin}/api/v1/favorites/${products[i]}`);
+      expect(saved.ok(), await saved.text()).toBe(true);
+    }
+    return context;
+  };
+  try {
+    for (let i = 1; i <= 4; i++) {
+      const id = await makeProduct(
+        page,
+        category,
+        { ar: `وشاح متحرك ${run} ${i}`, en: `Moving scarf ${run} ${i}` },
+        { stock: 5, picture: true, publish: true },
+      );
+      products.push(id);
+      const [variant] = (await read<components["schemas"]["ProductView"]>(page, `/products/${id}`))
+        .variants;
+      if (!variant) throw new Error("The product has no variant");
+      variants.push(variant.id);
+    }
+
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      await test.step(`the drawer with ${reducedMotion}`, async () => {
+        const context = await guest(1, { viewport: { width: 1440, height: 900 }, reducedMotion });
+        const shop = await context.newPage();
+        await shop.goto(home);
+        await expect(bagIcon(shop)).toBeVisible();
+        await watchMoves(shop);
+        const drawer = shop.getByRole("dialog", { name: "حقيبتكِ" });
+        const slides = async () => {
+          await shop.waitForTimeout(400);
+          const moves = await movesOf(shop);
+          if (reducedMotion === "reduce") {
+            expect(moves).toContain("panel: opacity");
+            expect(moves.filter((move) => /translate|transform|scale/.test(move))).toEqual([]);
+          } else {
+            expect(moves).toContain("panel: translate");
+            expect(moves).not.toContain("panel: opacity");
+          }
+        };
+        await bagIcon(shop).click();
+        await expect(drawer).toBeVisible();
+        await slides();
+        await expect(drawer).toHaveCSS("opacity", "1");
+        // It rests against the inline end: the left in Arabic.
+        expect((await drawer.boundingBox())?.x).toBe(0);
+        await shop.keyboard.press("Escape");
+        await expect(drawer).toBeHidden();
+        await slides();
+        await context.close();
+      });
+    }
+
+    for (const width of [390, 1440]) {
+      await test.step(`nothing shifts at ${width}px`, async () => {
+        for (const count of [0, 1, 4]) {
+          const context = await guest(count, { viewport: { width, height: 844 } });
+          const shop = await context.newPage();
+          await watchShifts(shop);
+          // Slow enough for the placeholders to be drawn first.
+          await shop.route(/\/api\/v1\/(cart|favorites)\?/, async (route) => {
+            await new Promise((done) => setTimeout(done, 1200));
+            await route.continue();
+          });
+          for (const path of ["cart", "favorites"]) {
+            await shop.goto(`${home}/${path}`);
+            await expect(
+              shop
+                .getByRole("main")
+                .locator("ul[aria-hidden], [aria-hidden] > .border-b")
+                .filter({ visible: true })
+                .first(),
+            ).toBeVisible();
+            const loaded = shop
+              .getByRole("main")
+              .locator(
+                count
+                  ? path === "cart"
+                    ? "[data-line]"
+                    : "article"
+                  : "[data-cart-empty], [data-favorites-empty]",
+              );
+            await expect(loaded).toHaveCount(count || 1);
+            await shop.waitForTimeout(700);
+            const shifts = await shop.evaluate(() => window.shifts);
+            expect.soft(shifts, `${path} with ${count}: ${JSON.stringify(shifts)}`).toEqual([]);
+          }
+          await context.close();
+        }
+
+        // The browser does not count what moves within half a second of a press, so the places are compared too.
+        const context = await guest(4, { viewport: { width, height: 844 } });
+        const shop = await context.newPage();
+        await watchShifts(shop);
+        await shop.goto(`${home}/cart`);
+        const lines = shop.getByRole("main").locator("[data-line]");
+        await expect(lines).toHaveCount(4);
+        await shop.evaluate(() => document.fonts.ready);
+        await shop.waitForTimeout(500);
+        const places = () =>
+          shop.evaluate(
+            (wide) =>
+              // Under the lines on a phone, the summary has to come up with them.
+              ["h1", "main [data-line]", ...(wide ? ["main .lg\\:sticky"] : [])].map((part) => {
+                const box = document.querySelector(part)?.getBoundingClientRect();
+                return box && [box.left, box.top + scrollY, box.width].map(Math.round);
+              }),
+            width >= 1024,
+          );
+        const before = await places();
+        expect(before).not.toContain(undefined);
+        await lines
+          .nth(1)
+          .getByRole("button", { name: /^إزالة/ })
+          .click();
+        await expect(lines).toHaveCount(3);
+        await shop.waitForTimeout(700);
+        expect(await places()).toEqual(before);
+        const shifts = await shop.evaluate(() => window.shifts);
+        expect(shifts, JSON.stringify(shifts)).toEqual([]);
+        await context.close();
+      });
+    }
+  } finally {
+    for (const id of products)
+      expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
+    expect((await api(page, "DELETE", `/categories/${category}`)).ok()).toBe(true);
+  }
+});

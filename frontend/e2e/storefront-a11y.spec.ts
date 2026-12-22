@@ -12,6 +12,8 @@ const categories: number[] = [];
 const products: number[] = [];
 const sizedName = { ar: "فستان كتان بمقاسين", en: "Linen dress in two sizes" };
 let categorySlug = "";
+/** Two dresses and one size of a third: what the bag and favourites checks of 009 start with. */
+const pieces: { id: number; variantId: number }[] = [];
 
 type Named = { id: number; nameAr: string; nameEn: string; isActive: boolean };
 /** A product with every part the product page can show; the 007 checks open it. */
@@ -89,6 +91,16 @@ test.beforeAll(async ({ browser }) => {
     expect(published.ok(), await published.text()).toBe(true);
 
     await makeFullProduct(page, parent, run, [small.id, medium.id]);
+
+    for (const id of [...products.slice(2, 4), sized]) {
+      const { variants } = await read<components["schemas"]["ProductView"]>(
+        page,
+        `/products/${id}`,
+      );
+      const variant = variants.at(-1);
+      if (!variant) throw new Error("The product has no variant");
+      pieces.push({ id, variantId: variant.id });
+    }
   } finally {
     await page.close();
   }
@@ -183,6 +195,7 @@ async function makeFullProduct(page: Page, category: number, run: string, sizeId
 }
 
 test.afterAll(async ({ browser }) => {
+  pieces.length = 0;
   if (!categories.length) return;
   const page = await browser.newPage({ baseURL: dashboardUrl });
   try {
@@ -932,6 +945,214 @@ for (const [locale, colorScheme] of [
       await page.goto(`${storefront}/${locale}/search?${new URLSearchParams({ q: text.unknown })}`);
       await expect(page.getByRole("heading", { name: text.none })).toBeVisible();
       expect(await violations(page)).toEqual([]);
+    });
+  });
+}
+
+const bagText = {
+  ar: {
+    icon: /^الحقيبة/,
+    bag: "حقيبتكِ",
+    increase: "زيادة",
+    remove: /^إزالة/,
+    view: "عرض الحقيبة",
+    empty: "حقيبتكِ فارغة",
+    favourites: "مفضلتكِ",
+    heart: /مفضلة/,
+    move: "انقلي إلى الحقيبة",
+    choose: "أضيفي",
+    noFavourites: "مفضلتكِ فارغة",
+    browse: "تصفّحي الجديد",
+    one: "١",
+    two: "٢",
+  },
+  en: {
+    icon: /^Bag/,
+    bag: "Your bag",
+    increase: "Increase",
+    remove: /^Remove/,
+    view: "View bag",
+    empty: "Your bag is empty",
+    favourites: "Your favourites",
+    heart: /favourites/,
+    move: "Move to bag",
+    choose: "Add",
+    noFavourites: "Your favourites are empty",
+    browse: "See what's new",
+    one: "1",
+    two: "2",
+  },
+} as const;
+
+/** Somebody new, with one of each piece in the bag and the same three as favourites. */
+async function fillLists(page: Page) {
+  await page.context().clearCookies({ name: "guest_id" });
+  for (const { id, variantId } of pieces) {
+    const added = await page.request.post(`${storefront}/api/v1/cart/items`, {
+      data: { variantId, quantity: 1 },
+    });
+    expect(added.ok(), await added.text()).toBe(true);
+    const saved = await page.request.put(`${storefront}/api/v1/favorites/${id}`);
+    expect(saved.ok(), await saved.text()).toBe(true);
+  }
+}
+
+/** The bag's lines from the keyboard: one more, then remove. The focus is never lost. */
+async function checkLines(page: Page, bag: Locator, locale: "ar" | "en") {
+  const text = bagText[locale];
+  const lines = bag.locator("[data-line]");
+  const line = lines.nth(1);
+  await expect(line.getByRole("status")).toHaveText(text.one);
+  await line.getByRole("button", { name: text.increase }).focus();
+  await page.keyboard.press("Enter");
+  await expect(line.getByRole("status")).toHaveText(text.two);
+  await expect(line.getByRole("button", { name: text.increase })).toBeFocused();
+
+  const next = await lines.nth(2).getAttribute("data-line");
+  await line.getByRole("button", { name: text.remove }).focus();
+  await page.keyboard.press("Enter");
+  await expect(lines).toHaveCount(2);
+  const following = bag.locator(`[data-line="${next}"]`);
+  await expect(following).toBeFocused();
+  await expect(following).not.toHaveCSS("outline-style", "none");
+}
+
+async function checkBagDrawer(page: Page, locale: "ar" | "en") {
+  const text = bagText[locale];
+  const icon = page.getByRole("banner").getByRole("link", { name: text.icon });
+  const drawer = page.getByRole("dialog", { name: text.bag });
+  // Until the header's code is there, the icon is a link to the bag's page.
+  await expect(icon).toHaveAccessibleName(/[3٣]/);
+  await icon.focus();
+  await page.keyboard.press("Enter");
+  await expect(drawer.locator("[data-line]")).toHaveCount(3);
+  expect(await violations(page, "dialog[open]")).toEqual([]);
+  await noSidewaysScroll(page);
+  await checkTrap(page, drawer, 12);
+  await checkLines(page, drawer, locale);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(icon).toBeFocused();
+
+  await page.keyboard.press("Enter");
+  await expect(drawer.locator("[data-line]")).toHaveCount(2);
+  await drawer.getByRole("link", { name: text.view }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(`${storefront}/${locale}/cart`);
+  await expect(drawer).toBeHidden();
+}
+
+/** Every notice at once. Real ones are in storefront-bag; here only how they look and read is checked. */
+async function withNotices(page: Page) {
+  await page.route(/\/api\/v1\/cart\?lang=/, async (route) => {
+    const answer = await route.fetch();
+    const cart = (await answer.json()) as components["schemas"]["CartView"];
+    const [changed, soldOut, gone] = cart.lines;
+    if (!changed || !soldOut || !gone) throw new Error("The bag has fewer than three lines");
+    Object.assign(changed, {
+      previousUnitPrice: changed.unitPrice + 100,
+      previousQuantity: 4,
+      warnings: ["PRICE_CHANGED", "QUANTITY_REDUCED"],
+    });
+    Object.assign(soldOut, { available: false, warnings: ["OUT_OF_STOCK"] });
+    Object.assign(gone, { available: false, warnings: ["UNAVAILABLE"] });
+    await route.fulfill({ response: answer, json: cart });
+  });
+}
+
+/** The whole page: every control in reach, nothing sideways, axe on all of it. */
+async function checkWholePage(page: Page, productCount: number) {
+  await noSidewaysScroll(page);
+  await checkKeyboard(page, productCount);
+  await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+  await expect(
+    page.locator("[data-reveal]").filter({ has: page.getByRole("contentinfo") }),
+  ).toHaveCSS("opacity", "1");
+  expect(await violations(page)).toEqual([]);
+}
+
+async function checkFavourites(page: Page, locale: "ar" | "en") {
+  const text = bagText[locale];
+  const cards = page.getByRole("list", { name: text.favourites }).getByRole("article");
+  await expect(cards).toHaveCount(3);
+  await checkWholePage(page, 3);
+
+  // The newest is the one with sizes: moving it opens the picker, which hands the focus to the next card.
+  await cards.first().getByRole("button", { name: text.move }).focus();
+  await page.keyboard.press("Enter");
+  const picker = page.getByRole("dialog");
+  await picker.getByRole("radio").last().focus();
+  await page.keyboard.press("Space");
+  await picker.getByRole("button", { name: text.choose, exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(cards).toHaveCount(2);
+  await expect(cards.first().getByRole("heading").getByRole("link")).toBeFocused();
+
+  for (const left of [1, 0]) {
+    await cards.first().getByRole("button", { name: text.heart }).focus();
+    await page.keyboard.press("Enter");
+    await expect(cards).toHaveCount(left);
+    if (left) await expect(cards.first().getByRole("heading").getByRole("link")).toBeFocused();
+  }
+  await expect(page.getByRole("heading", { name: text.noFavourites })).toBeVisible();
+  await expect(page.getByRole("main").getByRole("link", { name: text.browse })).toBeFocused();
+  expect(await violations(page, "main")).toEqual([]);
+}
+
+for (const [locale, colorScheme] of [
+  ["ar", "light"],
+  ["en", "light"],
+  ["ar", "dark"],
+  ["en", "dark"],
+] as const) {
+  test(`${locale} ${colorScheme}: the bag and favourites work from the keyboard at every width`, async ({
+    page,
+  }) => {
+    test.slow();
+    await page.emulateMedia({ colorScheme });
+    const text = bagText[locale];
+    const lines = page.getByRole("main").locator("[data-line]");
+    for (const width of widths)
+      await test.step(`at ${width}px`, async () => {
+        await page.setViewportSize({ width, height: 844 });
+        await fillLists(page);
+        await test.step("the drawer", async () => {
+          await page.goto(`${storefront}/${locale}`);
+          await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+          await checkBagDrawer(page, locale);
+        });
+        await test.step("the bag's page", async () => {
+          await fillLists(page);
+          await page.goto(`${storefront}/${locale}/cart`);
+          await expect(lines).toHaveCount(3);
+          await checkWholePage(page, 3);
+          await checkLines(page, page.getByRole("main"), locale);
+          for (const left of [1, 0]) {
+            await lines.first().getByRole("button", { name: text.remove }).focus();
+            await page.keyboard.press("Enter");
+            await expect(lines).toHaveCount(left);
+          }
+          await expect(page.getByRole("heading", { name: text.empty })).toBeVisible();
+          await expect(
+            page.getByRole("main").getByRole("link", { name: text.browse }),
+          ).toBeFocused();
+          expect(await violations(page, "main")).toEqual([]);
+        });
+        await test.step("favourites", async () => {
+          await page.goto(`${storefront}/${locale}/favorites`);
+          await checkFavourites(page, locale);
+        });
+      });
+    await test.step("notices", async () => {
+      await fillLists(page);
+      await withNotices(page);
+      for (const width of [320, 1280]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(`${storefront}/${locale}/cart`);
+        await expect(lines.locator(".text-warning p")).toHaveCount(4);
+        await noSidewaysScroll(page);
+        expect(await violations(page, "main")).toEqual([]);
+      }
     });
   });
 }

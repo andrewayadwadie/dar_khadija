@@ -169,13 +169,13 @@
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T049 [P] Measure SC-001 with an opt-in test in `API_TESTS/Shopping/CartSpeedTests.cs` (skipped unless `CART_SPEED=1`): add p95 under 150 ms with 30 lines in the bag and 20,000 products
-- [ ] T050 [P] Add the drawer, `/cart` and `/favorites` to `frontend/e2e/storefront-a11y.spec.ts`: Arabic and English, light and dark, keyboard only, focus returns to the bag icon
-- [ ] T051 [P] Check motion in `frontend/e2e/storefront-motion.spec.ts`: the drawer slides and only fades under reduced motion, removing a line and the skeletons cause no layout shift
-- [ ] T052 Weigh the pages a last time against 265 KB gz and write `specs/009-favorites-cart/quickstart.md`: how to try each story, the settings (`ForwardedHeaders:TrustedNetworks` as a launch requirement), the results of T049 and the weights
-- [ ] T053 [P] Add the 009 rules to `CLAUDE.md` (T019 already corrected 006 and 007; reading never writes, stock and price only through `CartPricing`, the guest id is never logged) and re-check that `docs/02`, `docs/04`, `docs/05` and `docs/06` match what was built
-- [ ] T054 Run every check once: `dotnet build backend`, `dotnet test backend`, `pnpm -C frontend lint`, `typecheck`, `test`, `build`, `e2e`; fix what fails
-- [ ] T055 Show Andrew screenshots of the drawer, `/cart` with notices, the empty bag and `/favorites` (Arabic, light, mobile and desktop, scale 0.5) and apply the changes Andrew asks for (constitution V). 009 is not finished without this approval
+- [X] T049 [P] Measure SC-001 with an opt-in test in `API_TESTS/Shopping/CartSpeedTests.cs` (skipped unless `CART_SPEED=1`): add p95 under 150 ms with 30 lines in the bag and 20,000 products
+- [X] T050 [P] Add the drawer, `/cart` and `/favorites` to `frontend/e2e/storefront-a11y.spec.ts`: Arabic and English, light and dark, keyboard only, focus returns to the bag icon
+- [X] T051 [P] Check motion in `frontend/e2e/storefront-motion.spec.ts`: the drawer slides and only fades under reduced motion, removing a line and the skeletons cause no layout shift
+- [X] T052 Weigh the pages a last time against 265 KB gz and write `specs/009-favorites-cart/quickstart.md`: how to try each story, the settings (`ForwardedHeaders:TrustedNetworks` as a launch requirement), the results of T049 and the weights
+- [X] T053 [P] Add the 009 rules to `CLAUDE.md` (T019 already corrected 006 and 007; reading never writes, stock and price only through `CartPricing`, the guest id is never logged) and re-check that `docs/02`, `docs/04`, `docs/05` and `docs/06` match what was built
+- [X] T054 Run every check once: `dotnet build backend`, `dotnet test backend`, `pnpm -C frontend lint`, `typecheck`, `test`, `build`, `e2e`; fix what fails
+- [X] T055 Show Andrew screenshots of the drawer, `/cart` with notices, the empty bag and `/favorites` (Arabic, light, mobile and desktop, scale 0.5) and apply the changes Andrew asks for (constitution V). 009 is not finished without this approval
 
 ---
 

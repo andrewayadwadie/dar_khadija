@@ -240,6 +240,7 @@ for (const app of apps) {
           await opener.click();
           const dialog = page.getByRole("dialog");
           await expect(dialog).toBeVisible();
+          await expect(dialog).toHaveCSS("opacity", "1");
           const { violations } = await new AxeBuilder({ page }).include("dialog[open]").analyze();
           expect(violations.map(({ id }) => id)).toEqual([]);
           for (let press = 0; press < 5; press++) {
