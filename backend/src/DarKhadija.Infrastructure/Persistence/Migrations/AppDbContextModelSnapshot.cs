@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221181213_AddReturnSummary";
+    public override string LastMigrationId => "20261222082721_AddProductSearchTerms";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1018,6 +1018,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
+                b.Property<string>("SearchNameAr")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("SearchNameEn")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
                 b.Property<string>("SearchText")
                     .IsRequired()
                     .HasMaxLength(4000)
@@ -1369,6 +1379,28 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("NewsletterSubscribers");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Search.ProductSearchTerm", b =>
+            {
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Term")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .UseCollation("Latin1_General_100_BIN2");
+
+                b.Property<int>("Source")
+                    .HasColumnType("int");
+
+                b.HasKey("ProductId", "Term");
+
+                var index = b.HasIndex("Term");
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index, new[] { "ProductId", "Source" });
+
+                b.ToTable("ProductSearchTerms");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Settings.ContentPage", b =>
@@ -2074,6 +2106,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("DarKhadija.Domain.Search.ProductSearchTerm", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.Product", null)
+                    .WithMany("_searchTerms")
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Catalog.Product", b =>
             {
                 b.Navigation("Images");
@@ -2081,6 +2122,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("Variants");
 
                 b.Navigation("_occasions");
+
+                b.Navigation("_searchTerms");
 
                 b.Navigation("_tags");
             });

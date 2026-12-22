@@ -1,6 +1,7 @@
 using System.Text.Json;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
+using DarKhadija.Domain.Search;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -108,6 +109,8 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(product => product.SeoDescriptionAr).HasMaxLength(Product.MaxSeoDescriptionLength);
         builder.Property(product => product.SeoDescriptionEn).HasMaxLength(Product.MaxSeoDescriptionLength);
         builder.Property(product => product.SearchText).HasMaxLength(Domain.Catalog.Services.SearchTextBuilder.MaxLength);
+        builder.Property(product => product.SearchNameAr).HasMaxLength(Product.MaxSearchNameLength);
+        builder.Property(product => product.SearchNameEn).HasMaxLength(Product.MaxSearchNameLength);
         builder.Property(product => product.RatingAverage).HasPrecision(3, 2);
 
         builder.HasOne<Category>().WithMany().HasForeignKey(product => product.CategoryId).OnDelete(DeleteBehavior.Restrict);
@@ -122,6 +125,7 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasMany(product => product.Images).WithOne().HasForeignKey(image => image.ProductId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(product => product.Images).HasField("_images").UsePropertyAccessMode(PropertyAccessMode.Field);
         builder.HasMany<ProductTag>("_tags").WithOne().HasForeignKey(tag => tag.ProductId).OnDelete(DeleteBehavior.Cascade);
+        builder.HasMany<ProductSearchTerm>("_searchTerms").WithOne().HasForeignKey(term => term.ProductId).OnDelete(DeleteBehavior.Cascade);
         builder.HasMany<ProductOccasion>("_occasions").WithOne().HasForeignKey(occasion => occasion.ProductId).OnDelete(DeleteBehavior.Cascade);
         builder.Ignore(product => product.TagIds);
         builder.Ignore(product => product.OccasionIds);
@@ -192,6 +196,19 @@ internal sealed class ProductOccasionConfiguration : IEntityTypeConfiguration<Pr
         builder.ToTable("ProductOccasions");
         builder.HasKey(occasion => new { occasion.ProductId, occasion.OccasionId });
         builder.HasOne<Occasion>().WithMany().HasForeignKey(occasion => occasion.OccasionId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class ProductSearchTermConfiguration : IEntityTypeConfiguration<ProductSearchTerm>
+{
+    public void Configure(EntityTypeBuilder<ProductSearchTerm> builder)
+    {
+        builder.ToTable("ProductSearchTerms");
+        builder.HasKey(term => new { term.ProductId, term.Term });
+
+        // Words are already normalised, so letters are compared as they are: SQL Server must not fold them its own way.
+        builder.Property(term => term.Term).HasMaxLength(ProductSearchTerm.MaxLength).UseCollation("Latin1_General_100_BIN2");
+        builder.HasIndex(term => term.Term).IncludeProperties(term => new { term.ProductId, term.Source });
     }
 }
 

@@ -5,6 +5,7 @@ using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -256,6 +257,8 @@ public sealed class DispatcherTests : IDisposable
         public DbSet<ProductVariant> ProductVariants => throw new NotSupportedException();
 
         public DbSet<ProductImage> ProductImages => throw new NotSupportedException();
+
+        public DbSet<ProductSearchTerm> ProductSearchTerms => throw new NotSupportedException();
 
         public DbSet<StockMovement> StockMovements => throw new NotSupportedException();
 

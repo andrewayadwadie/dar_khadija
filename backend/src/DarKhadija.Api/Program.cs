@@ -32,6 +32,7 @@ builder.Services.AddRateLimiter(options =>
 {
     options.UseApiErrors();
     options.AddAdminPolicies();
+    options.AddSearchPolicies();
 });
 builder.Services.AddResponseCompression();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>

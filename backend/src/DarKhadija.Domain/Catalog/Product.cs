@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Search;
 using DarKhadija.Domain.ValueObjects;
 
 namespace DarKhadija.Domain.Catalog;
@@ -75,10 +76,14 @@ public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAud
     public const int MaxSeoDescriptionLength = 200;
     public const int MaxWeightGrams = 50_000;
 
+    /// <summary>Longer than <see cref="MaxNameLength"/>: normalising writes some single characters out as several.</summary>
+    public const int MaxSearchNameLength = 300;
+
     private readonly List<ProductVariant> _variants = [];
     private readonly List<ProductImage> _images = [];
     private readonly List<ProductTag> _tags = [];
     private readonly List<ProductOccasion> _occasions = [];
+    private readonly List<ProductSearchTerm> _searchTerms = [];
 
     private Product()
     {
@@ -146,9 +151,16 @@ public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAud
 
     public string? SearchKeywordsEn { get; private set; }
 
-    /// <summary>Normalised words for search (008), rebuilt by the application on every change.</summary>
+    /// <summary>Normalised words for the dashboard's product list, rebuilt by the application on every change.</summary>
     [NotAudited]
     public string SearchText { get; private set; } = "";
+
+    /// <summary>The whole name, normalised, so that search can tell an exact match (008).</summary>
+    [NotAudited]
+    public string SearchNameAr { get; private set; } = "";
+
+    [NotAudited]
+    public string SearchNameEn { get; private set; } = "";
 
     public decimal RatingAverage { get; private set; }
 
@@ -322,6 +334,33 @@ public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAud
     internal void PlaceAmongBestSellers(int place) => BestSellerOrder = place;
 
     public void UpdateSearchText(string searchText) => SearchText = searchText ?? "";
+
+    /// <summary>
+    /// Replaces what shoppers find it by. Only the words that differ change, so a save writes few rows. Its
+    /// current words must be loaded.
+    /// </summary>
+    public void UpdateSearchWords(ProductSearchWords words)
+    {
+        ArgumentNullException.ThrowIfNull(words);
+        SearchNameAr = Cut(words.NameAr);
+        SearchNameEn = Cut(words.NameEn);
+
+        _searchTerms.RemoveAll(term => !words.Terms.ContainsKey(term.Term));
+        var current = _searchTerms.ToDictionary(term => term.Term, StringComparer.Ordinal);
+        foreach (var (word, source) in words.Terms)
+        {
+            if (current.TryGetValue(word, out var term))
+            {
+                term.FoundIn(source);
+            }
+            else
+            {
+                _searchTerms.Add(new ProductSearchTerm(word, source));
+            }
+        }
+
+        static string Cut(string name) => name.Length <= MaxSearchNameLength ? name : name[..MaxSearchNameLength];
+    }
 
     /// <summary>What publishing still needs, as stable keys the dashboard translates.</summary>
     public IReadOnlyList<string> MissingForPublish()

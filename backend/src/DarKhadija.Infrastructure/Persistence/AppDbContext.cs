@@ -5,6 +5,7 @@ using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Newsletter;
+using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.ValueObjects;
 using DarKhadija.Infrastructure.Persistence.Conventions;
@@ -71,6 +72,8 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<ProductVariant> ProductVariants => Set<ProductVariant>();
 
     public DbSet<ProductImage> ProductImages => Set<ProductImage>();
+
+    public DbSet<ProductSearchTerm> ProductSearchTerms => Set<ProductSearchTerm>();
 
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 

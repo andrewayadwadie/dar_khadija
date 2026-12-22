@@ -1,11 +1,13 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins.Recovery;
+using DarKhadija.Application.Catalog.Products;
 using DarKhadija.Domain.Common;
 
 namespace DarKhadija.Api.Commands;
 
 /// <summary>
-/// For whoever can log in to the server: the first Owner, and the way back in for an Owner who cannot sign in.
+/// For whoever can log in to the server: the first Owner, the way back in for an Owner who cannot sign in, and
+/// the words shoppers find products by, once after the update that adds them (008).
 /// No endpoint offers any of this. Passwords are asked for and never taken from arguments, which other users
 /// of the server could read.
 /// </summary>
@@ -21,6 +23,7 @@ internal static class AdminCommands
                                                and Seed:OwnerPassword when they are set, and asks otherwise.
         admin reset-password --email <email>   Sets a temporary password and ends every session.
         admin disable-2fa --email <email>      Turns off two-factor sign-in and ends every session.
+        admin rebuild-search                   Rebuilds the words every product is found by.
         """;
 
     /// <param name="args">Without the word "admin".</param>
@@ -50,6 +53,12 @@ internal static class AdminCommands
                 return Report(
                     await dispatcher.SendAsync(new DisableTwoFactorFromServer(email), cancellationToken),
                     "Two-factor sign-in is off. The next sign-in needs only the password.");
+
+            case ["rebuild-search"]:
+                var rebuilt = await dispatcher.RebuildSearchAsync(cancellationToken);
+                return Report(
+                    rebuilt.IsSuccess ? Result.Success() : rebuilt.Error,
+                    rebuilt.IsSuccess ? $"Search words are ready for {rebuilt.Value} products." : "");
 
             default:
                 console.Output.WriteLine(Usage);

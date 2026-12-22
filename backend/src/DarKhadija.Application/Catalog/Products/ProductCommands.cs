@@ -318,6 +318,8 @@ internal sealed class DeleteProductHandler(IAppDbContext db) : ICommandHandler<D
             return CatalogErrors.ProductNotFound;
         }
 
+        // The product stays, so nothing else would remove its words. They are not audited.
+        await db.ProductSearchTerms.Where(term => term.ProductId == product.Id).ExecuteDeleteAsync(cancellationToken);
         db.Products.Remove(product); // Marked deleted, not removed: orders (010) point to its variants.
         await db.SaveChangesAsync(cancellationToken);
         return default(Unit);
