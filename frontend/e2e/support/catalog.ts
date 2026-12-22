@@ -115,6 +115,7 @@ export async function makeProduct(
     publish = false,
     price = 1250,
     compareAtPrice = null,
+    details = {},
   }: {
     stock: number;
     picture?: boolean;
@@ -122,6 +123,8 @@ export async function makeProduct(
     price?: number;
     /** An old price above `price` puts the product on sale. */
     compareAtPrice?: number | null;
+    /** Any other field of the product, such as its tags or its video. */
+    details?: Partial<components["schemas"]["ProductBody"]>;
   },
 ) {
   const [type] = (await read<Lookup[]>(page, "/lookups/product-types")).filter((l) => l.isActive);
@@ -163,6 +166,7 @@ export async function makeProduct(
     ageGroupId: age?.id,
     price,
     compareAtPrice,
+    ...details,
   });
   expect(made.ok(), `make ${name.en}: ${await made.text()}`).toBe(true);
   const { id } = (await made.json()) as { id: number };

@@ -21,7 +21,7 @@ export const STICKY_BAR_SPACE = "--sticky-bar-space";
  * (the product page's Add to bag on phones). It slides in with `transform` only, or fades under reduced
  * motion, and leaves the safe area clear. While it is closed it is inert: no tab stop, nothing read out.
  * While it is open it sets `--sticky-bar-space` on the page, so the WhatsApp button and focused fields
- * stay above it.
+ * stay above it; a control that already has the keyboard's focus under it is scrolled clear.
  */
 export function StickyActionBar({ open, label, children, className }: StickyActionBarProps) {
   const bar = useRef<HTMLElement>(null);
@@ -32,6 +32,15 @@ export function StickyActionBar({ open, label, children, className }: StickyActi
     if (!open || !element) return;
     const measure = () => root.style.setProperty(STICKY_BAR_SPACE, `${element.offsetHeight}px`);
     measure();
+    // One Tab can scroll the original button away and open the bar over the control it just reached.
+    const focused = document.activeElement;
+    if (
+      focused?.matches(":focus-visible") &&
+      !element.contains(focused) &&
+      element.offsetHeight > 0 &&
+      focused.getBoundingClientRect().bottom > innerHeight - element.offsetHeight
+    )
+      focused.scrollIntoView({ block: "nearest", inline: "nearest" });
     // Display none from a breakpoint up measures 0, so nothing makes room on wider screens.
     const observer =
       typeof ResizeObserver === "undefined" ? undefined : new ResizeObserver(measure);

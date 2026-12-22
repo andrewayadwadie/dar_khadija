@@ -40,7 +40,7 @@ public static class CatalogErrors
     public static readonly Error OutOfStock = new(
         "OUT_OF_STOCK", "This choice cannot fill that quantity now.", ErrorType.Conflict);
 
-    public static readonly Error VariantNotFound =new("VARIANT_NOT_FOUND", "There is no such variant.", ErrorType.NotFound);
+    public static readonly Error VariantNotFound = new("VARIANT_NOT_FOUND", "There is no such variant.", ErrorType.NotFound);
 
     /// <summary>Someone saved the product, its variants or its pictures since she opened it (FR-012).</summary>
     public static readonly Error ProductChanged = new(

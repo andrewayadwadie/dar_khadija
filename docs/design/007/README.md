@@ -21,4 +21,4 @@ See the [feature clarifications](../../../specs/007-product-detail/spec.md#clari
 
 ## Screenshot approval
 
-T060 requires Andrew's approval of Arabic light screenshots on mobile and desktop at 0.5 scale. Include the size guide drawer, the lightbox and the sticky add bar. Approval is pending.
+T060 requires Andrew's approval of Arabic light screenshots on mobile and desktop at 0.5 scale. Include the size guide drawer, the lightbox and the sticky add bar. Andrew approved them on 22 Dec 2026.

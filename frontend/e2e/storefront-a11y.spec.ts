@@ -13,6 +13,16 @@ const products: number[] = [];
 const sizedName = { ar: "فستان كتان بمقاسين", en: "Linen dress in two sizes" };
 let categorySlug = "";
 
+type Named = { id: number; nameAr: string; nameEn: string; isActive: boolean };
+/** A product with every part the product page can show; the 007 checks open it. */
+const full = {
+  name: { ar: "فستان كتان بكل التفاصيل", en: "Linen dress with every detail" },
+  slug: "",
+  guide: 0,
+  tag: 0,
+  colors: [] as Named[],
+};
+
 test.use({ baseURL: dashboardUrl, reducedMotion: "reduce" });
 
 test.beforeAll(async ({ browser }) => {
@@ -76,10 +86,100 @@ test.beforeAll(async ({ browser }) => {
     expect(saved.ok(), await saved.text()).toBe(true);
     const published = await api(page, "POST", `/products/${sized}/publish`);
     expect(published.ok(), await published.text()).toBe(true);
+
+    await makeFullProduct(page, parent, run, [small.id, medium.id]);
   } finally {
     await page.close();
   }
 });
+
+/** Two colours, two sizes (one sold out in the first colour), pictures, a video, a guide and a tag. */
+async function makeFullProduct(page: Page, category: number, run: string, sizeIds: number[]) {
+  const guide = await api(page, "POST", "/size-guides", {
+    categoryId: category,
+    productTypeId: null,
+    titleAr: "مقاسات الفساتين",
+    titleEn: "Dress sizes",
+    columns: [
+      { headerAr: "المقاس", headerEn: "Size" },
+      { headerAr: "الصدر (سم)", headerEn: "Chest (cm)" },
+      { headerAr: "الخصر (سم)", headerEn: "Waist (cm)" },
+      { headerAr: "الطول (سم)", headerEn: "Length (cm)" },
+    ],
+    rows: [
+      ["S", "88", "70", "140"],
+      ["M", "92", "74", "141"],
+    ],
+    notesAr: "القياسات للجسم نفسه.",
+    notesEn: "Body measurements.",
+  });
+  expect(guide.ok(), await guide.text()).toBe(true);
+  full.guide = ((await guide.json()) as { id: number }).id;
+  const tag = await api(page, "POST", "/lookups/tags", {
+    nameAr: `فساتين كتان ${run}`,
+    nameEn: `Linen dresses ${run}`,
+    slug: null,
+    isActive: true,
+    hex: null,
+    minAge: null,
+    maxAge: null,
+    code: null,
+    group: null,
+  });
+  expect(tag.ok(), await tag.text()).toBe(true);
+  full.tag = ((await tag.json()) as { id: number }).id;
+  full.colors = (await read<Named[]>(page, "/lookups/colors"))
+    .filter((color) => color.isActive)
+    .slice(0, 2);
+  expect(full.colors).toHaveLength(2);
+
+  const id = await makeProduct(
+    page,
+    category,
+    { ar: full.name.ar, en: `${full.name.en} ${run}` },
+    {
+      stock: 0,
+      picture: true,
+      compareAtPrice: 1600,
+      details: {
+        shortDescriptionAr: "كتان خفيف بقصة مريحة.",
+        shortDescriptionEn: "Light linen with an easy cut.",
+        careAr: "غسيل يدوي بماء بارد.",
+        careEn: "Hand wash cold.",
+        modelInfoAr: "طول العارضة ١٧٠ سم وترتدي مقاس S.",
+        modelInfoEn: "The model is 170 cm tall and wears S.",
+        videoUrl: "https://example.com/dress.mp4",
+        tagIds: [full.tag],
+      },
+    },
+  );
+  products.push(id);
+  await addProductPicture(page, id, [150, 120, 170]);
+  await addProductPicture(page, id, [90, 110, 130]);
+  const { rowVersion, slug } = await read<components["schemas"]["ProductView"]>(
+    page,
+    `/products/${id}`,
+  );
+  full.slug = slug;
+  const saved = await api(page, "PUT", `/products/${id}/variants`, {
+    rowVersion,
+    colorIds: full.colors.map((color) => color.id),
+    sizeIds,
+    // S is sold out in the first colour and M is low; the second colour has both.
+    rows: full.colors.flatMap((color, first) =>
+      sizeIds.map((sizeId, size) => ({
+        colorId: color.id,
+        sizeId,
+        sku: null,
+        stockQuantity: first === 0 ? size * 3 : 8,
+        isActive: true,
+      })),
+    ),
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  const published = await api(page, "POST", `/products/${id}/publish`);
+  expect(published.ok(), await published.text()).toBe(true);
+}
 
 test.afterAll(async ({ browser }) => {
   if (!categories.length) return;
@@ -90,6 +190,8 @@ test.afterAll(async ({ browser }) => {
       const response = await api(page, "DELETE", `/products/${id}`);
       expect([204, 404]).toContain(response.status());
     }
+    if (full.guide) await api(page, "DELETE", `/size-guides/${full.guide}`);
+    if (full.tag) await api(page, "DELETE", `/lookups/tags/${full.tag}`);
     for (const id of categories.splice(0).reverse()) {
       const response = await api(page, "DELETE", `/categories/${id}`);
       expect([204, 404]).toContain(response.status());
@@ -98,6 +200,53 @@ test.afterAll(async ({ browser }) => {
     await page.close();
   }
 });
+
+/** Where the focused control is, what limits its view, and what lies over it. */
+const focusState = (page: Page) =>
+  page.evaluate(() => {
+    const element = document.activeElement as HTMLElement;
+    const rect = element.getBoundingClientRect();
+    const header = document.querySelector("[data-scroll]")?.firstElementChild;
+    const row = element.closest("ul.overflow-x-auto")?.getBoundingClientRect();
+    // The phone's sticky Add to bag takes the block end of the screen while it is open.
+    const bar = document.querySelector("section.z-sticky:not([inert])");
+    const barTop = bar?.getBoundingClientRect().height ? bar.getBoundingClientRect().top : null;
+    const top = element.closest("[data-scroll]")
+      ? 0
+      : Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
+    const bottom = barTop === null || bar?.contains(element) ? innerHeight : barTop;
+    // The product page's main picture can be taller than the room left; then it fills that room.
+    const fits = rect.height <= bottom - top;
+    // Nothing may lie over the middle of what is on screen, such as the WhatsApp button.
+    const line = element.getClientRects()[0] ?? rect;
+    const middle = document.elementFromPoint(
+      (Math.max(line.left, 0) + Math.min(line.right, innerWidth)) / 2,
+      (Math.max(line.top, top) + Math.min(line.bottom, bottom)) / 2,
+    );
+    return {
+      product: element.matches("main a[href*='/p/']") ? element.getAttribute("href") : null,
+      footer: Boolean(element.closest("footer")),
+      label: element.getAttribute("aria-label") ?? element.textContent?.trim(),
+      box: [rect.top, rect.bottom, rect.left, rect.right],
+      row: row ? [row.left, row.right] : null,
+      header: header?.getBoundingClientRect().bottom,
+      bar: barTop,
+      // A text field draws its ring on the frame around it.
+      outline: [element, element.parentElement, element.parentElement?.parentElement]
+        .map((each) => (each ? getComputedStyle(each).outlineStyle : "none"))
+        .find((style) => style !== "none"),
+      covered:
+        middle && !element.contains(middle) && !middle.contains(element)
+          ? middle.outerHTML.slice(0, 120)
+          : null,
+      visible:
+        (fits
+          ? rect.top >= top - 1 && rect.bottom <= bottom + 1
+          : rect.top < bottom && rect.bottom > top) &&
+        rect.left >= Math.max(0, row?.left ?? 0) - 1 &&
+        rect.right <= Math.min(innerWidth, row?.right ?? innerWidth) + 1,
+    };
+  });
 
 async function checkKeyboard(page: Page, productCount: number) {
   await page.keyboard.press("Tab");
@@ -110,30 +259,15 @@ async function checkKeyboard(page: Page, productCount: number) {
   let reachedFooter = false;
   for (let index = 0; index < 250; index++) {
     await page.keyboard.press("Tab");
-    const focused = await page.evaluate(() => {
-      const element = document.activeElement as HTMLElement;
-      const rect = element.getBoundingClientRect();
-      const header = document.querySelector("[data-scroll]")?.firstElementChild;
-      const row = element.closest("ul.overflow-x-auto")?.getBoundingClientRect();
-      return {
-        product: element.matches("main a[href*='/p/']") ? element.getAttribute("href") : null,
-        footer: Boolean(element.closest("footer")),
-        label: element.getAttribute("aria-label") ?? element.textContent?.trim(),
-        box: [rect.top, rect.bottom, rect.left, rect.right],
-        row: row ? [row.left, row.right] : null,
-        header: header?.getBoundingClientRect().bottom,
-        visible:
-          rect.top >=
-            (element.closest("[data-scroll]")
-              ? 0
-              : Math.max(0, header?.getBoundingClientRect().bottom ?? 0)) -
-              1 &&
-          rect.bottom <= innerHeight + 1 &&
-          rect.left >= Math.max(0, row?.left ?? 0) - 1 &&
-          rect.right <= Math.min(innerWidth, row?.right ?? innerWidth) + 1,
-      };
-    });
+    let focused = await focusState(page);
+    // The sticky bar may open because of this very Tab; it then scrolls the focus clear.
+    if (!focused.visible || focused.covered) {
+      await page.waitForTimeout(500);
+      focused = await focusState(page);
+    }
     expect(focused.visible, `Focus obscured: ${JSON.stringify(focused)}`).toBe(true);
+    expect(focused.covered, `Focus covered: ${JSON.stringify(focused)}`).toBeNull();
+    expect(focused.outline, `No visible focus: ${JSON.stringify(focused)}`).toBeTruthy();
     if (focused.product) visited.add(focused.product);
     if (focused.footer) {
       reachedFooter = true;
@@ -313,6 +447,268 @@ for (const [locale, colorScheme] of [
           ),
         ).toBe(0);
         await checkPicker(page, sizedCard(page, locale));
+      }
+    } finally {
+      await context.close();
+    }
+  });
+}
+
+const productText = {
+  ar: {
+    openPicture: /^اعرضي الصورة كاملة/,
+    soldOutSize: "S, غير متوفر بهذا اللون",
+    quantity: "الكمية",
+    increase: "زيادة",
+    decrease: "إنقاص",
+    add: "أضيفي إلى الحقيبة",
+    added: "أُضيفت إلى الحقيبة",
+    bar: "إضافة سريعة إلى الحقيبة",
+    guide: "دليل المقاسات",
+    sizeFit: "المقاس والملاءمة",
+    details: "التفاصيل",
+    three: "٣",
+  },
+  en: {
+    openPicture: /^Open full screen/,
+    soldOutSize: "S, unavailable in this colour",
+    quantity: "Quantity",
+    increase: "Increase",
+    decrease: "Decrease",
+    add: "Add to bag",
+    added: "Added to your bag",
+    bar: "Quick add to bag",
+    guide: "Size guide",
+    sizeFit: "Size & fit",
+    details: "Details",
+    three: "3",
+  },
+} as const;
+
+const noSidewaysScroll = async (page: Page) =>
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+    ),
+  ).toBe(0);
+
+/** Tab and Shift+Tab stay in the open layer, and every stop shows its focus. */
+async function checkTrap(page: Page, layer: Locator, presses: number) {
+  await expect
+    .poll(() => layer.evaluate((element) => element.contains(document.activeElement)))
+    .toBe(true);
+  for (const key of ["Tab", "Shift+Tab"])
+    for (let index = 0; index < presses; index++) {
+      await page.keyboard.press(key);
+      const stop = await layer.evaluate((element) => {
+        const active = document.activeElement;
+        return {
+          // A modal layer may hand Tab to the browser's own controls, never to the page behind.
+          inside: element.contains(active) || active === document.body,
+          at: active?.outerHTML.slice(0, 120),
+          outline:
+            !active || active === document.body ? "browser" : getComputedStyle(active).outlineStyle,
+        };
+      });
+      expect(stop.inside, `${key} ${index + 1} left the layer: ${stop.at}`).toBe(true);
+      expect(stop.outline, `${key} ${index + 1} has no visible focus: ${stop.at}`).not.toBe("none");
+    }
+}
+
+/** Every part of the product page from the keyboard, with axe on each state (007, T055). */
+async function checkProductPage(page: Page, locale: "ar" | "en", width: number) {
+  const text = productText[locale];
+  const main = page.getByRole("main");
+  const colorName = (index: number) => full.colors[index]?.[locale === "ar" ? "nameAr" : "nameEn"];
+  const axe = async (scope?: string) => {
+    // Colours are measured once everything on screen has finished appearing.
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll("[data-reveal]")].every((element) => {
+        const { top, bottom } = element.getBoundingClientRect();
+        return bottom <= 0 || top >= innerHeight || getComputedStyle(element).opacity === "1";
+      }),
+    );
+    const builder = new AxeBuilder({ page });
+    if (scope) builder.include(scope);
+    expect((await builder.analyze()).violations).toEqual([]);
+  };
+  await noSidewaysScroll(page);
+
+  await test.step("gallery and full-screen viewer", async () => {
+    const thumbs = page.locator("[data-gallery-thumbs] button");
+    await expect(thumbs).toHaveCount(4);
+    await thumbs.first().focus();
+    await page.keyboard.press("ArrowDown");
+    await expect(thumbs.nth(1)).toBeFocused();
+    await expect(thumbs.nth(1)).toHaveAttribute("aria-current", "true");
+    const opener = main.getByRole("button", { name: text.openPicture });
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    const viewer = page.locator(".yarl__root");
+    await expect(viewer).toBeVisible();
+    await checkTrap(page, viewer, 7);
+    await axe(".yarl__root");
+    await noSidewaysScroll(page);
+    await page.keyboard.press("Escape");
+    await expect(viewer).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+
+  await test.step("size guide drawer", async () => {
+    const opener = main.getByRole("button", { name: text.guide });
+    await opener.focus();
+    await page.keyboard.press("Enter");
+    const drawer = page.getByRole("dialog", { name: text.guide });
+    await expect(drawer.getByRole("table")).toBeVisible();
+    await checkTrap(page, drawer, 4);
+    await axe("dialog[open]");
+    await noSidewaysScroll(page);
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await expect(opener).toBeFocused();
+  });
+
+  await test.step("colour, size, quantity and Add", async () => {
+    const first = main.getByRole("radio", { name: colorName(0) });
+    await first.focus();
+    await page.keyboard.press("Space");
+    await expect(first).toBeChecked();
+    await expect(main.getByRole("radio", { name: text.soldOutSize })).toBeDisabled();
+    const add = main.getByRole("button", { name: text.add }).first();
+    // Without a size, Add moves focus to the sizes and says why.
+    await add.focus();
+    await page.keyboard.press("Enter");
+    const medium = main.getByRole("radio", { name: "M", exact: true });
+    await expect(medium).toBeFocused();
+    await expect(main.locator("[data-asked] [role=alert]")).toBeVisible();
+    await axe("main");
+    await page.keyboard.press("Space");
+    await expect(medium).toBeChecked();
+
+    const stepper = main.getByRole("group", { name: text.quantity });
+    const more = stepper.getByRole("button", { name: text.increase });
+    await more.focus();
+    await page.keyboard.press("Enter");
+    await page.keyboard.press("Enter");
+    await expect(stepper.locator("output")).toHaveText(text.three);
+    // At the limit the button switches off under her finger; Shift+Tab still goes one step back.
+    await expect(more).toBeDisabled();
+    await page.keyboard.press("Shift+Tab");
+    await expect(stepper.getByRole("button", { name: text.decrease })).toBeFocused();
+
+    await add.focus();
+    await page.keyboard.press("Enter");
+    await expect(main.getByRole("status").filter({ hasText: text.added })).toHaveCount(1);
+    await expect(add).toBeFocused();
+  });
+
+  await test.step("details", async () => {
+    if (width >= 768) {
+      const tab = main.getByRole("tab", { name: text.details });
+      await tab.focus();
+      await page.keyboard.press(locale === "ar" ? "ArrowLeft" : "ArrowRight");
+      await expect(main.getByRole("tab", { name: text.sizeFit })).toBeFocused();
+      await expect(main.getByRole("tabpanel", { name: text.sizeFit })).toBeVisible();
+      await axe("main");
+      await page.keyboard.press("Home");
+      await expect(tab).toBeFocused();
+    } else {
+      for (const name of [text.details, text.sizeFit]) {
+        const section = main.getByRole("button", { name, exact: true });
+        await section.focus();
+        await page.keyboard.press("Enter");
+        await expect(section).toHaveAttribute("aria-expanded", "true");
+      }
+      await expect(main.getByRole("table")).toBeVisible();
+    }
+    await noSidewaysScroll(page);
+  });
+
+  await test.step("the whole page, with the sticky bar", async () => {
+    // From the top again: the open details stay open and the bar opens on the way down.
+    await page.evaluate(() => {
+      (document.activeElement as HTMLElement | null)?.blur();
+      scrollTo(0, 0);
+      // Tab starts again at the skip link.
+      document.body.tabIndex = -1;
+      document.body.focus();
+      document.body.removeAttribute("tabindex");
+    });
+    const count = await page
+      .locator(pathToProduct)
+      .evaluateAll((links) => new Set(links.map((link) => link.getAttribute("href"))).size);
+    expect(count).toBeGreaterThanOrEqual(4);
+    await checkKeyboard(page, count);
+    const bar = page.locator(`section[aria-label="${text.bar}"]`);
+    if (width < 768) {
+      await expect(bar).toBeVisible();
+      await expect(bar).not.toHaveAttribute("inert");
+      const button = bar.getByRole("button", { name: text.add });
+      await button.focus();
+      await expect(button).toBeFocused();
+      await expect(button).not.toHaveCSS("outline-style", "none");
+    } else await expect(bar).toBeHidden();
+    await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+    await expect(
+      page.locator("[data-reveal]").filter({ has: page.getByRole("contentinfo") }),
+    ).toHaveCSS("opacity", "1");
+    await axe();
+  });
+}
+
+for (const [locale, colorScheme] of [
+  ["ar", "light"],
+  ["en", "light"],
+  ["ar", "dark"],
+  ["en", "dark"],
+] as const) {
+  test(`${locale} ${colorScheme}: the product page works from the keyboard at every width`, async ({
+    page,
+  }) => {
+    test.slow();
+    await page.emulateMedia({ colorScheme });
+    await inStore(page, `${storefront}/${locale}/p/${full.slug}`, async () => {
+      await expect(page.locator("[data-gallery-thumbs] button")).toHaveCount(4, { timeout: 2000 });
+    });
+    for (const width of widths)
+      await test.step(`at ${width}px`, async () => {
+        await page.setViewportSize({ width, height: 844 });
+        await page.goto(`${storefront}/${locale}/p/${full.slug}`);
+        // The bag's line limit would refuse the next width's add.
+        await page.evaluate(() => localStorage.clear());
+        await page.reload();
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+        await checkProductPage(page, locale, width);
+      });
+  });
+}
+
+for (const [locale, colorScheme] of [
+  ["ar", "light"],
+  ["en", "dark"],
+] as const) {
+  test(`${locale} ${colorScheme}: the product page on a touch phone stays accessible`, async ({
+    browser,
+  }) => {
+    test.slow();
+    const context = await browser.newContext({
+      ...devices["Pixel 7"],
+      colorScheme,
+      reducedMotion: "reduce",
+    });
+    try {
+      const page = await context.newPage();
+      await inStore(page, `${storefront}/${locale}/p/${full.slug}`, async () => {
+        await expect(page.locator("[data-gallery-thumbs] button")).toHaveCount(4, {
+          timeout: 2000,
+        });
+      });
+      for (const width of [320, 390]) {
+        await page.setViewportSize({ width, height: 844 });
+        await page.evaluate(() => localStorage.clear());
+        await page.goto(`${storefront}/${locale}/p/${full.slug}`);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+        await checkProductPage(page, locale, width);
       }
     } finally {
       await context.close();

@@ -55,13 +55,16 @@ export function VariantSelector({ locale, sizeGuide }: { locale: Locale; sizeGui
         </Asked>
       )}
       {sizeGuide && (!pickers || sizes.length === 0) && <div>{sizeGuide}</div>}
-      <QuantityStepper
-        label={t("quantity")}
-        locale={locale}
-        value={quantity}
-        max={maxQuantity}
-        onChange={setQuantity}
-      />
+      {/* Its own width: a grid item would stretch the pill across the column. */}
+      <div>
+        <QuantityStepper
+          label={t("quantity")}
+          locale={locale}
+          value={quantity}
+          max={maxQuantity}
+          onChange={setQuantity}
+        />
+      </div>
     </div>
   );
 }

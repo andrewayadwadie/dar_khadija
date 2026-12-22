@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import Lightbox from "yet-another-react-lightbox";
 import Zoom from "yet-another-react-lightbox/plugins/zoom";
 import "yet-another-react-lightbox/styles.css";
@@ -44,6 +45,36 @@ const colours = {
 } as const;
 
 /**
+ * Keeps the keyboard in the viewer. The library makes the page behind it inert, but Tab can still leave
+ * the last button for the document itself, where the library no longer hears Escape.
+ */
+function useViewerKeys(open: boolean, onClose: () => void) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  }, [onClose]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onKeyDown(event: KeyboardEvent) {
+      const viewer = document.querySelector<HTMLElement>(".yarl__root");
+      if (!viewer) return;
+      const inside = viewer.contains(document.activeElement);
+      if (event.key === "Escape" && !inside) close.current();
+      if (event.key !== "Tab") return;
+      const buttons = [...viewer.querySelectorAll<HTMLElement>("button:not(:disabled)")];
+      const at = buttons.indexOf(document.activeElement as HTMLElement);
+      const leaving = event.shiftKey ? at <= 0 : at === buttons.length - 1;
+      if (inside && !leaving) return;
+      event.preventDefault();
+      buttons.at(event.shiftKey ? -1 : 0)?.focus();
+    }
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [open]);
+}
+
+/**
  * Pictures full screen, with pinch, wheel and double-tap zoom. Opened from ProductGallery; loaded only
  * when she first opens it.
  */
@@ -59,6 +90,7 @@ export function ProductLightbox({
   onExited,
 }: ProductLightboxProps) {
   const single = slides.length <= 1;
+  useViewerKeys(open, onClose);
   return (
     <Lightbox
       open={open}
