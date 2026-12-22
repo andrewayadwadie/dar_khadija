@@ -33,7 +33,7 @@ export interface FilterDrawerProps {
   /** Counts the openings: each starts from the filters in the address. */
   visit: number;
   locale: Locale;
-  scope: Pick<ListQuery, "category" | "collection" | "q">;
+  scope: Pick<ListQuery, "category" | "collection" | "tag" | "q">;
   hide?: readonly Flag[];
   /** The filters in the address. */
   choices: FilterChoices;
@@ -149,8 +149,9 @@ function Groups({
   const t = useTranslations("storefront.filters");
   const { num } = useLocale(locale);
 
-  const count = (value: number) => (
-    <bdi className="text-ink-muted tabular-nums">({num(value)})</bdi>
+  /** Muted, but not on a chosen chip: there the contrast would be too low. */
+  const count = (value: number, onChosen = false) => (
+    <bdi className={cx("tabular-nums", !onChosen && "text-ink-muted")}>({num(value)})</bdi>
   );
 
   function toggle(name: ValueFilter, value: string) {
@@ -268,7 +269,7 @@ function Groups({
           selected={draft.sizes.includes(code)}
           onClick={() => toggle("sizes", code)}
         >
-          <bdi dir="ltr">{code}</bdi> {count(products)}
+          <bdi dir="ltr">{code}</bdi> {count(products, draft.sizes.includes(code))}
         </Chip>
       )),
     ),

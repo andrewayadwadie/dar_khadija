@@ -11,6 +11,9 @@ const typo = `${word.slice(0, 3)}ز${word.slice(4)}`;
 const names = [`فستان ${word} طويل`, `فستان ${word} قصير`, `عباية ${word}`];
 const products: number[] = [];
 let categoryId = 0;
+/** The tag she follows, and one whose slug and name only look like it. */
+const tag = { slug: "", name: `سهرات ${word}` };
+const tagIds: number[] = [];
 
 // One shelf for the whole file instead of one per test.
 test.describe.configure({ mode: "default" });
@@ -21,13 +24,29 @@ test.beforeAll(async ({ browser }) => {
   await signIn(page);
   const run = Date.now().toString(36);
   categoryId = await makeCategory(page, "قطع للبحث", `Searched pieces ${run}`, false);
+  tag.slug = `evening-dresses-${run}`;
+  for (const [slug, nameAr] of [
+    [tag.slug, tag.name],
+    [`${tag.slug}-long`, `${tag.name} طويلة`],
+  ]) {
+    const made = await api(page, "POST", "/lookups/tags", tagBody(slug, nameAr));
+    expect(made.ok(), await made.text()).toBe(true);
+    tagIds.push(((await made.json()) as { id: number }).id);
+  }
   for (const [index, ar] of names.entries()) {
     products.push(
       await makeProduct(
         page,
         categoryId,
         { ar, en: `Searched piece ${run} ${index}` },
-        { stock: 8, picture: true, publish: true, price: 900 + index * 100 },
+        {
+          stock: 8,
+          picture: true,
+          publish: true,
+          price: 900 + index * 100,
+          // The first piece has the tag and the second the similar one; the third has none.
+          details: { tagIds: tagIds.slice(index, index + 1) },
+        },
       ),
     );
   }
@@ -40,8 +59,18 @@ test.afterAll(async ({ browser }) => {
   for (const id of products.splice(0))
     expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
   expect((await api(page, "DELETE", `/categories/${categoryId}`)).ok()).toBe(true);
+  // A deleted piece still counts as using its tag, so the tags can only be turned off.
+  for (const [index, id] of tagIds.splice(0).entries()) {
+    const body = tagBody(`${tag.slug}${index ? "-long" : ""}`, tag.name, false);
+    expect((await api(page, "PUT", `/lookups/tags/${id}`, body)).ok()).toBe(true);
+  }
   await page.close();
 });
+
+function tagBody(slug: string | undefined, nameAr: string | undefined, isActive = true) {
+  const unused = { hex: null, minAge: null, maxAge: null, code: null, group: null };
+  return { nameAr, nameEn: `Evening ${slug}`, slug, isActive, ...unused };
+}
 
 const overlay = (page: Page) => page.getByRole("dialog", { name: "البحث في المتجر" });
 const field = (page: Page) => overlay(page).getByRole("combobox");
@@ -149,6 +178,32 @@ test("a typo offers the right word, in the overlay and on the results page", asy
   await expect(page.getByRole("article")).toHaveCount(3);
   await page.getByRole("main").getByRole("link", { name: word, exact: true }).click();
   await expect(page).toHaveURL(results(word));
+});
+
+test("a tag on a piece opens the pieces with exactly that tag", async ({ page }) => {
+  // The text finds the similar tag's piece too: its name has the same words.
+  await inStore(page, results(tag.name), () =>
+    expect(page.getByRole("article")).toHaveCount(2, { timeout: 2000 }),
+  );
+
+  await page.getByRole("article").filter({ hasText: "طويل" }).getByRole("link").first().click();
+  await expect(page).toHaveURL(/\/ar\/p\//);
+  await page
+    .getByRole("list", { name: "وسوم المنتج" })
+    .getByRole("link", { name: `#${tag.name.replace(/ /g, "_")}`, exact: true })
+    .click();
+
+  await expect(page).toHaveURL(`${storefront}/ar/search?tag=${tag.slug}`);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(tag.name);
+  await expect(page).toHaveTitle(new RegExp(tag.name));
+  await expect(page.getByRole("article")).toHaveCount(1);
+  await expect(page.getByRole("article")).toContainText(names[0] ?? "");
+
+  // The drawer counts inside the tag.
+  await page.getByRole("button", { name: "تصفية" }).click();
+  await expect(page.getByRole("dialog").getByRole("button", { name: /عرض/ })).toContainText(
+    "واحدة",
+  );
 });
 
 test("nothing found is calm and leads to the categories", async ({ page }) => {

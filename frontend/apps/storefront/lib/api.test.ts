@@ -357,6 +357,7 @@ describe("a product listing", () => {
       pageSize: 24,
       total: 0,
       didYouMean: null,
+      tagName: null,
     });
   });
 });

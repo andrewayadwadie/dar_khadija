@@ -4,12 +4,13 @@ import { expectAccessible, expectToFitEveryWidth } from "./support/admins";
 import { dashboardUrl, signIn } from "./support/dashboard";
 
 /**
- * T064, on the real API: every catalogue screen in Arabic and English, light and dark, on a desktop and a
+ * 004 T064 and 008 T055, on the real API: every catalogue screen and the search page in Arabic and English, light and dark, on a desktop and a
  * phone, with the keyboard and without movement. The other catalogue specs check what the screens do; the
  * tree, the arrange grid and the lookups are reordered by keyboard there, the pictures here.
  */
 test.use({ baseURL: dashboardUrl });
 
+const synonym = "a11yword";
 const leftover = /^A11y (dress|gowns) [0-9a-z]{8,}$/;
 
 async function api(
@@ -61,6 +62,30 @@ interface Made {
   run: string;
 }
 
+interface PopularText {
+  textAr: string;
+  textEn: string;
+}
+
+let popularBefore: PopularText[] | undefined;
+
+/** A report with a row in both tables, two popular searches and a synonym group. */
+async function makeSearches(page: Page, run: string) {
+  for (const q of [`A11y dress ${run}`, `بحث بلا نتيجة ${run}`]) {
+    const sent = await page.request.post("/api/v1/search/log?lang=ar", { data: { q } });
+    expect(sent.status(), await sent.text()).toBe(204);
+  }
+  const saved = (await api(page, "GET", "/popular-searches")) as PopularText[];
+  popularBefore = saved.map(({ textAr, textEn }) => ({ textAr, textEn }));
+  await api(page, "PUT", "/popular-searches", {
+    items: [
+      { textAr: "فساتين سهرة", textEn: "Evening dresses" },
+      { textAr: "عبايات مطرزة", textEn: "Embroidered abayas" },
+    ],
+  });
+  await api(page, "POST", "/search-synonyms", { words: [`${synonym}${run}`, `عباية${run}`] });
+}
+
 /** A category with one product of 2 colours × 2 sizes, 3 pictures and low stock, as a best seller. */
 async function makeCatalogue(page: Page): Promise<Made> {
   const run = Date.now().toString(36);
@@ -80,6 +105,8 @@ async function makeCatalogue(page: Page): Promise<Made> {
     lookup({ nameAr: `${ar} ${run}`, nameEn: `${en} ${run}` });
   const type = await api(page, "POST", "/lookups/product-types", named("فستان", "Dress"));
   const age = await api(page, "POST", "/lookups/age-groups", named("نساء", "Women"));
+  // One tag left to choose, else the editor's list of tags is off and Tab passes it by.
+  await api(page, "POST", "/lookups/tags", named("وسم", "A11y tag"));
   const colors = [
     await api(page, "POST", "/lookups/colors", { ...named("كحلي", "Navy"), hex: "#1F2A44" }),
     await api(page, "POST", "/lookups/colors", { ...named("بيج", "Beige"), hex: "#D8C3A5" }),
@@ -204,6 +231,14 @@ async function cleanUp(page: Page) {
   for (const node of tree.filter((each: { nameEn: string }) => leftover.test(each.nameEn))) {
     await api(page, "DELETE", `/categories/${node.id}`);
   }
+  const groups = (await api(page, "GET", "/search-synonyms")) as { id: number; words: string[] }[];
+  for (const group of groups.filter(({ words }) => words.some((w) => w.startsWith(synonym)))) {
+    await api(page, "DELETE", `/search-synonyms/${group.id}`);
+  }
+  if (popularBefore) {
+    await api(page, "PUT", "/popular-searches", { items: popularBefore });
+    popularBefore = undefined;
+  }
 }
 
 const screens = ({ categoryId, productId }: Made) => [
@@ -219,6 +254,9 @@ const screens = ({ categoryId, productId }: Made) => [
   "/catalog/lookups/colors",
   "/catalog/lookups/sizes",
   "/catalog/lookups/size-guides",
+  "/insights/search",
+  "/insights/search?tab=popular",
+  "/insights/search?tab=synonyms",
 ];
 
 let made: Made;
@@ -227,6 +265,7 @@ test.beforeEach(async ({ page }) => {
   await signIn(page);
   await cleanUp(page);
   made = await makeCatalogue(page);
+  await makeSearches(page, made.run);
 });
 
 test.afterEach(async ({ page }) => {
@@ -301,6 +340,57 @@ test("the keyboard goes through the product editor with a visible focus", async 
   // The side column: status, category and best seller, then prices.
   await page.getByLabel("السعر", { exact: true }).focus();
   expect((await tabStops(page, 8)).length).toBeGreaterThan(3);
+});
+
+test("the search page works from the keyboard", async ({ page }) => {
+  await page.goto("/ar/insights/search");
+  await settle(page);
+  await expect(page.getByRole("table")).toHaveCount(2);
+  const tabs = page.getByRole("navigation", { name: "البحث في المتجر" });
+  await tabs.getByRole("link").first().focus();
+  // The other two tabs, both dates (a stop for each part) with their button, then the table and its rows.
+  const stops = (await tabStops(page, 14)).join(" | ");
+  for (const name of ["المرادفات", "عرض الفترة", "إضافة للشائعة"]) expect(stops).toContain(name);
+
+  // An unanswered search becomes a group of synonyms without the mouse.
+  const missed = `بحث بلا نتيجة ${made.run}`;
+  const row = page.getByRole("table", { name: "بحث بلا نتائج" }).getByRole("row");
+  await row
+    .filter({ hasText: missed })
+    .getByRole("button", { name: /إضافة مرادف/ })
+    .focus();
+  await page.keyboard.press("Enter");
+  const form = page.getByRole("dialog", { name: "مجموعة جديدة" });
+  const word = form.getByLabel("كلمة", { exact: true });
+  await expect(word).toHaveValue(missed);
+  await expectAccessible(page);
+  await word.focus();
+  for (const each of [`${synonym}x${made.run}`, `جلابية${made.run}`]) {
+    await page.keyboard.press("ControlOrMeta+A");
+    await page.keyboard.type(each);
+    await page.keyboard.press("Enter");
+    await expect(form.getByRole("list", { name: "كلمات المجموعة" })).toContainText(each);
+    await expect(word).toBeFocused();
+  }
+  await expectAccessible(page);
+  await form.getByRole("button", { name: "حفظ المجموعة" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(form).toBeHidden();
+  const groups = page.getByRole("list", { name: "مجموعات المرادفات" });
+  await expect(groups).toContainText(`${synonym}x${made.run}`);
+
+  // The popular searches change places with the keyboard.
+  await page.goto("/ar/insights/search?tab=popular");
+  const list = page.getByRole("list", { name: "عمليات البحث الشائعة" }).getByRole("listitem");
+  await expect(list).toHaveCount(2);
+  await list.first().getByRole("button").first().focus();
+  await page.keyboard.press("Space");
+  await page.waitForTimeout(100); // As with the pictures below.
+  await page.keyboard.press("ArrowDown");
+  await page.waitForTimeout(100);
+  await page.keyboard.press("Space");
+  await expect(page.getByLabel("النص بالعربية").first()).toHaveValue("عبايات مطرزة");
+  await expectAccessible(page);
 });
 
 test("the pictures are put in order with the keyboard", async ({ page }) => {

@@ -12,8 +12,8 @@ import type { FilterDrawerProps } from "./FilterDrawer";
 
 export interface FilterButtonProps {
   locale: Locale;
-  /** What the page lists before any filter: its category, its collection or her text. */
-  scope: Pick<ListQuery, "category" | "collection" | "q">;
+  /** What the page lists before any filter: its category, its collection, a tag or her text. */
+  scope: Pick<ListQuery, "category" | "collection" | "tag" | "q">;
   /** Filters the page already fixes, such as best sellers on /best-sellers. */
   hide?: readonly Flag[];
 }
@@ -49,18 +49,23 @@ export function FilterButton({ locale, scope, hide }: FilterButtonProps) {
         variant="outline"
         iconStart="filter"
         aria-haspopup="dialog"
-        aria-label={count ? t("openCount", { count, shown: num(count) }) : undefined}
         loading={loading}
         onClick={() => void show()}
       >
-        {t("open")}
-        {count > 0 && (
-          <span
-            aria-hidden
-            className="ms-2 inline-grid h-5 min-w-5 place-items-center rounded-pill bg-selected px-1.5 text-caption text-ink"
-          >
-            {num(count)}
-          </span>
+        {count > 0 ? (
+          <>
+            {/* Read out in place of the word and the bare number. */}
+            <span className="sr-only">{t("openCount", { count, shown: num(count) })}</span>
+            <span aria-hidden>{t("open")}</span>
+            <span
+              aria-hidden
+              className="ms-2 inline-grid h-5 min-w-5 place-items-center rounded-pill bg-selected px-1.5 text-caption text-ink"
+            >
+              {num(count)}
+            </span>
+          </>
+        ) : (
+          t("open")
         )}
       </Button>
       <ResultsPending active={pending} />

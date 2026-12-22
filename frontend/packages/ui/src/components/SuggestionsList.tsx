@@ -115,7 +115,7 @@ export function SuggestionsList({
                       "flex min-h-11 items-center gap-3 rounded-md px-2 py-1.5 text-ink no-underline hover:bg-surface-sunken",
                       active && "bg-selected outline-2 -outline-offset-2 outline-focus",
                       entering &&
-                        "transition-[opacity,translate] duration-base ease-out starting:translate-y-2 starting:opacity-0 motion-reduce:starting:translate-y-0",
+                        "transition-[opacity,translate] duration-base ease-out starting:opacity-0 motion-safe:starting:translate-y-2",
                     )}
                   >
                     {item.image === undefined ? (

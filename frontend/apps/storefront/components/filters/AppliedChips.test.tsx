@@ -67,7 +67,9 @@ it("reads no names when there is nothing to name", async () => {
     choices: loadListingChoices({ onSale: "true", q: "عباية" }),
     query: { q: "عباية" },
   });
-  expect(drawn).toBeNull();
+  render(<NuqsTestingAdapter searchParams={{ onSale: "true" }}>{drawn}</NuqsTestingAdapter>);
+  expect(screen.queryByRole("list")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
   expect(getFacets).not.toHaveBeenCalled();
 });
 
@@ -99,6 +101,26 @@ it("takes off one value and keeps the rest, from page 1", async () => {
   expect(updates[0]?.options.history).toBe("push");
   // The button she pressed is on its way out.
   expect(screen.getByRole("button", { name: "تصفية" })).toHaveFocus();
+});
+
+it("lets a chip go at the press and keeps a place for one the server has not named yet", async () => {
+  const chosen = { colors: "black,navy" };
+  render(
+    <NextIntlClientProvider locale="ar" messages={ar} timeZone="Africa/Cairo">
+      <NuqsTestingAdapter searchParams={chosen} hasMemory>
+        <button id={FILTER_BUTTON_ID}>تصفية</button>
+        <AppliedChips items={[{ filter: "colors", value: "black", label: "أسود" }]} />
+      </NuqsTestingAdapter>
+    </NextIntlClientProvider>,
+  );
+  const places = () => document.querySelectorAll(".h-9.w-24");
+  expect(places()).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "إزالة أسود" }));
+  await waitFor(() => expect(screen.queryByRole("list")).toBeNull());
+  expect(places()).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "مسح الكل" }));
+  await waitFor(() => expect(places()).toHaveLength(0));
+  expect(screen.queryByRole("button", { name: "مسح الكل" })).toBeNull();
 });
 
 it("takes off both ends of the price together", async () => {

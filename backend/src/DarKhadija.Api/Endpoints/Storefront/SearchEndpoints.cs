@@ -9,6 +9,9 @@ namespace DarKhadija.Api.Endpoints.Storefront;
 
 internal sealed class SearchEndpoints : IEndpointGroup
 {
+    /// <summary>A text is cut to 100 characters anyway.</summary>
+    private const int MaxBodyBytes = 1024;
+
     public void Map(IEndpointRouteBuilder api)
     {
         api.MapGet("/search/suggest", async (
@@ -37,5 +40,23 @@ internal sealed class SearchEndpoints : IEndpointGroup
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+        api.MapPost("/search/log", async (
+                    LogSearchBody body,
+                    [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(new LogSearch(context.Language(), body.Q), token)).ToHttpResult())
+            .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes))
+            .RequireRateLimiting(SearchRateLimit.Log)
+            .WithName("logSearch")
+            .WithTags("Storefront")
+            .WithSummary("Notes a finished search for the dashboard's report, with nothing about who searched")
+            .WithDescription("The server counts the results itself. A text that says nothing, or that may be a phone number or an email address, is not kept; the answer is the same.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
     }
 }
+
+/// <param name="Q">What she searched for.</param>
+public sealed record LogSearchBody(string? Q);

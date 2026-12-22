@@ -230,6 +230,7 @@ const emptyPage = (): ProductPage => ({
   pageSize: LISTING_PAGE_SIZE,
   total: 0,
   didYouMean: null,
+  tagName: null,
 });
 
 /** Not found, or not a slug at all: either way the shopper sees the 404 page. */
@@ -336,7 +337,7 @@ const lastGoodProducts = new Map<string, ProductPage>();
 export const isRateLimited = (error: unknown) =>
   error instanceof ApiError && error.code === "RATE_LIMITED";
 
-/** A list that depends on her text or drawer filters. No last good copy: there would be one per text. */
+/** A list that depends on her text, a tag or drawer filters. No last good copy: there would be one per text. */
 const readShopperProducts = cache(async (search: string): Promise<ProductPage | null> => {
   const query: ReturnType<typeof listingQuery> = JSON.parse(search);
   try {

@@ -33,12 +33,16 @@ const dresses: SearchSuggestions = {
 };
 
 let answers: Record<string, SearchSuggestions | number>;
+/** The texts that were noted for the team. */
+let logged: string[];
 const onClose = vi.fn();
 
 beforeEach(() => {
   push.mockReset();
   onClose.mockReset();
   answers = { "": start, فستان: dresses };
+  logged = [];
+  window.sessionStorage.clear();
   HTMLDialogElement.prototype.showModal = function () {
     this.open = true;
   };
@@ -46,6 +50,10 @@ beforeEach(() => {
     this.open = false;
   };
   vi.stubGlobal("fetch", async (request: Request) => {
+    if (request.method === "POST") {
+      logged.push(((await request.json()) as { q: string }).q);
+      return new Response(null, { status: 204 });
+    }
     const answer = answers[new URL(request.url).searchParams.get("q") ?? ""] ?? start;
     return typeof answer === "number"
       ? Response.json({ code: "RATE_LIMITED", status: answer, title: "" }, { status: answer })
@@ -159,6 +167,66 @@ it("says that nothing was found and still offers the categories", async () => {
   expect(screen.getByRole("status")).toHaveTextContent("مفيش قطع باسم «كرسي»");
   expect(screen.queryByRole("link", { name: "عرض كل النتائج" })).not.toBeInTheDocument();
 });
+
+it("offers the popular searches before she types, above the categories", async () => {
+  answers[""] = { ...start, popular: ["عباية سوداء", "فستان سهرة"] };
+  show();
+  const popular = within(await screen.findByRole("group", { name: "عمليات بحث شائعة" }));
+  expect(popular.getAllByRole("option").map((row) => row.getAttribute("href"))).toEqual([
+    `/ar/search?${new URLSearchParams({ q: "عباية سوداء" })}`,
+    `/ar/search?${new URLSearchParams({ q: "فستان سهرة" })}`,
+  ]);
+  expect(screen.getAllByRole("option").map((row) => row.textContent)).toEqual([
+    "عباية سوداء",
+    "فستان سهرة",
+    "فساتين",
+    "عبايات",
+  ]);
+});
+
+it("offers the popular searches when nothing is found, and not beside products", async () => {
+  answers["كرسي"] = { ...start, popular: ["عباية سوداء"] };
+  answers["فستان"] = { ...dresses, popular: ["عباية سوداء"] };
+  const field = show({ initialText: "كرسي" });
+  expect(await screen.findByRole("option", { name: "عباية سوداء" })).toBeVisible();
+  await userEvent.clear(field);
+  await userEvent.type(field, "فستان");
+  await screen.findByRole("option", { name: /فستان أحمر/ });
+  expect(screen.queryByRole("option", { name: "عباية سوداء" })).not.toBeInTheDocument();
+});
+
+it("has no popular section without popular searches", async () => {
+  show();
+  await screen.findAllByRole("option");
+  expect(screen.queryByRole("group", { name: "عمليات بحث شائعة" })).not.toBeInTheDocument();
+});
+
+it("notes what she typed when she opens a suggestion, and nothing when she typed nothing", async () => {
+  const field = show();
+  const stay = (row: HTMLElement) =>
+    row.addEventListener("click", (event) => event.preventDefault());
+  const category = await screen.findByRole("option", { name: "عبايات" });
+  stay(category);
+  await userEvent.click(category);
+  await userEvent.type(field, "فستان");
+  const row = await screen.findByRole("option", { name: /فستان أحمر/ });
+  expect(logged).toEqual([]);
+  stay(row);
+  await userEvent.click(row);
+  await waitFor(() => expect(logged).toEqual(["فستان"]));
+});
+
+it("notes a text without products once she has stopped at it for two seconds", async () => {
+  const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+  const field = show({ initialText: "كرس" });
+  await screen.findAllByText("مفيش قطع باسم «كرس»");
+  await wait(1000);
+  await userEvent.type(field, "ي");
+  await screen.findAllByText("مفيش قطع باسم «كرسي»");
+  await wait(1400);
+  expect(logged).toEqual([]);
+  await waitFor(() => expect(logged).toEqual(["كرسي"]), { timeout: 2000 });
+}, 10_000);
 
 it("offers the corrected text, which goes into the field", async () => {
   answers["فستن"] = { ...dresses, didYouMean: "فستان" };

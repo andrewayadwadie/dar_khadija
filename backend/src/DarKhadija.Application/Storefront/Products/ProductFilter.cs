@@ -38,7 +38,7 @@ internal enum FilterGroup
 }
 
 /// <summary>
-/// Which products a listing shows: where they come from (a category, a collection, a text, or the whole shop),
+/// Which products a listing shows: where they come from (a category, a collection, a tag, a text, or the whole shop),
 /// then the filters of 008 FR-006. Values inside one list are alternatives; everything else must all hold. The
 /// one definition for GET /products and GET /search/facets; <see cref="ProductSelection"/> applies it.
 /// </summary>
@@ -61,6 +61,9 @@ public sealed record ProductFilter
 
     /// <summary>As in the address: <c>new</c> or <c>best-sellers</c>.</summary>
     public string? Collection { get; init; }
+
+    /// <summary>The exact slug of a tag. One that is unknown or inactive lists nothing (FR-011).</summary>
+    public string? Tag { get; init; }
 
     /// <summary>As typed. Text that says nothing (<see cref="SearchPhrase.Parse"/>) is the same as none.</summary>
     public string? Text { get; init; }
@@ -109,7 +112,7 @@ public sealed record ProductFilter
     /// count. The New filter depends on the day in Cairo.
     /// </summary>
     internal string Key(DateOnly today) => string.Join('|',
-        Category, Collection, Phrase?.Text,
+        Category, Collection, Tag, Phrase?.Text,
         Values(Categories), Values(Types), Values(Ages), Values(Colors), Values(Sizes.Select(Size.Normalize)),
         Values(Materials), Values(Occasions), Values(Seasons), Values(Fits),
         Number(MinPrice), Number(MaxPrice), Number(MinRating),
@@ -136,6 +139,9 @@ internal sealed class ProductFilterValidator : AbstractValidator<ProductFilter>
         RuleFor(filter => filter.Category)
             .Must((filter, category) => category is null || filter.Collection is null)
             .WithMessage("Give a category or a collection, not both.");
+        RuleFor(filter => filter.Tag)
+            .Must(IsSlug).When(filter => filter.Tag is not null)
+            .WithMessage("Use the tag's slug.");
 
         RuleFor(filter => filter.Categories).Must(AreSlugs).WithMessage(SlugsMessage);
         RuleFor(filter => filter.Types).Must(AreSlugs).WithMessage(SlugsMessage);

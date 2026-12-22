@@ -1,12 +1,13 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins.Audit;
+using DarKhadija.Application.Search;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace DarKhadija.Infrastructure.Auth;
 
-/// <summary>Deletes old sign-in entries and finished sessions once a day.</summary>
+/// <summary>Deletes old sign-in entries, finished sessions and old search logs once a day.</summary>
 internal sealed partial class AuditCleanupService(IServiceScopeFactory scopes, ILogger<AuditCleanupService> logger)
     : BackgroundService
 {
@@ -21,6 +22,7 @@ internal sealed partial class AuditCleanupService(IServiceScopeFactory scopes, I
     {
         await RepeatAsync(new DeleteExpiredSignInEntries(BatchSize), cancellationToken);
         await RepeatAsync(new DeleteExpiredRefreshTokens(BatchSize), cancellationToken);
+        await RepeatAsync(new DeleteOldSearchLogs(BatchSize), cancellationToken);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -58,6 +60,6 @@ internal sealed partial class AuditCleanupService(IServiceScopeFactory scopes, I
         }
     }
 
-    [LoggerMessage(LogLevel.Error, "Cleaning up old sign-in entries failed")]
+    [LoggerMessage(LogLevel.Error, "Cleaning up old entries failed")]
     private static partial void LogFailed(ILogger logger, Exception exception);
 }

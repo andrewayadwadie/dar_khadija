@@ -68,15 +68,35 @@ internal sealed class ProductSelection
     public async Task<SelectedProducts> LoadAsync(ISearchService search, CancellationToken cancellationToken) => new(
         _db, _filter, Scope, _today,
         await FilterOptions.GetAsync(_db, _cache, cancellationToken),
+        await FindTagAsync(cancellationToken),
         _filter.Phrase is { } phrase ? await search.FindAsync(phrase, cancellationToken) : null);
+
+    private async Task<ListedTag?> FindTagAsync(CancellationToken cancellationToken)
+    {
+        if (_filter.Tag is null)
+        {
+            return null;
+        }
+
+        var slug = Slug.Create(_filter.Tag).Value;
+        return await _db.Tags.AsNoTracking().Where(tag => tag.Slug == slug && tag.IsActive)
+            .Select(tag => new ListedTag(tag.Id, tag.Name.Ar, tag.Name.En)).SingleOrDefaultAsync(cancellationToken);
+    }
 
     /// <summary>A cached lookup that may have found nothing.</summary>
     private sealed record FoundScope(ProductListScope? Scope);
 }
 
+/// <summary>The active tag a listing is of.</summary>
+internal sealed record ListedTag(int Id, string NameAr, string NameEn)
+{
+    public string Name(Language language) => language == Language.En ? NameEn : NameAr;
+}
+
 /// <summary>The products of a <see cref="ProductFilter"/>. The only place its rules are turned into queries.</summary>
 internal sealed class SelectedProducts(
-    IAppDbContext db, ProductFilter filter, ProductListScope? scope, DateOnly today, FilterOptions options, SearchMatches? matches)
+    IAppDbContext db, ProductFilter filter, ProductListScope? scope, DateOnly today, FilterOptions options,
+    ListedTag? tag, SearchMatches? matches)
 {
     private readonly List<int> _categoryIds = options.CategoryIds(filter.Categories);
     private readonly List<int> _typeIds = FilterOptions.Ids(options.Types, filter.Types);
@@ -92,6 +112,9 @@ internal sealed class SelectedProducts(
     public FilterOptions Options => options;
 
     public DateOnly Today => today;
+
+    /// <summary>Set when the listing is of a tag that shoppers may see.</summary>
+    public ListedTag? Tag => tag;
 
     /// <summary>Set when the listing is of a text.</summary>
     public SearchMatches? Matches => matches;
@@ -120,6 +143,25 @@ internal sealed class SelectedProducts(
 
     /// <summary>The products every filter lets through, or every filter but one group.</summary>
     public IQueryable<Product> Products(FilterGroup except = FilterGroup.None)
+    {
+        var products = ProductsOfAnyChoice(except);
+        if (!NeedsChoice(except))
+        {
+            return products;
+        }
+
+        var choices = Choices(except);
+        return products.Where(product => choices.Any(choice => choice.ProductId == product.Id));
+    }
+
+    /// <summary>Whether a filter other than this group asks for a choice in stock, so that every product has one.</summary>
+    public bool NeedsChoice(FilterGroup except) =>
+        new[] { FilterGroup.Color, FilterGroup.Size, FilterGroup.InStock }.Any(group => group != except && IsChosen(group));
+
+    /// <summary>
+    /// The same without colour, size and stock, for a query that joins <see cref="Choices"/> and so asks for them already.
+    /// </summary>
+    public IQueryable<Product> ProductsOfAnyChoice(FilterGroup except)
     {
         bool On(FilterGroup group) => group != except && IsChosen(group);
 
@@ -158,12 +200,6 @@ internal sealed class SelectedProducts(
         {
             products = products.Where(product => EF.Property<IEnumerable<ProductOccasion>>(product, "_occasions")
                 .Any(link => _occasionIds.Contains(link.OccasionId)));
-        }
-
-        if (On(FilterGroup.Color) || On(FilterGroup.Size) || On(FilterGroup.InStock))
-        {
-            var choices = Choices(except);
-            products = products.Where(product => choices.Any(choice => choice.ProductId == product.Id));
         }
 
         if (On(FilterGroup.Price))
@@ -241,6 +277,13 @@ internal sealed class SelectedProducts(
         {
             var categoryIds = scope.CategoryIds.ToArray();
             products = products.Where(product => categoryIds.Contains(product.CategoryId));
+        }
+
+        if (filter.Tag is not null)
+        {
+            // No tag has the id 0, so an unknown one lists nothing.
+            var tagId = tag?.Id ?? 0;
+            products = products.Where(product => EF.Property<IEnumerable<ProductTag>>(product, "_tags").Any(link => link.TagId == tagId));
         }
 
         // One JSON parameter: a text may find more products than a query can have parameters.

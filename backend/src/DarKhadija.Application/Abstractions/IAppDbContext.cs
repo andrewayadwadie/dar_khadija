@@ -62,6 +62,12 @@ public interface IAppDbContext
 
     DbSet<ProductSearchTerm> ProductSearchTerms { get; }
 
+    DbSet<SearchLog> SearchLogs { get; }
+
+    DbSet<PopularSearch> PopularSearches { get; }
+
+    DbSet<SynonymGroup> SynonymGroups { get; }
+
     DbSet<StockMovement> StockMovements { get; }
 
     DbSet<SizeGuide> SizeGuides { get; }

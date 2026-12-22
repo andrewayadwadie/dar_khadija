@@ -102,7 +102,10 @@ internal sealed class GetProductFacetsHandler(IAppDbContext db, ICacheService ca
             await CountAsync(FilterGroup.Season, options.Seasons, filter.Seasons, row => row.SeasonId),
             await CountAsync(FilterGroup.Fit, options.Fits, filter.Fits, row => row.FitId),
             prices.Count == 0 ? null : new FacetPrice(decimal.Floor(prices.Min()), decimal.Ceiling(prices.Max())),
-            (await RowsAsync(FilterGroup.InStock)).Count(row => row.InStock),
+            // A chosen colour or size is in stock already.
+            selected.NeedsChoice(FilterGroup.InStock)
+                ? (await RowsAsync(FilterGroup.InStock)).Count
+                : await InStockCountAsync(selected, cancellationToken),
             (await RowsAsync(FilterGroup.OnSale)).Count(row => row.CompareAtPrice > row.Price),
             (await RowsAsync(FilterGroup.IsNew)).Count(row => row.NewUntil >= selected.Today),
             (await RowsAsync(FilterGroup.BestSeller)).Count(row => row.IsBestSeller),
@@ -125,14 +128,20 @@ internal sealed class GetProductFacetsHandler(IAppDbContext db, ICacheService ca
             IsBestSeller = product.IsBestSeller,
             RatingAverage = product.RatingAverage,
             RatingCount = product.RatingCount,
-            InStock = product.Variants.Any(variant => variant.IsActive && !variant.IsRetired && variant.StockQuantity > 0),
         }).ToListAsync(cancellationToken);
+
+    private static Task<int> InStockCountAsync(SelectedProducts selected, CancellationToken cancellationToken)
+    {
+        var choices = selected.Choices(FilterGroup.InStock);
+        return selected.Products(FilterGroup.InStock)
+            .CountAsync(product => choices.Any(choice => choice.ProductId == product.Id), cancellationToken);
+    }
 
     /// <summary>A product counts for a colour when it has it in stock, in a chosen size if there is one.</summary>
     private static Task<Dictionary<int, int>> ColorCountsAsync(SelectedProducts selected, CancellationToken cancellationToken) => (
         from choice in selected.Choices(FilterGroup.Color)
         where choice.ColorId != null
-        join product in selected.Products(FilterGroup.Color) on choice.ProductId equals product.Id
+        join product in selected.ProductsOfAnyChoice(FilterGroup.Color) on choice.ProductId equals product.Id
         group choice.ProductId by choice.ColorId!.Value into color
         select new { color.Key, Count = color.Distinct().Count() })
         .ToDictionaryAsync(color => color.Key, color => color.Count, cancellationToken);
@@ -144,7 +153,7 @@ internal sealed class GetProductFacetsHandler(IAppDbContext db, ICacheService ca
         var counts = await (
             from choice in selected.Choices(FilterGroup.Size)
             join size in db.Sizes on choice.SizeId equals size.Id
-            join product in selected.Products(FilterGroup.Size) on choice.ProductId equals product.Id
+            join product in selected.ProductsOfAnyChoice(FilterGroup.Size) on choice.ProductId equals product.Id
             where size.IsActive
             group choice.ProductId by size.Code into code
             select new { code.Key, Count = code.Distinct().Count() })
@@ -212,7 +221,5 @@ internal sealed class GetProductFacetsHandler(IAppDbContext db, ICacheService ca
         public required decimal RatingAverage { get; init; }
 
         public required int RatingCount { get; init; }
-
-        public required bool InStock { get; init; }
     }
 }

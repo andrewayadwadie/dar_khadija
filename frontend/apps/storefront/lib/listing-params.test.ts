@@ -10,6 +10,7 @@ import {
 
 /** Every parameter, in the order they are always written. */
 const everything = {
+  tag: "evening-dresses",
   q: "فستان سهرة",
   sort: "price_asc",
   inStock: "true",
@@ -40,6 +41,7 @@ describe("the choices in a listing's address", () => {
 
   it("become the API's query, where new is isNew", () => {
     expect(choiceQuery(loadListingChoices(everything))).toEqual({
+      tag: "evening-dresses",
       q: "فستان سهرة",
       sort: "price_asc",
       inStock: true,
@@ -63,7 +65,7 @@ describe("the choices in a listing's address", () => {
 
   it("leave out what is off or the default", () => {
     const choices = loadListingChoices({ sort: "recommended", inStock: "false", colors: "" });
-    expect(choices).toEqual({ q: "", sort: "recommended", ...noFilters });
+    expect(choices).toEqual({ tag: null, q: "", sort: "recommended", ...noFilters });
     expect(choiceParams(choices)).toEqual({});
     expect(choiceQuery(choices)).toEqual({});
   });
@@ -74,6 +76,7 @@ describe("the choices in a listing's address", () => {
     ["values that are no slugs", { colors: "Black!,<b>", types: "_" }],
     ["a size that cannot be one", { sizes: "a-very-long-size" }],
     ["a price that is no amount", { minPrice: "-5", maxPrice: "1e9" }],
+    ["a tag that is no slug", { tag: "Evening Dresses" }],
     ["another rating", { minRating: "3" }],
     ["a lowest price above the highest", { minPrice: "900", maxPrice: "100" }],
     ["a parameter it does not know", { fabric: "silk" }],
@@ -97,9 +100,9 @@ describe("the choices in a listing's address", () => {
     expect(countFilters(loadListingChoices({ q: "عباية", sort: "newest" }))).toBe(0);
   });
 
-  it("are cleared without the text and the order", () => {
+  it("are cleared, but not the tag, the text and the order", () => {
     expect(clearChoicesHref("/ar/search", loadListingChoices(everything))).toBe(
-      `/ar/search?${new URLSearchParams({ q: "فستان سهرة", sort: "price_asc" })}`,
+      `/ar/search?${new URLSearchParams({ tag: "evening-dresses", q: "فستان سهرة", sort: "price_asc" })}`,
     );
     expect(clearChoicesHref("/ar/new", loadListingChoices({ onSale: "true" }))).toBe("/ar/new");
     expect(clearChoicesHref("/ar/new", loadListingChoices({ sort: "newest" }))).toBeUndefined();

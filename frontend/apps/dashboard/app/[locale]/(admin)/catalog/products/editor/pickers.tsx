@@ -89,7 +89,7 @@ export function TagPicker({ label, hint, items, value, onChange, readOnly }: Man
   return (
     <fieldset className="grid gap-2">
       <legend className="mb-2 text-label text-ink">{label}</legend>
-      <div className="flex flex-wrap items-center gap-2 rounded-sm border-[1.5px] border-line-strong bg-surface-raised p-2">
+      <div className="flex flex-wrap items-center gap-2 rounded-sm border-[1.5px] border-line-strong bg-surface-raised p-2 has-[select:focus-visible]:outline-2 has-[select:focus-visible]:outline-focus">
         {value.map((id) => {
           const item = byId.get(id);
           const text = item ? name(item) : String(id);

@@ -26,10 +26,10 @@ export async function AppliedFilters({
   /** The list on the page, as asked from the API. */
   query: ListQuery;
 }) {
-  if (countFilters(choices, "drawer") === 0) return null;
+  // Without a chip the row is empty, but it is there to make room when she chooses one.
   const [t, facets] = await Promise.all([
     getTranslations({ locale, namespace: "storefront.filters" }),
-    getFacets(locale, query),
+    countFilters(choices, "drawer") > 0 ? getFacets(locale, query) : null,
   ]);
   const money = (amount: number) => formatMoney(amount, locale);
   const { minPrice, maxPrice, minRating, bestSeller } = choices;

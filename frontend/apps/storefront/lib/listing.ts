@@ -52,8 +52,10 @@ type ListScope =
   | { collection: "new" | "best-sellers"; category?: never; categoryId?: never }
   | { category?: never; categoryId?: never; collection?: never };
 
-/** What her address asks of a list: a text, an order and filters. */
+/** What her address asks of a list: a tag, a text, an order and filters. */
 export type ListChoices = {
+  /** The slug of the tag she followed. */
+  tag?: string;
   /** What she searched for. */
   q?: string;
   sort?: ProductSort;
@@ -84,6 +86,7 @@ const scopeQuery = (locale: Locale, query: ListQuery) => ({
   lang: locale,
   ...(query.category ? { category: query.category } : {}),
   ...(query.collection ? { collection: query.collection } : {}),
+  ...(query.tag ? { tag: query.tag } : {}),
   ...(query.q ? { q: query.q } : {}),
 });
 
@@ -108,11 +111,12 @@ export const facetsQuery = (locale: Locale, query: ListQuery) => ({
 });
 
 /**
- * Whether a list depends on what she typed or chose in the filter drawer. There are too many of those to
+ * Whether a list depends on what she typed, on a tag or on what she chose in the filter drawer. There are too many of those to
  * keep a copy of each on the storefront; the API has its own.
  */
 export const isOneOfMany = (query: ListQuery) =>
   Boolean(query.q) ||
+  Boolean(query.tag) ||
   VALUE_FILTERS.some((name) => query[name]?.length) ||
   query.minPrice !== undefined ||
   query.maxPrice !== undefined ||

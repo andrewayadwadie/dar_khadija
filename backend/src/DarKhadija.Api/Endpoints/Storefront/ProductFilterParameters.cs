@@ -8,6 +8,7 @@ namespace DarKhadija.Api.Endpoints.Storefront;
 public sealed record ProductFilterParameters(
     [FromQuery(Name = "category"), Description("A category slug. Lists it and its children. Not together with collection.")] string? Category,
     [FromQuery(Name = "collection"), Description("new or best-sellers. Not together with category.")] string? Collection,
+    [FromQuery(Name = "tag"), Description("The exact slug of a tag. An unknown or inactive one lists nothing.")] string? Tag,
     [FromQuery(Name = "q"), Description("What she typed. Fewer than 2 letters or digits counts as no text.")] string? Q,
     [FromQuery(Name = "categories"), Description("Category slugs, each with its children. Like every list here: at most 20, any of them may match.")] string[]? Categories,
     [FromQuery(Name = "types"), Description("Product type slugs.")] string[]? Types,
@@ -30,6 +31,7 @@ public sealed record ProductFilterParameters(
     {
         Category = Category,
         Collection = Collection,
+        Tag = Tag,
         Text = Q,
         Categories = Categories ?? [],
         Types = Types ?? [],

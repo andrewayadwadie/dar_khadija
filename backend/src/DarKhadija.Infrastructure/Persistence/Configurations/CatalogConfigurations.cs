@@ -159,7 +159,9 @@ internal sealed class ProductVariantConfiguration : IEntityTypeConfiguration<Pro
         // Made after the first save from the product id, so briefly empty.
         builder.HasIndex(variant => variant.Sku).IsUnique().HasFilter("[Sku] IS NOT NULL");
         // SQL Server counts NULLs as equal here, so each colour-only or size-only row is unique too.
-        builder.HasIndex(variant => new { variant.ProductId, variant.ColorId, variant.SizeId }).IsUnique().HasFilter(null);
+        // With what "in stock" asks, so that filters and their counts never read the rows themselves (008 SC-003).
+        builder.HasIndex(variant => new { variant.ProductId, variant.ColorId, variant.SizeId }).IsUnique().HasFilter(null)
+            .IncludeProperties(variant => new { variant.IsActive, variant.IsRetired, variant.StockQuantity });
         builder.ToTable(table => table.HasCheckConstraint("CK_ProductVariants_StockQuantity", "StockQuantity >= 0"));
     }
 }

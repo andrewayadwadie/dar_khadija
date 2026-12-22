@@ -112,7 +112,7 @@ export function SizeGuides() {
             {t("listTitle")}
           </h2>
           {!ready ? (
-            <div className="grid gap-2" aria-busy aria-label={t("loading")}>
+            <div role="status" className="grid gap-2" aria-busy aria-label={t("loading")}>
               {[1, 2, 3].map((key) => (
                 <Skeleton key={key} className="h-18 rounded-md" />
               ))}

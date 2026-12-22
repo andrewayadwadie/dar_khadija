@@ -155,8 +155,8 @@ export function DataTable<Row extends RowData>({
   } else if (loading) {
     body = Array.from({ length: LOADING_ROWS }, (_, row) => (
       <tr key={row}>
-        {definitions.map(({ id }) => (
-          <td key={id} className={cell}>
+        {definitions.map(({ id, meta }) => (
+          <td key={id} className={`${cell} ${(meta as Column<Row> | undefined)?.className ?? ""}`}>
             <Skeleton className="h-5" />
           </td>
         ))}
@@ -198,7 +198,9 @@ export function DataTable<Row extends RowData>({
                       onChange={(on) => select([key], on)}
                     />
                   ) : (
-                    flexRender(data.column.columnDef.cell, data.getContext())
+                    // Called, not rendered as a component: a page that makes its columns anew on
+                    // every render would otherwise lose the focus and the work of its buttons.
+                    column?.cell(row.original)
                   )}
                 </td>
               );

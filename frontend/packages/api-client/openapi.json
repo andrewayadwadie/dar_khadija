@@ -385,6 +385,14 @@
             }
           },
           {
+            "name": "tag",
+            "in": "query",
+            "description": "The exact slug of a tag. An unknown or inactive one lists nothing.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "description": "What she typed. Fewer than 2 letters or digits counts as no text.",
@@ -1251,6 +1259,14 @@
             }
           },
           {
+            "name": "tag",
+            "in": "query",
+            "description": "The exact slug of a tag. An unknown or inactive one lists nothing.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "q",
             "in": "query",
             "description": "What she typed. Fewer than 2 letters or digits counts as no text.",
@@ -1448,6 +1464,71 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/log": {
+      "post": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Notes a finished search for the dashboard's report, with nothing about who searched",
+        "description": "The server counts the results itself. A text that says nothing, or that may be a phone number or an email address, is not kept; the answer is the same.",
+        "operationId": "logSearch",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LogSearchBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3994,6 +4075,371 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProductView"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/insights/search": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "The 20 texts searched most and the 20 that matched nothing, with how often",
+        "operationId": "getSearchInsights",
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "description": "First day, in Cairo.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "Last day, in Cairo, included.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchInsights"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/popular-searches": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "The searches offered to shoppers before they type, in order",
+        "operationId": "listPopularSearches",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PopularSearchText"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Replaces the whole list: at most 5 texts of up to 60 characters, each in both languages",
+        "operationId": "savePopularSearches",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PopularSearchesBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PopularSearchText"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/search-synonyms": {
+      "get": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Every group of words that mean the same, the newest first",
+        "operationId": "listSynonymGroups",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SynonymGroupView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Joins 2 to 10 single words; one that another group has gives 409 SYNONYM_WORD_TAKEN with that word",
+        "operationId": "createSynonymGroup",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SynonymGroupBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SynonymGroupView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/search-synonyms/{id}": {
+      "put": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Replaces the words of a group",
+        "operationId": "updateSynonymGroup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SynonymGroupBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SynonymGroupView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Search"
+        ],
+        "summary": "Its words no longer find each other",
+        "operationId": "deleteSynonymGroup",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -6671,6 +7117,20 @@
           }
         }
       },
+      "LogSearchBody": {
+        "required": [
+          "q"
+        ],
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "LookupBody": {
         "required": [
           "nameAr",
@@ -7423,6 +7883,35 @@
           "time": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PopularSearchesBody": {
+        "required": [
+          "items"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PopularSearchText"
+            }
+          }
+        }
+      },
+      "PopularSearchText": {
+        "required": [
+          "textAr",
+          "textEn"
+        ],
+        "type": "object",
+        "properties": {
+          "textAr": {
+            "type": "string"
+          },
+          "textEn": {
+            "type": "string"
           }
         }
       },
@@ -8493,6 +8982,12 @@
               "null",
               "string"
             ]
+          },
+          "tagName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -9550,6 +10045,53 @@
           }
         }
       },
+      "SearchedText": {
+        "required": [
+          "query",
+          "count",
+          "averageResults"
+        ],
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "averageResults": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "SearchInsights": {
+        "required": [
+          "total",
+          "top",
+          "zeroResults"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "top": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchedText"
+            }
+          },
+          "zeroResults": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TextWithoutResults"
+            }
+          }
+        }
+      },
       "SearchSuggestions": {
         "required": [
           "products",
@@ -10227,6 +10769,55 @@
           }
         }
       },
+      "SynonymGroupBody": {
+        "required": [
+          "words"
+        ],
+        "type": "object",
+        "properties": {
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "SynonymGroupView": {
+        "required": [
+          "id",
+          "words"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "words": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "TextWithoutResults": {
+        "required": [
+          "query",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "query": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "TwoFactorKey": {
         "required": [
           "key",
@@ -10748,6 +11339,9 @@
     },
     {
       "name": "Pages"
+    },
+    {
+      "name": "Search"
     },
     {
       "name": "Settings"

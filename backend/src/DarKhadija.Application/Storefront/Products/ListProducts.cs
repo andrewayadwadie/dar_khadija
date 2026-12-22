@@ -21,11 +21,13 @@ public enum ProductSort
 
 /// <summary>One page of products.</summary>
 /// <param name="DidYouMean">The corrected text, when some of these only match after a spelling correction.</param>
+/// <param name="TagName">The name of the listed tag; without one, or when it is unknown or inactive, null.</param>
 public sealed record ProductListing(
-    IReadOnlyList<ProductCardView> Items, int Page, int PageSize, int Total, string? DidYouMean = null);
+    IReadOnlyList<ProductCardView> Items, int Page, int PageSize, int Total,
+    string? DidYouMean = null, string? TagName = null);
 
 /// <summary>
-/// One page of a category, a collection, a text or the whole shop (006 FR-001, FR-008; 008 FR-005). The sort keeps
+/// One page of a category, a collection, a tag, a text or the whole shop (006 FR-001, FR-008; 008 FR-005). The sort keeps
 /// the name it has in the address (<c>price_asc</c>), so the validator can refuse unknown ones.
 /// </summary>
 public sealed record ListProducts(Language Language, ProductFilter Filter, string? Sort, int Page, int PageSize) : IQuery<ProductListing>
@@ -101,7 +103,8 @@ internal sealed class ListProductsHandler(IAppDbContext db, ICacheService cache,
         }
 
         var items = await ProductCard.ReadInOrderAsync(db, page.Items, query.Language, clock.UtcNow, cancellationToken);
-        return new ProductListing(items, page.Page, page.PageSize, page.Total, selected.Matches?.CorrectedText);
+        return new ProductListing(items, page.Page, page.PageSize, page.Total,
+            selected.Matches?.CorrectedText, selected.Tag?.Name(query.Language));
     }
 
     /// <summary>

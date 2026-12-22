@@ -17,6 +17,7 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, type KeyboardEvent, useEffect, useId, useRef, useState } from "react";
 import { MAX_TEXT } from "@/lib/listing-params";
 import { StoredImage } from "../StoredImage";
+import { logSearch, useLogSearch } from "./useLogSearch";
 import { type SearchSuggestions, searchText, useSearchSuggest } from "./useSearchSuggest";
 
 export interface SearchOverlayProps {
@@ -31,9 +32,14 @@ export interface SearchOverlayProps {
   visit: number;
 }
 
+/** An empty answer is a finding once she has stopped here, not while she is still choosing letters. */
+const GAVE_UP_MS = 2000;
+
+/** The team's popular searches show while there are no products: before she types, and when nothing is found. */
 function groupsOf(
-  { products, categories }: SearchSuggestions,
+  { products, categories, popular }: SearchSuggestions,
   locale: Locale,
+  searchHref: string,
   t: ReturnType<typeof useTranslations<"storefront.search">>,
 ): SuggestionGroup[] {
   return [
@@ -50,6 +56,16 @@ function groupsOf(
         ),
         price: product.price,
         compareAt: product.compareAtPrice ?? undefined,
+      })),
+    },
+    {
+      id: "popular",
+      label: t("popular"),
+      icon: "search",
+      items: (products.length ? [] : popular).map((text) => ({
+        id: `popular-${text}`,
+        label: text,
+        href: `${searchHref}?${new URLSearchParams({ q: text })}`,
       })),
     },
     {
@@ -110,11 +126,13 @@ function SearchPanel({
   const [activeId, setActiveId] = useState<string | null>(null);
   const { data, settled, text: asked, failed } = useSearchSuggest(text, locale);
 
-  const groups = data && !failed ? groupsOf(data, locale, t) : [];
+  const groups = data && !failed ? groupsOf(data, locale, searchHref, t) : [];
   const rows = groups.flatMap((group) => group.items);
   // The row may have left with a newer answer.
   const active = rows.find((row) => row.id === activeId) ?? null;
   const nothing = settled && !failed && asked !== "" && data?.products.length === 0;
+
+  useLogSearch(asked, locale, { active: nothing, after: GAVE_UP_MS });
 
   function change(next: string) {
     setText(next);
@@ -149,8 +167,9 @@ function SearchPanel({
       ?.scrollIntoView?.({ block: "nearest" });
   }
 
-  /** A new tab keeps the overlay as it is. */
+  /** What she typed led somewhere. A new tab keeps the overlay as it is. */
   function select(_: Suggestion, event: { metaKey: boolean; ctrlKey: boolean; shiftKey: boolean }) {
+    logSearch(asked, locale);
     if (!event.metaKey && !event.ctrlKey && !event.shiftKey) onClose();
   }
 

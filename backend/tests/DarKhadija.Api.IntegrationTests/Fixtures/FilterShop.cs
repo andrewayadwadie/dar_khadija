@@ -17,9 +17,12 @@ internal sealed class FilterShop(AdminApi api, Browser owner, CatalogSetup catal
     public static async Task<FilterShop> StartAsync(AdminApi api)
     {
         ArgumentNullException.ThrowIfNull(api);
-        var owner = await api.SignInAsOwnerAsync();
-        return new FilterShop(api, owner, await CatalogSetup.StartAsync(owner));
+        return await StartAsync(api, await api.SignInAsOwnerAsync());
     }
+
+    /// <summary>For a test that has signed the Owner in already.</summary>
+    public static async Task<FilterShop> StartAsync(AdminApi api, Browser owner) =>
+        new(api, owner, await CatalogSetup.StartAsync(owner));
 
     /// <summary>Makes a lookup of the kind, found again by its slug.</summary>
     public async Task<int> LookupAsync(string kind, string slug, string? hex = null)

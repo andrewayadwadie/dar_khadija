@@ -14,13 +14,16 @@ export interface WhatsAppButtonProps {
 /** Opens a chat with an international number. */
 export const whatsAppLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
 
-/** Floats over the page at the inline end. On a phone only its icon shows. */
+/**
+ * Floats over the page at the inline end. On a phone only its icon shows. The storefront keeps
+ * focused controls clear of it: `data-whatsapp` widens the page's `scroll-padding` (globals.css).
+ */
 export function WhatsAppButton({ phone, locale, className }: WhatsAppButtonProps) {
   const { t } = useLocale(locale);
 
   return (
     // A landmark of its own: it belongs to no other part of the page.
-    <aside aria-label={t("whatsApp")}>
+    <aside aria-label={t("whatsApp")} data-whatsapp>
       <a
         href={whatsAppLink(phone)}
         target="_blank"

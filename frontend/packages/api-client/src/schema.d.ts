@@ -339,6 +339,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/search/log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Notes a finished search for the dashboard's report, with nothing about who searched
+         * @description The server counts the results itself. A text that says nothing, or that may be a phone number or an email address, is not kept; the answer is the same.
+         */
+        post: operations["logSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -1068,6 +1088,77 @@ export interface paths {
         patch: operations["describeProductImage"];
         trace?: never;
     };
+    "/api/v1/admin/insights/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The 20 texts searched most and the 20 that matched nothing, with how often */
+        get: operations["getSearchInsights"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/popular-searches": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The searches offered to shoppers before they type, in order */
+        get: operations["listPopularSearches"];
+        /** Replaces the whole list: at most 5 texts of up to 60 characters, each in both languages */
+        put: operations["savePopularSearches"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/search-synonyms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Every group of words that mean the same, the newest first */
+        get: operations["listSynonymGroups"];
+        put?: never;
+        /** Joins 2 to 10 single words; one that another group has gives 409 SYNONYM_WORD_TAKEN with that word */
+        post: operations["createSynonymGroup"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/search-synonyms/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces the words of a group */
+        put: operations["updateSynonymGroup"];
+        post?: never;
+        /** Its words no longer find each other */
+        delete: operations["deleteSynonymGroup"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/security-settings": {
         parameters: {
             query?: never;
@@ -1779,6 +1870,9 @@ export interface components {
             email: string;
             password: string;
         };
+        LogSearchBody: {
+            q: null | string;
+        };
         LookupBody: {
             nameAr: null | string;
             nameEn: null | string;
@@ -1959,6 +2053,13 @@ export interface components {
             version: string;
             /** Format: date-time */
             time: string;
+        };
+        PopularSearchesBody: {
+            items: components["schemas"]["PopularSearchText"][];
+        };
+        PopularSearchText: {
+            textAr: string;
+            textEn: string;
         };
         Problem: {
             type?: string;
@@ -2201,6 +2302,7 @@ export interface components {
             /** Format: int32 */
             total: number;
             didYouMean?: null | string;
+            tagName?: null | string;
         };
         ProductListItem: {
             /** Format: int32 */
@@ -2430,6 +2532,19 @@ export interface components {
             sizeIds: null | number[];
             rows: null | components["schemas"]["VariantRowInput"][];
         };
+        SearchedText: {
+            query: string;
+            /** Format: int32 */
+            count: number;
+            /** Format: double */
+            averageResults: number;
+        };
+        SearchInsights: {
+            /** Format: int32 */
+            total: number;
+            top: components["schemas"]["SearchedText"][];
+            zeroResults: components["schemas"]["TextWithoutResults"][];
+        };
         SearchSuggestions: {
             products: components["schemas"]["SuggestedProduct"][];
             categories: components["schemas"]["SuggestedCategory"][];
@@ -2581,6 +2696,19 @@ export interface components {
             price: number;
             /** Format: double */
             compareAtPrice: null | number;
+        };
+        SynonymGroupBody: {
+            words: string[];
+        };
+        SynonymGroupView: {
+            /** Format: int32 */
+            id: number;
+            words: string[];
+        };
+        TextWithoutResults: {
+            query: string;
+            /** Format: int32 */
+            count: number;
         };
         TwoFactorKey: {
             key: string;
@@ -2988,6 +3116,8 @@ export interface operations {
                 category?: string;
                 /** @description new or best-sellers. Not together with category. */
                 collection?: string;
+                /** @description The exact slug of a tag. An unknown or inactive one lists nothing. */
+                tag?: string;
                 /** @description What she typed. Fewer than 2 letters or digits counts as no text. */
                 q?: string;
                 /** @description Category slugs, each with its children. Like every list here: at most 20, any of them may match. */
@@ -3519,6 +3649,8 @@ export interface operations {
                 category?: string;
                 /** @description new or best-sellers. Not together with category. */
                 collection?: string;
+                /** @description The exact slug of a tag. An unknown or inactive one lists nothing. */
+                tag?: string;
                 /** @description What she typed. Fewer than 2 letters or digits counts as no text. */
                 q?: string;
                 /** @description Category slugs, each with its children. Like every list here: at most 20, any of them may match. */
@@ -3582,6 +3714,58 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    logSearch: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LogSearchBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5445,6 +5629,300 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSearchInsights: {
+        parameters: {
+            query?: {
+                /** @description First day, in Cairo. */
+                from?: string;
+                /** @description Last day, in Cairo, included. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchInsights"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listPopularSearches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopularSearchText"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    savePopularSearches: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PopularSearchesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PopularSearchText"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listSynonymGroups: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SynonymGroupView"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createSynonymGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SynonymGroupBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SynonymGroupView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateSynonymGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SynonymGroupBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SynonymGroupView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteSynonymGroup: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Error */

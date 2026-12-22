@@ -90,6 +90,13 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["GET /best-sellers/order"] = SignedIn,
         ["PUT /best-sellers/order"] = ManagerUp,
         ["PATCH /products/{id:int}/best-seller"] = ManagerUp,
+        ["GET /insights/search"] = SignedIn,
+        ["GET /popular-searches"] = SignedIn,
+        ["PUT /popular-searches"] = ManagerUp,
+        ["GET /search-synonyms"] = SignedIn,
+        ["POST /search-synonyms"] = ManagerUp,
+        ["PUT /search-synonyms/{id:int}"] = ManagerUp,
+        ["DELETE /search-synonyms/{id:int}"] = ManagerUp,
     };
 
     [Fact]

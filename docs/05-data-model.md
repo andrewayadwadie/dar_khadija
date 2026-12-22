@@ -93,7 +93,7 @@ OTP codes live in Redis only (no table).
 **AuditLog** — Id, AdminUserId, Action, EntityType, EntityId, ChangesJson, CreatedAt
 
 ## Key indexes
-Category (ParentId, DisplayOrder) · Product (CategoryId, Status, DisplayOrder) · Product (IsBestSeller, BestSellerOrder) · Product (Price) · Product (PublishedAt) · Product (SoldCount) · Product (RatingAverage) · ProductImage (ProductId, DisplayOrder) · StockMovement (VariantId, Id) · ProductSearchTerm (Term) including ProductId, Source · SearchLog (CreatedAt, NormalizedQuery) · ProductVariant (ProductId) · Order (CustomerId, PlacedAt) · Order (Status, PlacedAt) · Review (Status, CreatedAt) · Review (ProductId).
+Category (ParentId, DisplayOrder) · Product (CategoryId, Status, DisplayOrder) · Product (IsBestSeller, BestSellerOrder) · Product (Price) · Product (PublishedAt) · Product (SoldCount) · Product (RatingAverage) · ProductImage (ProductId, DisplayOrder) · StockMovement (VariantId, Id) · ProductSearchTerm (Term) including ProductId, Source · SearchLog (CreatedAt, NormalizedQuery) · ProductVariant (ProductId, ColorId, SizeId) including IsActive, IsRetired, StockQuantity, so that filters and their counts read only the index (008) · Order (CustomerId, PlacedAt) · Order (Status, PlacedAt) · Review (Status, CreatedAt) · Review (ProductId).
 
 ## Additions from the Spec Kit plans (15 Dec 2026)
 - Product gains Rating1Count..Rating5Count with reviews (013).

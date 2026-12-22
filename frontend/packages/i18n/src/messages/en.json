@@ -130,6 +130,7 @@
       "suggestions": "Search suggestions",
       "products": "Pieces",
       "categories": "Categories",
+      "popular": "Popular searches",
       "didYouMean": "Did you mean",
       "none": "No pieces called “{text}”",
       "noneLead": "Try another word, or start from a category.",
@@ -310,6 +311,7 @@
       "bestSellers": "Best sellers",
       "lookups": "Product attributes",
       "lowStock": "Low stock",
+      "search": "Search",
       "coupons": "Coupons",
       "reviews": "Reviews",
       "customers": "Customers",
@@ -587,7 +589,9 @@
         "Occasion": "Occasion",
         "Season": "Season",
         "Fit": "Fit",
-        "SizeGuide": "Size guide"
+        "SizeGuide": "Size guide",
+        "PopularSearch": "Popular search",
+        "SearchSynonym": "Search synonym"
       },
       "fields": {
         "email": "Email",
@@ -702,7 +706,11 @@
         "maxAge": "Maximum age",
         "notesAr": "Arabic notes",
         "notesEn": "English notes",
-        "table": "Table"
+        "table": "Table",
+        "textAr": "Arabic text",
+        "textEn": "English text",
+        "word": "Word",
+        "groupId": "Group"
       },
       "entityFields": {
         "Governorate": {
@@ -815,7 +823,9 @@
       "LOOKUP_KIND_NOT_FOUND": "This list doesn't exist.",
       "SIZE_TAKEN": "This size already exists in the group.",
       "SIZE_GUIDE_TAKEN": "This category or type already has a size guide. Edit that one.",
-      "SIZE_GUIDE_NOT_FOUND": "This size guide no longer exists."
+      "SIZE_GUIDE_NOT_FOUND": "This size guide no longer exists.",
+      "SYNONYM_WORD_TAKEN": "One of the words is in another synonym group.",
+      "SYNONYM_GROUP_NOT_FOUND": "This group no longer exists. Reload the page."
     },
     "sortable": {
       "role": "sortable item",
@@ -1893,6 +1903,89 @@
           "available": "Available",
           "actions": "Actions"
         }
+      }
+    },
+    "insights": {
+      "title": "Shop search",
+      "lead": "What shoppers search for, and the words that help them find your pieces.",
+      "tabs": {
+        "report": "Search report",
+        "popular": "Popular searches",
+        "synonyms": "Synonyms"
+      },
+      "report": {
+        "range": "Report dates",
+        "from": "From",
+        "to": "To",
+        "apply": "Show dates",
+        "backwards": "The last day is before the first.",
+        "total": "{count, plural, =0 {No searches in these dates} one {1 search in these dates} other {{shown} searches in these dates}}",
+        "top": "Top searches",
+        "topLead": "Pick the ones to show shoppers when they open search.",
+        "topEmpty": "No searches in these dates.",
+        "zero": "Searches without results",
+        "zeroLead": "Words that found no pieces. Join them to a word that means the same, or add them to a product's search words.",
+        "zeroEmpty": "Every search in these dates found pieces.",
+        "columns": {
+          "query": "Search",
+          "count": "Times",
+          "average": "Average results",
+          "action": "Action"
+        },
+        "toPopular": "Add to popular",
+        "toSynonym": "Add synonym"
+      },
+      "popular": {
+        "title": "Popular searches",
+        "lead": "Shown when a shopper opens search and when nothing matches what she typed, in this order. At most {max}.",
+        "loading": "Loading the popular searches",
+        "empty": "No popular searches yet, so the shop leaves this section out.",
+        "textAr": "Arabic text",
+        "textEn": "English text",
+        "row": "Search {n}",
+        "remove": "Delete {name}",
+        "add": "Add a search",
+        "limit": "That is the limit of {max}. Delete one to add another.",
+        "needed": "Enter at least 2 letters.",
+        "tooLong": "Use at most {max} characters.",
+        "twice": "This text is already in the list.",
+        "refused": "The list was not saved. Each text needs at least 2 letters and can appear only once, even in another spelling.",
+        "known": "“{text}” is already in the list.",
+        "full": "The list is full. Delete one of the {max} to add “{text}”.",
+        "changed": "Unsaved changes",
+        "discard": "Discard",
+        "save": "Save list",
+        "saved": "Popular searches saved",
+        "leave": "The changes to the popular searches are not saved. Leave without saving them?"
+      },
+      "synonyms": {
+        "title": "Synonym groups",
+        "lead": "Words that mean the same, in Arabic or English. A search for one also finds pieces with the others.",
+        "loading": "Loading the synonyms",
+        "empty": "No synonyms yet. Join two words that mean the same, such as “عباية” and “abaya”.",
+        "add": "New group",
+        "editTitle": "Edit group",
+        "edit": "Edit {words}",
+        "delete": "Delete {words}",
+        "formLead": "From 2 to {max} words. A word belongs to one group only.",
+        "words": "Words in the group",
+        "word": "Word",
+        "wordHint": "One word, without spaces.",
+        "addWord": "Add",
+        "oneWord": "Enter one word, without spaces.",
+        "tooShort": "Enter at least 2 letters.",
+        "twice": "This word is already in the group.",
+        "tooFew": "Add at least 2 words.",
+        "limit": "At most {max} words.",
+        "taken": "“{word}” is in another group. Delete it there first.",
+        "refused": "Some words are not accepted, or repeat in another spelling.",
+        "save": "Save group",
+        "cancel": "Cancel",
+        "saved": "Group saved",
+        "deleted": "Group deleted",
+        "confirmTitle": "Delete this group?",
+        "confirmLead": "A search for one of these words will no longer find the others: {words}.",
+        "confirm": "Delete group"
       }
     },
     "table": {

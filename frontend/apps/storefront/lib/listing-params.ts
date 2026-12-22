@@ -15,7 +15,7 @@ import {
 } from "./listing";
 
 /**
- * The text, sort and filters in a listing's address (006 US5, 008 US2), read the same way by the server
+ * The tag, text, sort and filters in a listing's address (006 US5, 008 US2), read the same way by the server
  * pages and by the controls in the browser. A default (recommended, a filter that is off) leaves no
  * parameter, and anything unknown counts as the default.
  */
@@ -59,6 +59,11 @@ const parseAsValues = (read: (value: string) => string | null) =>
     eq: (one, other) => one.length === other.length && one.every((value, i) => value === other[i]),
   }).withDefault([]);
 
+const parseAsSlug = createParser<string>({
+  parse: (text) => (slug.test(text) ? text : null),
+  serialize: String,
+});
+
 const parseAsSlugs = parseAsValues((value) => (slug.test(value) ? value : null));
 
 const parseAsPrice = createParser<number>({
@@ -88,12 +93,13 @@ export const filterParsers = {
 };
 
 export const listingParsers = {
+  tag: parseAsSlug,
   q: parseAsString.withDefault(""),
   sort: parseAsStringLiteral(SORTS).withDefault("recommended"),
   ...filterParsers,
 };
 
-/** What she can choose in the drawer: everything but the text and the order. */
+/** What she can choose in the drawer: everything but the tag, the text and the order. */
 export type FilterChoices = Record<ValueFilter, string[]> &
   Record<Flag, boolean> & {
     minPrice: number | null;
@@ -101,7 +107,7 @@ export type FilterChoices = Record<ValueFilter, string[]> &
     minRating: number | null;
   };
 
-export type ListingChoices = FilterChoices & { q: string; sort: ProductSort };
+export type ListingChoices = FilterChoices & { tag: string | null; q: string; sort: ProductSort };
 
 export const noFilters: FilterChoices = {
   inStock: false,
@@ -132,7 +138,7 @@ export function tidyChoices<T extends Pick<FilterChoices, "minPrice" | "maxPrice
 
 const load = createLoader(listingParsers);
 
-/** The text, sort and filters of a server page's `searchParams`. */
+/** The tag, text, sort and filters of a server page's `searchParams`. */
 export function loadListingChoices(
   search: Record<string, string | string[] | undefined>,
 ): ListingChoices {
@@ -156,6 +162,7 @@ export const filterChoiceQuery = (choices: FilterChoices): ListFilters => ({
 
 /** The same choices as the API's query. */
 export const choiceQuery = (choices: ListingChoices): ListChoices => ({
+  ...(choices.tag && { tag: choices.tag }),
   ...(choices.q && { q: choices.q }),
   ...(choices.sort !== "recommended" && { sort: choices.sort }),
   ...filterChoiceQuery(choices),
@@ -163,6 +170,7 @@ export const choiceQuery = (choices: ListingChoices): ListChoices => ({
 
 /** The same choices as the listing's address, always in this order, for the link to the next page. */
 export const choiceParams = (choices: ListingChoices): Record<string, string> => ({
+  ...(choices.tag && { tag: choices.tag }),
   ...(choices.q && { q: choices.q }),
   ...(choices.sort !== "recommended" && { sort: choices.sort }),
   ...Object.fromEntries(CHIPS.filter((chip) => choices[chip]).map((chip) => [chip, "true"])),
@@ -193,7 +201,7 @@ export function countFilters(choices: FilterChoices, only?: "drawer") {
 }
 
 /**
- * With a filter on, the listing's address with the text and the sort but no filters, where an empty list
+ * With a filter on, the listing's address with the tag, the text and the sort but no filters, where an empty list
  * leads; otherwise undefined, and an empty list is simply empty.
  */
 export function clearChoicesHref(path: string, choices: ListingChoices) {

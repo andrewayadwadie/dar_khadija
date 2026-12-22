@@ -75,6 +75,12 @@ public class AppDbContext : DbContext, IAppDbContext
 
     public DbSet<ProductSearchTerm> ProductSearchTerms => Set<ProductSearchTerm>();
 
+    public DbSet<SearchLog> SearchLogs => Set<SearchLog>();
+
+    public DbSet<PopularSearch> PopularSearches => Set<PopularSearch>();
+
+    public DbSet<SynonymGroup> SynonymGroups => Set<SynonymGroup>();
+
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
     public DbSet<SizeGuide> SizeGuides => Set<SizeGuide>();

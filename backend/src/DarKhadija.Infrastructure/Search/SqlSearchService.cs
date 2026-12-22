@@ -14,6 +14,8 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
 {
     private static readonly TimeSpan MatchesLifetime = TimeSpan.FromMinutes(2);
 
+    private static readonly TimeSpan SynonymsLifetime = TimeSpan.FromMinutes(5);
+
     private static readonly TimeSpan ShopWordsLifetime = TimeSpan.FromMinutes(5);
 
     /// <summary>With fewer direct matches than this, a misspelled word is corrected.</summary>
@@ -37,7 +39,8 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
         ArgumentNullException.ThrowIfNull(phrase);
         var categories = await db.Categories.AsNoTracking().VisibleToShoppers()
             .Select(category => new { category.Id, category.Name }).ToListAsync(cancellationToken);
-        var words = phrase.Words.Select(Alternatives).ToList();
+        var synonyms = await SynonymsAsync(cancellationToken);
+        var words = phrase.Words.Select(synonyms.Alternatives).ToList();
         return [.. categories
             .Where(category =>
             {
@@ -50,14 +53,15 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
 
     private async Task<SearchMatches> ReadAsync(SearchPhrase phrase, CancellationToken cancellationToken)
     {
-        var direct = await MatchAsync(phrase, cancellationToken);
-        if (direct.Count >= Enough || Correct(phrase, await ShopWordsAsync(cancellationToken)) is not { } corrected)
+        var synonyms = await SynonymsAsync(cancellationToken);
+        var direct = await MatchAsync(phrase, synonyms, cancellationToken);
+        if (direct.Count >= Enough || Correct(phrase, synonyms, await ShopWordsAsync(cancellationToken)) is not { } corrected)
         {
             return new SearchMatches(direct, direct.Count, null);
         }
 
         var found = direct.Select(hit => hit.ProductId).ToHashSet();
-        var added = (await MatchAsync(corrected, cancellationToken)).Where(hit => !found.Contains(hit.ProductId)).ToList();
+        var added = (await MatchAsync(corrected, synonyms, cancellationToken)).Where(hit => !found.Contains(hit.ProductId)).ToList();
         return added.Count == 0
             ? new SearchMatches(direct, direct.Count, null)
             : new SearchMatches([.. direct, .. added], direct.Count, await AsWrittenAsync(corrected, added, cancellationToken));
@@ -79,40 +83,57 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
             corrected.Text, names.SelectMany(name => new[] { name.NameAr, name.NameEn, name.Category.Ar, name.Category.En }));
     }
 
-    /// <summary>The visible products that have every word, best first.</summary>
-    private async Task<IReadOnlyList<SearchHit>> MatchAsync(SearchPhrase phrase, CancellationToken cancellationToken)
+    /// <summary>
+    /// The visible products that have every word, best first. The words are read from their index and put together
+    /// here: as subqueries or joins, SQL Server guesses their sizes wrong and takes seconds for two common words.
+    /// </summary>
+    private async Task<IReadOnlyList<SearchHit>> MatchAsync(
+        SearchPhrase phrase, Synonyms synonyms, CancellationToken cancellationToken)
     {
-        var words = phrase.Words.Select(Alternatives).ToList();
-        var products = db.Products.AsNoTracking().VisibleToShoppers(db.Categories);
-        foreach (var alternatives in words)
+        var words = phrase.Words.Select(synonyms.Alternatives).ToList();
+        var rows = await db.ProductSearchTerms.AsNoTracking()
+            .Where(StartsWithAny([.. words.SelectMany(alternatives => alternatives).Distinct()]))
+            .Select(term => new { term.ProductId, term.Term, term.Source })
+            .ToListAsync(cancellationToken);
+
+        // The strongest source of each word, for the products that have them all.
+        var sources = new Dictionary<int, SearchTermSource?[]>();
+        foreach (var row in rows)
         {
-            var having = db.ProductSearchTerms.Where(StartsWithAny(alternatives)).Select(term => term.ProductId);
-            products = products.Where(product => having.Contains(product.Id));
+            if (!sources.TryGetValue(row.ProductId, out var strongest))
+            {
+                sources[row.ProductId] = strongest = new SearchTermSource?[words.Count];
+            }
+
+            for (var word = 0; word < words.Count; word++)
+            {
+                if ((strongest[word] is not { } known || row.Source < known) && StartsWithAny(row.Term, words[word]))
+                {
+                    strongest[word] = row.Source;
+                }
+            }
         }
 
-        var matching = db.ProductSearchTerms.Where(StartsWithAny([.. words.SelectMany(alternatives => alternatives).Distinct()]));
-        var rows = await (
-            from product in products
-            join term in matching on product.Id equals term.ProductId
-            select new
+        int[] ids = [.. sources.Where(found => !found.Value.Contains(null)).Select(found => found.Key)];
+        if (ids.Length == 0)
+        {
+            return [];
+        }
+
+        // One JSON parameter, as in SelectedProducts.
+        var products = await db.Products.AsNoTracking().VisibleToShoppers(db.Categories)
+            .Where(product => EF.Parameter(ids).Contains(product.Id))
+            .Select(product => new
             {
                 product.Id,
                 product.SearchNameAr,
                 product.SearchNameEn,
                 product.IsBestSeller,
                 product.PublishedAt,
-                term.Term,
-                term.Source,
             }).ToListAsync(cancellationToken);
-
-        return SearchRank.Order(phrase.Text, rows.GroupBy(row => row.Id).Select(found =>
-        {
-            var product = found.First();
-            var sources = words.Select(alternatives => found
-                .Where(row => StartsWithAny(row.Term, alternatives)).Min(row => row.Source)).ToList();
-            return new SearchCandidate(
-                product.Id, product.SearchNameAr, product.SearchNameEn, sources, product.IsBestSeller, product.PublishedAt);
-        }));
+        return SearchRank.Order(phrase.Text, products.Select(product => new SearchCandidate(
+            product.Id, product.SearchNameAr, product.SearchNameEn,
+            [.. sources[product.Id].Select(source => source!.Value)], product.IsBestSeller, product.PublishedAt)));
     }
 
     /// <summary>
@@ -120,12 +141,12 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
     /// is nothing to replace or nothing close. A word only a description has does not count as used: a mistake
     /// in one description must not stop the correction.
     /// </summary>
-    private static SearchPhrase? Correct(SearchPhrase phrase, IReadOnlyList<ShopWord> shopWords)
+    private static SearchPhrase? Correct(SearchPhrase phrase, Synonyms synonyms, IReadOnlyList<ShopWord> shopWords)
     {
         var corrections = new Dictionary<string, string>(StringComparer.Ordinal);
         foreach (var word in phrase.Words)
         {
-            var alternatives = Alternatives(word);
+            var alternatives = synonyms.Alternatives(word);
             if (shopWords.Any(used => StartsWithAny(used.Word, alternatives)))
             {
                 continue;
@@ -157,8 +178,13 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
             ShopWordsLifetime,
             cancellationToken)).Words;
 
-    /// <summary>What a typed word may be found as. Synonyms join here with the dashboard list (T048).</summary>
-    private static IReadOnlyList<string> Alternatives(SearchWord word) => word.Forms;
+    private Task<Synonyms> SynonymsAsync(CancellationToken cancellationToken) => cache.GetOrCreateAsync(
+        "search:synonyms",
+        async token => new Synonyms([.. (await db.SynonymGroups.AsNoTracking().ToListAsync(token))
+            .Select(group => group.Words.Select(word => word.NormalizedWord).ToList())]),
+        [CacheTags.Catalog],
+        SynonymsLifetime,
+        cancellationToken);
 
     private static bool StartsWithAny(string term, IReadOnlyList<string> starts) =>
         starts.Any(start => term.StartsWith(start, StringComparison.Ordinal));
@@ -172,6 +198,20 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
             .Select(each => ReplacingExpressionVisitor.Replace(each.Parameters[0], parameter, each.Body))
             .Aggregate(Expression.OrElse);
         return Expression.Lambda<Func<ProductSearchTerm, bool>>(body, parameter);
+    }
+
+    /// <summary>The dashboard's groups of words that mean the same (008 FR-013).</summary>
+    [System.ComponentModel.ImmutableObject(true)]
+    private sealed record Synonyms(IReadOnlyList<IReadOnlyList<string>> Groups)
+    {
+        /// <summary>What a typed word may be found as: itself, without its article, and its synonyms.</summary>
+        public IReadOnlyList<string> Alternatives(SearchWord word)
+        {
+            // A group's words are kept without their article, the last of the forms.
+            var plain = word.Forms[^1];
+            var same = Groups.FirstOrDefault(group => group.Contains(plain, StringComparer.Ordinal)) ?? [];
+            return [.. word.Forms.Concat(same).Distinct(StringComparer.Ordinal)];
+        }
     }
 
     [System.ComponentModel.ImmutableObject(true)]

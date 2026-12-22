@@ -1,9 +1,13 @@
-import { expect, type Page, test } from "@playwright/test";
-import { api, makeCategory, makeProduct } from "./support/catalog";
+import { expect, type Locator, type Page, test } from "@playwright/test";
+import type { components } from "../packages/api-client/src/schema";
+import { api, makeCategory, makeProduct, read } from "./support/catalog";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { inStore } from "./support/storefront";
 
-/** docs/03-design-system.md §8 on the home page, with a shelf of its own so every kind of section is there. */
+/**
+ * docs/03-design-system.md §8: the home page, with a shelf of its own so every kind of section is there, and
+ * the search and filters of 008.
+ */
 test.use({ baseURL: dashboardUrl });
 
 const home = `${process.env.SHELL_STOREFRONT_URL ?? "http://localhost:3000"}/ar`;
@@ -190,6 +194,213 @@ test("the home page moves once, shifts nothing and stays still on request", asyn
       expect(hidden).toBe(0);
       await context.close();
     });
+  } finally {
+    for (const id of products)
+      expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
+    expect((await api(page, "DELETE", `/categories/${category}`)).ok()).toBe(true);
+  }
+});
+
+/** Every animation or transition that starts in this part of the page from now on, by what it changes. */
+async function watchMoves(page: Page) {
+  await page.evaluate(() => {
+    const moves: string[] = [];
+    (window as unknown as { moves: string[] }).moves = moves;
+    document.addEventListener(
+      "transitionrun",
+      ({ target, propertyName }) => {
+        if (!(target instanceof Element)) return;
+        const row = target.closest("[role=option]");
+        const panel = target.matches("dialog");
+        if (row || panel) moves.push(`${row ? "row" : "panel"}: ${propertyName}`);
+      },
+      true,
+    );
+  });
+}
+
+const movesOf = (page: Page) =>
+  page.evaluate(() => {
+    const all = (window as unknown as { moves: string[] }).moves;
+    return [...new Set(all.splice(0))];
+  });
+
+/** Presses until the header's code is there to hear it, then waits for the first rows. */
+async function openOverlay(page: Page): Promise<Locator> {
+  const overlay = page.getByRole("dialog", { name: "البحث في المتجر" });
+  await expect(async () => {
+    await page.keyboard.press("/");
+    await expect(overlay.getByRole("combobox")).toBeFocused({ timeout: 1000 });
+  }).toPass();
+  await expect(overlay.getByRole("option").first()).toBeVisible();
+  // Longer than the last row's delay and fade.
+  await page.waitForTimeout(800);
+  await expect(overlay.getByRole("option").last()).toHaveCSS("opacity", "1");
+  return overlay;
+}
+
+test("search and filters move once, only fade on request, and shift nothing", async ({
+  page,
+  browser,
+}) => {
+  test.slow();
+  await signIn(page);
+  const run = Date.now().toString(36);
+  const category = await makeCategory(page, "قطع للحركة", `Moving pieces ${run}`, false);
+  const products: number[] = [];
+  try {
+    for (let i = 1; i <= 3; i++) {
+      products.push(
+        await makeProduct(
+          page,
+          category,
+          { ar: `فستان متحرك ${run} ${i}`, en: `Moving dress ${run} ${i}` },
+          // Only the first is on sale.
+          {
+            stock: 5,
+            picture: true,
+            publish: true,
+            price: 500 * i,
+            compareAtPrice: i === 1 ? 900 : null,
+          },
+        ),
+      );
+    }
+    const { slug } = await read<components["schemas"]["CategoryView"]>(
+      page,
+      `/categories/${category}`,
+    );
+    const listing = `${home}/c/${slug}`;
+    const results = `${home}/search?${new URLSearchParams({ q: run })}`;
+    for (const path of [listing, results]) {
+      await inStore(page, path, async () => {
+        await expect(page.getByRole("article")).toHaveCount(3, { timeout: 2000 });
+      });
+    }
+
+    await test.step("the overlay's rows come in on the first open only", async () => {
+      const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+      const shop = await context.newPage();
+      await shop.goto(home);
+      await watchMoves(shop);
+      const overlay = await openOverlay(shop);
+      const first = await movesOf(shop);
+      expect(first).toContain("row: opacity");
+      expect(first).toContain("row: translate");
+      expect(first).toContain("panel: translate");
+
+      // New rows for a text just take their place.
+      await overlay.getByRole("combobox").fill(run);
+      await expect(overlay.getByRole("group", { name: "القطع" }).getByRole("option")).toHaveCount(
+        3,
+      );
+      await shop.waitForTimeout(500);
+      expect(await movesOf(shop)).toEqual([]);
+
+      await shop.keyboard.press("Escape");
+      await expect(overlay).toBeHidden();
+      await shop.waitForTimeout(500);
+      await movesOf(shop);
+      await openOverlay(shop);
+      expect((await movesOf(shop)).filter((move) => move.startsWith("row"))).toEqual([]);
+      await context.close();
+    });
+
+    await test.step("with reduced motion they only fade", async () => {
+      const context = await browser.newContext({
+        viewport: { width: 1440, height: 900 },
+        reducedMotion: "reduce",
+      });
+      const shop = await context.newPage();
+      await shop.goto(home);
+      await watchMoves(shop);
+      await openOverlay(shop);
+      const moves = await movesOf(shop);
+      expect(moves).toContain("row: opacity");
+      expect(moves.filter((move) => /translate|transform|scale/.test(move))).toEqual([]);
+
+      await shop.goto(listing);
+      await watchMoves(shop);
+      await shop.getByRole("button", { name: /^تصفية/ }).click();
+      await expect(shop.getByRole("dialog").getByRole("slider")).toHaveCount(2);
+      expect((await movesOf(shop)).filter((move) => /translate|transform/.test(move))).toEqual([]);
+      await context.close();
+    });
+
+    for (const width of [390, 1440]) {
+      await test.step(`nothing shifts at ${width}px`, async () => {
+        const context = await browser.newContext({
+          viewport: { width, height: 844 },
+          locale: "ar-EG",
+        });
+        const shop = await context.newPage();
+        await watchShifts(shop);
+        // The browser does not count what moves within half a second of a press, so for a press the places
+        // of the heading, the toolbar and the first card are compared too.
+        const places = () =>
+          shop.evaluate(() =>
+            ["h1", "main [role=group]", "main ul li article"].map((part) => {
+              const box = document.querySelector(part)?.getBoundingClientRect();
+              return box && [Math.round(box.left), Math.round(box.top + scrollY)];
+            }),
+          );
+        const cards = shop.getByRole("main").getByRole("article");
+        for (const path of [`${results}&onSale=true`, results, `${listing}?minPrice=600`]) {
+          await shop.goto(path);
+          await expect(cards.first()).toBeVisible();
+          await shop.evaluate(() => document.fonts.ready);
+          await shop.waitForTimeout(500);
+          const shifts = await shop.evaluate(() => window.shifts);
+          expect(shifts, `${path}: ${JSON.stringify(shifts)}`).toEqual([]);
+        }
+
+        // A quick chip changes the results: the toolbar and the first card stay where they are.
+        await shop.goto(results);
+        await expect(cards).toHaveCount(3);
+        await shop.waitForTimeout(500);
+        const before = await places();
+        await shop.getByRole("button", { name: "تخفيضات" }).click();
+        await expect(cards).toHaveCount(1);
+        await shop.waitForTimeout(700);
+        expect(await places()).toEqual(before);
+        await shop.getByRole("button", { name: "تخفيضات" }).click();
+        await expect(cards).toHaveCount(3);
+        await shop.waitForTimeout(700);
+        expect(await places()).toEqual(before);
+        const shifts = await shop.evaluate(() => window.shifts);
+        expect(shifts, JSON.stringify(shifts)).toEqual([]);
+
+        // With a slow answer, the row of chips makes and gives back its room at the press, not when the
+        // results arrive.
+        await shop.goto(listing);
+        await expect(cards).toHaveCount(3);
+        await shop.route(/_rsc=/, async (route) => {
+          await new Promise((done) => setTimeout(done, 1500));
+          await route.continue();
+        });
+        // The grid, not a card: cards are still rising into place when they first show.
+        const grid = shop.getByRole("main").locator("ul:has(article)").first();
+        const top = () =>
+          grid.evaluate((list) => Math.round(list.getBoundingClientRect().top + scrollY));
+        const without = await top();
+        await shop.getByRole("button", { name: /^تصفية/ }).click();
+        const drawer = shop.getByRole("dialog");
+        await drawer.getByRole("slider").first().focus();
+        await shop.keyboard.press("ArrowLeft");
+        await drawer.getByRole("button", { name: "عرض نتيجتين" }).click();
+        await expect.poll(top, { timeout: 1000 }).toBeGreaterThan(without);
+        const withChip = await top();
+        await expect(cards).toHaveCount(3);
+        await expect(cards).toHaveCount(2);
+        expect(await top()).toBe(withChip);
+        await shop.getByRole("button", { name: /^إزالة/ }).click();
+        await expect.poll(top, { timeout: 1000 }).toBe(without);
+        await expect(cards).toHaveCount(2);
+        await expect(cards).toHaveCount(3);
+        expect(await top()).toBe(without);
+        await context.close();
+      });
+    }
   } finally {
     for (const id of products)
       expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);

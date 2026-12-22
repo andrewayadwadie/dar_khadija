@@ -63,10 +63,12 @@ internal sealed class SuggestSearchHandler(IAppDbContext db, ICacheService cache
         var shown = products.Count == 0 && categories.Count == 0
             ? selected.Options.Categories.Where(category => category.ParentId is null)
             : categories.OrderBy(category => category.ParentId is not null);
+        var popular = await db.PopularSearches.AsNoTracking()
+            .OrderBy(text => text.DisplayOrder).ThenBy(text => text.Id).Select(text => text.Text).ToListAsync(cancellationToken);
         return new SearchSuggestions(
             products,
             [.. shown.Take(MaxCategories).Select(category => new SuggestedCategory(category.Slug, category.Name(query.Language)))],
-            [],
+            [.. popular.Select(text => text.In(query.Language))],
             selected.Matches?.CorrectedText);
     }
 

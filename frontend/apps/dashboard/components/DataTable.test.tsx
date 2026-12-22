@@ -2,7 +2,7 @@ import { LocaleProvider } from "@dar-khadija/ui";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 import { expect, it, vi } from "vitest";
 import messages from "../../../packages/i18n/src/messages/ar.json";
 import { type Column, DataTable, pageList } from "./DataTable";
@@ -191,4 +191,29 @@ it("says when the rows could not be loaded and tries again", async () => {
   expect(screen.queryByRole("navigation")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: messages.dashboard.common.retry }));
   expect(onRetry).toHaveBeenCalledOnce();
+});
+
+it("keeps what is in a cell when the page makes its columns anew", async () => {
+  function Counter() {
+    const [presses, setPresses] = useState(0);
+    return <button onClick={() => setPresses(presses + 1)}>{`ضغطات ${presses}`}</button>;
+  }
+  const fresh = (): Column<Row>[] => [{ id: "count", header: "العدد", cell: () => <Counter /> }];
+  const table = () => (
+    <NextIntlClientProvider locale="ar" messages={messages}>
+      <LocaleProvider locale="ar">
+        <DataTable<Row>
+          caption="المنتجات"
+          columns={fresh()}
+          rows={rows.slice(0, 1)}
+          rowKey={({ id }) => id}
+          empty="لا توجد منتجات"
+        />
+      </LocaleProvider>
+    </NextIntlClientProvider>
+  );
+  const { rerender } = render(table());
+  await userEvent.click(screen.getByRole("button", { name: "ضغطات 0" }));
+  rerender(table());
+  expect(screen.getByRole("button", { name: "ضغطات 1" })).toHaveFocus();
 });

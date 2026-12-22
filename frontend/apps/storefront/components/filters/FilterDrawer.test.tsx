@@ -113,7 +113,7 @@ it("keeps the page as it is until she applies, while the count follows her choic
   expect(updates[0]?.searchParams.toString()).toBe("sort=newest&colors=black");
   expect(updates[0]?.options).toMatchObject({ history: "push", shallow: false });
   expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
-  expect(screen.getByRole("button", { name: "تصفية، اختيار واحد" })).toBeInTheDocument();
+  expect(await screen.findByRole("button", { name: "تصفية، اختيار واحد" })).toBeInTheDocument();
 });
 
 it("forgets a draft that was closed", async () => {
