@@ -91,6 +91,7 @@ She limits a coupon to chosen customers (search by name/phone) — e.g. an apolo
 - Discount can never make the total negative; minimum total = shipping fee (or 0 with free shipping).
 - Timezone: start/end entered and shown in Cairo time, stored in UTC.
 - Deleted (archived) category/product in a coupon scope → ignored; admin sees a warning on the coupon.
+- To decide in clarify (from 010): a customer who deletes her account and registers again with the same phone is a new customer, so "first order only" and per-customer limits start again. Either accept this, or keep something of the old account to recognise her by, which weakens the deletion promised in 010.
 
 ## Requirements *(mandatory)*
 
