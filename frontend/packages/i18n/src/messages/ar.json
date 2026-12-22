@@ -82,6 +82,7 @@
       "remove": "أزيلي {name} من المفضلة",
       "soldOut": "نفدت الكمية",
       "soldOutNow": "نفد اختياركِ للتو",
+      "limitReached": "في حقيبتكِ أقصى كمية متاحة من هذا الاختيار",
       "loadError": "تعذّر التحقق من التوفر. حاولي مرة أخرى",
       "retry": "حاولي مرة أخرى",
       "loading": "جاري التحقق من التوفر",
@@ -147,6 +148,65 @@
       "helpTitle": "عندك سؤال عن طلبك؟",
       "helpLead": "كلّمينا على واتساب وهنرد عليكي في أسرع وقت.",
       "helpAction": "تواصلي على واتساب"
+    },
+    "product": {
+      "gallery": "صور المنتج",
+      "similar": "منتجات مشابهة",
+      "recentlyViewed": "شاهدتِ مؤخراً",
+      "rating": {
+        "count": "({count, plural, few {{shown} تقييمات} many {{shown} تقييمًا} other {{shown} تقييم}})"
+      },
+      "choice": {
+        "color": "اللون",
+        "size": "المقاس",
+        "quantity": "الكمية",
+        "chooseColor": "اختاري اللون",
+        "chooseSize": "اختاري المقاس",
+        "sizeUnavailable": "غير متوفر بهذا اللون",
+        "colorSoldOut": "نفدت الكمية"
+      },
+      "add": {
+        "addToBag": "أضيفي إلى الحقيبة",
+        "stickyBar": "إضافة سريعة إلى الحقيبة",
+        "added": "أُضيفت إلى الحقيبة",
+        "refused": "لا تتوفر هذه الكمية الآن. جرّبي كمية أقل",
+        "optionSoldOut": "نفد هذا الخيار",
+        "failed": "تعذّرت الإضافة إلى الحقيبة. حاولي مرة أخرى"
+      },
+      "stock": {
+        "inStock": "متوفر",
+        "lowStock": "{count, plural, one {بقيت قطعة واحدة فقط} two {بقيت قطعتان فقط} few {بقي {shown} قطع فقط} other {بقي {shown} قطعة فقط}}",
+        "soldOut": "نفدت الكمية",
+        "noLongerAvailable": "لم يعد هذا المنتج متاحاً"
+      },
+      "details": {
+        "details": "التفاصيل",
+        "sizeFit": "المقاس والملاءمة",
+        "deliveryReturns": "التوصيل والاسترجاع",
+        "material": "القماش",
+        "care": "العناية",
+        "fit": "القَصّة",
+        "model": "معلومات العارضة",
+        "occasion": "المناسبة",
+        "season": "الموسم",
+        "guide": "دليل المقاسات",
+        "deliveryDays": "يصلكِ خلال {count, plural, one {يوم واحد} two {يومين} few {{shown} أيام} other {{shown} يوماً}}",
+        "deliveryRange": "يصلكِ خلال {min}–{max} أيام",
+        "readPolicy": "اقرئي السياسة كاملة"
+      },
+      "share": {
+        "button": "شاركي المنتج",
+        "whatsApp": "شاركي عبر واتساب",
+        "copy": "انسخي الرابط",
+        "copied": "تم نسخ الرابط",
+        "copyFailed": "تعذّر نسخ الرابط. يمكنكِ تحديده ونسخه"
+      },
+      "tags": "وسوم المنتج",
+      "notFound": {
+        "title": "المنتج ده مش موجود",
+        "lead": "يمكن اسمه اتغير أو مبقاش متاح. اختاري من أقسامنا.",
+        "categories": "أقسام دار خديجة"
+      }
     }
   },
   "dashboard": {
@@ -873,6 +933,12 @@
         "publishDone": "تم نشر الصفحة."
       },
       "shipping": {
+        "returns": "ملخصات الاسترجاع",
+        "returnSummaryAr": "ملخص الاسترجاع بالعربية",
+        "returnSummaryEn": "ملخص الاسترجاع بالإنجليزية",
+        "returnSummaryLength": "اكتبي حتى {max} حرفاً",
+        "returnSummaryPlainText": "اكتبي نصاً عادياً بدون وسوم HTML",
+        "returnSummaryCounter": "{count} / {max}",
         "limits": "حدود المتجر",
         "lowStock": "حد تنبيه «آخر القطع»",
         "lowStockHint": "من {min} إلى {max}. لما يقل مخزون المقاس أو اللون عن الرقم ده، يظهر تنبيه جنب السعر.",

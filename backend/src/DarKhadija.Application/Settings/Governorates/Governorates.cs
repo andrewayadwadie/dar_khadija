@@ -27,6 +27,9 @@ public sealed record ListPublicGovernorates(Language Language) : IQuery<IReadOnl
 
 internal static class GovernorateQueries
 {
+    public static IQueryable<Governorate> ServingShoppers(this IQueryable<Governorate> governorates) =>
+        governorates.Where(governorate => governorate.IsActive);
+
     public static IOrderedQueryable<Governorate> InOrder(this IQueryable<Governorate> governorates) =>
         governorates.OrderBy(governorate => governorate.DisplayOrder).ThenBy(governorate => governorate.Id);
 
@@ -60,7 +63,7 @@ internal sealed class ListPublicGovernoratesHandler(IAppDbContext db, ICacheServ
 
     private async Task<IReadOnlyList<PublicGovernorate>> ReadAsync(Language language, CancellationToken cancellationToken)
     {
-        var active = await db.Governorates.AsNoTracking().Where(governorate => governorate.IsActive)
+        var active = await db.Governorates.AsNoTracking().ServingShoppers()
             .InOrder().ToListAsync(cancellationToken);
 
         // An active governorate always has a fee and delivery days (Governorate.Change).

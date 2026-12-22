@@ -40,6 +40,8 @@ const components = [
   "Drawer",
   "Skeleton",
   "ProductCard",
+  "ProductGallery",
+  "ProductLightbox",
   "CartItem",
   "OrderSummary",
   "DataTable",
@@ -278,6 +280,36 @@ for (const app of apps) {
         expect(await badgeSide()).toBe("right");
         await page.goto("/en/gallery");
         expect(await badgeSide()).toBe("left");
+      });
+
+      test("product gallery: thumbnails at the inline start, a viewer in the page's direction", async ({
+        page,
+      }) => {
+        await page.setViewportSize({ width: 1280, height: 900 });
+        for (const [locale, side] of [
+          ["ar", "right"],
+          ["en", "left"],
+        ] as const) {
+          await page.goto(`/${locale}/gallery`);
+          const gallery = example(page, "ProductGallery");
+          await gallery.scrollIntoViewIfNeeded();
+          const thumbs = await gallery.locator("[data-gallery-thumbs]").boundingBox();
+          const stage = await gallery.locator("[data-gallery-viewport]").boundingBox();
+          expect((thumbs?.x ?? 0) > (stage?.x ?? 0) ? "right" : "left", locale).toBe(side);
+        }
+
+        await page.goto("/ar/gallery");
+        const gallery = example(page, "ProductGallery");
+        await gallery.getByRole("button", { name: "صورة ٢ من ٥" }).click();
+        const opener = gallery.getByRole("button", { name: /^اعرضي الصورة كاملة/ });
+        await opener.click();
+        const viewer = page.locator(".yarl__root");
+        await expect(viewer).toBeVisible();
+        await expect(viewer).toHaveCSS("direction", "rtl");
+        await expect(viewer.getByRole("button", { name: "تكبير" })).toBeVisible();
+        await page.keyboard.press("Escape");
+        await expect(viewer).toBeHidden();
+        await expect(opener).toBeFocused();
       });
     });
   });

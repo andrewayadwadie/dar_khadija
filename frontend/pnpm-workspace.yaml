@@ -28,9 +28,11 @@ catalog:
   react: 19.3.1
   react-dom: 19.3.1
   react-hook-form: ^7.93.0
+  schema-dts: ^2.1.0
   tailwindcss: ^4.3.5
   # 7.x is out, but typescript-eslint supports only versions below 6.1.
   typescript: 6.0.3
+  yet-another-react-lightbox: ^3.33.2
   zod: ^4.6.7
 
 overrides:

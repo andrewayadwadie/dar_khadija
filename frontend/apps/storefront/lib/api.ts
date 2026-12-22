@@ -2,7 +2,13 @@ import { ApiError, type components, createApi } from "@dar-khadija/api-client";
 import type { Locale } from "@dar-khadija/i18n";
 import { getTranslations } from "next-intl/server";
 import { cache } from "react";
-import { LISTING_PAGE_SIZE, listingQuery, type ProductPage, type ProductQuery } from "./listing";
+import {
+  LISTING_PAGE_SIZE,
+  listingQuery,
+  type ProductCardView,
+  type ProductPage,
+  type ProductQuery,
+} from "./listing";
 import type { PageKey, Tag } from "./tags";
 
 export type PublicSettings = components["schemas"]["PublicSettings"];
@@ -211,6 +217,68 @@ export const getCategoryPage = cache(
       if (known !== undefined) return known;
       if (process.env.NEXT_PHASE === "phase-production-build") return null;
       throw error;
+    }
+  },
+);
+
+export type ProductDetailAnswer = components["schemas"]["ProductDetailAnswer"];
+export type ProductDetailView = components["schemas"]["ProductDetailView"];
+
+/** Only answers that were found, as for category pages. */
+const lastGoodProductPages = new Map<string, ProductDetailAnswer>();
+
+/**
+ * A product's page, or `{ redirectTo }` for an old slug (007). Always read through the qualified by-slug
+ * route, so slugs such as best-sellers and cards reach the product and not the lists. Null when there is no
+ * such visible product; throws when that is not known. The answer carries no id before it is read, and
+ * every product change sends `catalog`, so that tag is enough; stock is refreshed in the browser.
+ */
+export const getProduct = cache(
+  async (locale: Locale, slug: string): Promise<ProductDetailAnswer | null> => {
+    const name = `${locale}/${slug}`;
+    try {
+      const { data } = await api("catalog", "settings").GET("/api/v1/products/by-slug/{slug}", {
+        params: { path: { slug }, query: { lang: locale } },
+      });
+      if (!data || (!data.product && !data.redirectTo)) throw new Error("The API sent no product.");
+      lastGoodProductPages.set(name, data);
+      return data;
+    } catch (error) {
+      if (isMissing(error, "PRODUCT_NOT_FOUND")) {
+        lastGoodProductPages.delete(name);
+        return null;
+      }
+      const known = lastGoodProductPages.get(name);
+      if (known !== undefined) return known;
+      if (process.env.NEXT_PHASE === "phase-production-build") return null;
+      throw error;
+    }
+  },
+);
+
+const lastGoodSimilar = new Map<string, ProductCardView[]>();
+
+/**
+ * "You may also like" under a product (007 US6). Never throws: the row is extra, so without an answer it is
+ * the last good copy or empty, and the page still draws.
+ */
+export const getSimilarProducts = cache(
+  async (locale: Locale, id: number, slug: string): Promise<ProductCardView[]> => {
+    const name = `${locale}/${slug}`;
+    try {
+      const { data } = await api("catalog", "settings", `product:${id}`).GET(
+        "/api/v1/products/{slug}/similar",
+        { params: { path: { slug }, query: { lang: locale } } },
+      );
+      if (!Array.isArray(data)) throw new Error("The API sent no similar products.");
+      lastGoodSimilar.set(name, data);
+      return data;
+    } catch (error) {
+      if (isMissing(error, "PRODUCT_NOT_FOUND")) {
+        lastGoodSimilar.delete(name);
+        return [];
+      }
+      return lastGoodSimilar.get(name) ?? [];
     }
   },
 );

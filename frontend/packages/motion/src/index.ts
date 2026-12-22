@@ -1,4 +1,7 @@
-export { animate } from "motion";
+// The small build: it runs the browser's own animations, so it moves CSS properties (`scale`,
+// `translate`, `opacity`), not Motion's `x` and `y`, and a spring is passed in as `type: spring`.
+export { animate } from "motion/mini";
+export { spring } from "motion/react";
 export { FlutterLogo } from "./FlutterLogo";
 export { HoverTitle, type HoverTitleProps } from "./HoverTitle";
 export { MagneticButton } from "./MagneticButton";

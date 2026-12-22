@@ -1,6 +1,8 @@
 "use client";
 
-import { motion, type Variants } from "motion/react";
+import { type Variants } from "motion/react";
+import * as m from "motion/react-m";
+import { Animated } from "./Animated";
 import { isSpace, type RevealTextProps, splitWords, textElements } from "./text";
 import { atOnce, easeOut, FADE, WORD, WORD_GAP } from "./timing";
 import { useReducedMotionSafe } from "./use-reduced-motion-safe";
@@ -29,25 +31,22 @@ const fading: Variants = {
 export function RevealWords({ as = "span", children, ...rest }: RevealTextProps) {
   const reduced = useReducedMotionSafe();
   const [ref, revealed] = useRevealed<HTMLHeadingElement>();
-  const Element = textElements[as] as typeof motion.h2;
+  const Element = textElements[as] as typeof m.h2;
 
   return (
-    <Element {...rest} ref={ref} initial="hidden" animate={revealed ? "visible" : "hidden"}>
-      {splitWords(children).map((part, index) =>
-        isSpace(part) ? (
-          part
-        ) : (
-          // Every second part is a space.
-          <motion.span
-            key={index}
-            data-reveal
-            custom={index / 2}
-            variants={reduced ? fading : moving}
-          >
-            {part}
-          </motion.span>
-        ),
-      )}
-    </Element>
+    <Animated>
+      <Element {...rest} ref={ref} initial="hidden" animate={revealed ? "visible" : "hidden"}>
+        {splitWords(children).map((part, index) =>
+          isSpace(part) ? (
+            part
+          ) : (
+            // Every second part is a space.
+            <m.span key={index} data-reveal custom={index / 2} variants={reduced ? fading : moving}>
+              {part}
+            </m.span>
+          ),
+        )}
+      </Element>
+    </Animated>
   );
 }

@@ -10,6 +10,14 @@ const hex = {
 };
 
 const ar = {
+  guide: {
+    action: "دليل المقاسات",
+    title: "مقاسات الفساتين",
+    columns: ["المقاس", "محيط الصدر (سم)", "محيط الخصر (سم)", "محيط الأرداف (سم)"],
+    notes: "قيسي حول الجسم بشريط قياس مرن",
+    details: "التفاصيل",
+    description: "قماش ساتان ناعم",
+  },
   title: "معرض المكونات",
   lead: "كل مكونات نظام التصميم والحركة في مكان واحد، للتطوير والاختبار بس.",
   apiVersion: "إصدار الـ API",
@@ -99,6 +107,11 @@ const ar = {
     { name: "شنطة يد جلد صغيرة", category: "شنط" },
     { name: "فستان سهرة ساتان", category: "فساتين" },
   ],
+  productGallery: {
+    alts: ["نقشة الدار", "شعار الدار على الأبيض", "الشعار كاملاً على النقشة", "الشعار بالخطوط"],
+    openLightbox: "اعرضي الصور كاملة",
+  },
+  stickyBar: { label: "إضافة سريعة إلى الحقيبة", show: "اعرضي الشريط", hide: "أخفي الشريط" },
   variant: "وردي، مقاس M",
   cartNote: "باقي قطعتين بس",
   summary: { subtotal: "المجموع", discount: "الخصم", delivery: "الشحن", free: "مجاني" },
@@ -123,6 +136,14 @@ const ar = {
 export type Sample = typeof ar;
 
 const en: Sample = {
+  guide: {
+    action: "Size guide",
+    title: "Dress measurements",
+    columns: ["Size", "Bust (cm)", "Waist (cm)", "Hips (cm)"],
+    notes: "Measure around the body with a soft tape",
+    details: "Details",
+    description: "Soft satin fabric",
+  },
   title: "Component gallery",
   lead: "Every design system component and animation in one place, for development and tests only.",
   apiVersion: "API version",
@@ -212,6 +233,16 @@ const en: Sample = {
     { name: "Small leather handbag", category: "Bags" },
     { name: "Satin evening dress", category: "Dresses" },
   ],
+  productGallery: {
+    alts: [
+      "The house pattern",
+      "The logo on white",
+      "The full logo on the pattern",
+      "The outlined logo",
+    ],
+    openLightbox: "Open the pictures full screen",
+  },
+  stickyBar: { label: "Quick add to bag", show: "Show the bar", hide: "Hide the bar" },
   variant: "Pink, size M",
   cartNote: "Only two left",
   summary: { subtotal: "Subtotal", discount: "Discount", delivery: "Delivery", free: "Free" },
@@ -234,3 +265,6 @@ const en: Sample = {
 };
 
 export const samples = { ar, en };
+
+/** The gallery's sample video. Nothing is fetched until she presses play, and there is no such file. */
+export const sampleVideo = { url: "/gallery-sample.mp4" };

@@ -1,7 +1,9 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "motion/react";
+import { useScroll, useTransform } from "motion/react";
+import * as m from "motion/react-m";
 import type { ReactNode } from "react";
+import { Animated } from "./Animated";
 import { atOnce, FADE } from "./timing";
 import { useReducedMotionSafe } from "./use-reduced-motion-safe";
 import { useRevealed } from "./use-reveal";
@@ -33,16 +35,18 @@ export function SectionTransition({ children, ...rest }: SectionTransitionProps)
   });
 
   return (
-    <motion.section
-      {...rest}
-      ref={ref}
-      data-reveal
-      style={{ scale, clipPath }}
-      initial={false}
-      animate={{ opacity: reduced && !revealed ? 0 : 1 }}
-      transition={reduced && revealed ? { duration: FADE } : atOnce}
-    >
-      {children}
-    </motion.section>
+    <Animated>
+      <m.section
+        {...rest}
+        ref={ref}
+        data-reveal
+        style={{ scale, clipPath }}
+        initial={false}
+        animate={{ opacity: reduced && !revealed ? 0 : 1 }}
+        transition={reduced && revealed ? { duration: FADE } : atOnce}
+      >
+        {children}
+      </m.section>
+    </Animated>
   );
 }

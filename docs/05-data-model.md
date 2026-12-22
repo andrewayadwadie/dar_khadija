@@ -66,7 +66,8 @@ OTP codes live in Redis only (no table).
 - `GuestSequence` comes from a SQL sequence `ReviewGuestSeq`.
 
 ## Content and settings
-**SiteSettings** (single row, Id 1) — BrandEmail?, LowStockThreshold (5), FreeShippingThreshold?, AnnouncementAr/En?, AnnouncementActive, AddressAr/En?, MapUrl?, SeoTitleAr/En?, SeoDescriptionAr/En? (see 003 below for the rest)
+**SiteSettings** (single row, Id 1) — BrandEmail?, LowStockThreshold (5), FreeShippingThreshold?, AnnouncementAr/En?, AnnouncementActive, AddressAr/En?, MapUrl?, SeoTitleAr/En?, SeoDescriptionAr/En?, ReturnSummaryAr?, ReturnSummaryEn? (see 003 below for the rest)
+- Feature 007 adds the two optional plain-text return summaries, each stored as nullable `nvarchar(300)`. Saving or clearing either summary uses the shipping version and is audited. Clearing a summary stores `null` for that language.
 
 **StorePhone** — Id, LabelAr/En, Number, IsWhatsApp, IsPrimaryWhatsApp (at most one; the floating WhatsApp button uses it), DisplayOrder
 

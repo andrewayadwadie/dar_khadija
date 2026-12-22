@@ -58,7 +58,7 @@ Lighthouse 13.9.1 and Chrome 159 used the default simulated mobile profile. Each
 | Scroll frame rate (95th-percentile frame interval) | 60 fps | 56.6 fps (33.3 ms) | 58.5 fps (16.8 ms) |
 | Tasks longer than 50 ms during scroll | 0 | 0 | 0 |
 
-The scroll run used a 412 × 823 Chromium viewport, 4× CPU throttling and a continuous 1,250 px/s scroll after the initial load. The JavaScript and frame-rate budgets remain open. Arabic also missed the LCP and Lighthouse performance targets in individual runs.
+The scroll run used a 412 × 823 Chromium viewport, 4× CPU throttling and a continuous 1,250 px/s scroll after the initial load. The JavaScript and frame-rate budgets remain open. (22 Dec 2026: the script budget is now 265 KB on first load, and the home page loads 250.1 KB; see `specs/007-product-detail/quickstart.md`. The frame-rate budget is still open.) Arabic also missed the LCP and Lighthouse performance targets in individual runs.
 
 API timings are p95 from 30 sequential cold/warm pairs per route, alternating locales. A dashboard category reorder invalidated the catalogue tag before each cold read. The immediate repeat was the warm read. Timings include reading the JSON response. SQL Server and the API stayed running throughout.
 

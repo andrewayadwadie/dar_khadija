@@ -28,6 +28,18 @@ export { Price, type PriceProps } from "./components/Price";
 export { ProductCard, type ProductCardProps } from "./components/ProductCard";
 export type { ProductCardImage } from "./components/ProductCardMedia";
 export { ProductImage, type ProductImageProps } from "./components/ProductImage";
+export {
+  type GalleryImage,
+  type GalleryVideo,
+  ProductGallery,
+  type ProductGalleryProps,
+} from "./components/ProductGallery";
+// Types only: ProductGallery loads the viewer (and its library and stylesheet) on first open.
+export type {
+  LightboxSlide,
+  ProductLightboxLabels,
+  ProductLightboxProps,
+} from "./components/ProductLightbox";
 export { QuantityStepper, type QuantityStepperProps } from "./components/QuantityStepper";
 export { Rating, type RatingProps } from "./components/Rating";
 export { Select, type SelectProps } from "./components/Select";
@@ -42,6 +54,13 @@ export {
   useSocialName,
 } from "./components/SocialIcon";
 export { Switch, type SwitchProps } from "./components/Switch";
+export {
+  STICKY_BAR_SPACE,
+  StickyActionBar,
+  type StickyActionBarProps,
+} from "./components/StickyActionBar";
+export { Accordion, type AccordionItem } from "./components/Accordion";
+export { SizeGuideTable, type SizeGuideTableProps } from "./components/SizeGuideTable";
 export { Tabs, type TabsProps } from "./components/Tabs";
 export { TextArea, type TextAreaProps } from "./components/TextArea";
 export { TextField, type TextFieldProps } from "./components/TextField";

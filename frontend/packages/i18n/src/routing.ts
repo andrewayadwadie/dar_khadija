@@ -1,6 +1,6 @@
 import { defineRouting } from "next-intl/routing";
 import { type NextRequest, NextResponse } from "next/server";
-import { defaultLocale, isLocale, type Locale, locales } from "./locale";
+import { defaultLocale, isLocale, locales } from "./locale";
 
 /** Each app has its own cookie, because cookies on localhost are shared between ports. */
 export type LocaleCookie = "dk-locale" | "dk-admin-locale";
@@ -43,10 +43,4 @@ export function createLocaleProxy(cookieName: LocaleCookie) {
     url.pathname = `/${defaultLocale}/-/not-found`;
     return NextResponse.rewrite(url, { request: { headers } });
   };
-}
-
-/** The same page in another language. An address without a language goes to the home page. */
-export function switchLocalePath(pathname: string, next: Locale) {
-  const [, current, ...rest] = pathname.split("/");
-  return isLocale(current) ? ["", next, ...rest].join("/") : `/${next}`;
 }

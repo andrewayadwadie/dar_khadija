@@ -68,6 +68,7 @@ She prints an A4 invoice / A6 packing slip (Arabic RTL with logo, order number b
 - **FR-009**: Admins MUST list, search, filter, view, change status, add notes, print invoice/packing slip and export CSV.
 - **FR-010**: Order placement and status changes MUST trigger notifications (WhatsApp in 016; in-app now).
 - **FR-011**: A maximum COD order total MUST be configurable.
+- **FR-012**: The product page (007) MUST gain a secondary "اشتري الآن / Buy now" button next to "Add to bag": it adds the chosen variant and goes straight to checkout (sign-in first if needed). Moved here from 007 (clarified 2026-12-21).
 
 ### Key Entities
 - **Order** (number, customer, status, totals, address snapshot, notes, coupon info from 012), **OrderItem** (snapshot), **OrderStatusHistory**, **StockMovement** (004).

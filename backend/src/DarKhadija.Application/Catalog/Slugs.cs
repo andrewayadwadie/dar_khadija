@@ -19,11 +19,17 @@ internal static class Slugs
     /// The slug she typed, refused when it is taken; or one made from the name, with the first free number.
     /// </summary>
     public static async Task<Result<Slug>> ChooseAsync(
-        string? typed, string? nameEn, string? nameAr, TakenAmong takenAmong, CancellationToken cancellationToken)
+        string? typed, string? nameEn, string? nameAr, TakenAmong takenAmong, CancellationToken cancellationToken,
+        Func<Slug, bool>? canAssign = null)
     {
         if (!string.IsNullOrWhiteSpace(typed))
         {
             var slug = Slug.Create(typed.Trim());
+            if (slug.IsSuccess && canAssign?.Invoke(slug.Value) == false)
+            {
+                slug = new Error("SLUG_INVALID", "This product slug is reserved. Choose another slug.", ErrorType.Validation);
+            }
+
             if (slug.IsFailure)
             {
                 return slug.Error with { Fields = new Dictionary<string, string[]> { ["slug"] = [slug.Error.Message] } };
@@ -39,6 +45,11 @@ internal static class Slugs
         }
 
         var candidates = SlugRules.Candidates(fromName.Value, Tries);
+        if (canAssign is not null)
+        {
+            candidates = candidates.Where(canAssign).ToList();
+        }
+
         var taken = (await takenAmong(candidates, cancellationToken)).ToHashSet();
         return candidates.FirstOrDefault(candidate => !taken.Contains(candidate)) is { } free ? free : CatalogErrors.SlugTaken;
     }
@@ -49,7 +60,7 @@ internal static class Slugs
     /// </summary>
     public static Task<Result<Slug>> ChooseAsync(
         this IAppDbContext db, SlugOwner owner, int? entityId, string? typed, string? nameEn, string? nameAr,
-        TakenAmong currentAmong, CancellationToken cancellationToken) =>
+        TakenAmong currentAmong, CancellationToken cancellationToken, Func<Slug, bool>? canAssign = null) =>
         ChooseAsync(typed, nameEn, nameAr, async (candidates, token) =>
         {
             var current = await currentAmong(candidates, token);
@@ -58,7 +69,7 @@ internal static class Slugs
                 .Select(redirect => redirect.OldSlug)
                 .ToListAsync(token);
             return [.. current, .. old];
-        }, cancellationToken);
+        }, cancellationToken, canAssign);
 
     /// <summary>
     /// Records that <paramref name="entityId"/> moved from <paramref name="old"/> to <paramref name="now"/>.

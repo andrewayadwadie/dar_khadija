@@ -1,6 +1,7 @@
-import type { ShopStore } from "./shopStore";
+import type { AddOutcome, ShopStore, ValidateLine } from "./shopStore";
 
 export const SHOP_STORAGE_KEY = "dk-shop";
+const LOCK_NAME = "dk-shop-cart";
 const version = 1;
 
 type ShopData = {
@@ -53,9 +54,35 @@ function total(data: ShopData) {
   return Object.values(data.cart).reduce((sum, quantity) => sum + quantity, 0);
 }
 
-export function createLocalShopStore(
+/** Runs one bag add at a time: read the line, ask the server, write the approved total. */
+type Exclusive = <T>(work: () => Promise<T>) => Promise<T>;
+
+// Without the Web Locks API, adds in this page still queue behind each other.
+let queue: Promise<unknown> = Promise.resolve();
+const inThisPage: Exclusive = (work) => {
+  const run = queue.then(work, work);
+  queue = run.catch(() => undefined);
+  return run;
+};
+
+/** One lock for every tab of the shop, so two tabs cannot both approve a line against the same total. */
+function acrossTabs(browser: Window | undefined): Exclusive {
+  const locks = browser?.navigator?.locks;
+  return locks ? (work) => locks.request(LOCK_NAME, work) : inThisPage;
+}
+
+export interface LocalShopOptions {
+  /** The server check before each add (lib/shop/validateLine.ts in the browser). */
+  validate: ValidateLine;
+  browser?: Window | undefined;
+  exclusive?: Exclusive;
+}
+
+export function createLocalShopStore({
+  validate,
   browser = typeof window === "undefined" ? undefined : window,
-): ShopStore {
+  exclusive = acrossTabs(browser),
+}: LocalShopOptions): ShopStore {
   function read() {
     try {
       return browser ? decode(browser.localStorage.getItem(SHOP_STORAGE_KEY)) : undefined;
@@ -75,6 +102,7 @@ export function createLocalShopStore(
   // Reapply this tab's queued edits to the latest saved data so a change in another tab is not
   // overwritten by an older copy. Only flush once after a batch of optimistic changes.
   function flush() {
+    if (pending.length === 0) return;
     const saved = read();
     if (saved) data = pending.reduce((state, change) => change(state), saved);
     pending = [];
@@ -94,6 +122,44 @@ export function createLocalShopStore(
     pending.push(change);
     data = next;
     notify();
+  }
+
+  /** The latest saved state with this tab's unsaved edits on top. */
+  function latest() {
+    const saved = read();
+    return saved ? pending.reduce((state, change) => change(state), saved) : data;
+  }
+
+  /** Writes one change now, on top of the latest saved state, instead of after the batch. */
+  function commit(change: Change) {
+    data = change(latest());
+    pending = [];
+    try {
+      browser?.localStorage.setItem(SHOP_STORAGE_KEY, JSON.stringify(data));
+    } catch {
+      // As in flush.
+    }
+    notify();
+  }
+
+  async function add(productId: number, variantId: number, quantity: number): Promise<AddOutcome> {
+    if (!browser) return "failed";
+    return exclusive(async () => {
+      const state = latest();
+      const before = state.cart[variantId] ?? 0;
+      const line = before + quantity;
+      if (!Number.isSafeInteger(total(state) + quantity)) return "refused";
+      let verdict;
+      try {
+        verdict = await validate(productId, variantId, line);
+      } catch {
+        return "failed";
+      }
+      if (verdict !== "approved") return verdict;
+      // Exactly the approved total: another tab waits on the same lock, so the line is still `before`.
+      commit((current) => ({ ...current, cart: { ...current.cart, [variantId]: line } }));
+      return "added";
+    });
   }
 
   function sync(event: StorageEvent) {
@@ -124,14 +190,11 @@ export function createLocalShopStore(
     },
     cart: {
       count: () => total(data),
-      add: (id, quantity) => {
-        if (!positiveInteger(id) || !positiveInteger(quantity)) return;
-        edit((state) =>
-          Number.isSafeInteger(total(state) + quantity)
-            ? { ...state, cart: { ...state.cart, [id]: (state.cart[id] ?? 0) + quantity } }
-            : state,
-        );
-      },
+      quantityOf: (variantId) => data.cart[variantId] ?? 0,
+      add: async ({ productId, variantId, quantity }) =>
+        [productId, variantId, quantity].every(positiveInteger)
+          ? add(productId, variantId, quantity)
+          : "refused",
     },
     subscribe: (listener) => {
       if (listeners.size === 0) browser?.addEventListener("storage", sync);

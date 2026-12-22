@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221034117_AddNewsletterSubscribers";
+    public override string LastMigrationId => "20261221181213_AddReturnSummary";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1744,6 +1744,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<string>("MapUrl")
                     .HasMaxLength(2048)
                     .HasColumnType("nvarchar(2048)");
+
+                b.Property<string>("ReturnSummaryAr")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("ReturnSummaryEn")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
 
                 b.Property<DateTime?>("SeoSavedAt")
                     .HasColumnType("datetime2");

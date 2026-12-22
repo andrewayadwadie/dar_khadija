@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { switchLocalePath } from "./routing";
+import { switchLocalePath } from "./switch-locale-path";
 
 it.each([
   ["/ar", "en", "/en"],

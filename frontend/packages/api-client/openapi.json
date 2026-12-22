@@ -487,6 +487,76 @@
         }
       }
     },
+    "/api/v1/products/by-slug/{slug}": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "A visible product's page, or the current slug when this one is old (404 PRODUCT_NOT_FOUND)",
+        "description": "Resolves every slug, including best-sellers and cards, which the literal routes keep as lists.",
+        "operationId": "getPublicProduct",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductDetailAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/{id}/variants/availability": {
       "get": {
         "tags": [
@@ -557,6 +627,82 @@
         }
       }
     },
+    "/api/v1/products/{id}/variants/validate-add": {
+      "post": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Approves a bag line's total for a variant against current stock, before the browser saves it",
+        "description": "lineQuantity is the line's total after the add. 204 approves it. 409 OUT_OF_STOCK refuses it with no stock count; 404 PRODUCT_NOT_FOUND when the product is hidden. Never cached.",
+        "operationId": "validateProductAdd",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidateAddBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/products/best-sellers": {
       "get": {
         "tags": [
@@ -606,6 +752,151 @@
           },
           "400": {
             "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/cards": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Cards of the asked products in the asked order; unknown and hidden ones are left out",
+        "operationId": "listProductCards",
+        "parameters": [
+          {
+            "name": "ids",
+            "in": "query",
+            "description": "1 to 12 product ids, separated by commas, in the order to show.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCardView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/products/{slug}/similar": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Up to 12 visible products sharing the category or a tag, in stock first (404 PRODUCT_NOT_FOUND)",
+        "description": "Ranked by stock, shared tags, same category, best seller, newest, then id. Never the product itself.",
+        "operationId": "listSimilarProducts",
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "take",
+            "in": "query",
+            "description": "At least 1; more than 12 gives 12.",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 12
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ProductCardView"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -6675,6 +6966,21 @@
           }
         }
       },
+      "ProductAlternates": {
+        "required": [
+          "ar",
+          "en"
+        ],
+        "type": "object",
+        "properties": {
+          "ar": {
+            "type": "string"
+          },
+          "en": {
+            "type": "string"
+          }
+        }
+      },
       "ProductBadge": {
         "enum": [
           "SoldOut",
@@ -7027,6 +7333,388 @@
           }
         }
       },
+      "ProductDelivery": {
+        "required": [
+          "minDays",
+          "maxDays"
+        ],
+        "type": "object",
+        "properties": {
+          "minDays": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxDays": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ProductDetailAnswer": {
+        "required": [
+          "product",
+          "redirectTo"
+        ],
+        "type": "object",
+        "properties": {
+          "product": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProductDetailView"
+              }
+            ]
+          },
+          "redirectTo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProductDetailColor": {
+        "required": [
+          "id",
+          "name",
+          "hex"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hex": {
+            "type": "string"
+          }
+        }
+      },
+      "ProductDetailImage": {
+        "required": [
+          "url",
+          "width",
+          "height",
+          "lqip",
+          "alt",
+          "colorId"
+        ],
+        "type": "object",
+        "properties": {
+          "url": {
+            "type": "string"
+          },
+          "width": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "height": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lqip": {
+            "type": "string"
+          },
+          "alt": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "colorId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ProductDetailSize": {
+        "required": [
+          "id",
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          }
+        }
+      },
+      "ProductDetailTag": {
+        "required": [
+          "slug",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "ProductDetailVariant": {
+        "required": [
+          "id",
+          "colorId",
+          "sizeId",
+          "price",
+          "stock"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "colorId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "sizeId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "stock": {
+            "$ref": "#/components/schemas/VariantStockStatus"
+          },
+          "lowStockCount": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
+      },
+      "ProductDetailView": {
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "shortDescription",
+          "descriptionHtml",
+          "category",
+          "breadcrumbs",
+          "price",
+          "compareAtPrice",
+          "discountPercent",
+          "currency",
+          "images",
+          "videoUrl",
+          "colors",
+          "sizes",
+          "variants",
+          "tags",
+          "rating",
+          "isBestSeller",
+          "isNew",
+          "seo",
+          "material",
+          "care",
+          "fit",
+          "modelInfo",
+          "occasions",
+          "season",
+          "sizeGuide",
+          "delivery",
+          "returnSummary"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "shortDescription": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionHtml": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "category": {
+            "$ref": "#/components/schemas/CategoryCrumb"
+          },
+          "breadcrumbs": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategoryCrumb"
+            }
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "compareAtPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "discountPercent": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "currency": {
+            "type": "string"
+          },
+          "images": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDetailImage"
+            }
+          },
+          "videoUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDetailColor"
+            }
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDetailSize"
+            }
+          },
+          "variants": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDetailVariant"
+            }
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductDetailTag"
+            }
+          },
+          "rating": {
+            "$ref": "#/components/schemas/ProductRating"
+          },
+          "isBestSeller": {
+            "type": "boolean"
+          },
+          "isNew": {
+            "type": "boolean"
+          },
+          "seo": {
+            "$ref": "#/components/schemas/ProductSeo"
+          },
+          "material": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "care": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "modelInfo": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "occasions": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "season": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sizeGuide": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProductSizeGuide"
+              }
+            ]
+          },
+          "delivery": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProductDelivery"
+              }
+            ]
+          },
+          "returnSummary": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "returnPolicyUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "ProductImageView": {
         "required": [
           "id",
@@ -7205,6 +7893,101 @@
             "items": {
               "type": "integer",
               "format": "int32"
+            }
+          }
+        }
+      },
+      "ProductRating": {
+        "required": [
+          "average",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "average": {
+            "type": "number",
+            "format": "double"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ProductSeo": {
+        "required": [
+          "title",
+          "description",
+          "ogImage",
+          "alternates"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ogImage": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "alternates": {
+            "$ref": "#/components/schemas/ProductAlternates"
+          }
+        }
+      },
+      "ProductSizeGuide": {
+        "required": [
+          "title",
+          "table",
+          "notes"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "table": {
+            "$ref": "#/components/schemas/ProductSizeGuideTable"
+          },
+          "notes": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ProductSizeGuideTable": {
+        "required": [
+          "columns",
+          "rows"
+        ],
+        "type": "object",
+        "properties": {
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
             }
           }
         }
@@ -8170,7 +8953,9 @@
           "governorates",
           "version",
           "savedAt",
-          "savedBy"
+          "savedBy",
+          "returnSummaryAr",
+          "returnSummaryEn"
         ],
         "type": "object",
         "properties": {
@@ -8203,6 +8988,18 @@
             "format": "date-time"
           },
           "savedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "returnSummaryAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "returnSummaryEn": {
             "type": [
               "null",
               "string"
@@ -8924,6 +9721,18 @@
           "version": {
             "type": "integer",
             "format": "int32"
+          },
+          "returnSummaryAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "returnSummaryEn": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -8943,6 +9752,23 @@
             "format": "int32"
           },
           "height": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "ValidateAddBody": {
+        "required": [
+          "variantId",
+          "lineQuantity"
+        ],
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lineQuantity": {
             "type": "integer",
             "format": "int32"
           }
@@ -9064,6 +9890,13 @@
             "type": "boolean"
           }
         }
+      },
+      "VariantStockStatus": {
+        "enum": [
+          "inStock",
+          "low",
+          "out"
+        ]
       },
       "VerifyTwoFactor": {
         "required": [

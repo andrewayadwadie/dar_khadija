@@ -82,6 +82,7 @@
       "remove": "Remove {name} from favourites",
       "soldOut": "Sold out",
       "soldOutNow": "That option just sold out",
+      "limitReached": "Your bag already has the most of this option we can add",
       "loadError": "Could not check availability. Try again",
       "retry": "Try again",
       "loading": "Checking availability",
@@ -147,6 +148,65 @@
       "helpTitle": "Have a question about your order?",
       "helpLead": "Message us on WhatsApp and we’ll reply as soon as we can.",
       "helpAction": "Message us on WhatsApp"
+    },
+    "product": {
+      "gallery": "Product pictures",
+      "similar": "You may also like",
+      "recentlyViewed": "Recently viewed",
+      "rating": {
+        "count": "({count, plural, one {{shown} rating} other {{shown} ratings}})"
+      },
+      "choice": {
+        "color": "Colour",
+        "size": "Size",
+        "quantity": "Quantity",
+        "chooseColor": "Choose a colour",
+        "chooseSize": "Choose a size",
+        "sizeUnavailable": "unavailable in this colour",
+        "colorSoldOut": "sold out"
+      },
+      "add": {
+        "addToBag": "Add to bag",
+        "stickyBar": "Quick add to bag",
+        "added": "Added to your bag",
+        "refused": "We can't add that many right now. Try fewer",
+        "optionSoldOut": "That option is sold out",
+        "failed": "Could not add to your bag. Try again"
+      },
+      "stock": {
+        "inStock": "In stock",
+        "lowStock": "{count, plural, one {Only 1 left} other {Only {shown} left}}",
+        "soldOut": "Sold out",
+        "noLongerAvailable": "This product is no longer available"
+      },
+      "details": {
+        "details": "Details",
+        "sizeFit": "Size & fit",
+        "deliveryReturns": "Delivery & returns",
+        "material": "Fabric",
+        "care": "Care",
+        "fit": "Fit",
+        "model": "Model information",
+        "occasion": "Occasion",
+        "season": "Season",
+        "guide": "Size guide",
+        "deliveryDays": "Arrives in {count, plural, one {1 day} other {{shown} days}}",
+        "deliveryRange": "Arrives in {min}–{max} days",
+        "readPolicy": "Read the full policy"
+      },
+      "share": {
+        "button": "Share product",
+        "whatsApp": "Share on WhatsApp",
+        "copy": "Copy link",
+        "copied": "Link copied",
+        "copyFailed": "Could not copy the link. You can select it to copy"
+      },
+      "tags": "Product tags",
+      "notFound": {
+        "title": "This product isn't here",
+        "lead": "It may have a new name or be no longer available. Choose from our categories.",
+        "categories": "Dar Khadija categories"
+      }
     }
   },
   "dashboard": {
@@ -873,6 +933,12 @@
         "publishDone": "Page published."
       },
       "shipping": {
+        "returns": "Return summaries",
+        "returnSummaryAr": "Arabic return summary",
+        "returnSummaryEn": "English return summary",
+        "returnSummaryLength": "Use up to {max} characters",
+        "returnSummaryPlainText": "Use plain text without HTML tags",
+        "returnSummaryCounter": "{count} / {max}",
         "limits": "Store limits",
         "lowStock": "“Last pieces” alert threshold",
         "lowStockHint": "From {min} to {max}. When the stock of a size or colour falls below this number, an alert shows next to the price.",

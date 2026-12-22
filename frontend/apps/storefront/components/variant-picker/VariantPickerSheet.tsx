@@ -16,6 +16,14 @@ import {
 import { queryOptions, useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { type ReactNode, type RefObject, useState } from "react";
+import {
+  chooseColor,
+  fromAvailability,
+  type Selection,
+  sellable,
+  sizesFor,
+  variantFor,
+} from "@/lib/variants";
 
 export function variantAvailability(productId: number, locale: Locale) {
   return queryOptions({
@@ -126,18 +134,13 @@ function VariantChoices({
 }) {
   const t = useTranslations("storefront.quickAdd");
   const { num } = useLocale(locale);
-  const [color, setColor] = useState<number | null>(null);
-  const [size, setSize] = useState<number | null>(null);
-  const { options, variants } = availability;
-  const sellable = variants.filter((variant) => variant.inStock);
-  const choice = sellable.find((variant) => variant.colorId === color && variant.sizeId === size);
-
-  function chooseColor(value: string) {
-    const next = Number(value);
-    setColor(next);
-    if (!sellable.some((variant) => variant.colorId === next && variant.sizeId === size))
-      setSize(null);
-  }
+  const [selection, setSelection] = useState<Selection>({ colorId: null, sizeId: null });
+  const { options } = availability;
+  const rows = availability.variants.map(fromAvailability);
+  const shape = { colors: options.colors.length, sizes: options.sizes.length };
+  const found = variantFor(rows, selection, shape);
+  const choice = found && sellable(found) ? found : undefined;
+  const sizes = sizesFor(rows, selection.colorId);
 
   return (
     <>
@@ -145,8 +148,9 @@ function VariantChoices({
       {options.colors.length > 0 && (
         <ColorSwatches
           label={t("color")}
-          value={color === null ? "" : String(color)}
-          onChange={chooseColor}
+          disabledLabel={t("soldOut")}
+          value={selection.colorId === null ? "" : String(selection.colorId)}
+          onChange={(value) => setSelection(chooseColor(rows, selection, Number(value)))}
           colors={options.colors.map(({ id, name, hex, available }) => ({
             name,
             hex,
@@ -159,15 +163,12 @@ function VariantChoices({
         <SizePicker
           label={t("size")}
           disabledLabel={t("soldOut")}
-          value={size === null ? "" : String(size)}
-          onChange={(value) => setSize(Number(value))}
+          value={selection.sizeId === null ? "" : String(selection.sizeId)}
+          onChange={(value) => setSelection({ ...selection, sizeId: Number(value) })}
           sizes={options.sizes.map(({ id, code, available }) => ({
             label: code,
             value: String(id),
-            disabled:
-              !available ||
-              (color !== null &&
-                !sellable.some((variant) => variant.colorId === color && variant.sizeId === id)),
+            disabled: !available || !sizes.has(id),
           }))}
         />
       )}

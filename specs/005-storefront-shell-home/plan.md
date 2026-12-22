@@ -7,7 +7,7 @@ One aggregated, cached `GET /home` endpoint returns ordered sections with their 
 
 ## Technical Context
 **Primary Dependencies**: Next.js 16.5 (tagged `fetch` with a 25-second refresh, as 003 built it), next-intl, Motion 15 through `packages/motion`. No new packages: rows and reviews use CSS scroll snap, which follows RTL by itself, so Embla and Lenis are not needed
-**Performance Goals**: LCP < 2.0 s; hero image preloaded, `fetchPriority="high"`; JS for home < 120 KB gz
+**Performance Goals**: LCP < 2.0 s; hero image preloaded, `fetchPriority="high"`; JS for home < 265 KB gz on first load (scripts in the page's HTML; raised from 120 KB on 22 Dec 2026, see `specs/007-product-detail/quickstart.md`)
 
 ## Constitution Check
 III (RSC first; client islands for motion/carousel) ✓ · V (tokens, one primary per view: hero CTA; the category menu has no design and is approved from screenshots, see Complexity Tracking) ✓ · VI (all motion via primitives + reduced motion) ✓ · IX (`home` tag) ✓

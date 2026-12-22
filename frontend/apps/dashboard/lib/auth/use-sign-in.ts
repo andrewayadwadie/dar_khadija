@@ -1,7 +1,6 @@
 "use client";
 
-import { isLocale } from "@dar-khadija/i18n";
-import { switchLocalePath } from "@dar-khadija/i18n/routing";
+import { isLocale, switchLocalePath } from "@dar-khadija/i18n";
 import { theme, useLocale } from "@dar-khadija/ui";
 import { useRouter } from "next/navigation";
 import { saveLocale, themeChoice } from "../preferences";

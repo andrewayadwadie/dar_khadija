@@ -85,4 +85,38 @@ public sealed class StockTests
         Assert.Contains("note", refused.Error.Fields!.Keys);
         Assert.Equal(4, variant.StockQuantity);
     }
+
+    /// <summary>007 T062: the only stock number a shopper sees is the count of a sellable variant below the threshold.</summary>
+    [Theory]
+    [InlineData(0, null)]
+    [InlineData(1, 1)]
+    [InlineData(4, 4)]
+    [InlineData(5, null)]
+    [InlineData(12, null)]
+    public void Only_sellable_stock_below_the_threshold_has_a_low_stock_count(int stock, int? expected) =>
+        Assert.Equal(expected, Variant(stock).LowStockCount(5));
+
+    [Fact]
+    public void An_inactive_variant_has_no_low_stock_count()
+    {
+        var product = Draft();
+        product.SetVariants(new Dictionary<int, string>(), new Dictionary<int, string>(), [new VariantRow(null, null, null, 3, false)], 7);
+
+        Assert.Null(product.Variants[0].LowStockCount(5));
+    }
+
+    [Fact]
+    public void A_retired_variant_has_no_low_stock_count()
+    {
+        var product = Draft();
+        product.SetVariants(new Dictionary<int, string> { [1] = "black" }, new Dictionary<int, string>(),
+            [new VariantRow(1, null, null, 3, true)], 7);
+        product.SetVariants(new Dictionary<int, string> { [2] = "rose" }, new Dictionary<int, string>(),
+            [new VariantRow(2, null, null, 2, true)], 7);
+
+        var retired = Assert.Single(product.Variants, variant => variant.ColorId == 1);
+        Assert.True(retired.IsRetired);
+        Assert.Null(retired.LowStockCount(5));
+        Assert.Equal(2, Assert.Single(product.Variants, variant => variant.ColorId == 2).LowStockCount(5));
+    }
 }

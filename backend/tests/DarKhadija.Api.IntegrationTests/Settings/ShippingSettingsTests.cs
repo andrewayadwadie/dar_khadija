@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using DarKhadija.Api.IntegrationTests.Fixtures;
+using DarKhadija.Domain.Auditing;
 
 namespace DarKhadija.Api.IntegrationTests.Settings;
 
@@ -16,6 +17,52 @@ public sealed class ShippingSettingsTests(Backing backing) : IAsyncLifetime
     }
 
     public ValueTask DisposeAsync() => _api.DisposeAsync();
+
+    [Fact]
+    public async Task Return_summaries_round_trip_and_one_language_can_be_cleared()
+    {
+        const string ar = "يمكنكِ الاسترجاع خلال أسبوع";
+        const string en = "Returns within one week";
+        var body = new ShippingBody(ReturnSummaryAr: $" {ar} ", ReturnSummaryEn: en)
+        {
+            Governorates = await CurrentAsync(),
+        };
+
+        var saved = (await SaveAsync(body)).Ok().Json.GetProperty("shipping");
+        Assert.Equal((ar, en, 2), Summaries(saved));
+        Assert.Equal((ar, en, 2), Summaries(await ShippingAsync()));
+
+        (await SaveAsync(body with { ReturnSummaryAr = null })).Refused(HttpStatusCode.Conflict, "CONCURRENCY_CONFLICT");
+        var cleared = (await SaveAsync(body with { Version = 2, ReturnSummaryAr = null })).Ok().Json.GetProperty("shipping");
+        Assert.Equal((null, en, 3), Summaries(cleared));
+        Assert.Equal((null, en, 3), Summaries(await ShippingAsync()));
+
+        var entries = (await _api.AuditAsync(AuditActions.Updated)).FindAll(entry => entry.EntityType == "SiteSettings");
+        Assert.Equal(2, entries.Count);
+        Assert.Contains("returnSummaryAr", entries[0].ChangesJson, StringComparison.Ordinal);
+        Assert.Contains("returnSummaryEn", entries[0].ChangesJson, StringComparison.Ordinal);
+        Assert.Contains("returnSummaryAr", entries[1].ChangesJson, StringComparison.Ordinal);
+        Assert.DoesNotContain("returnSummaryEn", entries[1].ChangesJson, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task Both_return_summaries_are_validated_before_saving()
+    {
+        var body = new ShippingBody(ReturnSummaryAr: new string('أ', 301), ReturnSummaryEn: "<b>Returns</b>")
+        {
+            Governorates = await CurrentAsync(),
+        };
+        var refused = await SaveAsync(body);
+        refused.Refused(HttpStatusCode.BadRequest, "VALIDATION_FAILED");
+
+        Assert.Equal(["returnSummaryAr", "returnSummaryEn"], refused.Json.GetProperty("errors")
+            .EnumerateObject().Select(field => field.Name).Order());
+        Assert.Equal((null, null, 1), Summaries(await ShippingAsync()));
+    }
+
+    private static (string? Ar, string? En, int Version) Summaries(JsonElement shipping) =>
+        (shipping.GetProperty("returnSummaryAr").GetString(), shipping.GetProperty("returnSummaryEn").GetString(),
+            shipping.GetProperty("version").GetInt32());
 
     [Fact]
     public async Task Twenty_seven_governorates_exist_inactive_and_without_a_fee()

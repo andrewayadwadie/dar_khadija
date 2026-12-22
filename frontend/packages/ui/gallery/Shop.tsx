@@ -1,19 +1,31 @@
 "use client";
 
 import { type ComponentProps, useState } from "react";
+import logoFull from "../brand/logo-full-on-pattern.png";
+import logoOutlined from "../brand/logo-full-outlined.png";
+import logoMark from "../brand/logo-mark-on-white.png";
 import pattern from "../brand/pattern-background.png";
 import {
+  Accordion,
   Button,
   CartItem,
   DataTable,
   type DataTableColumn,
+  Drawer,
+  IconButton,
   OrderSummary,
+  Price,
   ProductCard,
   type ProductCardImage,
+  ProductGallery,
+  SizeGuideTable,
+  StickyActionBar,
   TextField,
   useLocale,
 } from "../src";
+import { ProductLightbox } from "../src/components/ProductLightbox";
 import { Example, Group, useSample } from "./Example";
+import { sampleVideo } from "./sample-data";
 
 interface Sale {
   product: string;
@@ -36,6 +48,90 @@ function SampleCard({ wished = false, ...props }: ComponentProps<typeof ProductC
   );
 }
 
+function SampleLightbox({ images }: { images: { src: string; alt: string }[] }) {
+  const text = useSample();
+  const { dir, t } = useLocale();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" onClick={() => setOpen(true)}>
+        {text.productGallery.openLightbox}
+      </Button>
+      <ProductLightbox
+        open={open}
+        index={0}
+        slides={images}
+        dir={dir}
+        labels={{
+          viewer: t("imageViewer"),
+          close: t("close"),
+          previous: t("previous"),
+          next: t("next"),
+          zoomIn: t("zoomIn"),
+          zoomOut: t("zoomOut"),
+        }}
+        onClose={() => setOpen(false)}
+      />
+    </>
+  );
+}
+
+function SampleSizeGuide() {
+  const { guide } = useSample();
+  const { t } = useLocale();
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <Accordion items={[{ id: "details", label: guide.details, content: guide.description }]} />
+      <Button variant="link" aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        {guide.action}
+      </Button>
+      <Drawer open={open} onClose={() => setOpen(false)} label={guide.action}>
+        <div className="grid min-w-0 gap-4 p-5">
+          <header className="flex items-center justify-between gap-3">
+            <h2 className="text-heading-3 text-ink-heading">{guide.title}</h2>
+            <IconButton icon="close" label={t("close")} onClick={() => setOpen(false)} />
+          </header>
+          <SizeGuideTable
+            title={guide.title}
+            columns={guide.columns}
+            rows={[
+              ["S", "86", "68", "94"],
+              ["M", "90", "72", "98"],
+            ]}
+          />
+          <p className="text-body-sm text-ink-muted">{guide.notes}</p>
+        </div>
+      </Drawer>
+    </>
+  );
+}
+
+/** The phone's sticky Add to bag. Fixed at the foot of the screen, so the example opens it on demand. */
+function SampleStickyBar() {
+  const { stickyBar } = useSample();
+  const { t } = useLocale();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" aria-pressed={open} onClick={() => setOpen(!open)}>
+        {open ? stickyBar.hide : stickyBar.show}
+      </Button>
+      <StickyActionBar open={open} label={stickyBar.label}>
+        <div className="shrink-0">
+          <Price amount={1295} compareAt={1650} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <Button block size="lg" iconStart="bag">
+            {t("addToBag")}
+          </Button>
+        </div>
+      </StickyActionBar>
+    </>
+  );
+}
+
 export function Shop({ productCardImages }: { productCardImages?: ProductCardImage[] }) {
   const text = useSample();
   const { num, money } = useLocale();
@@ -52,6 +148,10 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
     { id: "revenue", header: text.table.revenue, cell: (sale) => money(sale.revenue) },
   ];
   const table = { columns, rowKey: (sale: Sale) => sale.product, empty: text.table.empty };
+  const galleryImages = [pattern, logoMark, logoFull, logoOutlined].map((url, index) => ({
+    url,
+    alt: text.productGallery.alts[index] ?? "",
+  }));
 
   return (
     <Group title={text.groups.shop}>
@@ -81,6 +181,24 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
           ]}
         />
         <SampleCard {...evening} price={2400} soldOut />
+      </Example>
+      <Example name="ProductGallery" className="max-w-[40rem]">
+        <ProductGallery
+          images={galleryImages}
+          video={sampleVideo}
+          sizes="(min-width: 768px) 40rem, 100vw"
+        />
+      </Example>
+      <Example name="ProductLightbox">
+        <SampleLightbox
+          images={galleryImages.map((image) => ({ src: image.url.src, alt: image.alt }))}
+        />
+      </Example>
+      <Example name="Accordion and SizeGuideTable" className="grid max-w-drawer gap-4">
+        <SampleSizeGuide />
+      </Example>
+      <Example name="StickyActionBar">
+        <SampleStickyBar />
       </Example>
       <Example name="CartItem">
         <CartItem {...dress} price={1295} compareAt={1650} variant={text.variant} />

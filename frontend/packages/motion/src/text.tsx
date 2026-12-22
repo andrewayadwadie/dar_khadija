@@ -1,11 +1,11 @@
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 
 export const textElements = {
-  h1: motion.h1,
-  h2: motion.h2,
-  h3: motion.h3,
-  p: motion.p,
-  span: motion.span,
+  h1: m.h1,
+  h2: m.h2,
+  h3: m.h3,
+  p: m.p,
+  span: m.span,
 };
 
 export interface RevealTextProps {

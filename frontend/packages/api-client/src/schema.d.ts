@@ -154,6 +154,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/by-slug/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * A visible product's page, or the current slug when this one is old (404 PRODUCT_NOT_FOUND)
+         * @description Resolves every slug, including best-sellers and cards, which the literal routes keep as lists.
+         */
+        get: operations["getPublicProduct"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/{id}/variants/availability": {
         parameters: {
             query?: never;
@@ -171,6 +191,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/products/{id}/variants/validate-add": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approves a bag line's total for a variant against current stock, before the browser saves it
+         * @description lineQuantity is the line's total after the add. 204 approves it. 409 OUT_OF_STOCK refuses it with no stock count; 404 PRODUCT_NOT_FOUND when the product is hidden. Never cached.
+         */
+        post: operations["validateProductAdd"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/products/best-sellers": {
         parameters: {
             query?: never;
@@ -180,6 +220,43 @@ export interface paths {
         };
         /** Visible best sellers across all categories in dashboard order */
         get: operations["listBestSellers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Cards of the asked products in the asked order; unknown and hidden ones are left out */
+        get: operations["listProductCards"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{slug}/similar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Up to 12 visible products sharing the category or a tag, in stock first (404 PRODUCT_NOT_FOUND)
+         * @description Ranked by stock, shared tags, same category, best seller, newest, then id. Never the product itself.
+         */
+        get: operations["listSimilarProducts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1838,6 +1915,10 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
+        ProductAlternates: {
+            ar: string;
+            en: string;
+        };
         /** @enum {unknown} */
         ProductBadge: "SoldOut" | "Sale" | "LowStock" | "New" | "BestSeller";
         ProductBody: {
@@ -1913,6 +1994,92 @@ export interface components {
             /** Format: int32 */
             defaultVariantId: null | number;
         };
+        ProductDelivery: {
+            /** Format: int32 */
+            minDays: number;
+            /** Format: int32 */
+            maxDays: number;
+        };
+        ProductDetailAnswer: {
+            product: null | components["schemas"]["ProductDetailView"];
+            redirectTo: null | string;
+        };
+        ProductDetailColor: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            hex: string;
+        };
+        ProductDetailImage: {
+            url: string;
+            /** Format: int32 */
+            width: number;
+            /** Format: int32 */
+            height: number;
+            lqip: string;
+            alt: null | string;
+            /** Format: int32 */
+            colorId: null | number;
+        };
+        ProductDetailSize: {
+            /** Format: int32 */
+            id: number;
+            code: string;
+        };
+        ProductDetailTag: {
+            slug: string;
+            name: string;
+        };
+        ProductDetailVariant: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            colorId: null | number;
+            /** Format: int32 */
+            sizeId: null | number;
+            /** Format: double */
+            price: number;
+            stock: components["schemas"]["VariantStockStatus"];
+            /** Format: int32 */
+            lowStockCount?: null | number;
+        };
+        ProductDetailView: {
+            /** Format: int32 */
+            id: number;
+            slug: string;
+            name: string;
+            shortDescription: null | string;
+            descriptionHtml: null | string;
+            category: components["schemas"]["CategoryCrumb"];
+            breadcrumbs: components["schemas"]["CategoryCrumb"][];
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            compareAtPrice: null | number;
+            /** Format: int32 */
+            discountPercent: null | number;
+            currency: string;
+            images: components["schemas"]["ProductDetailImage"][];
+            videoUrl: null | string;
+            colors: components["schemas"]["ProductDetailColor"][];
+            sizes: components["schemas"]["ProductDetailSize"][];
+            variants: components["schemas"]["ProductDetailVariant"][];
+            tags: components["schemas"]["ProductDetailTag"][];
+            rating: components["schemas"]["ProductRating"];
+            isBestSeller: boolean;
+            isNew: boolean;
+            seo: components["schemas"]["ProductSeo"];
+            material: null | string;
+            care: null | string;
+            fit: null | string;
+            modelInfo: null | string;
+            occasions: string[];
+            season: null | string;
+            sizeGuide: null | components["schemas"]["ProductSizeGuide"];
+            delivery: null | components["schemas"]["ProductDelivery"];
+            returnSummary: null | string;
+            returnPolicyUrl?: null | string;
+        };
         ProductImageView: {
             /** Format: int32 */
             id: number;
@@ -1959,6 +2126,27 @@ export interface components {
         };
         ProductOrderBody: {
             ids: number[];
+        };
+        ProductRating: {
+            /** Format: double */
+            average: number;
+            /** Format: int32 */
+            count: number;
+        };
+        ProductSeo: {
+            title: null | string;
+            description: null | string;
+            ogImage: null | string;
+            alternates: components["schemas"]["ProductAlternates"];
+        };
+        ProductSizeGuide: {
+            title: string;
+            table: components["schemas"]["ProductSizeGuideTable"];
+            notes: null | string;
+        };
+        ProductSizeGuideTable: {
+            columns: string[];
+            rows: string[][];
         };
         /** @enum {unknown} */
         ProductSort: "Newest" | "Oldest" | "Name" | "PriceAsc" | "PriceDesc" | "StockAsc" | "Updated";
@@ -2171,6 +2359,8 @@ export interface components {
             /** Format: date-time */
             savedAt: null | string;
             savedBy: null | string;
+            returnSummaryAr: null | string;
+            returnSummaryEn: null | string;
         };
         SignInResponse: {
             step: components["schemas"]["SignInStep"];
@@ -2331,6 +2521,8 @@ export interface components {
             governorates: components["schemas"]["GovernorateInput"][];
             /** Format: int32 */
             version: number;
+            returnSummaryAr?: null | string;
+            returnSummaryEn?: null | string;
         };
         UploadedImage: {
             url: string;
@@ -2338,6 +2530,12 @@ export interface components {
             width: number;
             /** Format: int32 */
             height: number;
+        };
+        ValidateAddBody: {
+            /** Format: int32 */
+            variantId: number;
+            /** Format: int32 */
+            lineQuantity: number;
         };
         VariantAvailabilityView: {
             options: components["schemas"]["VariantOptions"];
@@ -2368,6 +2566,8 @@ export interface components {
             stockQuantity: number;
             isActive: boolean;
         };
+        /** @enum {unknown} */
+        VariantStockStatus: "inStock" | "low" | "out";
         VerifyTwoFactor: {
             challengeToken: string;
             code?: null | string;
@@ -2720,6 +2920,58 @@ export interface operations {
             };
         };
     };
+    getPublicProduct: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductDetailAnswer"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getVariantAvailability: {
         parameters: {
             query?: {
@@ -2772,6 +3024,66 @@ export interface operations {
             };
         };
     };
+    validateProductAdd: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidateAddBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listBestSellers: {
         parameters: {
             query?: {
@@ -2798,6 +3110,103 @@ export interface operations {
             };
             /** @description Bad Request */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listProductCards: {
+        parameters: {
+            query?: {
+                /** @description 1 to 12 product ids, separated by commas, in the order to show. */
+                ids?: string;
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCardView"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listSimilarProducts: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+                /** @description At least 1; more than 12 gives 12. */
+                take?: number;
+            };
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductCardView"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

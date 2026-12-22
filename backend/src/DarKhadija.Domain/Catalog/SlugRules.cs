@@ -27,6 +27,10 @@ public static class SlugRules
         Fields = new Dictionary<string, string[]> { ["slug"] = ["Type a slug."] },
     };
 
+    /// <summary>A product may keep a reserved slug only while it is that product's current slug.</summary>
+    public static bool CanAssignToProduct(Slug slug, Slug? current = null) =>
+        slug == current || slug.Value is not ("best-sellers" or "cards");
+
     /// <summary>From the English name, or from the Arabic one when the English has no letters.</summary>
     public static Result<Slug> FromName(string? english, string? arabic)
     {

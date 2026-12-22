@@ -36,6 +36,10 @@ public static class CatalogErrors
 
     public static readonly Error ImageNotFound = new("IMAGE_NOT_FOUND", "This product has no such picture.", ErrorType.NotFound);
 
+    /// <summary>The variant cannot fill the proposed bag line. It never says how many are left.</summary>
+    public static readonly Error OutOfStock = new(
+        "OUT_OF_STOCK", "This choice cannot fill that quantity now.", ErrorType.Conflict);
+
     public static readonly Error VariantNotFound = new("VARIANT_NOT_FOUND", "There is no such variant.", ErrorType.NotFound);
 
     /// <summary>Someone saved the product, its variants or its pictures since she opened it (FR-012).</summary>

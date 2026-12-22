@@ -1,6 +1,6 @@
 @import "@dar-khadija/ui/styles.css";
 
-/* Keep focus and the skip-link destination clear of the sticky header. */
+/* Keep focus and the skip-link destination clear of the sticky header and the phone's sticky add bar. */
 html {
-  scroll-padding-block-start: calc(var(--header-height) + 4px);
+  scroll-padding-block: calc(var(--header-height) + 4px) calc(var(--sticky-bar-space, 0px) + 4px);
 }

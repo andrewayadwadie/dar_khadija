@@ -116,16 +116,21 @@ internal sealed class FindSizeGuideHandler(IAppDbContext db) : IQueryHandler<Fin
             ? null
             : await db.Categories.Where(category => category.Id == query.CategoryId)
                 .Select(category => category.ParentId).FirstOrDefaultAsync(cancellationToken);
-        var candidates = await db.SizeGuides.AsNoTracking()
-            .Where(guide => (guide.CategoryId != null && (guide.CategoryId == query.CategoryId || guide.CategoryId == parentId))
-                || (guide.ProductTypeId != null && guide.ProductTypeId == query.ProductTypeId))
-            .ToListAsync(cancellationToken);
-
-        var found = candidates.FirstOrDefault(guide => guide.CategoryId == query.CategoryId && query.CategoryId != null)
-            ?? candidates.FirstOrDefault(guide => guide.CategoryId == parentId && parentId != null)
-            ?? candidates.FirstOrDefault(guide => guide.ProductTypeId == query.ProductTypeId && query.ProductTypeId != null);
+        var found = await db.FindProductSizeGuideAsync(query.CategoryId, parentId, query.ProductTypeId, cancellationToken);
         return found is null ? CatalogErrors.SizeGuideNotFound : SizeGuideView.Of(found);
     }
+}
+
+internal static class SizeGuideQueries
+{
+    public static Task<SizeGuide?> FindProductSizeGuideAsync(
+        this IAppDbContext db, int? categoryId, int? parentId, int? productTypeId, CancellationToken cancellationToken) =>
+        db.SizeGuides.AsNoTracking()
+            .Where(guide => (guide.CategoryId != null && (guide.CategoryId == categoryId || guide.CategoryId == parentId))
+                || (guide.ProductTypeId != null && guide.ProductTypeId == productTypeId))
+            .OrderBy(guide => guide.CategoryId != null && guide.CategoryId == categoryId ? 0
+                : guide.CategoryId != null && guide.CategoryId == parentId ? 1 : 2)
+            .FirstOrDefaultAsync(cancellationToken);
 }
 
 internal sealed class CreateSizeGuideHandler(IAppDbContext db) : ICommandHandler<CreateSizeGuide, SizeGuideView>

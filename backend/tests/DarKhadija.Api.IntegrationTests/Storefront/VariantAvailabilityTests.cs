@@ -93,6 +93,46 @@ public sealed class VariantAvailabilityTests(Backing backing) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Reducing_stock_refreshes_the_detail_and_availability_caches()
+    {
+        const string slug = "stock-refresh-dress";
+        var product = await _catalog.CreateWithPictureAsync(_catalog.Body() with { Slug = slug });
+        var id = Id(product);
+        var small = await _catalog.LookupAsync("sizes");
+        var medium = await _catalog.LookupAsync("sizes", 1);
+        var stocked = (await _owner.PutAsync($"/products/{id}/variants", new VariantsBody(
+            Version(product), [], [small, medium], [new(null, small, 8), new(null, medium, 5)]))).Ok().Json;
+        (await _owner.PostAsync($"/products/{id}/publish")).Ok();
+        var variantIds = stocked.GetProperty("variants").EnumerateArray()
+            .ToDictionary(row => row.GetProperty("sizeId").GetInt32(), Id);
+
+        Assert.All(await DetailVariantsAsync(), row => Assert.Equal("inStock", row.GetProperty("stock").GetString()));
+        Assert.All((await AvailabilityAsync(id)).GetProperty("variants").EnumerateArray(),
+            row => Assert.True(row.GetProperty("inStock").GetBoolean()));
+
+        (await _owner.PostAsync($"/variants/{variantIds[small]}/stock-adjust",
+            new { change = -6, reason = "Correction", note = (string?)null })).Ok();
+        (await _owner.PostAsync($"/variants/{variantIds[medium]}/stock-adjust",
+            new { change = -5, reason = "Correction", note = (string?)null })).Ok();
+
+        var detail = (await DetailVariantsAsync()).ToDictionary(Id);
+        Assert.Equal("low", detail[variantIds[small]].GetProperty("stock").GetString());
+        Assert.Equal(2, detail[variantIds[small]].GetProperty("lowStockCount").GetInt32());
+        Assert.Equal("out", detail[variantIds[medium]].GetProperty("stock").GetString());
+        Assert.False(detail[variantIds[medium]].TryGetProperty("lowStockCount", out _));
+
+        var availability = (await AvailabilityAsync(id)).GetProperty("variants").EnumerateArray().ToDictionary(Id);
+        Assert.True(availability[variantIds[small]].GetProperty("inStock").GetBoolean());
+        Assert.Equal(2, availability[variantIds[small]].GetProperty("lowStockCount").GetInt32());
+        Assert.False(availability[variantIds[medium]].GetProperty("inStock").GetBoolean());
+        Assert.False(availability[variantIds[medium]].TryGetProperty("lowStockCount", out _));
+
+        async Task<JsonElement.ArrayEnumerator> DetailVariantsAsync() =>
+            (await _api.ReadPublicAsync($"/products/by-slug/{slug}?lang=ar"))
+                .GetProperty("product").GetProperty("variants").EnumerateArray();
+    }
+
+    [Fact]
     public async Task A_draft_a_hidden_product_and_an_unknown_product_are_not_found()
     {
         var draft = await _catalog.CreateAsync();

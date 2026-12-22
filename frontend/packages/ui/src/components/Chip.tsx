@@ -8,6 +8,7 @@ import { Icon } from "./Icon";
 
 export interface ChipProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   selected?: boolean;
+  readOnly?: boolean;
   /** Makes it an applied filter, with only a remove button to press. */
   onRemove?: () => void;
   removeLabel?: string;
@@ -20,6 +21,7 @@ const on = "border-selected bg-selected";
 
 export function Chip({
   selected = false,
+  readOnly = false,
   onRemove,
   removeLabel,
   locale,
@@ -29,6 +31,14 @@ export function Chip({
   ...rest
 }: ChipProps) {
   const { t } = useLocale(locale);
+
+  if (readOnly) {
+    return (
+      <span className={cx(base, "border-line-strong bg-surface-raised px-4", className)}>
+        {children}
+      </span>
+    );
+  }
 
   if (onRemove) {
     const what = typeof children === "string" ? ` ${children}` : "";
