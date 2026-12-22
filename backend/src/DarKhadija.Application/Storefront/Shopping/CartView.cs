@@ -25,20 +25,29 @@ public sealed record CartView(IReadOnlyList<CartLineView> Lines, int ItemsCount,
         }
 
         List<int> ids = [.. lines.Select(line => line.VariantId)];
-        var threshold = await db.SiteSettings.Select(settings => settings.LowStockThreshold).SingleAsync(cancellationToken);
-        var shown = await db.VariantsShoppersSee().Where(item => ids.Contains(item.Variant.Id)).ToListAsync(cancellationToken);
         var names = await DescribeAsync(db, ids, language, cancellationToken);
-        var offers = shown.ToDictionary(
-            item => item.Variant.Id, item => new CartOffer(item.Variant, item.Price.Amount, IsShown: true));
 
         // Whatever was in a bag had stock once, and such a variant always stays in the database.
-        var cart = CartPricing.Price(lines.Where(line => names.ContainsKey(line.VariantId)), offers, threshold);
+        var cart = await PriceAsync(db, [.. lines.Where(line => names.ContainsKey(line.VariantId))], cancellationToken);
         return new CartView([.. cart.Lines.Select(line => View(line, names[line.VariantId]))], cart.ItemsCount, cart.Subtotal);
+    }
+
+    /// <summary>These lines at current prices and stock, straight from the database.</summary>
+    internal static async Task<PricedCart> PriceAsync(
+        IAppDbContext db, IReadOnlyList<CartLine> lines, CancellationToken cancellationToken)
+    {
+        List<int> ids = [.. lines.Select(line => line.VariantId)];
+        var threshold = await db.SiteSettings.Select(settings => settings.LowStockThreshold).SingleAsync(cancellationToken);
+        var shown = await db.VariantsShoppersSee().Where(item => ids.Contains(item.Variant.Id)).ToListAsync(cancellationToken);
+        var offers = shown.ToDictionary(
+            item => item.Variant.Id, item => new CartOffer(item.Variant, item.Price.Amount, IsShown: true));
+        return CartPricing.Price(lines, offers, threshold);
     }
 
     private static CartLineView View(PricedLine line, LineText text) => new(
         line.VariantId, text.ProductId, text.Slug, text.Name, text.Image, text.Color, text.Size,
-        line.UnitPrice, line.Quantity, line.MaxQuantity, line.LineTotal, line.IsAvailable);
+        line.UnitPrice, line.PreviousUnitPrice, line.Quantity, line.PreviousQuantity, line.MaxQuantity, line.LineTotal,
+        line.IsAvailable, line.Warnings);
 
     /// <summary>
     /// What the lines are called, also those of a product that was hidden or deleted since: she put it in her bag,
@@ -78,8 +87,12 @@ public sealed record CartView(IReadOnlyList<CartLineView> Lines, int ItemsCount,
     private sealed record LineText(int ProductId, string Slug, string Name, string? Color, string? Size, CardImage? Image);
 }
 
+/// <param name="PreviousUnitPrice">The price she was last shown, with PRICE_CHANGED only.</param>
+/// <param name="PreviousQuantity">What she had asked for, with QUANTITY_REDUCED only.</param>
 /// <param name="MaxQuantity">Where the stepper ends: the low-stock count of a low variant, otherwise 10.</param>
 /// <param name="Available">False when it can only be removed. It is then left out of the subtotal.</param>
+/// <param name="Warnings">What changed since she was last shown the line. They stay until she has seen them.</param>
 public sealed record CartLineView(
     int VariantId, int ProductId, string Slug, string Name, CardImage? Image, string? Color, string? Size,
-    decimal UnitPrice, int Quantity, int MaxQuantity, decimal LineTotal, bool Available);
+    decimal UnitPrice, decimal? PreviousUnitPrice, int Quantity, int? PreviousQuantity, int MaxQuantity, decimal LineTotal,
+    bool Available, IReadOnlyList<CartWarning> Warnings);

@@ -25,7 +25,8 @@ export interface CartItemProps {
   /** Such as the colour and size. */
   variant?: string;
   max?: number;
-  note?: string;
+  /** What she should know about the line. Several are shown under each other. */
+  note?: string | readonly string[];
   /** A change is on its way: it takes no presses meanwhile, but keeps the focus. */
   busy?: boolean;
   /** It cannot be bought any more, only removed. Say why in `note`. */
@@ -55,6 +56,7 @@ export function CartItem({
 }: CartItemProps) {
   const { t } = useLocale(locale);
   const [pieces, setPieces] = useControlled(quantity, 1, onQuantity);
+  const notes = typeof note === "string" ? [note] : (note ?? []);
   const picture = (
     <ProductImage
       src={image}
@@ -121,7 +123,13 @@ export function CartItem({
             />
           </div>
         )}
-        {note && <p className="text-body-sm text-warning">{note}</p>}
+        {notes.length > 0 && (
+          <div className="grid gap-1 text-body-sm text-warning">
+            {notes.map((text) => (
+              <p key={text}>{text}</p>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

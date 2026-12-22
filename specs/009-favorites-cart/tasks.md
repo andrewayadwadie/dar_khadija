@@ -135,15 +135,15 @@
 
 ### Tests
 
-- [ ] T037 [P] [US3] Extend `D_TESTS/Shopping/CartPricingTests.cs`: every warning alone and together, price up and down, reduced from 2 to 1 and from 9 to 7, sold out against unavailable, both outside the subtotal but inside the count
-- [ ] T038 [P] [US3] Write failing integration tests in `API_TESTS/Shopping/CartNoticesTests.cs`: reading twice gives the same warnings and writes nothing; `POST /cart/seen` ends the price and quantity ones, except on a line whose price or stock changed again after it was shown; an add from a card does not end one; changing a line ends its own; archived product, retired variant, deleted category; a line comes back when the product is shown again; no cookie gives 204 and creates nothing
-- [ ] T039 [P] [US3] Extend `STORE/components/cart/CartView.test.tsx`: the text of each notice, an unavailable line has only Remove, "seen" is sent once with the shown values on closing the drawer and on leaving the page, never on a refresh or without notices
-- [ ] T040 [US3] Add the independent test above to `frontend/e2e/storefront-bag.spec.ts`
+- [X] T037 [P] [US3] Extend `D_TESTS/Shopping/CartPricingTests.cs`: every warning alone and together, price up and down, reduced from 2 to 1 and from 9 to 7, sold out against unavailable, both outside the subtotal but inside the count
+- [X] T038 [P] [US3] Write failing integration tests in `API_TESTS/Shopping/CartNoticesTests.cs`: reading twice gives the same warnings and writes nothing; `POST /cart/seen` ends the price and quantity ones, except on a line whose price or stock changed again after it was shown; an add from a card does not end one; changing a line ends its own; archived product, retired variant, deleted category; a line comes back when the product is shown again; no cookie gives 204 and creates nothing
+- [X] T039 [P] [US3] Extend `STORE/components/cart/CartView.test.tsx`: the text of each notice, an unavailable line has only Remove, "seen" is sent once with the shown values on closing the drawer and on leaving the page, never on a refresh or without notices
+- [X] T040 [US3] Add the independent test above to `frontend/e2e/storefront-bag.spec.ts`
 
 ### Implementation
 
-- [ ] T041 [US3] Add the warnings to `D/Shopping/CartPricing.cs` and `CartWarning.cs`, and `MarkCartSeen` in `APP/Storefront/Shopping/` with its endpoint; run `gen:api` (after T037, T038)
-- [ ] T042 [US3] Show the notices in `STORE/components/cart/CartLineRow.tsx`, announce them once when the bag opens, and send "seen" from `CartDrawer.tsx` and the bag page (after T041)
+- [X] T041 [US3] Add the warnings to `D/Shopping/CartPricing.cs` and `CartWarning.cs`, and `MarkCartSeen` in `APP/Storefront/Shopping/` with its endpoint; run `gen:api` (after T037, T038)
+- [X] T042 [US3] Show the notices in `STORE/components/cart/CartLineRow.tsx`, announce them once when the bag opens, and send "seen" from `CartDrawer.tsx` and the bag page (after T041)
 
 ---
 

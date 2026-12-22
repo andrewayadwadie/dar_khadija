@@ -38,8 +38,15 @@ internal sealed class Shopper(AdminApi api, string ip = "10.1.0.1", string? forw
 
     public Task<Answer> BagAsync(string lang = "en") => SendAsync(HttpMethod.Get, $"/cart?lang={lang}");
 
-    public Task<Answer> ChangeAsync(int variantId, int quantity) =>
-        SendAsync(HttpMethod.Patch, $"/cart/items/{variantId}?lang=en", new { quantity });
+    public Task<Answer> ChangeAsync(int variantId, int quantity, decimal? unitPrice = null) =>
+        SendAsync(HttpMethod.Patch, $"/cart/items/{variantId}?lang=en", new { quantity, unitPrice });
+
+    /// <summary>She closes a bag that showed these lines.</summary>
+    public Task<Answer> SeenAsync(params (int VariantId, decimal UnitPrice, int Quantity)[] lines) =>
+        SendAsync(HttpMethod.Post, "/cart/seen", new
+        {
+            lines = lines.Select(line => new { variantId = line.VariantId, unitPrice = line.UnitPrice, quantity = line.Quantity }),
+        });
 
     public Task<Answer> RemoveAsync(int variantId) => SendAsync(HttpMethod.Delete, $"/cart/items/{variantId}?lang=en");
 

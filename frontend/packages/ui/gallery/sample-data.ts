@@ -122,6 +122,10 @@ const ar = {
   stickyBar: { label: "إضافة سريعة إلى الحقيبة", show: "اعرضي الشريط", hide: "أخفي الشريط" },
   variant: "وردي، مقاس M",
   cartNote: "باقي قطعتين بس",
+  cartChanged: [
+    "تغيّر السعر: ١٬١٠٠ ج.م للقطعة بدلًا من ١٬٢٠٠ ج.م",
+    "قلّلنا الكمية من ٢ إلى ١، فهذا كل ما بقي",
+  ],
   cartGone: "لم يعد متاحًا",
   summary: { subtotal: "المجموع", discount: "الخصم", delivery: "الشحن", free: "مجاني" },
   summaryNote: "الدفع عند الاستلام",
@@ -262,6 +266,10 @@ const en: Sample = {
   stickyBar: { label: "Quick add to bag", show: "Show the bar", hide: "Hide the bar" },
   variant: "Pink, size M",
   cartNote: "Only two left",
+  cartChanged: [
+    "Price changed: 1,100 EGP each, it was 1,200 EGP",
+    "Quantity lowered from 2 to 1, which is all that is left",
+  ],
   cartGone: "No longer available",
   summary: { subtotal: "Subtotal", discount: "Discount", delivery: "Delivery", free: "Free" },
   summaryNote: "Cash on delivery",

@@ -187,6 +187,7 @@ public sealed class CartReadTests(Backing backing) : IAsyncLifetime
 
     /// <summary>A new field here has to be looked at: a cost price or a stock number is never public.</summary>
     private static void AssertSaysNothingElse(JsonElement line) => Assert.Equal(
-        ["available", "color", "image", "lineTotal", "maxQuantity", "name", "productId", "quantity", "size", "slug", "unitPrice", "variantId"],
+        ["available", "color", "image", "lineTotal", "maxQuantity", "name", "previousQuantity", "previousUnitPrice", "productId", "quantity",
+            "size", "slug", "unitPrice", "variantId", "warnings"],
         line.EnumerateObject().Select(field => field.Name).Order(StringComparer.Ordinal));
 }

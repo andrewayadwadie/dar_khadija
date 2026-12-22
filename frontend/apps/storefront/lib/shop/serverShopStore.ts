@@ -206,7 +206,7 @@ export function createServerShopStore(
         show(data);
         return data;
       },
-      async update(variantId, quantity, locale) {
+      async update({ variantId, unitPrice }, quantity, locale) {
         if (!browser) return { problem: "failed" };
         const waiting = steps.get(variantId);
         browser.clearTimeout(waiting?.timer);
@@ -216,7 +216,7 @@ export function createServerShopStore(
           browser.clearTimeout(step.timer);
           steps.delete(variantId);
           const params = { path: { variantId }, query: { lang: locale } };
-          const request = { params, body: { quantity }, keepalive: true };
+          const request = { params, body: { quantity, unitPrice }, keepalive: true };
           join(changeLine((api) => api.PATCH("/api/v1/cart/items/{variantId}", request)));
         };
         const step: Step = { timer: browser.setTimeout(send, STEP_MS), send, join };
@@ -235,6 +235,12 @@ export function createServerShopStore(
         steps.delete(variantId);
         waiting?.join(removing);
         return removing;
+      },
+      seen(lines) {
+        // In turn, so a bag that is opened right after is read without the notices.
+        inTurn((api) => api.POST("/api/v1/cart/seen", { body: { lines }, keepalive: true })).catch(
+          () => undefined,
+        );
       },
     },
     subscribe(listener) {

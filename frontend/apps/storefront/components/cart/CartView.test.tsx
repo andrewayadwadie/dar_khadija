@@ -12,12 +12,13 @@ import { CartView } from "./CartView";
 
 let api: ReturnType<typeof fakeShopApi>;
 
+/** `setOpen(false)` closes the drawer around the bag; `leave` goes to another page. */
 function show(locale: "ar" | "en" = "en") {
   const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   function Count() {
     return <output aria-label="Bag count">{useCartCount()}</output>;
   }
-  render(
+  const page = (open: boolean) => (
     <NextIntlClientProvider
       messages={locale === "ar" ? ar : en}
       locale={locale}
@@ -26,14 +27,18 @@ function show(locale: "ar" | "en" = "en") {
       <LocaleProvider locale={locale}>
         <QueryClientProvider client={query}>
           <ShopProvider>
-            <CartView locale={locale} layout="page" />
+            <CartView locale={locale} layout="page" open={open} />
             <Count />
           </ShopProvider>
         </QueryClientProvider>
       </LocaleProvider>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   );
-  return userEvent.setup();
+  const { rerender, unmount } = render(page(true));
+  return Object.assign(userEvent.setup(), {
+    setOpen: (open: boolean) => rerender(page(open)),
+    leave: unmount,
+  });
 }
 
 const row = (name: string) => {
@@ -106,7 +111,7 @@ it("shows quick taps at once and sends only the last quantity", async () => {
   );
   await waitFor(() => expect(screen.getByRole("definition")).toHaveTextContent("600 EGP"));
   expect(api.calls.filter(({ method }) => method === "PATCH")).toEqual([
-    { method: "PATCH", path: "/cart/items/1", body: { quantity: 4 } },
+    { method: "PATCH", path: "/cart/items/1", body: { quantity: 4, unitPrice: 100 } },
   ]);
   expect(screen.getByLabelText("Bag count")).toHaveTextContent("6");
 });
@@ -164,9 +169,14 @@ it("keeps a line and the focus when it could not be removed", async () => {
   expect(removeButton("Piece 2")).toHaveFocus();
 });
 
-it("offers only Remove for a line that cannot be bought any more", async () => {
+it.each([
+  ["UNAVAILABLE", "No longer available. Remove it from your bag"],
+  ["OUT_OF_STOCK", "Sold out. Remove it from your bag"],
+] as const)("offers only Remove for a line that is %s", async (warning, note) => {
   api.answer("GET /cart", {
-    lines: [fakeLine(5, 2, { available: false, maxQuantity: 0, lineTotal: 0 })],
+    lines: [
+      fakeLine(5, 2, { available: false, maxQuantity: 0, lineTotal: 0, warnings: [warning] }),
+    ],
     itemsCount: 2,
     subtotal: 0,
   });
@@ -174,7 +184,7 @@ it("offers only Remove for a line that cannot be bought any more", async () => {
   await screen.findByRole("heading", { name: "Piece 5" });
   expect(within(row("Piece 5")).getAllByRole("button")).toEqual([removeButton("Piece 5")]);
   expect(within(row("Piece 5")).queryByRole("link")).toBeNull();
-  expect(screen.getByText("No longer available. Remove it from your bag")).toBeVisible();
+  expect(screen.getByText(note)).toBeVisible();
 });
 
 it("reads the bag again when she comes back to the page", async () => {
@@ -183,4 +193,97 @@ it("reads the bag again when she comes back to the page", async () => {
   api.saved.cart.set(3, 1);
   window.dispatchEvent(new Event("visibilitychange"));
   expect(await screen.findByRole("heading", { name: "Piece 3" })).toBeVisible();
+});
+
+/** Piece 1 became cheaper and fewer, piece 2 is as she left it and piece 3 sold out. */
+const changedBag = {
+  lines: [
+    fakeLine(1, 7, {
+      unitPrice: 1100,
+      previousUnitPrice: 1200,
+      previousQuantity: 9,
+      lineTotal: 7700,
+      warnings: ["PRICE_CHANGED", "QUANTITY_REDUCED"],
+    }),
+    fakeLine(2, 1),
+    fakeLine(3, 1, { available: false, maxQuantity: 0, lineTotal: 0, warnings: ["OUT_OF_STOCK"] }),
+  ],
+  itemsCount: 9,
+  subtotal: 7800,
+};
+const seenCalls = () => api.calls.filter(({ path }) => path === "/cart/seen");
+const seenOnce = [
+  {
+    method: "POST",
+    path: "/cart/seen",
+    body: { lines: [{ variantId: 1, unitPrice: 1100, quantity: 7 }] },
+  },
+];
+
+it("says on its line what changed, and once how many lines did", async () => {
+  api.answer("GET /cart", changedBag);
+  show();
+  await screen.findByRole("heading", { name: "Piece 1" });
+  expect(
+    within(row("Piece 1")).getByText("Price changed: 1,100 EGP each, it was 1,200 EGP"),
+  ).toBeVisible();
+  expect(
+    within(row("Piece 1")).getByText("Quantity lowered from 9 to 7, which is all that is left"),
+  ).toBeVisible();
+  expect(quantity("Piece 1")).toHaveTextContent("7");
+  expect(row("Piece 2").querySelector(".text-warning")).toBeNull();
+  expect(screen.getByText("2 items in your bag have changed")).toHaveAttribute("role", "status");
+  expect(screen.getByLabelText("Bag count")).toHaveTextContent("9");
+});
+
+it("says it in Arabic, with Arabic digits", async () => {
+  api.answer("GET /cart", changedBag);
+  show("ar");
+  expect(await screen.findByText("تغيّر السعر: ١٬١٠٠ ج.م للقطعة بدلًا من ١٬٢٠٠ ج.م")).toBeVisible();
+  expect(screen.getByText("قلّلنا الكمية من ٩ إلى ٧، فهذا كل ما بقي")).toBeVisible();
+  expect(screen.getByText("نفدت الكمية. أزيليه من حقيبتكِ")).toBeVisible();
+  expect(screen.getByText("تغيّر منتجان في حقيبتكِ")).toBeInTheDocument();
+});
+
+it.each(["setOpen", "leave"] as const)(
+  "tells the server once what she has seen when the bag goes away (%s)",
+  async (how) => {
+    api.answer("GET /cart", changedBag);
+    const user = show();
+    await screen.findByRole("heading", { name: "Piece 1" });
+    expect(seenCalls()).toEqual([]);
+    user[how](false);
+    await waitFor(() => expect(seenCalls()).toEqual(seenOnce));
+    if (how === "setOpen") user.leave();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(seenCalls()).toEqual(seenOnce);
+  },
+);
+
+it("reads the bag again without ending a notice, and then counts what it showed last", async () => {
+  api.answer("GET /cart", changedBag);
+  const user = show();
+  await screen.findByText(/it was 1,200 EGP/);
+  const [first, ...others] = changedBag.lines;
+  api.answer("GET /cart", {
+    ...changedBag,
+    lines: [{ ...first, unitPrice: 1000, lineTotal: 7000 }, ...others],
+  });
+  window.dispatchEvent(new Event("visibilitychange"));
+  await screen.findByText("Price changed: 1,000 EGP each, it was 1,200 EGP");
+  expect(seenCalls()).toEqual([]);
+  user.leave();
+  await waitFor(() => expect(seenCalls()).toHaveLength(1));
+  expect(seenCalls()[0]?.body).toEqual({
+    lines: [{ variantId: 1, unitPrice: 1000, quantity: 7 }],
+  });
+});
+
+it("sends nothing when no notice could end", async () => {
+  api.answer("GET /cart", { ...changedBag, lines: changedBag.lines.slice(1) });
+  const user = show();
+  await screen.findByRole("heading", { name: "Piece 3" });
+  user.leave();
+  await new Promise((resolve) => setTimeout(resolve, 20));
+  expect(seenCalls()).toEqual([]);
 });

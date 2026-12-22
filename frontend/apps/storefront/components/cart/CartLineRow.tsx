@@ -1,5 +1,5 @@
 import type { Locale } from "@dar-khadija/i18n";
-import { CartItem } from "@dar-khadija/ui";
+import { CartItem, useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import type { CartLine } from "@/lib/shop/shopStore";
 import { storedImageOptions } from "../StoredImage";
@@ -13,7 +13,7 @@ interface CartLineRowProps {
   onRemove: () => void;
 }
 
-/** One line of the bag. One that cannot be bought any more only offers to be removed. */
+/** One line of the bag, with what changed since she last saw it. One that cannot be bought any more only offers to be removed. */
 export function CartLineRow({
   line,
   locale,
@@ -23,6 +23,25 @@ export function CartLineRow({
   onRemove,
 }: CartLineRowProps) {
   const t = useTranslations("storefront.cart");
+  const { money, num } = useLocale(locale);
+  const notes = line.warnings.map((warning) => {
+    switch (warning) {
+      case "PRICE_CHANGED":
+        return t("priceChanged", {
+          from: money(line.previousUnitPrice ?? line.unitPrice),
+          to: money(line.unitPrice),
+        });
+      case "QUANTITY_REDUCED":
+        return t("quantityReduced", {
+          from: num(line.previousQuantity ?? line.quantity),
+          to: num(line.quantity),
+        });
+      case "OUT_OF_STOCK":
+        return t("soldOut");
+      case "UNAVAILABLE":
+        return t("unavailable");
+    }
+  });
   const choice = [line.color, line.size].filter(Boolean).join(locale === "ar" ? "، " : ", ");
   return (
     <CartItem
@@ -40,7 +59,7 @@ export function CartLineRow({
       onRemove={onRemove}
       busy={busy}
       unavailable={!line.available}
-      note={line.available ? undefined : t("unavailable")}
+      note={notes}
       locale={locale}
     />
   );

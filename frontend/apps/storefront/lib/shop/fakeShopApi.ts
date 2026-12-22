@@ -15,10 +15,13 @@ export const fakeLine = (
   color: null,
   size: null,
   unitPrice: 100,
+  previousUnitPrice: null,
   quantity,
+  previousQuantity: null,
   maxQuantity: 10,
   lineTotal: 100 * quantity,
   available: true,
+  warnings: [],
   ...other,
 });
 
@@ -115,6 +118,7 @@ export function fakeShopApi({
       return Response.json({ variantId, quantity: line, itemsCount: count() });
     }
     if (call === "GET /cart") return Response.json(bag());
+    if (call === "POST /cart/seen") return new Response(null, { status: 204 });
     const id = Number(path.split("/").at(-1));
     if (path.startsWith("/cart/items/")) {
       if (method === "DELETE") saved.cart.delete(id);

@@ -175,6 +175,16 @@ describe("CartItem in the bag", () => {
   });
 });
 
+it("CartItem shows several notes under each other, and nothing for none", () => {
+  const { rerender } = render(
+    <CartItem name="فستان" price={500} note={["تغيّر السعر", "قلّت الكمية"]} />,
+  );
+  expect(screen.getByText("تغيّر السعر").tagName).toBe("P");
+  expect(screen.getByText("قلّت الكمية")).toBeVisible();
+  rerender(<CartItem name="فستان" price={500} note={[]} />);
+  expect(document.querySelector(".text-warning")).toBeNull();
+});
+
 it("OrderSummary shows no total and no button that it was not given", () => {
   render(<OrderSummary lines={[{ label: "المجموع الفرعي", value: 2590 }]} />);
   expect(screen.getAllByRole("definition")).toHaveLength(1);

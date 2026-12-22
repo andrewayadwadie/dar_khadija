@@ -42,6 +42,10 @@ export function CartView({ locale, layout, open = true, action }: CartViewProps)
   /** Where the focus goes once the removed line is gone: another line, or what the empty bag offers. */
   const focusNext = useRef<number | "empty" | null>(null);
   const page = layout === "page";
+  /** Said once, about the bag as it opened: reading it again repeats nothing. */
+  const [changed, setChanged] = useState<number>();
+  if (cart && changed === undefined)
+    setChanged(cart.lines.filter(({ warnings }) => warnings.length > 0).length);
 
   useEffect(() => {
     if (focusNext.current === null) return;
@@ -149,6 +153,9 @@ export function CartView({ locale, layout, open = true, action }: CartViewProps)
   return (
     <div ref={root} className={cx(!page && "flex flex-1 flex-col")}>
       {content}
+      <p role="status" className="sr-only">
+        {changed ? t("changed", { count: changed, shown: num(changed) }) : ""}
+      </p>
       <p role="status" className="sr-only">
         {removed}
       </p>

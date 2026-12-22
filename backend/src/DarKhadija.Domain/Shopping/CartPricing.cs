@@ -23,13 +23,35 @@ public static class CartPricing
 
     private static PricedLine Price(CartLine line, CartOffer? offer, int threshold)
     {
-        if (offer is not { IsShown: true } || !BagLineQuantity.IsSellable(offer.Variant))
+        if (offer is not { IsShown: true, Variant: { IsActive: true, IsRetired: false } })
         {
-            return new PricedLine(line.VariantId, offer?.Price ?? 0, line.Quantity, 0, 0, IsAvailable: false);
+            return OnlyToRemove(line, offer, CartWarning.Unavailable);
+        }
+
+        if (!BagLineQuantity.IsSellable(offer.Variant))
+        {
+            return OnlyToRemove(line, offer, CartWarning.OutOfStock);
         }
 
         var quantity = Math.Min(line.Quantity, CartLimits.MostPieces(offer.Variant));
+        var newPrice = offer.Price != line.PriceSeen;
+        var reduced = quantity < line.Quantity;
+        List<CartWarning> warnings = [];
+        if (newPrice)
+        {
+            warnings.Add(CartWarning.PriceChanged);
+        }
+
+        if (reduced)
+        {
+            warnings.Add(CartWarning.QuantityReduced);
+        }
+
         return new PricedLine(
-            line.VariantId, offer.Price, quantity, BagLineQuantity.Limit(offer.Variant, threshold), offer.Price * quantity, IsAvailable: true);
+            line.VariantId, offer.Price, newPrice ? line.PriceSeen : null, quantity, reduced ? line.Quantity : null,
+            BagLineQuantity.Limit(offer.Variant, threshold), offer.Price * quantity, IsAvailable: true, warnings);
     }
+
+    private static PricedLine OnlyToRemove(CartLine line, CartOffer? offer, CartWarning why) =>
+        new(line.VariantId, offer?.Price ?? 0, null, line.Quantity, null, 0, 0, IsAvailable: false, [why]);
 }

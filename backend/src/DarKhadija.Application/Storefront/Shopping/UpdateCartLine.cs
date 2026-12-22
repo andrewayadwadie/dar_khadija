@@ -8,8 +8,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace DarKhadija.Application.Storefront.Shopping;
 
-/// <summary>Sets a line's total. A refusal leaves the line as it was.</summary>
-public sealed record UpdateCartLine(int VariantId, int Quantity, Language Language) : ICommand<CartView>, IWithoutTransaction;
+/// <summary>Sets a line's total, which ends the line's notices. A refusal leaves the line as it was.</summary>
+/// <param name="UnitPrice">
+/// The price the bag showed her, only compared. If it is another one by now, the line still says so afterwards.
+/// </param>
+public sealed record UpdateCartLine(int VariantId, int Quantity, decimal? UnitPrice, Language Language) : ICommand<CartView>, IWithoutTransaction;
 
 internal sealed class UpdateCartLineValidator : AbstractValidator<UpdateCartLine>
 {
@@ -47,9 +50,15 @@ internal sealed class UpdateCartLineHandler(IAppDbContext db, ICartStore carts, 
             return check.Error;
         }
 
+        var price = found.Price.Amount;
         for (var attempt = 0; attempt < Attempts; attempt++)
         {
-            var save = await carts.SaveAsync(guest, held with { Quantity = command.Quantity }, held.Quantity, cancellationToken);
+            var line = held with
+            {
+                Quantity = command.Quantity,
+                PriceSeen = command.UnitPrice == price ? price : held.PriceSeen,
+            };
+            var save = await carts.SaveAsync(guest, line, held.Quantity, cancellationToken);
             if (save.Outcome == CartSaveOutcome.Saved)
             {
                 shopper.Keep(guest);

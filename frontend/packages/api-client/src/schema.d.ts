@@ -112,7 +112,7 @@ export interface paths {
         };
         /**
          * The bag at current prices and stock, newest line first
-         * @description Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise.
+         * @description Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise. warnings say what changed since she was last shown the line, with the earlier price or quantity; reading never ends them, POST /cart/seen does.
          */
         get: operations["getCart"];
         put?: never;
@@ -159,9 +159,29 @@ export interface paths {
         head?: never;
         /**
          * Sets a line's total, checked against current stock, and answers with the bag
-         * @description 404 CART_LINE_NOT_FOUND when the bag has no such line and PRODUCT_NOT_FOUND when its product is hidden now; 409 OUT_OF_STOCK, with no stock count, or CART_LIMIT_QUANTITY over 10 pieces. A refusal leaves the line as it was.
+         * @description 404 CART_LINE_NOT_FOUND when the bag has no such line and PRODUCT_NOT_FOUND when its product is hidden now; 409 OUT_OF_STOCK, with no stock count, or CART_LIMIT_QUANTITY over 10 pieces. A refusal leaves the line as it was. A change ends the line's own warnings, except that of a price she was not shown.
          */
         patch: operations["updateCartLine"];
+        trace?: never;
+    };
+    "/api/v1/cart/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ends the price and quantity warnings of the lines she was shown
+         * @description Send what the bag showed when she closes it. A line whose price or stock has changed again keeps its warnings, and OUT_OF_STOCK and UNAVAILABLE stay. The prices are only compared, never saved or charged. 204 also without a guest cookie, and then no guest is made.
+         */
+        post: operations["markCartSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/categories": {
@@ -1719,13 +1739,18 @@ export interface components {
             size: null | string;
             /** Format: double */
             unitPrice: number;
+            /** Format: double */
+            previousUnitPrice: null | number;
             /** Format: int32 */
             quantity: number;
+            /** Format: int32 */
+            previousQuantity: null | number;
             /** Format: int32 */
             maxQuantity: number;
             /** Format: double */
             lineTotal: number;
             available: boolean;
+            warnings: components["schemas"]["CartWarning"][];
         };
         CartView: {
             lines: components["schemas"]["CartLineView"][];
@@ -1734,6 +1759,8 @@ export interface components {
             /** Format: double */
             subtotal: number;
         };
+        /** @enum {unknown} */
+        CartWarning: "PRICE_CHANGED" | "QUANTITY_REDUCED" | "OUT_OF_STOCK" | "UNAVAILABLE";
         CategoryBody: {
             nameAr: null | string;
             nameEn: null | string;
@@ -2093,6 +2120,9 @@ export interface components {
             sizeCode: null | string;
             /** Format: int32 */
             stockQuantity: number;
+        };
+        MarkCartSeen: {
+            lines: components["schemas"]["SeenLine"][];
         };
         NewRecoveryCodes: {
             recoveryCodes: string[];
@@ -2721,6 +2751,14 @@ export interface components {
         SecuritySettingsView: {
             requireTwoFactorForAdmins: boolean;
         };
+        SeenLine: {
+            /** Format: int32 */
+            variantId: number;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: int32 */
+            quantity: number;
+        };
         SeoDefaults: {
             title: null | string;
             description: null | string;
@@ -2915,6 +2953,8 @@ export interface components {
         UpdateCartLineBody: {
             /** Format: int32 */
             quantity: number;
+            /** Format: double */
+            unitPrice?: null | number;
         };
         UpdateContact: {
             brandEmail: null | string;
@@ -3391,6 +3431,46 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    markCartSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkCartSeen"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

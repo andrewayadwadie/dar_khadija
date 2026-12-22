@@ -5,6 +5,8 @@ import type { Locale } from "@dar-khadija/i18n";
 export type Cart = components["schemas"]["CartView"];
 export type CartLine = Cart["lines"][number];
 export type FavoritesPage = components["schemas"]["PagedListOfProductCardView"];
+/** What a line showed her. The server only compares the price. */
+export type SeenLine = components["schemas"]["SeenLine"];
 
 /** One add to the bag: `quantity` more pieces of a product's variant. */
 export interface AddToBag {
@@ -55,9 +57,18 @@ export interface ShopStore {
     count(): number;
     /** The whole bag, for the drawer and the bag page. Throws when it cannot be read. */
     read(locale: Locale): Promise<Cart>;
-    /** Sets a line's total. Quick calls for one line become one, and all get its answer. */
-    update(variantId: number, quantity: number, locale: Locale): Promise<CartChange>;
+    /**
+     * Sets a line's total. Quick calls for one line become one, and all get its answer. It ends the line's
+     * notices; `line` holds the price she was shown, so a newer one is still said.
+     */
+    update(
+      line: Pick<CartLine, "variantId" | "unitPrice">,
+      quantity: number,
+      locale: Locale,
+    ): Promise<CartChange>;
     remove(variantId: number, locale: Locale): Promise<CartChange>;
+    /** Ends the price and quantity notices of these lines. If it fails, she sees them once more. */
+    seen(lines: SeenLine[]): void;
   };
   /** The lists are read while something listens. */
   subscribe(listener: () => void): () => void;

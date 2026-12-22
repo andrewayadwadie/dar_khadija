@@ -4,7 +4,7 @@ using static DarKhadija.Domain.Tests.Catalog.ProductTests;
 
 namespace DarKhadija.Domain.Tests.Shopping;
 
-/// <summary>T020: what a bag costs now, from her lines and what the shop sells (009, FR-004).</summary>
+/// <summary>T020, T037: what a bag costs now, and what it says has changed (009, FR-004).</summary>
 public sealed class CartPricingTests
 {
     private const int Threshold = 5;
@@ -18,7 +18,8 @@ public sealed class CartPricingTests
         return new CartOffer(product.Variants[0], price, shown);
     }
 
-    private static CartLine Line(int variantId, int quantity, int minute = 0) => new(variantId, quantity, 1, Noon.AddMinutes(minute));
+    private static CartLine Line(int variantId, int quantity, int minute = 0, decimal seen = 1) =>
+        new(variantId, quantity, seen, Noon.AddMinutes(minute));
 
     private static PricedCart Price(IReadOnlyList<CartLine> lines, params (int VariantId, CartOffer Offer)[] offers) =>
         CartPricing.Price(lines, offers.ToDictionary(item => item.VariantId, item => item.Offer), Threshold);
@@ -73,6 +74,72 @@ public sealed class CartPricingTests
         Assert.All(cart.Lines.Where(line => !line.IsAvailable), line => Assert.Equal((line.VariantId, 0, 0m), (line.Quantity, line.MaxQuantity, line.LineTotal)));
         Assert.Equal((100m, 15), (cart.Subtotal, cart.ItemsCount));
     }
+
+    [Fact]
+    public void A_line_that_is_as_she_left_it_says_nothing()
+    {
+        var line = Assert.Single(Price([Line(1, 2, seen: 100)], (1, Offer(2, 100))).Lines);
+
+        Assert.Empty(line.Warnings);
+        Assert.Equal((null, null), (line.PreviousUnitPrice, line.PreviousQuantity));
+    }
+
+    [Theory]
+    [InlineData(1200, 1100)]
+    [InlineData(1100, 1200)]
+    public void A_price_that_went_up_or_down_is_said_with_the_one_she_saw(int seen, int now)
+    {
+        var line = Assert.Single(Price([Line(1, 2, seen: seen)], (1, Offer(20, now))).Lines);
+
+        Assert.Equal([CartWarning.PriceChanged], line.Warnings);
+        Assert.Equal((now, seen, 2m * now), (line.UnitPrice, line.PreviousUnitPrice, line.LineTotal));
+        Assert.Null(line.PreviousQuantity);
+    }
+
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(7, 9)] // Not low: the one place where such a number is told.
+    public void Fewer_pieces_than_she_wanted_are_said_with_her_quantity(int stock, int wanted)
+    {
+        var line = Assert.Single(Price([Line(1, wanted, seen: 100)], (1, Offer(stock, 100))).Lines);
+
+        Assert.Equal([CartWarning.QuantityReduced], line.Warnings);
+        Assert.Equal((stock, wanted), (line.Quantity, line.PreviousQuantity));
+        Assert.Null(line.PreviousUnitPrice);
+    }
+
+    [Fact]
+    public void A_new_price_and_fewer_pieces_are_both_said()
+    {
+        var cart = Price([Line(1, 2, seen: 1200)], (1, Offer(1, 1100)));
+
+        var line = Assert.Single(cart.Lines);
+        Assert.Equal([CartWarning.PriceChanged, CartWarning.QuantityReduced], line.Warnings);
+        Assert.Equal((1200m, 2), (line.PreviousUnitPrice, line.PreviousQuantity));
+        Assert.Equal((1100m, 1), (cart.Subtotal, cart.ItemsCount));
+    }
+
+    /// <summary>Its price and quantity do not matter while she can only remove it.</summary>
+    [Fact]
+    public void Sold_out_and_unavailable_are_told_apart_and_said_alone()
+    {
+        var cart = Price(
+            [Line(1, 2), Line(2, 2), Line(3, 2), Line(4, 2)],
+            (1, Offer(0, 100)), (2, Offer(20, 100, shown: false)), (3, Offer(20, 100, active: false)));
+
+        Assert.Equal(
+            [(1, CartWarning.OutOfStock), (2, CartWarning.Unavailable), (3, CartWarning.Unavailable), (4, CartWarning.Unavailable)],
+            cart.Lines.OrderBy(line => line.VariantId).Select(line => (line.VariantId, Assert.Single(line.Warnings))));
+        Assert.All(cart.Lines, line => Assert.Equal((null, null), (line.PreviousUnitPrice, line.PreviousQuantity)));
+        Assert.Equal((0m, 8), (cart.Subtotal, cart.ItemsCount));
+    }
+
+    /// <summary>A hidden product or a choice that is switched off does not come back with new stock.</summary>
+    [Theory]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    public void Unavailable_comes_before_sold_out(bool shown, bool active) =>
+        Assert.Equal([CartWarning.Unavailable], Assert.Single(Price([Line(1, 1)], (1, Offer(0, 100, shown, active))).Lines).Warnings);
 
     [Fact]
     public void An_empty_bag_costs_nothing()

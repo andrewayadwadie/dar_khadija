@@ -291,14 +291,16 @@ it("joins quick taps on a stepper into one call and answers them all", async () 
   const api = fakeShopApi({ cart: { 8: 1, 9: 1 } });
   const { shop } = open();
   await waitFor(() => expect(shop.cart.count()).toBe(2));
-  const taps = [2, 3, 4].map((quantity) => shop.cart.update(8, quantity, "en"));
-  const other = shop.cart.update(9, 2, "en");
+  const taps = [2, 3, 4].map((quantity) =>
+    shop.cart.update({ variantId: 8, unitPrice: 100 }, quantity, "en"),
+  );
+  const other = shop.cart.update({ variantId: 9, unitPrice: 100 }, 2, "en");
   const changes = await Promise.all(taps);
   await other;
   expect(changes.map(({ problem }) => problem)).toEqual([undefined, undefined, undefined]);
   expect(api.calls.slice(1)).toEqual([
-    { method: "PATCH", path: "/cart/items/8", body: { quantity: 4 } },
-    { method: "PATCH", path: "/cart/items/9", body: { quantity: 2 } },
+    { method: "PATCH", path: "/cart/items/8", body: { quantity: 4, unitPrice: 100 } },
+    { method: "PATCH", path: "/cart/items/9", body: { quantity: 2, unitPrice: 100 } },
   ]);
   expect(shop.cart.count()).toBe(6);
 });
@@ -315,7 +317,7 @@ it.each([
   api.refuse("PATCH /cart/items/8", refusal);
   const { shop } = open();
   await waitFor(() => expect(shop.cart.count()).toBe(2));
-  expect(await shop.cart.update(8, 5, "en")).toEqual({ problem });
+  expect(await shop.cart.update({ variantId: 8, unitPrice: 100 }, 5, "en")).toEqual({ problem });
   expect(shop.cart.count()).toBe(2);
 });
 
@@ -323,7 +325,7 @@ it("removes a line at once, and drops a new total that was still waiting", async
   const api = fakeShopApi({ cart: { 8: 2, 9: 1 } });
   const { shop } = open();
   await waitFor(() => expect(shop.cart.count()).toBe(3));
-  const step = shop.cart.update(8, 3, "en");
+  const step = shop.cart.update({ variantId: 8, unitPrice: 100 }, 3, "en");
   const removal = await shop.cart.remove(8, "en");
   expect(removal.problem).toBeUndefined();
   expect(await step).toEqual(removal);
@@ -335,9 +337,21 @@ it("does not keep a new total waiting when she leaves the page", async () => {
   const api = fakeShopApi({ cart: { 8: 1 } });
   const { shop } = open();
   await waitFor(() => expect(shop.cart.count()).toBe(1));
-  const step = shop.cart.update(8, 3, "en");
+  const step = shop.cart.update({ variantId: 8, unitPrice: 100 }, 3, "en");
   vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
   document.dispatchEvent(new Event("visibilitychange"));
   await waitFor(() => expect(api.log()).toContain("PATCH /cart/items/8"), { timeout: 200 });
   expect((await step).problem).toBeUndefined();
+});
+
+it("tells the server what she has seen before the bag is read again, and minds no failure", async () => {
+  const api = fakeShopApi({ cart: { 8: 2 } });
+  const shop = createServerShopStore();
+  const lines = [{ variantId: 8, unitPrice: 100, quantity: 2 }];
+  api.refuse("POST /cart/seen", "offline");
+  shop.cart.seen(lines);
+  shop.cart.seen(lines);
+  expect((await shop.cart.read("en")).itemsCount).toBe(2);
+  expect(api.log()).toEqual(["POST /cart/seen", "POST /cart/seen", "GET /cart"]);
+  expect(api.calls[0]?.body).toEqual({ lines });
 });

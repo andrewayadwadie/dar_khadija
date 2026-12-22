@@ -13,8 +13,12 @@ public sealed record CartOffer(ProductVariant Variant, decimal Price, bool IsSho
 public sealed record PricedCart(IReadOnlyList<PricedLine> Lines, int ItemsCount, decimal Subtotal);
 
 /// <param name="UnitPrice">The current price, 0 when nothing is known about the variant any more.</param>
+/// <param name="PreviousUnitPrice">The price she was last shown, when it is another one now.</param>
 /// <param name="Quantity">What she can buy of it now, or what she asked for when she cannot buy it.</param>
+/// <param name="PreviousQuantity">What she asked for, when fewer pieces are left.</param>
 /// <param name="MaxQuantity">Where the stepper ends. It tells no stock beyond the low-stock count.</param>
 /// <param name="IsAvailable">False when it can only be removed.</param>
+/// <param name="Warnings">What changed since she was last shown the line.</param>
 public sealed record PricedLine(
-    int VariantId, decimal UnitPrice, int Quantity, int MaxQuantity, decimal LineTotal, bool IsAvailable);
+    int VariantId, decimal UnitPrice, decimal? PreviousUnitPrice, int Quantity, int? PreviousQuantity, int MaxQuantity,
+    decimal LineTotal, bool IsAvailable, IReadOnlyList<CartWarning> Warnings);

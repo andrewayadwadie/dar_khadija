@@ -252,7 +252,7 @@
           "Storefront"
         ],
         "summary": "The bag at current prices and stock, newest line first",
-        "description": "Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise.",
+        "description": "Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise. warnings say what changed since she was last shown the line, with the earlier price or quantity; reading never ends them, POST /cart/seen does.",
         "operationId": "getCart",
         "parameters": [
           {
@@ -376,7 +376,7 @@
           "Storefront"
         ],
         "summary": "Sets a line's total, checked against current stock, and answers with the bag",
-        "description": "404 CART_LINE_NOT_FOUND when the bag has no such line and PRODUCT_NOT_FOUND when its product is hidden now; 409 OUT_OF_STOCK, with no stock count, or CART_LIMIT_QUANTITY over 10 pieces. A refusal leaves the line as it was.",
+        "description": "404 CART_LINE_NOT_FOUND when the bag has no such line and PRODUCT_NOT_FOUND when its product is hidden now; 409 OUT_OF_STOCK, with no stock count, or CART_LIMIT_QUANTITY over 10 pieces. A refusal leaves the line as it was. A change ends the line's own warnings, except that of a price she was not shown.",
         "operationId": "updateCartLine",
         "parameters": [
           {
@@ -495,6 +495,51 @@
                 }
               }
             }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/seen": {
+      "post": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Ends the price and quantity warnings of the lines she was shown",
+        "description": "Send what the bag showed when she closes it. A line whose price or stock has changed again keeps its warnings, and OUT_OF_STOCK and UNAVAILABLE stay. The prices are only compared, never saved or charged. 204 also without a guest cookie, and then no guest is made.",
+        "operationId": "markCartSeen",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkCartSeen"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
           },
           "400": {
             "description": "Bad Request",
@@ -6382,10 +6427,13 @@
           "color",
           "size",
           "unitPrice",
+          "previousUnitPrice",
           "quantity",
+          "previousQuantity",
           "maxQuantity",
           "lineTotal",
-          "available"
+          "available",
+          "warnings"
         ],
         "type": "object",
         "properties": {
@@ -6429,8 +6477,22 @@
             "type": "number",
             "format": "double"
           },
+          "previousUnitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
           "quantity": {
             "type": "integer",
+            "format": "int32"
+          },
+          "previousQuantity": {
+            "type": [
+              "null",
+              "integer"
+            ],
             "format": "int32"
           },
           "maxQuantity": {
@@ -6443,6 +6505,12 @@
           },
           "available": {
             "type": "boolean"
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartWarning"
+            }
           }
         }
       },
@@ -6469,6 +6537,14 @@
             "format": "double"
           }
         }
+      },
+      "CartWarning": {
+        "enum": [
+          "PRICE_CHANGED",
+          "QUANTITY_REDUCED",
+          "OUT_OF_STOCK",
+          "UNAVAILABLE"
+        ]
       },
       "CategoryBody": {
         "required": [
@@ -8048,6 +8124,20 @@
           "stockQuantity": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "MarkCartSeen": {
+        "required": [
+          "lines"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeenLine"
+            }
           }
         }
       },
@@ -10798,6 +10888,28 @@
           }
         }
       },
+      "SeenLine": {
+        "required": [
+          "variantId",
+          "unitPrice",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "SeoDefaults": {
         "required": [
           "title",
@@ -11638,6 +11750,13 @@
           "quantity": {
             "type": "integer",
             "format": "int32"
+          },
+          "unitPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },

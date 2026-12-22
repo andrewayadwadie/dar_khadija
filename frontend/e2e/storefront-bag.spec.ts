@@ -246,6 +246,109 @@ for (const device of ["Desktop Chrome", "Pixel 7"] as const) {
   });
 }
 
+test("the bag says what changed since she filled it, until she has seen it (US3)", async ({
+  browser,
+}) => {
+  test.slow();
+  const admin = await browser.newPage({ baseURL: dashboardUrl });
+  await signIn(admin);
+  const run = Date.now().toString(36);
+  const pieces = { cheaper: "فستان تغيّر سعره", fewer: "فستان قلّ عدده", gone: "فستان مؤرشف" };
+  const made = new Map<string, { id: number; variantId: number }>();
+  for (const name of Object.values(pieces)) {
+    const id = await makeProduct(
+      admin,
+      shelf.categoryId,
+      { ar: name, en: `Notice ${made.size} ${run}` },
+      { stock: 20, publish: true, picture: true, price: 1200 },
+    );
+    const [variant] = (await read<ProductView>(admin, `/products/${id}`)).variants;
+    if (!variant) throw new Error("The product has no variant");
+    made.set(name, { id, variantId: variant.id });
+    products.push({ id, variantId: variant.id }); // Deleted with the others.
+  }
+  const piece = (name: string) => {
+    const found = made.get(name);
+    if (!found) throw new Error(`No product ${name}`);
+    return found;
+  };
+
+  const context = await browser.newContext({ ...devices["Pixel 7"], colorScheme: "light" });
+  const page = await context.newPage();
+  await page.goto(`${storefront}/ar/cart`);
+  // Two of each: 7,200.
+  for (const { variantId } of made.values()) {
+    const added = await page.request.post(`${storefront}/api/v1/cart/items`, {
+      data: { variantId, quantity: 2 },
+    });
+    expect(added.ok(), await added.text()).toBe(true);
+  }
+
+  await test.step("an admin changes a price, lowers a stock and archives a product", async () => {
+    const { id, variantId } = piece(pieces.fewer);
+    const cheaper = await read<ProductView>(admin, `/products/${piece(pieces.cheaper).id}`);
+    const answers = [
+      await api(admin, "PUT", `/products/${cheaper.id}`, { ...cheaper, price: 1100 }),
+      await api(admin, "POST", `/variants/${variantId}/stock-adjust`, {
+        change: -19,
+        reason: "Correction",
+        note: null,
+      }),
+      await api(admin, "POST", `/products/${piece(pieces.gone).id}/archive`),
+    ];
+    for (const answer of answers) expect(answer.ok(), `${id}: ${await answer.text()}`).toBe(true);
+  });
+
+  const drawer = page.getByRole("dialog", { name: "حقيبتكِ" });
+  const line = (name: string) => drawer.getByRole("listitem").filter({ hasText: name });
+  const priceNotice = "تغيّر السعر: ١٬١٠٠ ج.م للقطعة بدلًا من ١٬٢٠٠ ج.م";
+  const quantityNotice = "قلّلنا الكمية من ٢ إلى ١، فهذا كل ما بقي";
+  const goneNotice = "لم يعد متاحًا. أزيليه من حقيبتكِ";
+  /** 2 × 1,100 and 1 × 1,200; the archived one costs nothing. */
+  const subtotal = drawer.getByRole("definition").filter({ hasText: "٣٬٤٠٠ ج.م" });
+
+  await test.step("each line has its notice and the subtotal is current", async () => {
+    await page.goto(shelf.path);
+    await bagIcon(page).click();
+    await expect(line(pieces.cheaper).getByText(priceNotice)).toBeVisible();
+    await expect(line(pieces.fewer).getByText(quantityNotice)).toBeVisible();
+    await expect(line(pieces.gone).getByText(goneNotice)).toBeVisible();
+    await expect(line(pieces.gone).getByRole("button")).toHaveCount(1);
+    await expect(subtotal).toBeVisible();
+    await expect(bagIcon(page)).toHaveAttribute("aria-label", "الحقيبة ٥");
+  });
+
+  await test.step("coming back to the page reads the bag again and keeps them", async () => {
+    const again = page.waitForResponse((answer) => /\/cart\?lang=ar$/.test(answer.url()), {
+      timeout: 5000,
+    });
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event("visibilitychange", { bubbles: true })),
+    );
+    await again;
+    await expect(drawer.getByText(priceNotice)).toBeVisible();
+    await expect(drawer.getByText(quantityNotice)).toBeVisible();
+  });
+
+  await test.step("closed and opened again, only the archived line still says so", async () => {
+    const seen = page.waitForResponse((answer) => answer.url().endsWith("/cart/seen"), {
+      timeout: 5000,
+    });
+    await page.keyboard.press("Escape");
+    expect((await seen).status()).toBe(204);
+    await expect(drawer).toBeHidden();
+    await bagIcon(page).click();
+    await expect(drawer.getByText(goneNotice)).toBeVisible();
+    await expect(drawer.getByText(priceNotice)).toHaveCount(0);
+    await expect(drawer.getByText(quantityNotice)).toHaveCount(0);
+    await expect(line(pieces.fewer).getByRole("status")).toHaveText("١");
+    await expect(subtotal).toBeVisible();
+  });
+
+  await context.close();
+  await admin.close();
+});
+
 test("the bag icon is a link without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({
     ...devices["Desktop Chrome"],
