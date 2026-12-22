@@ -34,7 +34,7 @@ Languages: Arabic (default, RTL) and English (LTR) **[A]**. Themes: light (defau
 - **[A]** Categories contain products. Category order and product order inside each category are set in the dashboard (drag and drop).
 - **[S]** Optional parent/child categories (e.g. Dresses → Evening dresses), max two levels.
 - Category page: breadcrumbs, title + result count, quick-filter chips, filter drawer, sort, product grid (2 / 3 / 4 columns by breakpoint), "Load more" or infinite scroll.
-- Built in 006: `/c/[slug]` lists the category and its active children in dashboard order, with breadcrumbs, title + count, sub-category chips, sort, the quick chips In stock / On sale / New (combined with AND), the grid and "Load more" (24 a page; a real link to `?page=n+1`). Sold-out products come last under every sort. Sort, chips and page live in the address (`sort`, `inStock`, `onSale`, `new`, `page`). An old slug redirects permanently to the current one; a hidden or unknown category shows a not-found page listing the categories. `/new` (every published product, newest first) and `/best-sellers` share the same listing. The filter drawer and its facets come in 008.
+- Built in 006: `/c/[slug]` lists the category and its active children in dashboard order, with breadcrumbs, title + count, sub-category chips, sort, the quick chips In stock / On sale / New (combined with AND), the grid and "Load more" (24 a page; a real link to `?page=n+1`). Sold-out products come last under every sort. Sort, chips and page live in the address (`sort`, `inStock`, `onSale`, `new`, `page`). An old slug redirects permanently to the current one; a hidden or unknown category shows a not-found page listing the categories. `/new` (every published product, newest first) and `/best-sellers` share the same listing. The filter drawer and its counts come in 008 (§2.5).
 
 ### 2.3 Product card (outside the product page) **[A]**
 From the card the shopper can:
@@ -63,11 +63,15 @@ Feature 007 delivers the localized, server-rendered page at `/{locale}/p/{slug}`
 
 ### 2.5 Search, sort and filters
 - **[A]** Advanced live search with **debounce** ("bounce algorithm"): results update as the shopper types, after ~300 ms pause, minimum 2 characters, previous request cancelled.
-- **[S]** Search matches name, description, tags/keywords, category and colour in both languages, with **Arabic normalisation** (أ/إ/آ → ا, ة → ه, ى → ي, remove tashkeel and tatweel) and typo tolerance. Results ranked: exact name > name prefix > tag > description. Show suggestions dropdown (products + categories) and a full results page.
-- **[S]** Save popular searches for the dashboard ("what people search for", "searches with no results").
-- **[A]** Sort: price high → low, price low → high. **[S]** plus: newest, best selling, top rated, recommended (default = dashboard order).
-- **[A]** Filters: price (range slider), category, type, age, newly added.
-- **[S]** Extra filters: size, colour, availability (in stock only), on sale, rating (4★ and up), fabric/material, occasion (everyday, evening, wedding, Ramadan/Eid), season.
+- **[S]** Search matches name, tags, hidden keywords, category, colour, material and description in both languages, with **Arabic normalisation** (أ/إ/آ → ا, ة → ه, ى → ي, remove tashkeel and tatweel) and typo tolerance ("هل تقصدين / Did you mean"). Results ranked: exact name > name prefix > every word in the name > tag/keyword > category/colour/material > description, then best seller and newest. Show a suggestions dropdown (up to 6 products, 3 categories and popular searches) and a full results page. Fewer than 2 characters counts as no text; `/search` without text lists every visible product.
+- **[S]** Popular searches in the dropdown are a short bilingual list the admin chooses. Text typed by shoppers is never shown to other shoppers.
+- **[S]** Synonyms: the admin joins words that mean the same ("abaya", "عباية"), and a search for one finds the other without editing products.
+- **[S]** Searches are logged for the dashboard ("what people search for", "searches with no results"): when the results page opens with text, when she opens a suggestion, or when she stops for 2 seconds on an empty dropdown, and once per visit for the same text. The count is of direct matches, so a corrected typo appears under no results. No visitor id, customer or IP address is kept, text that looks like a phone number or an email address is not logged, and logs are deleted after 12 months.
+- **[A]** Sort: price high → low, price low → high. **[S]** plus: newest, best selling, top rated, recommended (default = dashboard order; relevance when she searched for text).
+- **[A]** Filters: price (range slider), category, type, age, new (the product's "new until" date is today or later in Cairo, the same filter as the 006 chip).
+- **[S]** Extra filters: size, colour, availability (in stock only), on sale, rating (4★ and up, from 3 ratings), fabric/material, occasion (everyday, evening, wedding, Ramadan/Eid), season, fit, best sellers. Each option shows its live count.
+- Colour and size show only what she can buy now: one variant in stock must have both the chosen colour and the chosen size.
+- One filter drawer serves the category, search, new and best-sellers pages. Its choices apply with "عرض {n} نتيجة / Show {n} results"; the quick chips act at once.
 - Applied filters show as removable chips; filters and sort live in the URL query so links are shareable.
 
 ### 2.6 Favourites and cart **[A]**
@@ -146,6 +150,9 @@ Inbox from the contact form, status, quick "Reply on WhatsApp" link.
 
 ### 3.9 Settings **[A]**
 Social media links (Facebook, Instagram, TikTok, X, YouTube, Snapchat, Pinterest — add/remove/reorder), address (ar/en) and map link, phone numbers, WhatsApp number, **brand email** (receives contact form), about-us content. **[S]** announcement bar text, low-stock threshold, shipping fees per governorate, free-shipping threshold, home sections order, size guides, return policy text, SEO defaults, admins and roles.
+
+### 3.10 Search **[S]**
+Top searches and searches with no results for a date range, the popular searches shown in the shop (at most 5, ordered, both languages) and synonym groups. Everyone who sees the catalogue can read it; Managers and the Owner can change it.
 
 ---
 
