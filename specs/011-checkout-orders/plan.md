@@ -3,7 +3,7 @@
 **Branch**: `011-checkout-orders` | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
 
 ## Summary
-`Order` aggregate with an explicit state machine; `CheckoutService` builds a `CheckoutQuote` (lines from `CartPricingService`, shipping from governorate, discount hook `IDiscountCalculator` filled by 012). `PlaceOrder` runs in a serializable-scope transaction with `UPDLOCK, ROWLOCK` on the variants, idempotency key in Redis + unique index, and an outbox event `OrderPlaced`. Storefront checkout is a 3-step single page; dashboard orders use a data table with live updates via Server-Sent Events.
+`Order` aggregate with an explicit state machine; `CheckoutService` builds a `CheckoutQuote` (lines from `CartPricing`, shipping from governorate, discount hook `IDiscountCalculator` filled by 012). `PlaceOrder` runs in a serializable-scope transaction with `UPDLOCK, ROWLOCK` on the variants, idempotency key in Redis + unique index, and an outbox event `OrderPlaced`. Storefront checkout is a 3-step single page; dashboard orders use a data table with live updates via Server-Sent Events.
 
 ## Technical Context
 **Primary Dependencies**: EF Core 11 (raw SQL for locked reads), Redis (idempotency, order sequence per day), QuestPDF (invoice/packing slip PDFs, RTL + Arabic fonts), CsvHelper, SSE (`TypedResults.ServerSentEvents` in ASP.NET Core); frontend React Hook Form + Zod, TanStack Table

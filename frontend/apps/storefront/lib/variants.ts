@@ -6,7 +6,7 @@
 
 export type Stock = "inStock" | "low" | "out";
 
-/** The quantity stepper's end for a variant that is not low (spec FR-002a). */
+/** The most pieces of one variant in the bag (007, FR-002a). */
 export const MAX_PER_LINE = 10;
 
 export interface VariantRow {
@@ -96,8 +96,9 @@ export function chooseColor(rows: readonly VariantRow[], selection: Selection, c
   return { colorId, sizeId: keep ? selection.sizeId : null };
 }
 
-/** Where the quantity stepper stops: the low-stock count for a low variant, else 10. */
+/** Where the quantity stepper stops: the low-stock count for a low variant, and never past 10. */
 export function lineLimit(row: VariantRow | undefined) {
   if (!row || row.stock === "out") return 0;
-  return row.stock === "low" && row.lowStockCount ? row.lowStockCount : MAX_PER_LINE;
+  const left = row.stock === "low" && row.lowStockCount ? row.lowStockCount : MAX_PER_LINE;
+  return Math.min(left, MAX_PER_LINE);
 }

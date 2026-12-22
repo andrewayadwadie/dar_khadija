@@ -103,6 +103,87 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cart": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The bag at current prices and stock, newest line first
+         * @description Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise. warnings say what changed since she was last shown the line, with the earlier price or quantity; reading never ends them, POST /cart/seen does.
+         */
+        get: operations["getCart"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Adds pieces of a variant to the bag, checked against current stock
+         * @description 409 OUT_OF_STOCK when the line's new total cannot be filled, with no stock count; 409 CART_LIMIT_QUANTITY over 10 pieces in the line and CART_LIMIT_LINES over 30 lines; 404 PRODUCT_NOT_FOUND for a hidden product or an unknown variant. A refusal leaves the bag as it was.
+         */
+        post: operations["addToCart"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cart/items/{variantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Takes a line out of the bag and answers with the bag; one that is not there is fine */
+        delete: operations["removeCartLine"];
+        options?: never;
+        head?: never;
+        /**
+         * Sets a line's total, checked against current stock, and answers with the bag
+         * @description 404 CART_LINE_NOT_FOUND when the bag has no such line and PRODUCT_NOT_FOUND when its product is hidden now; 409 OUT_OF_STOCK, with no stock count, or CART_LIMIT_QUANTITY over 10 pieces. A refusal leaves the line as it was. A change ends the line's own warnings, except that of a price she was not shown.
+         */
+        patch: operations["updateCartLine"];
+        trace?: never;
+    };
+    "/api/v1/cart/seen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ends the price and quantity warnings of the lines she was shown
+         * @description Send what the bag showed when she closes it. A line whose price or stock has changed again keeps its warnings, and OUT_OF_STOCK and UNAVAILABLE stay. The prices are only compared, never saved or charged. 204 also without a guest cookie, and then no guest is made.
+         */
+        post: operations["markCartSeen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -194,26 +275,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/v1/products/{id}/variants/validate-add": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Approves a bag line's total for a variant against current stock, before the browser saves it
-         * @description lineQuantity is the line's total after the add. 204 approves it. 409 OUT_OF_STOCK refuses it with no stock count; 404 PRODUCT_NOT_FOUND when the product is hidden. Never cached.
-         */
-        post: operations["validateProductAdd"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/products/best-sellers": {
         parameters: {
             query?: never;
@@ -263,6 +324,47 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/favorites": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One page of the shopper's visible favourites, newest first
+         * @description Cards show current prices and availability. Empty without a guest cookie.
+         */
+        get: operations["listFavorites"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/favorites/{productId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Saves a product to the favourites; one already saved keeps its place
+         * @description 404 PRODUCT_NOT_FOUND for a hidden product; 409 FAVORITES_LIMIT over 200.
+         */
+        put: operations["saveFavorite"];
+        post?: never;
+        /** Removes a product from the favourites; one that is not there is fine */
+        delete: operations["removeFavorite"];
         options?: never;
         head?: never;
         patch?: never;
@@ -353,6 +455,46 @@ export interface paths {
          * @description The server counts the results itself. A text that says nothing, or that may be a phone number or an email address, is not kept; the answer is the same.
          */
         post: operations["logSearch"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopper": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The favourites and bag quantities behind the hearts and the header counts, newest first
+         * @description Empty without a guest cookie, and then no guest is made. With one, it is kept for another 30 days. Hidden products are left out of the favourites.
+         */
+        get: operations["getShopper"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/shopper/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Copies the lists an older version of the shop kept in the browser
+         * @description Favourites oldest first, as the browser kept them. The larger of two quantities wins, so sending it again changes nothing. Lines are capped by stock and the limits; unknown, hidden and sold-out ones are dropped without a message.
+         */
+        post: operations["importShopperLists"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1441,6 +1583,20 @@ export interface components {
             /** Format: int32 */
             expiresIn: number;
         };
+        AddedToCart: {
+            /** Format: int32 */
+            variantId: number;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            itemsCount: number;
+        };
+        AddToCart: {
+            /** Format: int32 */
+            variantId: number;
+            /** Format: int32 */
+            quantity: number;
+        };
         AdminDetails: {
             /** Format: int32 */
             id: number;
@@ -1571,6 +1727,47 @@ export interface components {
             lqip: string;
             alt: null | string;
         };
+        CartLineView: {
+            /** Format: int32 */
+            variantId: number;
+            /** Format: int32 */
+            productId: number;
+            slug: string;
+            name: string;
+            image: null | components["schemas"]["CardImage"];
+            color: null | string;
+            size: null | string;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: double */
+            previousUnitPrice: null | number;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: int32 */
+            previousQuantity: null | number;
+            /** Format: int32 */
+            maxQuantity: number;
+            /** Format: double */
+            lineTotal: number;
+            available: boolean;
+            warnings: components["schemas"]["CartWarning"][];
+        };
+        CartShippingView: {
+            /** Format: double */
+            from: null | number;
+            isFree: boolean;
+        };
+        CartView: {
+            lines: components["schemas"]["CartLineView"][];
+            /** Format: int32 */
+            itemsCount: number;
+            /** Format: double */
+            subtotal: number;
+            shipping?: null | components["schemas"]["CartShippingView"];
+            freeShipping?: null | components["schemas"]["FreeShippingProgress"];
+        };
+        /** @enum {unknown} */
+        CartWarning: "PRICE_CHANGED" | "QUANTITY_REDUCED" | "OUT_OF_STOCK" | "UNAVAILABLE";
         CategoryBody: {
             nameAr: null | string;
             nameEn: null | string;
@@ -1743,6 +1940,12 @@ export interface components {
             /** Format: int32 */
             count: number;
         };
+        FreeShippingProgress: {
+            /** Format: double */
+            threshold: number;
+            /** Format: double */
+            remaining: number;
+        };
         GovernorateInput: {
             /** Format: int32 */
             id: number;
@@ -1861,6 +2064,10 @@ export interface components {
         /** Format: binary */
         IFormFile: string;
         IFormFileCollection: components["schemas"]["IFormFile"][];
+        ImportLists: {
+            favorites: number[];
+            cart: components["schemas"]["ShopperLine"][];
+        };
         JoinNewsletter: {
             phone: null | string;
             locale: string;
@@ -1926,6 +2133,9 @@ export interface components {
             sizeCode: null | string;
             /** Format: int32 */
             stockQuantity: number;
+        };
+        MarkCartSeen: {
+            lines: components["schemas"]["SeenLine"][];
         };
         NewRecoveryCodes: {
             recoveryCodes: string[];
@@ -2554,6 +2764,14 @@ export interface components {
         SecuritySettingsView: {
             requireTwoFactorForAdmins: boolean;
         };
+        SeenLine: {
+            /** Format: int32 */
+            variantId: number;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: int32 */
+            quantity: number;
+        };
         SeoDefaults: {
             title: null | string;
             description: null | string;
@@ -2587,6 +2805,16 @@ export interface components {
             savedBy: null | string;
             returnSummaryAr: null | string;
             returnSummaryEn: null | string;
+        };
+        ShopperLine: {
+            /** Format: int32 */
+            variantId: number;
+            /** Format: int32 */
+            quantity: number;
+        };
+        ShopperState: {
+            favorites: number[];
+            cart: components["schemas"]["ShopperLine"][];
         };
         SignInResponse: {
             step: components["schemas"]["SignInStep"];
@@ -2735,6 +2963,12 @@ export interface components {
             /** Format: int32 */
             version: number;
         };
+        UpdateCartLineBody: {
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            unitPrice?: null | number;
+        };
         UpdateContact: {
             brandEmail: null | string;
             addressAr: null | string;
@@ -2784,12 +3018,6 @@ export interface components {
             width: number;
             /** Format: int32 */
             height: number;
-        };
-        ValidateAddBody: {
-            /** Format: int32 */
-            variantId: number;
-            /** Format: int32 */
-            lineQuantity: number;
         };
         VariantAvailabilityView: {
             options: components["schemas"]["VariantOptions"];
@@ -3012,6 +3240,255 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PublicPage"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCart: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    addToCart: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AddToCart"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AddedToCart"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeCartLine: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                variantId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateCartLine: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                variantId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCartLineBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    markCartSeen: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarkCartSeen"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Error */
@@ -3317,66 +3794,6 @@ export interface operations {
             };
         };
     };
-    validateProductAdd: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: number;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ValidateAddBody"];
-            };
-        };
-        responses: {
-            /** @description No Content */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Bad Request */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Not Found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Conflict */
-            409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["ProblemDetails"];
-                };
-            };
-            /** @description Error */
-            default: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problem"];
-                };
-            };
-        };
-    };
     listBestSellers: {
         parameters: {
             query?: {
@@ -3500,6 +3917,162 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listFavorites: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+                page?: number;
+                /** @description From 1 to 48 products. */
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfProductCardView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeFavorite: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3780,6 +4353,95 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getShopper: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopperState"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    importShopperLists: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImportLists"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ShopperState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Error */

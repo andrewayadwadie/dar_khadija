@@ -19,7 +19,7 @@ namespace DarKhadija.Api.IntegrationTests.Search;
 /// </summary>
 public sealed class SearchSpeedTests(Backing backing, ITestOutputHelper output)
 {
-    private const int Products = 20_000;
+    internal const int Products = 20_000;
 
     private static ParallelOptions AFewAtATime => new() { MaxDegreeOfParallelism = 3, CancellationToken = Token };
 
@@ -175,12 +175,15 @@ public sealed class SearchSpeedTests(Backing backing, ITestOutputHelper output)
     private static string Name(int n, string[] syllables) =>
         syllables[n % 13] + syllables[n / 13 % 13] + syllables[n / 169 % 13];
 
-    private sealed record Named(int Id, string Slug);
+    internal sealed record Named(int Id, string Slug);
 
-    private sealed record Shop(IReadOnlyList<Named> Types, IReadOnlyList<Named> Colors, IReadOnlyList<Named> Sizes);
+    internal sealed record Shop(IReadOnlyList<Named> Types, IReadOnlyList<Named> Colors, IReadOnlyList<Named> Sizes);
 
-    /// <summary>Straight into the database and without the audit log: 20,000 saves through the API would take an hour.</summary>
-    private static async Task<Shop> FillAsync(AdminApi api, Browser owner)
+    /// <summary>
+    /// Straight into the database and without the audit log: 20,000 saves through the API would take an hour. The speed test of the bag
+    /// fills its shop with it too.
+    /// </summary>
+    internal static async Task<Shop> FillAsync(AdminApi api, Browser owner)
     {
         var categories = new List<int>();
         for (var main = 0; main < 6; main++)

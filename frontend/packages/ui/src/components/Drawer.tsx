@@ -19,7 +19,10 @@ const sides = {
   end: "ms-auto [--off:100%] rtl:[--off:-100%]",
 };
 
-/** A native modal dialog: the browser traps the focus, closes it with Escape and gives focus back. */
+/**
+ * A native modal dialog: the browser traps the focus, closes it with Escape and gives focus back.
+ * It slides in; under reduced motion it only fades.
+ */
 export function Drawer({ open, onClose, label, side = "end", className, children }: DrawerProps) {
   const dialog = useDialog(open, onClose);
   const bottom = side === "bottom";
@@ -29,11 +32,11 @@ export function Drawer({ open, onClose, label, side = "end", className, children
       {...dialog}
       aria-label={label}
       className={cx(
-        "w-full bg-surface-raised text-ink shadow-xl transition-[translate,display,overlay] transition-discrete duration-drawer ease-out motion-reduce:transition-none",
+        "w-full bg-surface-raised text-ink shadow-xl transition-[opacity,translate,display,overlay] transition-discrete duration-drawer ease-out motion-reduce:opacity-0 motion-reduce:duration-fast motion-reduce:open:opacity-100 motion-reduce:starting:open:opacity-0",
         bottom
-          ? "inset-x-0 top-auto bottom-0 mx-auto mt-auto max-h-[85dvh] max-w-drawer translate-y-full rounded-t-lg pb-[env(safe-area-inset-bottom)] open:translate-y-0 starting:open:translate-y-full"
+          ? "inset-x-0 top-auto bottom-0 mx-auto mt-auto max-h-[85dvh] max-w-drawer motion-safe:translate-y-full rounded-t-lg pb-[env(safe-area-inset-bottom)] motion-safe:open:translate-y-0 motion-safe:starting:open:translate-y-full"
           : cx(
-              "my-0 h-dvh max-h-none max-w-drawer translate-x-(--off) open:translate-x-0 starting:open:translate-x-(--off)",
+              "my-0 h-dvh max-h-none max-w-drawer motion-safe:translate-x-(--off) motion-safe:open:translate-x-0 motion-safe:starting:open:translate-x-(--off)",
               sides[side],
             ),
         className,

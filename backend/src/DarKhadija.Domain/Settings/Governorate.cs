@@ -92,10 +92,13 @@ public sealed class Governorate : AuditableEntity<int>, IAudited, IOrdered
             return SettingsErrors.GovernorateNotServed;
         }
 
-        return freeShippingThreshold is not null && subtotalAfterDiscounts.Amount >= freeShippingThreshold.Amount
+        return ReachesFreeShipping(subtotalAfterDiscounts.Amount, freeShippingThreshold)
             ? Money.Create(0).Value
             : ShippingFee;
     }
+
+    internal static bool ReachesFreeShipping(decimal subtotalAfterDiscounts, Money? threshold) =>
+        threshold is not null && subtotalAfterDiscounts >= threshold.Amount;
 
     public void MoveTo(int position) => DisplayOrder = position;
 

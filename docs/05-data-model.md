@@ -36,9 +36,9 @@ As built in 004 (20 Dec 2026).
 
 **RefreshToken** — Id, CustomerId? / AdminUserId?, TokenHash, ExpiresAt, RevokedAt?, ReplacedByTokenHash?, CreatedByIp, UserAgent
 
-**Favorite** — CustomerId, ProductId, CreatedAt (PK CustomerId+ProductId). Guests: Redis set.
+**Favorite** (010) — CustomerId, ProductId, CreatedAt (PK CustomerId+ProductId). Guests (009): Redis sorted set `guest:{id}:fav`, productId scored by the time it was saved.
 
-**Cart** — Id, CustomerId (unique), CouponCode? · **CartItem** — Id, CartId, VariantId, Quantity, AddedAt. Guests: Redis hash (`_coupon` field holds the applied coupon code).
+**Cart** (010) — Id, CustomerId (unique), CouponCode? (012), UpdatedAt · **CartItem** (010) — Id, CartId, VariantId, Quantity, PriceSeen, AddedAt; unique (CartId, VariantId). `PriceSeen` is the price she was last shown; it is only compared with the current price to notice a change, never charged. Guests (009): Redis hash `guest:{id}:cart`, variantId → `quantity|priceSeen|addedAt` (the `_coupon` field is reserved for the applied coupon code, 012).
 
 OTP codes live in Redis only (no table).
 

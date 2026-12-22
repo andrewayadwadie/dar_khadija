@@ -1,3 +1,4 @@
+import { LocaleProvider } from "@dar-khadija/ui";
 import { act, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -5,6 +6,7 @@ import { NuqsTestingAdapter } from "nuqs/adapters/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ar from "../../../../../../../../packages/i18n/src/messages/ar.json";
 import en from "../../../../../../../../packages/i18n/src/messages/en.json";
+import { fakeShopApi, refusals } from "@/lib/shop/fakeShopApi";
 import { ShopProvider } from "@/lib/shop/ShopProvider";
 import type { VariantRow } from "@/lib/variants";
 import { AddToBag } from "./AddToBag";
@@ -32,6 +34,7 @@ const rows: VariantRow[] = [
 type Entry = Pick<IntersectionObserverEntry, "isIntersecting"> & {
   boundingClientRect: Pick<DOMRect, "top" | "bottom">;
 };
+let shop: ReturnType<typeof fakeShopApi>;
 let report: ((entry: Entry) => void) | undefined;
 let watched: Element | undefined;
 let options: IntersectionObserverInit | undefined;
@@ -73,14 +76,16 @@ function show({
       locale={locale}
       timeZone="Africa/Cairo"
     >
-      <NuqsTestingAdapter hasMemory searchParams={search}>
-        <ShopProvider>
-          <ProductSelectionProvider productId={7} colors={colors} sizes={sizes} rows={options}>
-            <VariantSelector locale={locale} />
-            <AddToBag price={{ locale, amount: 1295, compareAt: 1650 }} />
-          </ProductSelectionProvider>
-        </ShopProvider>
-      </NuqsTestingAdapter>
+      <LocaleProvider locale={locale}>
+        <NuqsTestingAdapter hasMemory searchParams={search}>
+          <ShopProvider>
+            <ProductSelectionProvider productId={7} colors={colors} sizes={sizes} rows={options}>
+              <VariantSelector locale={locale} />
+              <AddToBag price={{ locale, amount: 1295, compareAt: 1650 }} />
+            </ProductSelectionProvider>
+          </ShopProvider>
+        </NuqsTestingAdapter>
+      </LocaleProvider>
     </NextIntlClientProvider>,
   );
 }
@@ -94,7 +99,7 @@ const bar = (name = "Quick add to bag") => {
 const barButton = (name = "Quick add to bag") => within(bar(name)).getByRole("button");
 
 beforeEach(() => {
-  localStorage.clear();
+  shop = fakeShopApi();
   report = undefined;
   watched = undefined;
   options = undefined;
@@ -106,7 +111,10 @@ beforeEach(() => {
   }));
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
 it("slides up once the main button scrolls past and hides when it comes back", () => {
   show({ search: "?color=2&size=M" });
@@ -147,15 +155,35 @@ it("shows the price and the button in Arabic", () => {
 });
 
 it("adds the chosen variant through the same action as the main button", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => new Response(null, { status: 204 })),
-  );
   show({ search: "?color=2&size=M" });
   scrolledPast();
   await userEvent.click(barButton());
   expect(await screen.findByText("Added to your bag")).toBeInTheDocument();
-  expect(JSON.parse(localStorage.getItem("dk-shop") ?? "{}").cart).toEqual({ 202: 1 });
+  expect([...shop.saved.cart]).toEqual([[202, 1]]);
+});
+
+it.each([
+  [refusals.outOfStock, "We can't add that many right now. Try fewer"],
+  [refusals.lineFull, "Your bag can hold up to 10 of each option"],
+  [refusals.cartFull, "Your bag is full. Remove an item to add another"],
+  ["offline", "Could not add to your bag. Try again"],
+] as const)("says once why nothing was added (%o)", async (refusal, message) => {
+  shop.refuse("POST /cart/items", refusal);
+  show({ search: "?color=2&size=M" });
+  scrolledPast();
+  await userEvent.click(barButton());
+  expect(await screen.findByText(message)).toBeVisible();
+  expect(shop.saved.cart.size).toBe(0);
+  expect(barButton()).toBeEnabled();
+});
+
+it("explains that the bag needs cookies", async () => {
+  vi.spyOn(navigator, "cookieEnabled", "get").mockReturnValue(false);
+  show({ search: "?color=2&size=M" });
+  scrolledPast();
+  await userEvent.click(barButton());
+  expect(await screen.findByText(/^The bag and favourites need cookies/)).toBeVisible();
+  expect(shop.calls).toEqual([]);
 });
 
 it("scrolls to the size picker and highlights it when no size is chosen", async () => {

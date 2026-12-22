@@ -37,6 +37,43 @@ internal sealed class CatalogSetup(Browser owner, int categoryId, int productTyp
         return (await owner.PostAsync($"/products/{Id(product)}/publish")).Ok().Json;
     }
 
+    /// <summary>A published product with one choice and this many pieces.</summary>
+    public async Task<(int Product, int Variant)> StockedAsync(int stock, string nameEn = "Evening dress")
+    {
+        var product = await PublishedAsync(Body(nameEn));
+        var variant = Id(product.GetProperty("variants")[0]);
+        await AdjustStockAsync(variant, stock);
+        return (Id(product), variant);
+    }
+
+    public async Task AdjustStockAsync(int variant, int change)
+    {
+        if (change != 0)
+        {
+            (await owner.PostAsync($"/variants/{variant}/stock-adjust", new { change, reason = "Correction", note = (string?)null })).Ok();
+        }
+    }
+
+    /// <summary>
+    /// A published product with one colour in three sizes: 8 pieces on sale, 8 pieces switched off, and 8 pieces
+    /// taken out of the matrix.
+    /// </summary>
+    public async Task<(int Product, int OnSale, int Off, int Retired)> MixedAsync()
+    {
+        var product = await CreateWithPictureAsync();
+        var color = await LookupAsync("colors");
+        int[] sizes = [await LookupAsync("sizes"), await LookupAsync("sizes", 1), await LookupAsync("sizes", 2)];
+        var first = (await owner.PutAsync($"/products/{Id(product)}/variants", new VariantsBody(
+            Version(product), [color], sizes,
+            [new(color, sizes[0], 8), new(color, sizes[1], 8, IsActive: false), new(color, sizes[2], 8)]))).Ok().Json;
+        var variants = first.GetProperty("variants").EnumerateArray()
+            .ToDictionary(row => row.GetProperty("sizeId").GetInt32(), Id);
+        (await owner.PutAsync($"/products/{Id(product)}/variants", new VariantsBody(
+            Version(first), [color], sizes[..2], [new(color, sizes[0], 8), new(color, sizes[1], 8, IsActive: false)]))).Ok();
+        (await owner.PostAsync($"/products/{Id(product)}/publish")).Ok();
+        return (Id(product), variants[sizes[0]], variants[sizes[1]], variants[sizes[2]]);
+    }
+
     public static int Id(JsonElement item) => item.GetProperty("id").GetInt32();
 
     public static string Version(JsonElement product) => product.GetProperty("rowVersion").GetString()!;

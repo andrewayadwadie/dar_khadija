@@ -3,13 +3,16 @@ using DarKhadija.Api.Commands;
 using DarKhadija.Api.Endpoints;
 using DarKhadija.Api.Middleware;
 using DarKhadija.Api.OpenApi;
+using DarKhadija.Api.Shopping;
 using DarKhadija.Application;
+using DarKhadija.Application.Abstractions;
 using DarKhadija.Infrastructure;
 using Microsoft.AspNetCore.Cors.Infrastructure;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
 using Scalar.AspNetCore;
 using Serilog;
+using IPNetwork = System.Net.IPNetwork;
 
 var builder = WebApplication.CreateBuilder(args);
 builder.WebHost.ConfigureKestrel(options => options.AddServerHeader = false);
@@ -27,6 +30,7 @@ if (builder.Environment.IsDevelopment())
 }
 
 builder.Services.AddAdminAuth();
+builder.Services.AddScoped<IShopper, GuestCookie>();
 builder.Services.AddApiOpenApi();
 builder.Services.AddRateLimiter(options =>
 {
@@ -36,7 +40,19 @@ builder.Services.AddRateLimiter(options =>
 });
 builder.Services.AddResponseCompression();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
-    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto);
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+
+    // Proxies on this machine are always believed; these are the host's. Every limit per address needs them.
+    if (builder.Configuration.GetSection("ForwardedHeaders:TrustedNetworks").Get<string[]>() is { Length: > 0 } networks)
+    {
+        options.ForwardLimit = null; // A request may pass several; the first address not in the list is the caller.
+        foreach (var network in networks)
+        {
+            options.KnownIPNetworks.Add(IPNetwork.Parse(network));
+        }
+    }
+});
 builder.Services.AddCors(options =>
 {
     options.AddDefaultPolicy(policy => Allow(policy, "Cors:Origins"));

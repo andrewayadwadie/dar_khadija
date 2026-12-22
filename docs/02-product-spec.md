@@ -45,7 +45,7 @@ From the card the shopper can:
 - see the product's star rating (show only when ≥ 3 ratings, per design system).
 - **[S]** Badges: New, Sale −x%, Best seller, Low stock, Sold out (max two on the image).
 - **[S]** Colour dots (up to 4).
-- Built in 006: one product with a single choice goes straight to the bag; one with sizes or colours opens the picker (a bottom sheet on touch screens, a popover on desktop) that shows only active choices and refuses sold-out ones. Availability is checked again on the server just before adding. A sold-out card offers "Notify me" (a link to the product page until that feature exists). Until 009 the heart and the bag are kept in the browser (see §2.6). Low stock is the product's total stock, shown only while above 0 and below the low-stock setting, and that count is the only stock number a shopper ever sees.
+- Built in 006: one product with a single choice goes straight to the bag; one with sizes or colours opens the picker (a bottom sheet on touch screens, a popover on desktop) that shows only active choices and refuses sold-out ones. The server checks stock as part of the add itself. A sold-out card offers "Notify me" (a link to the product page until that feature exists). The heart and the bag are kept on the server (see §2.6). Low stock is the product's total stock, shown only while above 0 and below the low-stock setting, and that count is the only stock number a shopper ever sees.
 
 ### 2.4 Product page **[A]**
 
@@ -53,7 +53,7 @@ Feature 007 delivers the localized, server-rendered page at `/{locale}/p/{slug}`
 
 - Show the name, description, price with compare-at price and discount, favourite, and a primary Add to bag action. Show the rating average and count from 3 ratings. Checkout adds Buy now in 011, the rating form and storage arrive in 013, and the WhatsApp back-in-stock alert arrives in 016.
 - Show product and colour × size availability. Unavailable choices stay visible and are marked and announced as unavailable. Show a warning such as "بقي ٣ قطع فقط / Only 3 left" only when the selected variant has between 1 and the configured threshold minus 1 pieces (default threshold 5). Before selection, show the overall In stock or Sold out status. A fully sold-out product has a disabled Sold out action.
-- Cap the quantity stepper at the disclosed low-stock count, or at 10 for normal stock. The page refreshes its display from the availability API. Before the page or card quick add changes the temporary browser bag, the server approves the resulting total for that variant against live stock and the applicable line limit. A refusal leaves the bag as it was and returns an error code without a stock count. The cart (009) and checkout (011) recheck stock independently.
+- Cap the quantity stepper at the disclosed low-stock count, or at 10 for normal stock. The page refreshes its display from the availability API. Every add, from the page or from a card, is checked by the server against live stock and the line limit as it is saved (009). A refusal leaves the bag as it was and returns an error code without a stock count. The bag checks stock again whenever it is read, and checkout (011) when the order is placed.
 - The gallery displays colour-linked photos, thumbnails, desktop hover zoom, mobile swipe, full-screen pinch/zoom and an optional final video. Colours without linked photos show the full gallery.
 - Details include the description, fabric, care, fit and model information. Size & fit includes the size guide, also available in a drawer beside the size picker. Delivery & returns shows the delivery estimate and the Owner's optional summary for the page language. Link to the full policy when it is published. The Owner can save, reopen and clear either summary independently in dashboard Shipping.
 - Localized tags appear as read-only chips in 007. Feature 008 links each chip to `/{locale}/search?tag={slug}` and filters results by that exact tag.
@@ -75,12 +75,17 @@ Feature 007 delivers the localized, server-rendered page at `/{locale}/p/{slug}`
 - Applied filters show as removable chips; filters and sort live in the URL query so links are shareable.
 
 ### 2.6 Favourites and cart **[A]**
-- Everyone (guest or logged-in) has favourites and a cart.
-- Guests are identified by a `guest_id` cookie (HttpOnly, 30-day sliding). Guest favourites and cart live in **Redis** (TTL 30 days).
-- **[S]** On login/registration, guest favourites and cart **merge** into the customer's (quantities added, capped by stock). Logged-in carts and favourites are persisted in SQL Server with Redis as cache.
-- Cart shows price changes and stock problems before checkout ("This size is no longer available").
-- Until 009 (decided in 006 clarify, 21 Dec 2026): favourites and the cart live in the shopper's browser (`localStorage`) behind the storefront's shop store interface; 009 swaps in the API above and hands the browser copy over once.
+- Everyone (guest or logged-in) has favourites and a cart. Guests get them in 009, customer accounts in 010.
+- Guests are identified by a `guest_id` cookie (HttpOnly, 30-day sliding), set by the first add or heart. Guest favourites and cart live in **Redis** (TTL 30 days).
+- Limits: 30 different lines, 10 pieces in a line and 200 favourites. Reaching one is explained in a message.
+- **[S]** (010) On login/registration, guest favourites and cart **merge** into the customer's (quantities added, capped by stock and the limits). Logged-in carts and favourites are kept in SQL Server. After logout she starts with a new, empty guest bag.
+- The bag opens as a drawer from the header's bag icon and as a page (`/cart`). An add never opens the drawer by itself.
+- The bag always shows current prices and stock. What changed since she added a line is said on that line: the price changed, the quantity was reduced to what is left, it sold out, or it is no longer available. Sold-out and unavailable lines leave the subtotal and can only be removed. A notice stays until she closes the drawer, leaves the bag page or changes the line.
+- A reduced quantity is the one place, besides the low-stock count, where a shopper may learn how many are left. A refused add or increase never says.
+- The bag shows a subtotal and no grand total until checkout (011). Shipping says "from" the lowest fee of an active governorate, "Free" from the free-shipping threshold, or "Calculated at checkout" when no governorate is active.
 - **[S]** Free-shipping progress alert in cart ("أضيفي ٢٠٠ ج.م للشحن المجاني").
+- When the browser blocks cookies nothing is saved, and a message explains that the bag and favourites need cookies. Browsing still works.
+- The favourites and bag that 006 kept in the browser are copied to the server once, checked against stock, and then removed from the browser.
 
 ### 2.7 Customer accounts **[A]**
 Registration fields: **full name, phone number (verified by WhatsApp OTP), date of birth, gender (male/female), email (optional).**

@@ -142,12 +142,12 @@ public sealed class SearchRateLimitTests : IAsyncLifetime
         request.Headers.Add(Browser.AddressHeader, from);
         if (shopper is not null)
         {
-            request.Headers.Add(SearchRateLimit.ShopperAddressHeader, shopper);
+            request.Headers.Add(ShopperAddress.AddressHeader, shopper);
         }
 
         if (secret is not null)
         {
-            request.Headers.Add(SearchRateLimit.SecretHeader, secret);
+            request.Headers.Add(ShopperAddress.SecretHeader, secret);
         }
 
         return await _client.SendAsync(request, TestContext.Current.CancellationToken);

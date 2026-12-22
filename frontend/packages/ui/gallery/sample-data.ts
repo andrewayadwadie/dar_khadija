@@ -122,6 +122,16 @@ const ar = {
   stickyBar: { label: "إضافة سريعة إلى الحقيبة", show: "اعرضي الشريط", hide: "أخفي الشريط" },
   variant: "وردي، مقاس M",
   cartNote: "باقي قطعتين بس",
+  cartChanged: [
+    "تغيّر السعر: ١٬١٠٠ ج.م للقطعة بدلًا من ١٬٢٠٠ ج.م",
+    "قلّلنا الكمية من ٢ إلى ١، فهذا كل ما بقي",
+  ],
+  cartGone: "لم يعد متاحًا",
+  shippingProgress: {
+    label: "التقدّم نحو الشحن المجاني",
+    remaining: (amount: string) => `أضيفي ${amount} للشحن المجاني`,
+    reached: "شحنكِ مجاني",
+  },
   summary: { subtotal: "المجموع", discount: "الخصم", delivery: "الشحن", free: "مجاني" },
   summaryNote: "الدفع عند الاستلام",
   coupon: "كود الخصم",
@@ -261,6 +271,16 @@ const en: Sample = {
   stickyBar: { label: "Quick add to bag", show: "Show the bar", hide: "Hide the bar" },
   variant: "Pink, size M",
   cartNote: "Only two left",
+  cartChanged: [
+    "Price changed: 1,100 EGP each, it was 1,200 EGP",
+    "Quantity lowered from 2 to 1, which is all that is left",
+  ],
+  cartGone: "No longer available",
+  shippingProgress: {
+    label: "Free shipping progress",
+    remaining: (amount: string) => `Add ${amount} more for free shipping`,
+    reached: "Your shipping is free",
+  },
   summary: { subtotal: "Subtotal", discount: "Discount", delivery: "Delivery", free: "Free" },
   summaryNote: "Cash on delivery",
   coupon: "Coupon code",

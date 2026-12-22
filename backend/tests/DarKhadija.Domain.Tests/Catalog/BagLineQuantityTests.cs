@@ -19,7 +19,8 @@ public sealed class BagLineQuantityTests
     [InlineData(5, 5, 10)]
     [InlineData(6, 5, 10)]
     [InlineData(40, 5, 10)]
-    [InlineData(15, 20, 15)]
+    [InlineData(9, 20, 9)]
+    [InlineData(15, 20, 10)]
     [InlineData(25, 20, 10)]
     public void The_line_limit_is_the_low_stock_count_when_low_and_ten_otherwise(int stock, int threshold, int limit) =>
         Assert.Equal(limit, BagLineQuantity.Limit(Variant(stock), threshold));
@@ -40,7 +41,7 @@ public sealed class BagLineQuantityTests
     [InlineData(3, 5, 4)]
     [InlineData(40, 5, 11)]
     [InlineData(6, 5, 7)]
-    [InlineData(15, 20, 16)]
+    [InlineData(15, 20, 11)]
     [InlineData(25, 20, 11)]
     public void A_total_beyond_the_stock_or_the_line_limit_is_refused(int stock, int threshold, int total) =>
         Assert.Equal("OUT_OF_STOCK", BagLineQuantity.Check(Variant(stock), threshold, total).Error.Code);

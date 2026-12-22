@@ -41,6 +41,9 @@ public static class DependencyInjection
         services.AddScoped<ISearchService, SqlSearchService>();
         services.AddScoped<INewsletterSubscriptions, Newsletter.NewsletterSubscriptions>();
         services.AddSingleton<INewsletterRateLimit, Newsletter.NewsletterRateLimit>();
+        services.AddSingleton<ICartStore, Shopping.RedisCartStore>();
+        services.AddSingleton<IFavoritesStore, Shopping.RedisFavoritesStore>();
+        services.AddSingleton<INewGuestLimit, Shopping.NewGuestLimit>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: HealthTimeout)
@@ -135,6 +138,9 @@ public static class DependencyInjection
 
             // Otherwise each command waits 5 seconds while Redis is down, and signing in waits with it.
             options.BacklogPolicy = BacklogPolicy.FailFast;
+
+            // Its exceptions are logged, and a key can name a guest, whose id opens her bag.
+            options.IncludeDetailInExceptions = false;
             return ConnectionMultiplexer.Connect(options);
         });
 

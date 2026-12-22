@@ -78,3 +78,4 @@ On her profile she sees every device signed in to her account, with browser, IP 
 ## Assumptions
 - WhatsApp templates approved by Meta before launch (utility category for order updates).
 - Hosting is chosen at the end of the project, before this feature starts (ROADMAP decision 8); the deployment part is finalised then.
+- Launch requirement from 009: the API's `ForwardedHeaders:TrustedNetworks` MUST name the host's proxies, and it must be checked on the deployed site that two shoppers have different addresses. Otherwise every shopper shares one limit for new bags, newsletter joins and searches.

@@ -12,6 +12,7 @@ import {
   DataTable,
   type DataTableColumn,
   Drawer,
+  FreeShippingProgress,
   IconButton,
   OrderSummary,
   Price,
@@ -268,8 +269,14 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
       <Example name="CartItem">
         <CartItem {...dress} price={1295} compareAt={1650} variant={text.variant} />
         <CartItem {...bag} price={890} image={pattern} max={2} note={text.cartNote} />
+        <CartItem {...dress} price={1295} variant={text.variant} quantity={2} busy />
+        <CartItem {...dress} price={1100} variant={text.variant} note={text.cartChanged} />
+        <CartItem {...bag} price={890} image={pattern} unavailable note={text.cartGone} />
       </Example>
-      <Example name="OrderSummary">
+      <Example name="OrderSummary" className="grid gap-6 md:grid-cols-2">
+        <div className="max-w-drawer">
+          <OrderSummary lines={[{ label: text.summary.subtotal, value: 2185 }]} />
+        </div>
         <div className="max-w-drawer">
           <OrderSummary
             lines={[
@@ -278,6 +285,7 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
               { label: text.summary.delivery, value: text.summary.free, tone: "success" },
             ]}
             total={1985}
+            onCheckout={() => {}}
             note={text.summaryNote}
             promo={
               <div className="flex items-end gap-2">
@@ -289,6 +297,20 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
             }
           />
         </div>
+      </Example>
+      <Example name="FreeShippingProgress" className="grid max-w-drawer gap-4">
+        <FreeShippingProgress
+          threshold={1500}
+          remaining={200}
+          label={text.shippingProgress.label}
+          message={text.shippingProgress.remaining(money(200))}
+        />
+        <FreeShippingProgress
+          threshold={1500}
+          remaining={0}
+          label={text.shippingProgress.label}
+          message={text.shippingProgress.reached}
+        />
       </Example>
       <Example name="DataTable" className="grid grid-cols-1 gap-6">
         <DataTable {...table} caption={text.table.caption} rows={sales} />

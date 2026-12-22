@@ -1,7 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CartItem } from "./CartItem";
+import { FreeShippingProgress } from "./FreeShippingProgress";
 import { OrderSummary } from "./OrderSummary";
 import { ProductCard } from "./ProductCard";
 
@@ -137,6 +138,69 @@ describe("CartItem", () => {
   });
 });
 
+describe("CartItem in the bag", () => {
+  const line = { name: "فستان", price: 500, quantity: 2, onQuantity: vi.fn(), onRemove: vi.fn() };
+  afterEach(() => vi.clearAllMocks());
+
+  it("leads to the product by its name; the picture adds no second stop", () => {
+    render(<CartItem {...line} href="/ar/p/dress" />);
+    expect(screen.getByRole("link")).toHaveAccessibleName("فستان");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/ar/p/dress");
+    const picture = document.querySelector('a[aria-hidden="true"]');
+    expect(picture).toHaveAttribute("href", "/ar/p/dress");
+    expect(picture).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("takes no presses while it is busy, and keeps the focus", async () => {
+    const { rerender } = render(<CartItem {...line} />);
+    const remove = screen.getByRole("button", { name: "إزالة فستان" });
+    await userEvent.click(remove);
+    expect(line.onRemove).toHaveBeenCalledOnce();
+    rerender(<CartItem {...line} busy />);
+    expect(remove).toHaveFocus();
+    await userEvent.click(remove);
+    await userEvent.click(screen.getByRole("button", { name: "زيادة" }));
+    expect(line.onRemove).toHaveBeenCalledOnce();
+    expect(line.onQuantity).not.toHaveBeenCalled();
+    expect(remove.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("that cannot be bought any more has no stepper and no price, only Remove", async () => {
+    render(<CartItem {...line} unavailable note="لم يعد متاحًا" />);
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByText(/ج\.م/)).toBeNull();
+    expect(screen.getByText("لم يعد متاحًا")).toBeVisible();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "إزالة فستان" }));
+    expect(line.onRemove).toHaveBeenCalledOnce();
+  });
+});
+
+it("CartItem shows several notes under each other, and nothing for none", () => {
+  const { rerender } = render(
+    <CartItem name="فستان" price={500} note={["تغيّر السعر", "قلّت الكمية"]} />,
+  );
+  expect(screen.getByText("تغيّر السعر").tagName).toBe("P");
+  expect(screen.getByText("قلّت الكمية")).toBeVisible();
+  rerender(<CartItem name="فستان" price={500} note={[]} />);
+  expect(document.querySelector(".text-warning")).toBeNull();
+});
+
+it("OrderSummary shows no total and no button that it was not given", () => {
+  render(<OrderSummary lines={[{ label: "المجموع الفرعي", value: 2590 }]} />);
+  expect(screen.getAllByRole("definition")).toHaveLength(1);
+  expect(screen.queryByText("الإجمالي")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("OrderSummary dims its numbers while the server works them out again", () => {
+  render(<OrderSummary lines={[{ label: "المجموع الفرعي", value: 2590 }]} busy />);
+  expect(screen.getByRole("definition").closest("[aria-busy]")).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
+});
+
 it("OrderSummary formats its lines and has one main button", async () => {
   const onCheckout = vi.fn();
   render(
@@ -159,4 +223,29 @@ it("OrderSummary formats its lines and has one main button", async () => {
   ]);
   await userEvent.click(screen.getByRole("button", { name: "إتمام الشراء" }));
   expect(onCheckout).toHaveBeenCalledOnce();
+});
+
+describe("FreeShippingProgress", () => {
+  const label = "التقدّم نحو الشحن المجاني";
+
+  it("names the progress bar and announces how much is left", () => {
+    const message = "أضيفي ٢٠٠ ج.م للشحن المجاني";
+    render(
+      <FreeShippingProgress threshold={1500} remaining={200} label={label} message={message} />,
+    );
+
+    const bar = screen.getByRole("progressbar", { name: label });
+    expect(bar).toHaveAttribute("value", "1300");
+    expect(bar).toHaveAttribute("max", "1500");
+    expect(bar).toHaveAttribute("aria-valuetext", message);
+    expect(screen.getByText(message)).toBeVisible();
+  });
+
+  it("shows only the reached message once shipping is free", () => {
+    const message = "شحنكِ مجاني";
+    render(<FreeShippingProgress threshold={1500} remaining={0} label={label} message={message} />);
+
+    expect(screen.getByText(message)).toBeVisible();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
 });

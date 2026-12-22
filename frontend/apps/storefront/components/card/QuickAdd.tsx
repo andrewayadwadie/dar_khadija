@@ -8,10 +8,11 @@ import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAddToCart } from "@/lib/shop/ShopProvider";
+import type { AddOutcome } from "@/lib/shop/shopStore";
 import { type Flight, FlyToBag, flightFrom } from "../FlyToBag";
 import { variantAvailability, VariantPickerSheet } from "../variant-picker/VariantPickerSheet";
 
-interface QuickAddProps {
+export interface QuickAddProps {
   id: number;
   locale: Locale;
   price: number;
@@ -20,7 +21,21 @@ interface QuickAddProps {
   inStock: boolean;
   hasVariants: boolean;
   defaultVariantId: number | null;
+  /** A labelled button also stays labelled on touch screens. */
+  label?: string;
+  disabled?: boolean;
+  onAdded?: () => void;
 }
+
+type Message = "soldOutNow" | "limitReached" | "loadError" | "bagFull" | "noCookies";
+
+/** The outcomes that explain themselves. The others depend on what is in stock now. */
+const messages: Partial<Record<AddOutcome, Message>> = {
+  failed: "loadError",
+  lineFull: "limitReached",
+  full: "bagFull",
+  noCookies: "noCookies",
+};
 
 export function QuickAdd({
   id,
@@ -31,6 +46,9 @@ export function QuickAdd({
   inStock,
   hasVariants,
   defaultVariantId,
+  label,
+  disabled,
+  onAdded,
 }: QuickAddProps) {
   const t = useTranslations("storefront.quickAdd");
   const touch = useTouchControls();
@@ -41,7 +59,7 @@ export function QuickAdd({
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState<"unopened" | "open" | "closed">("unopened");
-  const [message, setMessage] = useState<"soldOutNow" | "limitReached" | "loadError" | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
   const open = picker === "open";
   const finishFlight = useCallback(() => setFlight(null), []);
@@ -64,8 +82,9 @@ export function QuickAdd({
       if (outcome === "added") {
         setFlight(thumbnail);
         if (open) setPicker("closed");
-      } else if (outcome === "failed") {
-        setMessage("loadError");
+        onAdded?.();
+      } else if (messages[outcome]) {
+        setMessage(messages[outcome]);
       } else {
         // Refused: sold out since the sheet opened, or the line already holds the most allowed.
         const current = await queryClient
@@ -81,6 +100,7 @@ export function QuickAdd({
   }
 
   function trigger() {
+    if (pending.current || disabled) return;
     if (hasVariants) setPicker(open ? "closed" : "open");
     else if (defaultVariantId !== null) void addChecked(defaultVariantId);
   }
@@ -106,15 +126,17 @@ export function QuickAdd({
     "aria-haspopup": hasVariants ? ("dialog" as const) : undefined,
     "aria-expanded": hasVariants ? open : undefined,
   };
+  const iconOnly = touch && !label;
   return (
     <>
-      <div ref={anchor} className={touch ? "pointer-events-auto" : "pointer-events-auto w-full"}>
-        {touch ? (
+      <div ref={anchor} className={iconOnly ? "pointer-events-auto" : "pointer-events-auto w-full"}>
+        {iconOnly ? (
           <IconButton
             icon="bag"
             variant="soft"
             size="sm"
             label={t("addToBag")}
+            disabled={disabled}
             aria-busy={busy}
             onClick={trigger}
             {...dialogProps}
@@ -125,12 +147,13 @@ export function QuickAdd({
             block
             size="sm"
             loading={busy && !open}
-            iconStart="bag"
+            disabled={disabled}
+            iconStart={touch ? undefined : "bag"}
             onClick={trigger}
             {...dialogProps}
-            className="gap-1 px-2 [@media(hover:none)]:hidden"
+            className={label ? "gap-1 px-2" : "gap-1 px-2 [@media(hover:none)]:hidden"}
           >
-            {t("addToBag")}
+            {label ?? t("addToBag")}
           </Button>
         )}
       </div>

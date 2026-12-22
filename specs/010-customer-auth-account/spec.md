@@ -23,6 +23,16 @@ She taps "تسجيل الدخول / Sign in", enters her Egyptian mobile number,
 
 ---
 
+### User Story 1a - Lists follow her when she logs in (Priority: P1, moved from 009)
+When she logs in or registers, her guest bag and favourites merge into her account and from then on are saved to her account on any device.
+
+**Acceptance Scenarios**:
+1. **Given** guest bag has variant A×1 and account bag has A×2 and B×1, **When** she logs in, **Then** the bag is A×3 (capped by stock) and B×1.
+2. **Given** guest favourites X, Y and account favourites Y, Z, **When** she logs in, **Then** favourites are X, Y, Z.
+3. **Given** she logs out, **When** she continues browsing, **Then** she has a fresh, empty guest bag (the account bag is not shown).
+
+---
+
 ### User Story 2 - Returning customer signs in (Priority: P1)
 Same phone + OTP flow; existing customers skip the profile step. She stays signed in for 30 days on that device unless she logs out.
 
@@ -58,7 +68,8 @@ Account tabs: Orders (list with status chips; details with timeline — delivere
 - **FR-002**: Codes MUST expire after 5 minutes, allow 5 attempts, allow resend after 60 s, max 5 sends per phone per hour, and be stored only hashed.
 - **FR-003**: New customers MUST provide full name, date of birth (age ≥ 13), gender (female/male) and MAY provide email; phone is verified by the OTP.
 - **FR-004**: Sessions MUST last 30 days (rotating refresh) and be revocable by logout.
-- **FR-005**: On sign-in/registration, guest bag and favourites MUST merge (009).
+- **FR-005**: On sign-in/registration, guest bag and favourites (009) MUST merge into the customer's: quantities are summed and capped by stock and the line limits, favourites are joined. The guest data MUST then be cleared. (Moved here from 009 on 2026-12-22.)
+- **FR-005a**: A customer's bag and favourites MUST be stored in the database and be the same on every device; two devices editing one line → the last write wins. After logout she has a fresh, empty guest bag.
 - **FR-006**: Customers MUST edit profile fields; changing phone MUST require OTP on the new number and MUST be unique.
 - **FR-007**: Customers MUST manage multiple saved addresses with one default; governorate MUST come from active governorates.
 - **FR-008**: The account area MUST show orders, favourites, addresses, reviews and profile.
@@ -71,6 +82,7 @@ Account tabs: Orders (list with status chips; details with timeline — delivere
 ## Success Criteria *(mandatory)*
 - **SC-001**: 90% of codes arrive within 10 s.
 - **SC-002**: Registration from phone entry to signed in in under 90 s for a typical shopper.
+- **SC-002a**: Merge on login completes in < 300 ms for 30 lines.
 - **SC-003**: No OTP brute force possible (attempt and send limits verified by tests).
 
 ## Assumptions

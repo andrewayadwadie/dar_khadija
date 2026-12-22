@@ -1,6 +1,6 @@
 # Dar Khadija — API Contract (REST, `/api/v1`)
 
-> Updated 22 Dec 2026 for search and filters (008). Detailed request/response shapes per feature are in `specs/NNN-*/plan.md` → Contracts.
+> Updated 22 Dec 2026 for favourites and cart (009). Detailed request/response shapes per feature are in `specs/NNN-*/plan.md` → Contracts.
 
 - JSON, camelCase. Localised fields are returned for the request locale (`Accept-Language: ar|en` or `?lang=`); admin endpoints return both `nameAr` and `nameEn`.
 - Errors: RFC 7807 ProblemDetails + `code` (e.g. `OTP_INVALID`, `OUT_OF_STOCK`, `PRICE_CHANGED`).
@@ -27,10 +27,9 @@
 | GET | /categories | shopper-visible tree, with ordered children and product totals |
 | GET | /categories/{slug} | `?lang` → `{ category, redirectTo }`: names, description, breadcrumbs, active children with product totals, SEO; for an old slug only `redirectTo` (the current slug of the same category); 404 `CATEGORY_NOT_FOUND` when hidden or unknown, 400 for a malformed slug |
 | GET | /products | `listPublicProducts` (006): `category` (slug; lists it and its active children) **or** `collection=(new\|best-sellers)` (both → 400; neither → every visible product, from 008), `sort=(recommended\|newest\|price_asc\|price_desc\|best_selling\|top_rated)`, `inStock`, `onSale`, `isNew`, `page`, `pageSize` (1–48, default 24), `lang` → `ProductListing`: a page of `ProductCardView` plus `didYouMean?` and `tagName?`. Sold-out last under every sort; `top_rated` counts only products with 3+ ratings; `best_selling` puts best sellers first. Unknown sort or collection → 400; unknown category → 404 `CATEGORY_NOT_FOUND`. From 008 also `q`, `tag` (exact slug; unknown or inactive → empty list) and the filters below |
-| GET | /products/{id}/variants/availability | `getVariantAvailability` (006): `?lang` → active colours, sizes and variants with `inStock` and optional `lowStockCount` for positive stock below the threshold. Returns 404 for a product shoppers cannot see. In 007 the page and quick-add picker use this cached display read, with bag writes approved separately by `validate-add` |
+| GET | /products/{id}/variants/availability | `getVariantAvailability` (006): `?lang` → active colours, sizes and variants with `inStock` and optional `lowStockCount` for positive stock below the threshold. Returns 404 for a product shoppers cannot see. In 007 the page and quick-add picker use this cached display read; adding to the bag checks live stock itself |
 | GET | /products/best-sellers | shopper-visible cards ordered by BestSellerOrder, paged (24 by default, at most 48) |
 | GET | /products/by-slug/{slug} | `getPublicProduct` (007): `?lang` → localized product detail or `{ redirectTo }` for an old slug pointing to a visible product. Returns 400 for a malformed slug and 404 `PRODUCT_NOT_FOUND` for a hidden or unknown product |
-| POST | /products/{id}/variants/validate-add | Temporary 007 bag approval. Accepts `{ variantId, lineQuantity }` as positive integers. The quantity is the full line total proposed after the add. Returns 204 when approved, 400 `VALIDATION_FAILED` for invalid input, 404 `PRODUCT_NOT_FOUND` for a hidden or unknown product, and 409 `OUT_OF_STOCK` for an unsellable variant or a total above stock or the line limit. Responses use `Cache-Control: no-store` and disclose no stock counts |
 | GET | /products/{slug}/similar | `listSimilarProducts` (007): `?take=12&lang=...` → up to 12 `ProductCardView` entries. Excludes the current product. Requires the same category or at least one shared tag. Orders by stock status, shared tag count, same category, best seller, newest publication date, then ascending product ID. `take` is at least 1, and more than 12 gives 12. The slug must be the current slug of a visible product, else 404 `PRODUCT_NOT_FOUND`. Cached 30 minutes under `product:{id}`, `catalog` and `settings` |
 | GET | /products/cards | `listProductCards` (007): `?ids=1,2,3&lang=...` → `ProductCardView[]` in requested order, omitting unknown or hidden products. Requires 1–12 positive whole-number IDs, comma-separated, and returns 400 `VALIDATION_FAILED` otherwise. Repeated IDs appear once. Not cached, since every device asks for a different list |
 | GET | /search/facets | (008) the scope and filters of `/products` without sort and page → `{ total, categories[{slug,name,count,parent?}] (in menu order; `parent` is the slug of a sub-category's main one), types, ages, materials, occasions, seasons, fits, colors[{slug,name,hex,count}], sizes[{code,count}], price{min,max}?, inStock, onSale, isNew, bestSeller, rating4plus }`. A group's counts use every filter except its own; options with no products are left out unless chosen |
@@ -48,16 +47,21 @@ Product detail (007) includes names and descriptions, category and breadcrumbs, 
 
 The `by-slug` detail route resolves legacy `best-sellers` and `cards` product slugs and aliases. The two literal collection paths serve their respective lists. The storefront uses a permanent redirect to the current localized product URL when the detail response supplies `redirectTo`.
 
-### Favourites and cart (guest or customer)
+### Favourites and cart (guest in 009, customer from 010)
+Every answer is `no-store`. Without a `guest_id` cookie, reads answer with empty lists and create nothing. The cookie is set or renewed by a successful write and by `GET /shopper`.
+
 | Method | Path | Notes |
 |---|---|---|
-| GET | /favorites | product cards |
-| PUT | /favorites/{productId} | add |
-| DELETE | /favorites/{productId} | remove |
-| GET | /cart | lines with current price/stock, warnings, subtotal, shipping preview |
-| POST | /cart/items | `{ variantId, quantity }` |
-| PATCH | /cart/items/{variantId} | `{ quantity }` |
-| DELETE | /cart/items/{variantId} | remove |
+| GET | /shopper | `getShopper` → `{ favorites: number[], cart: [{ variantId, quantity }] }`, both newest first: what the header and the hearts need. Hidden products are left out of `favorites`. Extends the 30 days |
+| POST | /shopper/import | `importShopperLists`: `{ favorites, cart: [{ variantId, quantity }] }`, the browser copy of 006 with its favourites oldest first → the same answer as `GET /shopper`. The larger of the two quantities wins, so repeating it changes nothing. Lines are capped by stock and the limits; unknown, hidden and sold-out ones are dropped without a message. Ids and quantities that are not positive → 400; over 16 KB → 413 |
+| GET | /cart?lang= | `{ lines: [{ variantId, productId, slug, name, image, color?, size?, unitPrice, previousUnitPrice?, quantity, previousQuantity?, maxQuantity, lineTotal, available, warnings[] }], itemsCount, subtotal, shipping: { from?, isFree }?, freeShipping: { threshold, remaining }? }`, newest line first. No total before checkout. Reading never writes the lines |
+| POST | /cart/items | `addToCart`: `{ variantId, quantity }` adds that many → `{ variantId, quantity, itemsCount }` with the line's new total |
+| PATCH | /cart/items/{variantId}?lang= | `{ quantity, unitPrice? }`, the line's new total → cart. It ends the line's own notices; `unitPrice` is the price the bag showed, only compared: if it is not the current one any more, `PRICE_CHANGED` stays |
+| DELETE | /cart/items/{variantId}?lang= | → cart; a missing line is fine |
+| POST | /cart/seen | `{ lines: [{ variantId, unitPrice, quantity }] }`, what the bag showed → 204. Ends the notices of the lines that still match the server's values. The prices are only compared, never saved or charged |
+| GET | /favorites?lang=&page=&pageSize= | a page of `ProductCardView`, newest first, hidden products left out |
+| PUT | /favorites/{productId} | `saveFavorite` → 204, repeatable |
+| DELETE | /favorites/{productId} | `removeFavorite` → 204, repeatable |
 | POST | /cart/coupon | `{ code }` → cart with `coupon { code, discount, shippingDiscount, pendingCustomerChecks }`; rate-limited (10 failures / 10 min) |
 | DELETE | /cart/coupon | remove applied coupon |
 
@@ -125,9 +129,13 @@ Product saves (007) reserve `best-sellers` and `cards` for future slug assignmen
 Storefront: `COUPON_INVALID`, `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USAGE_LIMIT_REACHED`, `COUPON_NOT_APPLICABLE`, `COUPON_MIN_SUBTOTAL` (+`remaining`), `COUPON_MIN_ITEMS` (+`remaining`), `COUPON_NOT_ELIGIBLE`, `COUPON_FIRST_ORDER_ONLY`, `COUPON_CUSTOMER_LIMIT_REACHED`, `COUPON_RATE_LIMITED`.
 Admin: `COUPON_CODE_TAKEN`, `COUPON_FIELD_LOCKED`, `COUPON_INVALID_VALUE`, `COUPON_INVALID_DATES`, `COUPON_SCOPE_EMPTY`.
 
+## Favourites and cart: warnings and error codes (009)
+Line warnings: `PRICE_CHANGED`, `QUANTITY_REDUCED`, `OUT_OF_STOCK`, `UNAVAILABLE`.
+Errors: `OUT_OF_STOCK` 409 (an unsellable variant or a total above the stock; never says how many are left), `CART_LIMIT_QUANTITY` 409 (over 10 pieces in a line), `CART_LIMIT_LINES` 409 (over 30 lines), `FAVORITES_LIMIT` 409 (over 200), `PRODUCT_NOT_FOUND` 404 (hidden product or unknown variant), `CART_LINE_NOT_FOUND` 404, `CONCURRENCY_CONFLICT` 409 (the line kept changing while it was saved; try again), `RATE_LIMITED` 429 with `Retry-After` (100 new guests per 10 minutes per address, on add, save favourite and import), `SERVICE_UNAVAILABLE` 503 (Redis is down).
+
 ## Catalogue error codes (004)
 `SLUG_TAKEN`, `SLUG_INVALID`, `CATEGORY_NOT_FOUND`, `CATEGORY_DEPTH_EXCEEDED`, `CATEGORY_HAS_PRODUCTS`, `PRODUCT_NOT_FOUND`, `PRODUCT_NOT_PUBLISHABLE` (+`missing[]`), `COMPARE_PRICE_INVALID`, `SKU_TAKEN`, `VARIANT_NOT_FOUND`, `STOCK_NEGATIVE`, `IMAGE_INVALID`, `IMAGE_NOT_FOUND`, `LOOKUP_KIND_NOT_FOUND`, `LOOKUP_NOT_FOUND`, `LOOKUP_IN_USE`, `SIZE_TAKEN`, `SIZE_GUIDE_NOT_FOUND`, `SIZE_GUIDE_TAKEN`, `ORDER_OUT_OF_DATE`, `CONCURRENCY_CONFLICT`.
 
 ## Other endpoints added by the plans
-- `GET /pages/{key}` (about, returns, delivery, privacy, terms) · `GET /products/{id}/stock` · `GET /favorites/ids` · `GET /reviews` · `GET /me/reviews` · `POST /me/phone/confirm` · `DELETE /me`
+- `GET /pages/{key}` (about, returns, delivery, privacy, terms) · `GET /products/{id}/stock` · `GET /reviews` · `GET /me/reviews` · `POST /me/phone/confirm` · `DELETE /me`
 - Admin: `/admin/auth/me` (GET, PUT; see "Admin sign-in"), `/admin/auth/2fa/*` (`setup`, `confirm`, `disable`, `recovery-codes`), `/admin/auth/password`, `/admin/auth/password/first`, `/admin/auth/logout-all`, `/admin/users/*` (incl. `DELETE /admin/users/{id}/2fa`), `/admin/security-settings`, `/admin/audit-log`, `/admin/pages/{key}`, `/admin/uploads/images`, `/admin/lookups/{kind}`, `/admin/orders/events` (SSE), `/admin/orders/{id}/invoice.pdf`, `/admin/orders/{id}/packing-slip.pdf`, `/admin/reviews/bulk`, `/admin/customers/{id}/block|unblock`, `/admin/reports/*`.
