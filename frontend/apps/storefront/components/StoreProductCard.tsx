@@ -2,8 +2,9 @@ import type { components } from "@dar-khadija/api-client";
 import { formatNumber, type Locale } from "@dar-khadija/i18n";
 import { ProductCard } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
+import type { ReactNode } from "react";
 import { FavoriteButton } from "./card/FavoriteButton";
-import { QuickAdd } from "./card/QuickAdd";
+import { QuickAdd, type QuickAddProps } from "./card/QuickAdd";
 import { storedImageOptions } from "./StoredImage";
 
 type Product = components["schemas"]["ProductCardView"];
@@ -19,12 +20,16 @@ export function StoreProductCard({
   headingLevel,
   sizes,
   eager,
+  wishAction,
+  renderAdd,
 }: {
   product: Product;
   locale: Locale;
   headingLevel?: 2 | 3;
   sizes?: string;
   eager?: boolean;
+  wishAction?: ReactNode;
+  renderAdd?: (props: QuickAddProps) => ReactNode;
 }) {
   const t = useTranslations("storefront.badges");
   const images = product.images.slice(0, 5).map(({ url, width, height, alt, lqip }) => ({
@@ -55,6 +60,16 @@ export function StoreProductCard({
   }
 
   const href = `/${locale}/p/${product.slug}`;
+  const quickAdd = {
+    id: product.id,
+    locale,
+    price: product.price,
+    compareAt: product.compareAtPrice ?? undefined,
+    href,
+    inStock: product.inStock,
+    hasVariants: product.hasVariants,
+    defaultVariantId: product.defaultVariantId,
+  };
   return (
     <ProductCard
       locale={locale}
@@ -69,19 +84,8 @@ export function StoreProductCard({
       eager={eager}
       {...storedImageOptions}
       badges={badges}
-      wishAction={<FavoriteButton productId={product.id} name={product.name} />}
-      addAction={
-        <QuickAdd
-          id={product.id}
-          locale={locale}
-          price={product.price}
-          compareAt={product.compareAtPrice ?? undefined}
-          href={href}
-          inStock={product.inStock}
-          hasVariants={product.hasVariants}
-          defaultVariantId={product.defaultVariantId}
-        />
-      }
+      wishAction={wishAction ?? <FavoriteButton productId={product.id} name={product.name} />}
+      addAction={renderAdd ? renderAdd(quickAdd) : <QuickAdd {...quickAdd} />}
       soldOut={!product.inStock}
       colors={product.colors}
       moreColors={product.moreColors}

@@ -89,6 +89,7 @@ export function createServerShopStore(
     changed();
   }
 
+  let initialRead: Promise<void> | undefined;
   let reading = false;
   async function refresh() {
     if (!browser?.navigator.cookieEnabled || reading) return;
@@ -131,11 +132,11 @@ export function createServerShopStore(
     else for (const step of [...steps.values()]) step.send();
   };
 
-  async function saveHeart(api: Api, id: number) {
+  async function saveHeart(api: Api, id: number, remove: boolean) {
     const save = wanted.get(id);
     if (save === undefined) return "done"; // An earlier turn already saved her last choice.
     let problem: FavouriteProblem | undefined;
-    if (save !== saved.includes(id)) {
+    if (save !== saved.includes(id) || (remove && !save)) {
       // It is sent even if she leaves the page right after the tap.
       const request = { params: { path: { productId: id } }, keepalive: true };
       try {
@@ -154,16 +155,29 @@ export function createServerShopStore(
     return problem ?? "done";
   }
 
+  async function setHeart(id: number, save: boolean, remove = false) {
+    if (!browser || !positive(id)) return "failed";
+    if (!browser.navigator.cookieEnabled) return "noCookies";
+    wanted.set(id, save);
+    changed();
+    return inTurn((api) => saveHeart(api, id, remove));
+  }
+
   return {
     favourites: {
       ids: () => favourites,
       has: (id) => favourites.includes(id),
-      async toggle(id) {
-        if (!browser || !positive(id)) return "failed";
-        if (!browser.navigator.cookieEnabled) return "noCookies";
-        wanted.set(id, !favourites.includes(id));
-        changed();
-        return inTurn((api) => saveHeart(api, id));
+      toggle: (id) => setHeart(id, !favourites.includes(id)),
+      remove: (id) => setHeart(id, false, true),
+      async read(locale, page, signal) {
+        // The migration must finish before the first page tries to read the saved cards.
+        await (initialRead ??= refresh());
+        const query = { lang: locale, page };
+        const { data } = await inTurn((api) =>
+          api.GET("/api/v1/favorites", { params: { query }, cache: "no-store", signal }),
+        );
+        if (!data) throw new Error("The favourites came without their content");
+        return data;
       },
     },
     cart: {
@@ -227,7 +241,8 @@ export function createServerShopStore(
       if (listeners.size === 0) {
         browser?.addEventListener("focus", cameBack);
         browser?.document.addEventListener("visibilitychange", cameBack);
-        void refresh();
+        const read = refresh();
+        initialRead ??= read;
       }
       listeners.add(listener);
       return () => {

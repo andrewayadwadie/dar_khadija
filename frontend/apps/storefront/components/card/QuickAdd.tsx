@@ -12,7 +12,7 @@ import type { AddOutcome } from "@/lib/shop/shopStore";
 import { type Flight, FlyToBag, flightFrom } from "../FlyToBag";
 import { variantAvailability, VariantPickerSheet } from "../variant-picker/VariantPickerSheet";
 
-interface QuickAddProps {
+export interface QuickAddProps {
   id: number;
   locale: Locale;
   price: number;
@@ -21,6 +21,10 @@ interface QuickAddProps {
   inStock: boolean;
   hasVariants: boolean;
   defaultVariantId: number | null;
+  /** A labelled button also stays labelled on touch screens. */
+  label?: string;
+  disabled?: boolean;
+  onAdded?: () => void;
 }
 
 type Message = "soldOutNow" | "limitReached" | "loadError" | "bagFull" | "noCookies";
@@ -42,6 +46,9 @@ export function QuickAdd({
   inStock,
   hasVariants,
   defaultVariantId,
+  label,
+  disabled,
+  onAdded,
 }: QuickAddProps) {
   const t = useTranslations("storefront.quickAdd");
   const touch = useTouchControls();
@@ -75,6 +82,7 @@ export function QuickAdd({
       if (outcome === "added") {
         setFlight(thumbnail);
         if (open) setPicker("closed");
+        onAdded?.();
       } else if (messages[outcome]) {
         setMessage(messages[outcome]);
       } else {
@@ -92,6 +100,7 @@ export function QuickAdd({
   }
 
   function trigger() {
+    if (pending.current || disabled) return;
     if (hasVariants) setPicker(open ? "closed" : "open");
     else if (defaultVariantId !== null) void addChecked(defaultVariantId);
   }
@@ -117,15 +126,17 @@ export function QuickAdd({
     "aria-haspopup": hasVariants ? ("dialog" as const) : undefined,
     "aria-expanded": hasVariants ? open : undefined,
   };
+  const iconOnly = touch && !label;
   return (
     <>
-      <div ref={anchor} className={touch ? "pointer-events-auto" : "pointer-events-auto w-full"}>
-        {touch ? (
+      <div ref={anchor} className={iconOnly ? "pointer-events-auto" : "pointer-events-auto w-full"}>
+        {iconOnly ? (
           <IconButton
             icon="bag"
             variant="soft"
             size="sm"
             label={t("addToBag")}
+            disabled={disabled}
             aria-busy={busy}
             onClick={trigger}
             {...dialogProps}
@@ -136,12 +147,13 @@ export function QuickAdd({
             block
             size="sm"
             loading={busy && !open}
-            iconStart="bag"
+            disabled={disabled}
+            iconStart={touch ? undefined : "bag"}
             onClick={trigger}
             {...dialogProps}
-            className="gap-1 px-2 [@media(hover:none)]:hidden"
+            className={label ? "gap-1 px-2" : "gap-1 px-2 [@media(hover:none)]:hidden"}
           >
-            {t("addToBag")}
+            {label ?? t("addToBag")}
           </Button>
         )}
       </div>

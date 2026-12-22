@@ -54,6 +54,18 @@ export function useFavourite(productId: number) {
   return { active, toggle };
 }
 
+export function useSavedProducts() {
+  const { store, explain } = useShop();
+  return {
+    read: store.favourites.read,
+    async remove(productId: number) {
+      const outcome = await store.favourites.remove(productId);
+      if (outcome !== "done") explain(outcome);
+      return outcome === "done";
+    },
+  };
+}
+
 export function useFavouriteCount() {
   const { favourites, subscribe } = useShop().store;
   return useSyncExternalStore(subscribe, () => favourites.ids().length, zero);

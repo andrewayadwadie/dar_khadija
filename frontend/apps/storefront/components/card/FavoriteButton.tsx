@@ -6,8 +6,19 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { useFavourite } from "@/lib/shop/ShopProvider";
 
-export function FavoriteButton({ productId, name }: { productId: number; name: string }) {
+export function FavoriteButton({
+  productId,
+  name,
+  onRemove,
+  busy,
+}: {
+  productId: number;
+  name: string;
+  onRemove?: () => void;
+  busy?: boolean;
+}) {
   const { active, toggle } = useFavourite(productId);
+  const saved = Boolean(onRemove) || active;
   const t = useTranslations("storefront.quickAdd");
   const previous = useRef<ReturnType<typeof animate> | null>(null);
   useEffect(() => () => previous.current?.stop(), []);
@@ -17,10 +28,14 @@ export function FavoriteButton({ productId, name }: { productId: number; name: s
       icon="heart"
       size="sm"
       variant="soft"
-      active={active}
-      label={t(active ? "remove" : "save", { name })}
+      active={saved}
+      label={t(saved ? "remove" : "save", { name })}
+      aria-busy={busy || undefined}
+      aria-disabled={busy || undefined}
       onClick={({ currentTarget }) => {
-        void toggle();
+        if (busy) return;
+        if (onRemove) onRemove();
+        else void toggle();
         previous.current?.stop();
         const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
         previous.current = reduced

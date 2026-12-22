@@ -96,6 +96,18 @@
       "favouriteGone": "This item is no longer available",
       "favouriteFailed": "Could not save your favourites. Try again"
     },
+    "favorites": {
+      "title": "Your favourites",
+      "loading": "Loading your favourites",
+      "failed": "Could not load your favourites. Check your connection and try again",
+      "retry": "Try again",
+      "empty": "Your favourites are empty",
+      "browse": "See what's new",
+      "move": "Move to bag",
+      "added": "Added to bag",
+      "removed": "Removed {name} from your favourites",
+      "moved": "Moved {name} to your bag"
+    },
     "cart": {
       "title": "Your bag",
       "loading": "Loading your bag",

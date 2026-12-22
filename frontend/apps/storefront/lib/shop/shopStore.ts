@@ -4,6 +4,7 @@ import type { Locale } from "@dar-khadija/i18n";
 /** Her bag at current prices and stock, as the server last worked it out. */
 export type Cart = components["schemas"]["CartView"];
 export type CartLine = Cart["lines"][number];
+export type FavoritesPage = components["schemas"]["PagedListOfProductCardView"];
 
 /** One add to the bag: `quantity` more pieces of a product's variant. */
 export interface AddToBag {
@@ -43,6 +44,9 @@ export interface ShopStore {
     has(productId: number): boolean;
     /** The heart turns at once, and back again when the server does not save it. */
     toggle(productId: number): Promise<FavouriteOutcome>;
+    /** Remove a card from the favourites page, including when the header state has not loaded. */
+    remove(productId: number): Promise<FavouriteOutcome>;
+    read(locale: Locale, page: number, signal: AbortSignal): Promise<FavoritesPage>;
   };
   cart: {
     /** The server adds the pieces or refuses. Main Add, sticky Add and quick add share it. */

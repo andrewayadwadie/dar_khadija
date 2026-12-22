@@ -115,15 +115,15 @@
 
 ### Tests
 
-- [ ] T031 [P] [US2] Write failing integration tests in `API_TESTS/Shopping/FavoriteListTests.cs`: newest first, paging and totals, current price and availability, hidden products left out of items and total, the asked language, empty without a cookie
-- [ ] T032 [P] [US2] Write failing tests in `STORE/components/favorites/FavoritesView.test.tsx`: loading, empty, error, more pages, un-hearting takes the card away and moves the focus, "Move to bag" removes the favourite only after a successful add, a sold-out card has "Notify me"
-- [ ] T033 [P] [US2] Write failing e2e tests in `frontend/e2e/storefront-favorites.spec.ts` (add it to `withApi`): the independent test above
+- [X] T031 [P] [US2] Write failing integration tests in `API_TESTS/Shopping/FavoriteListTests.cs`: newest first, paging and totals, current price and availability, hidden products left out of items and total, the asked language, empty without a cookie
+- [X] T032 [P] [US2] Write failing tests in `STORE/components/favorites/FavoritesView.test.tsx`: loading, empty, error, more pages, un-hearting takes the card away and moves the focus, "Move to bag" removes the favourite only after a successful add, a sold-out card has "Notify me"
+- [X] T033 [P] [US2] Write failing e2e tests in `frontend/e2e/storefront-favorites.spec.ts` (add it to `withApi`): the independent test above
 
 ### Implementation
 
-- [ ] T034 [US2] Implement `APP/Storefront/Shopping/ListFavorites.cs` with `ProductCard.ReadInOrderAsync` and map `GET /favorites`; run `gen:api` (after T031)
-- [ ] T035 [US2] Give `STORE/components/card/QuickAdd.tsx` a label and an "added" callback instead of copying it, and build `MoveToBag.tsx` and `FavoritesView.tsx` in `STORE/components/favorites/` (after T034)
-- [ ] T036 [US2] Build `SHOP/favorites/page.tsx`: prebuilt frame, skeleton, empty state leading to `/new`, not indexed (after T035)
+- [X] T034 [US2] Implement `APP/Storefront/Shopping/ListFavorites.cs` with `ProductCard.ReadInOrderAsync` and map `GET /favorites`; run `gen:api` (after T031)
+- [X] T035 [US2] Give `STORE/components/card/QuickAdd.tsx` a label and an "added" callback instead of copying it, and build `MoveToBag.tsx` and `FavoritesView.tsx` in `STORE/components/favorites/` (after T034)
+- [X] T036 [US2] Build `SHOP/favorites/page.tsx`: prebuilt frame, skeleton, empty state leading to `/new`, not indexed (after T035)
 
 ---
 

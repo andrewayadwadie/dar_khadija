@@ -22,6 +22,7 @@ export async function ShopFrame({ locale, children }: { locale: Locale; children
         storefront: {
           badges: storefront.badges,
           cart: storefront.cart,
+          favorites: storefront.favorites,
           listing: storefront.listing,
           quickAdd: storefront.quickAdd,
           search: storefront.search,

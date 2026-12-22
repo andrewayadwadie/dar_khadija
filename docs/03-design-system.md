@@ -99,6 +99,8 @@ Icons: custom set on a 24px grid, 1.75 stroke, round caps (bag, heart, search, u
 
 **Bag drawer and bag page (009).** The header's bag icon opens the inline-end Drawer: a sticky header (title, close), the lines, newest first, and a sticky summary at the end with the one primary button "عرض الحقيبة" / "View bag". It never opens by itself after an add. `/cart` shows the same lines with the summary beside them from `lg`, where it stays in view, and below them on smaller screens. Loading shows three line skeletons of the same height. Empty: a bag icon, "حقيبتكِ فارغة" and a primary link to the new pieces. After a removal the focus goes to the next line, or to that link when the bag is empty.
 
+**Favourites page (009).** The product grid shows the most recently saved pieces first. Its quick-add action reads "انقلي إلى الحقيبة" / "Move to bag", including on touch screens, and uses the same variant picker. A sold-out piece keeps the Notify me link. When a piece leaves the grid, focus moves to the next piece, the previous one if she was at the end, or the link to new pieces when the list is empty.
+
 ## 7. Bilingual and theming rules
 
 - URLs `/ar/...` and `/en/...`; server renders `<html lang dir>`. Logical CSS only.

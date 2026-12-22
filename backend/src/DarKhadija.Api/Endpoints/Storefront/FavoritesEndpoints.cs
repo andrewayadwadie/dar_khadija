@@ -1,7 +1,10 @@
+using System.ComponentModel;
 using DarKhadija.Api.Middleware;
 using DarKhadija.Api.Shopping;
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Storefront.Products;
 using DarKhadija.Application.Storefront.Shopping;
+using Microsoft.AspNetCore.Mvc;
 
 namespace DarKhadija.Api.Endpoints.Storefront;
 
@@ -9,6 +12,20 @@ internal sealed class FavoritesEndpoints : IEndpointGroup
 {
     public void Map(IEndpointRouteBuilder api)
     {
+        api.MapGet("/favorites", async (
+                    [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token,
+                    int page = 1, [Description("From 1 to 48 products.")] int pageSize = 24) =>
+                (await dispatcher.QueryAsync(new ListFavorites(context.Language(), page, pageSize), token)).ToHttpResult())
+            .NoStore()
+            .WithName("listFavorites")
+            .WithTags("Storefront")
+            .WithSummary("One page of the shopper's visible favourites, newest first")
+            .WithDescription("Cards show current prices and availability. Empty without a guest cookie.")
+            .Produces<PagedList<ProductCardView>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status503ServiceUnavailable);
+
         api.MapPut("/favorites/{productId:int}", async (int productId, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(new SaveFavorite(productId), token)).ToHttpResult())
             .NoStore()
