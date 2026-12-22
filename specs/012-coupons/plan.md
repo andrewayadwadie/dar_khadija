@@ -132,7 +132,7 @@ Admin (`/api/v1/admin`, permission `Coupons.Manage`):
 Error codes (storefront messages in ar/en): `COUPON_INVALID`, `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USAGE_LIMIT_REACHED`, `COUPON_NOT_APPLICABLE`, `COUPON_MIN_SUBTOTAL` (+`remaining`), `COUPON_MIN_ITEMS` (+`remaining`), `COUPON_NOT_ELIGIBLE`, `COUPON_FIRST_ORDER_ONLY`, `COUPON_CUSTOMER_LIMIT_REACHED`, `COUPON_RATE_LIMITED`. Admin: `COUPON_CODE_TAKEN`, `COUPON_FIELD_LOCKED`, `COUPON_INVALID_VALUE`, `COUPON_INVALID_DATES`, `COUPON_SCOPE_EMPTY`, `CONCURRENCY_CONFLICT`.
 
 ## Integration with 009 and 011
-- **Cart read (009)**: after `CartPricingService`, if cart has a coupon → `CouponDiscountCalculator.Evaluate` (customer context if signed in). If it fails for a reason other than pending checks, the coupon is removed from the cart and the response carries `couponRemoved: { code, reason }` once.
+- **Cart read (009)**: after `CartPricing`, if cart has a coupon → `CouponDiscountCalculator.Evaluate` (customer context if signed in). If it fails for a reason other than pending checks, the coupon is removed from the cart and the response carries `couponRemoved: { code, reason }` once.
 - **Merge (009/010)**: if customer cart has no coupon, take guest coupon; re-evaluated on next read.
 - **Preview (011)**: evaluator with customer context + shipping fee → `discount`, `shippingDiscount`; included in `quoteHash`.
 - **Place order (011)**, inside the transaction after stock locks:

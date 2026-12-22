@@ -16,8 +16,8 @@ Branch name = folder name (e.g. `001-foundation`).
 | 006 | [category-listing-product-card](./006-category-listing-product-card/spec.md) | 005 | 2 | Category page, product card (image flip, heart, quick add, stars) |
 | 007 | [product-detail](./007-product-detail/spec.md) | 006 | 2 | Product page: gallery, variants, low-stock warning, tags, similar products |
 | 008 | [search-filters-sort](./008-search-filters-sort/spec.md) | 006 | 2 | Debounced live search, Arabic normalisation, facets, filters, sort, search logs |
-| 009 | [favorites-cart](./009-favorites-cart/spec.md) | 006 | 3 Buy | Guest + customer favourites and cart (Redis / SQL), cart page and drawer |
-| 010 | [customer-auth-account](./010-customer-auth-account/spec.md) | 009 | 3 | WhatsApp OTP login/registration, profile, addresses, guest merge |
+| 009 | [favorites-cart](./009-favorites-cart/spec.md) | 006 | 3 Buy | Guest favourites and cart (Redis), cart page and drawer, favourites page |
+| 010 | [customer-auth-account](./010-customer-auth-account/spec.md) | 009 | 3 | WhatsApp OTP login/registration, profile, addresses, saved favourites and cart (SQL), guest merge |
 | 011 | [checkout-orders](./011-checkout-orders/spec.md) | 003, 010 | 3 | COD checkout, stock locking, order tracking, dashboard order management |
 | 012 | [coupons](./012-coupons/spec.md) | 011 | 3 | Coupon system fully managed from the dashboard, applied in cart and checkout |
 | 013 | [reviews-moderation](./013-reviews-moderation/spec.md) | 007, 010 | 4 Trust | Star ratings, comment moderation inbox, "آراء عملائنا" |

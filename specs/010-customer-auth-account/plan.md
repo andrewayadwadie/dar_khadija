@@ -34,6 +34,9 @@ frontend/apps/storefront/
 |---|---|
 | Customer | Id, FullName, PhoneE164 unique, PhoneVerifiedAt, DateOfBirth date, Gender tinyint, Email?, PreferredLocale, IsBlocked, BlockedReason?, LastLoginAt?, DeletedAt?, CreatedAt, UpdatedAt |
 | CustomerAddress | Id, CustomerId, Label?, RecipientName, RecipientPhoneE164, GovernorateId, City, Area?, Street, Building, Floor?, Apartment?, Landmark?, ExtraPhoneE164?, Notes?, IsDefault |
+| Cart | Id, CustomerId unique, CouponCode? (012), UpdatedAt (moved from 009) |
+| CartItem | Id, CartId, VariantId, Quantity, PriceSeen, AddedAt · unique (CartId, VariantId) (moved from 009) |
+| Favorite | CustomerId, ProductId, CreatedAt · PK (CustomerId, ProductId) (moved from 009) |
 
 ## Contracts
 | Method | Path | Body → Response |
@@ -52,7 +55,8 @@ Errors: `PHONE_INVALID`, `OTP_COOLDOWN` (+ `retryAfter`), `OTP_RATE_LIMITED`, `O
 ## Flow details
 - **Send**: normalise (libphonenumber, region EG, mobile only) → check cooldown + counters → generate code with `RandomNumberGenerator.GetInt32(0, 1_000_000):D6` → store HMAC(code, pepper+phone) → send template `dk_otp_ar` / `dk_otp_en` by locale → on provider failure delete OTP and return `OTP_PROVIDER_FAILED`.
 - **Verify**: constant-time compare; increment attempts; on success delete key; registration token = signed JWT (10 min, purpose=register, phone claim).
-- **Tokens**: on sign-in call `MergeGuestIntoCustomer` (009) when `dk_gid` cookie present, then clear cookie.
+- **Tokens**: on sign-in call `MergeGuestIntoCustomer` when the `guest_id` cookie is present, then clear the cookie.
+- **Lists** (moved from 009): `ShopperId` gains the customer kind; SQL implementations of 009's `ICartStore` and `IFavoritesStore`. The merge sums quantities, caps them by stock and the limits, joins favourites, deletes the guest keys, and is safe to repeat. After logout the next write starts a new guest.
 - **Phone change**: OTP purpose `changePhone` sent to the new number; confirm updates phone and revokes other refresh tokens.
 - **Delete account**: name → "عميلة محذوفة", phone → hashed placeholder, email null, addresses deleted, tokens revoked; orders keep their address snapshot.
 - Rate-limit policies: `otp-send` (per IP sliding window 10/h), `otp-verify` (per IP 30/10 min).

@@ -69,11 +69,13 @@ She prints an A4 invoice / A6 packing slip (Arabic RTL with logo, order number b
 - **FR-010**: Order placement and status changes MUST trigger notifications (WhatsApp in 016; in-app now).
 - **FR-011**: A maximum COD order total MUST be configurable.
 - **FR-012**: The product page (007) MUST gain a secondary "اشتري الآن / Buy now" button next to "Add to bag": it adds the chosen variant and goes straight to checkout (sign-in first if needed). Moved here from 007 (clarified 2026-12-21).
+- **FR-013**: The bag drawer and the bag page (009) MUST gain "إتمام الطلب / Checkout" as their one primary button; "View bag" in the drawer becomes secondary. It is disabled while the bag has no available line. Moved here from 009 (2026-12-22).
 
 ### Key Entities
 - **Order** (number, customer, status, totals, address snapshot, notes, coupon info from 012), **OrderItem** (snapshot), **OrderStatusHistory**, **StockMovement** (004).
 
 ## Success Criteria *(mandatory)*
+- **SC-000**: 0 cases of a stale price being charged: placing an order re-validates every price (tested; moved from 009 on 2026-12-22).
 - **SC-001**: Checkout from bag to confirmation in under 60 s for a returning customer with a saved address.
 - **SC-002**: Zero oversold units under a 100-concurrent-buyer load test on a 5-piece variant.
 - **SC-003**: Place-order p95 < 500 ms.
