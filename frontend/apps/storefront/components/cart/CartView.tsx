@@ -142,7 +142,7 @@ export function CartView({ locale, layout, open = true, action }: CartViewProps)
               : "sticky bottom-0 z-2 -mx-5 bg-surface-raised px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
           }
         >
-          <CartTotals subtotal={cart.subtotal} busy={bag.settling} locale={locale}>
+          <CartTotals cart={cart} busy={bag.settling} locale={locale}>
             {action}
           </CartTotals>
         </div>

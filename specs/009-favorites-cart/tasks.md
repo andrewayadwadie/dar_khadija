@@ -155,15 +155,15 @@
 
 ### Tests
 
-- [ ] T043 [P] [US5] Write failing unit tests in `D_TESTS/Shopping/ShippingEstimateTests.cs`: lowest active fee, none active, exactly the threshold, no threshold, empty bag, unavailable lines do not count
-- [ ] T044 [P] [US5] Write failing integration tests in `API_TESTS/Shopping/CartShippingTests.cs`: a change of fees or threshold in the dashboard shows on the next read
-- [ ] T045 [P] [US5] Write failing tests in `frontend/packages/ui/src/components/commerce.test.tsx` and `STORE/components/cart/CartTotals.test.tsx`: the progress bar's role and value text, the reached state, "calculated at checkout" with no active governorate
+- [X] T043 [P] [US5] Write failing unit tests in `D_TESTS/Shopping/ShippingEstimateTests.cs`: lowest active fee, none active, exactly the threshold, no threshold, empty bag, unavailable lines do not count
+- [X] T044 [P] [US5] Write failing integration tests in `API_TESTS/Shopping/CartShippingTests.cs`: a change of fees or threshold in the dashboard shows on the next read
+- [X] T045 [P] [US5] Write failing tests in `frontend/packages/ui/src/components/commerce.test.tsx` and `STORE/components/cart/CartTotals.test.tsx`: the progress bar's role and value text, the reached state, "calculated at checkout" with no active governorate
 
 ### Implementation
 
-- [ ] T046 [US5] Implement `D/Shopping/ShippingEstimate.cs`, sharing the threshold comparison with `D/Settings/Governorate.cs`, and add it to `GetCart`; run `gen:api` (after T043, T044)
-- [ ] T047 [P] [US5] Add `UI/FreeShippingProgress.tsx` with a gallery sample and an entry in `docs/03-design-system.md` (T045)
-- [ ] T048 [US5] Show both in `STORE/components/cart/CartTotals.tsx` for the drawer and the page, and add the case to `frontend/e2e/storefront-bag.spec.ts` (after T046, T047)
+- [X] T046 [US5] Implement `D/Shopping/ShippingEstimate.cs`, sharing the threshold comparison with `D/Settings/Governorate.cs`, and add it to `GetCart`; run `gen:api` (after T043, T044)
+- [X] T047 [P] [US5] Add `UI/FreeShippingProgress.tsx` with a gallery sample and an entry in `docs/03-design-system.md` (T045)
+- [X] T048 [US5] Show both in `STORE/components/cart/CartTotals.tsx` for the drawer and the page, and add the case to `frontend/e2e/storefront-bag.spec.ts` (after T046, T047)
 
 ---
 

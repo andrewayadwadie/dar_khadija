@@ -2,6 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CartItem } from "./CartItem";
+import { FreeShippingProgress } from "./FreeShippingProgress";
 import { OrderSummary } from "./OrderSummary";
 import { ProductCard } from "./ProductCard";
 
@@ -222,4 +223,29 @@ it("OrderSummary formats its lines and has one main button", async () => {
   ]);
   await userEvent.click(screen.getByRole("button", { name: "إتمام الشراء" }));
   expect(onCheckout).toHaveBeenCalledOnce();
+});
+
+describe("FreeShippingProgress", () => {
+  const label = "التقدّم نحو الشحن المجاني";
+
+  it("names the progress bar and announces how much is left", () => {
+    const message = "أضيفي ٢٠٠ ج.م للشحن المجاني";
+    render(
+      <FreeShippingProgress threshold={1500} remaining={200} label={label} message={message} />,
+    );
+
+    const bar = screen.getByRole("progressbar", { name: label });
+    expect(bar).toHaveAttribute("value", "1300");
+    expect(bar).toHaveAttribute("max", "1500");
+    expect(bar).toHaveAttribute("aria-valuetext", message);
+    expect(screen.getByText(message)).toBeVisible();
+  });
+
+  it("shows only the reached message once shipping is free", () => {
+    const message = "شحنكِ مجاني";
+    render(<FreeShippingProgress threshold={1500} remaining={0} label={label} message={message} />);
+
+    expect(screen.getByText(message)).toBeVisible();
+    expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  });
 });

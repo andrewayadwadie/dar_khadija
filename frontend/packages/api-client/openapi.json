@@ -6514,6 +6514,25 @@
           }
         }
       },
+      "CartShippingView": {
+        "required": [
+          "from",
+          "isFree"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "isFree": {
+            "type": "boolean"
+          }
+        }
+      },
       "CartView": {
         "required": [
           "lines",
@@ -6535,6 +6554,26 @@
           "subtotal": {
             "type": "number",
             "format": "double"
+          },
+          "shipping": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CartShippingView"
+              }
+            ]
+          },
+          "freeShipping": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FreeShippingProgress"
+              }
+            ]
           }
         }
       },
@@ -7275,6 +7314,23 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "FreeShippingProgress": {
+        "required": [
+          "threshold",
+          "remaining"
+        ],
+        "type": "object",
+        "properties": {
+          "threshold": {
+            "type": "number",
+            "format": "double"
+          },
+          "remaining": {
+            "type": "number",
+            "format": "double"
           }
         }
       },

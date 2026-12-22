@@ -1752,12 +1752,19 @@ export interface components {
             available: boolean;
             warnings: components["schemas"]["CartWarning"][];
         };
+        CartShippingView: {
+            /** Format: double */
+            from: null | number;
+            isFree: boolean;
+        };
         CartView: {
             lines: components["schemas"]["CartLineView"][];
             /** Format: int32 */
             itemsCount: number;
             /** Format: double */
             subtotal: number;
+            shipping?: null | components["schemas"]["CartShippingView"];
+            freeShipping?: null | components["schemas"]["FreeShippingProgress"];
         };
         /** @enum {unknown} */
         CartWarning: "PRICE_CHANGED" | "QUANTITY_REDUCED" | "OUT_OF_STOCK" | "UNAVAILABLE";
@@ -1932,6 +1939,12 @@ export interface components {
             code: string;
             /** Format: int32 */
             count: number;
+        };
+        FreeShippingProgress: {
+            /** Format: double */
+            threshold: number;
+            /** Format: double */
+            remaining: number;
         };
         GovernorateInput: {
             /** Format: int32 */

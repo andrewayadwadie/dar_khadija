@@ -4,6 +4,7 @@ import { api, makeCategory, makeProduct, read } from "./support/catalog";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { inStore } from "./support/storefront";
 
+type AdminSettings = components["schemas"]["AdminSettings"];
 type CategoryView = components["schemas"]["CategoryView"];
 type ProductView = components["schemas"]["ProductView"];
 
@@ -13,7 +14,7 @@ test.use({ baseURL: dashboardUrl });
 // One set of products for the whole file.
 test.describe.configure({ mode: "default" });
 
-const names = { dress: "فستان الحقيبة", scarf: "وشاح الحقيبة" };
+const names = { dress: "فستان الحقيبة", scarf: "وشاح الحقيبة", accessory: "إكسسوار الحقيبة" };
 let shelf: { path: string; categoryId: number };
 const products: { id: number; variantId: number }[] = [];
 
@@ -27,6 +28,7 @@ test.beforeAll(async ({ browser }) => {
   for (const [name, price] of [
     [names.dress, 1200],
     [names.scarf, 300],
+    [names.accessory, 100],
   ] as const) {
     const id = await makeProduct(
       page,
@@ -348,6 +350,72 @@ test("the bag says what changed since she filled it, until she has seen it (US3)
   await context.close();
   await admin.close();
 });
+
+for (const device of ["Desktop Chrome", "Pixel 7"] as const) {
+  test(`shipping becomes free at exactly the threshold on ${device} (US5)`, async ({
+    browser,
+    page: owner,
+  }) => {
+    test.slow();
+    await signIn(owner);
+    const { shipping: before } = await read<AdminSettings>(owner, "/settings");
+    const fees = [50, 70, 90];
+    const saved = await api(owner, "PUT", "/settings/shipping", {
+      ...before,
+      freeShippingThreshold: 1500,
+      governorates: before.governorates.map((governorate, index) => {
+        const shippingFee = fees[index];
+        return shippingFee === undefined
+          ? { ...governorate, isActive: false }
+          : { ...governorate, isActive: true, shippingFee, deliveryDaysMin: 1, deliveryDaysMax: 3 };
+      }),
+    });
+    expect(saved.ok()).toBe(true);
+    const { shipping } = (await saved.json()) as AdminSettings;
+    const context = await browser.newContext({ ...devices[device], colorScheme: "light" });
+    try {
+      const page = await context.newPage();
+      await openShelf(page);
+      await addFromCard(page, names.dress);
+      await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة ١");
+      await addFromCard(page, names.accessory);
+      await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة ٢");
+      await bagIcon(page).click();
+
+      const drawer = page.getByRole("dialog", { name: "حقيبتكِ" });
+      const label = "التقدّم نحو الشحن المجاني";
+      const remaining = "أضيفي ٢٠٠ ج.م للشحن المجاني";
+      await expect(drawer.getByText("يبدأ من ٥٠ ج.م")).toBeVisible();
+      await expect(drawer.getByRole("progressbar", { name: label })).toHaveAttribute(
+        "aria-valuetext",
+        remaining,
+      );
+      await drawer.getByRole("link", { name: "عرض الحقيبة" }).click();
+      await expect(page).toHaveURL(`${storefront}/ar/cart`);
+      await expect(drawer).toBeHidden();
+      const bagPage = page.getByRole("main");
+      await expect(bagPage.getByText(remaining)).toBeVisible();
+
+      const more = bagPage
+        .getByRole("listitem")
+        .filter({ hasText: names.accessory })
+        .getByRole("button", { name: "زيادة" });
+      await more.click();
+      await more.click();
+      await expect(page.getByText("١٬٥٠٠ ج.م", { exact: true })).toBeVisible();
+      await expect(page.getByText("مجاني", { exact: true })).toBeVisible();
+      await expect(page.getByText("شحنكِ مجاني")).toBeVisible();
+      await expect(page.getByRole("progressbar")).toHaveCount(0);
+    } finally {
+      await context.close();
+      const restored = await api(owner, "PUT", "/settings/shipping", {
+        ...before,
+        version: shipping.version,
+      });
+      expect(restored.ok()).toBe(true);
+    }
+  });
+}
 
 test("the bag icon is a link without JavaScript", async ({ browser }) => {
   const context = await browser.newContext({

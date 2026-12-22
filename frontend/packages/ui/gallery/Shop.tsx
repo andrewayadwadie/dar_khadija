@@ -12,6 +12,7 @@ import {
   DataTable,
   type DataTableColumn,
   Drawer,
+  FreeShippingProgress,
   IconButton,
   OrderSummary,
   Price,
@@ -296,6 +297,20 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
             }
           />
         </div>
+      </Example>
+      <Example name="FreeShippingProgress" className="grid max-w-drawer gap-4">
+        <FreeShippingProgress
+          threshold={1500}
+          remaining={200}
+          label={text.shippingProgress.label}
+          message={text.shippingProgress.remaining(money(200))}
+        />
+        <FreeShippingProgress
+          threshold={1500}
+          remaining={0}
+          label={text.shippingProgress.label}
+          message={text.shippingProgress.reached}
+        />
       </Example>
       <Example name="DataTable" className="grid grid-cols-1 gap-6">
         <DataTable {...table} caption={text.table.caption} rows={sales} />

@@ -127,6 +127,11 @@ const ar = {
     "قلّلنا الكمية من ٢ إلى ١، فهذا كل ما بقي",
   ],
   cartGone: "لم يعد متاحًا",
+  shippingProgress: {
+    label: "التقدّم نحو الشحن المجاني",
+    remaining: (amount: string) => `أضيفي ${amount} للشحن المجاني`,
+    reached: "شحنكِ مجاني",
+  },
   summary: { subtotal: "المجموع", discount: "الخصم", delivery: "الشحن", free: "مجاني" },
   summaryNote: "الدفع عند الاستلام",
   coupon: "كود الخصم",
@@ -271,6 +276,11 @@ const en: Sample = {
     "Quantity lowered from 2 to 1, which is all that is left",
   ],
   cartGone: "No longer available",
+  shippingProgress: {
+    label: "Free shipping progress",
+    remaining: (amount: string) => `Add ${amount} more for free shipping`,
+    reached: "Your shipping is free",
+  },
   summary: { subtotal: "Subtotal", discount: "Discount", delivery: "Delivery", free: "Free" },
   summaryNote: "Cash on delivery",
   coupon: "Coupon code",

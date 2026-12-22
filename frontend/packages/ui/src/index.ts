@@ -16,6 +16,10 @@ export {
 export { DataTable, type DataTableColumn, type DataTableProps } from "./components/DataTable";
 export { Drawer, type DrawerProps } from "./components/Drawer";
 export { Footer, type FooterContact, type FooterProps } from "./components/Footer";
+export {
+  FreeShippingProgress,
+  type FreeShippingProgressProps,
+} from "./components/FreeShippingProgress";
 export { Header, type HeaderProps, type NavLink } from "./components/Header";
 export { Icon, type IconName, iconNames, type IconProps } from "./components/Icon";
 export { IconButton, type IconButtonProps } from "./components/IconButton";

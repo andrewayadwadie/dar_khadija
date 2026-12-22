@@ -1,6 +1,7 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Storefront.Products;
 using DarKhadija.Domain.Catalog;
+using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.Shopping;
 using DarKhadija.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,9 @@ namespace DarKhadija.Application.Storefront.Shopping;
 /// <summary>Her bag at current prices and stock. It has a subtotal and no total: the exact shipping fee comes at checkout.</summary>
 /// <param name="Lines">Newest first.</param>
 /// <param name="ItemsCount">The pieces of every line, also of those that can only be removed.</param>
-public sealed record CartView(IReadOnlyList<CartLineView> Lines, int ItemsCount, decimal Subtotal)
+public sealed record CartView(
+    IReadOnlyList<CartLineView> Lines, int ItemsCount, decimal Subtotal,
+    CartShippingView? Shipping = null, FreeShippingProgress? FreeShipping = null)
 {
     public static readonly CartView Empty = new([], 0, 0);
 
@@ -25,23 +28,41 @@ public sealed record CartView(IReadOnlyList<CartLineView> Lines, int ItemsCount,
         }
 
         List<int> ids = [.. lines.Select(line => line.VariantId)];
+        // Read the rates and their threshold together so one bag uses the same dashboard save.
+        var rates = await (
+            from settings in db.SiteSettings.AsNoTracking()
+            from governorate in db.Governorates.Where(governorate => governorate.IsActive).DefaultIfEmpty()
+            select new { settings.LowStockThreshold, settings.FreeShippingThreshold, Governorate = governorate }
+        ).ToListAsync(cancellationToken);
+        var shipping = rates[0];
         var names = await DescribeAsync(db, ids, language, cancellationToken);
 
         // Whatever was in a bag had stock once, and such a variant always stays in the database.
-        var cart = await PriceAsync(db, [.. lines.Where(line => names.ContainsKey(line.VariantId))], cancellationToken);
-        return new CartView([.. cart.Lines.Select(line => View(line, names[line.VariantId]))], cart.ItemsCount, cart.Subtotal);
+        var cart = await PriceAsync(
+            db, [.. lines.Where(line => names.ContainsKey(line.VariantId))], shipping.LowStockThreshold, cancellationToken);
+        var estimate = ShippingEstimate.For(
+            cart, rates.Select(rate => rate.Governorate).OfType<Governorate>(), shipping.FreeShippingThreshold);
+        return new CartView(
+            [.. cart.Lines.Select(line => View(line, names[line.VariantId]))], cart.ItemsCount, cart.Subtotal,
+            estimate is null ? null : new CartShippingView(estimate.From, estimate.IsFree), estimate?.Progress);
     }
 
     /// <summary>These lines at current prices and stock, straight from the database.</summary>
     internal static async Task<PricedCart> PriceAsync(
         IAppDbContext db, IReadOnlyList<CartLine> lines, CancellationToken cancellationToken)
     {
-        List<int> ids = [.. lines.Select(line => line.VariantId)];
         var threshold = await db.SiteSettings.Select(settings => settings.LowStockThreshold).SingleAsync(cancellationToken);
+        return await PriceAsync(db, lines, threshold, cancellationToken);
+    }
+
+    private static async Task<PricedCart> PriceAsync(
+        IAppDbContext db, IReadOnlyList<CartLine> lines, int lowStockThreshold, CancellationToken cancellationToken)
+    {
+        List<int> ids = [.. lines.Select(line => line.VariantId)];
         var shown = await db.VariantsShoppersSee().Where(item => ids.Contains(item.Variant.Id)).ToListAsync(cancellationToken);
         var offers = shown.ToDictionary(
             item => item.Variant.Id, item => new CartOffer(item.Variant, item.Price.Amount, IsShown: true));
-        return CartPricing.Price(lines, offers, threshold);
+        return CartPricing.Price(lines, offers, lowStockThreshold);
     }
 
     private static CartLineView View(PricedLine line, LineText text) => new(
@@ -86,6 +107,9 @@ public sealed record CartView(IReadOnlyList<CartLineView> Lines, int ItemsCount,
 
     private sealed record LineText(int ProductId, string Slug, string Name, string? Color, string? Size, CardImage? Image);
 }
+
+/// <param name="From">The lowest active governorate fee, or null when shipping is calculated at checkout.</param>
+public sealed record CartShippingView(decimal? From, bool IsFree);
 
 /// <param name="PreviousUnitPrice">The price she was last shown, with PRICE_CHANGED only.</param>
 /// <param name="PreviousQuantity">What she had asked for, with QUANTITY_REDUCED only.</param>
