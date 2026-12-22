@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, expect, it, vi } from "vitest";
 import type { PublicPage } from "./api";
-import { createMetadata, createPageMetadata } from "./metadata";
+import { createListingMetadata, createMetadata, createPageMetadata } from "./metadata";
 
 const seoDefaults = vi.hoisted(() => ({
   current: { title: null, description: null, imageUrl: null } as Record<string, string | null>,
@@ -59,5 +59,17 @@ it("fills what a page leaves empty", async () => {
     title: { absolute: "قصة دار خديجة" },
     description: "كيف بدأنا",
     openGraph: { title: "قصة دار خديجة", images: "https://cdn.test/hero.webp" },
+  });
+});
+
+it("sends search engines from a filtered list to the whole one", async () => {
+  const listing = { title: "فساتين", path: "/c/dresses", page: 2 };
+  expect(await createListingMetadata("ar", listing)).toMatchObject({
+    robots: undefined,
+    alternates: { canonical: "/ar/c/dresses?page=2" },
+  });
+  expect(await createListingMetadata("ar", { ...listing, filtered: true })).toMatchObject({
+    robots: { index: false, follow: true },
+    alternates: { canonical: "/ar/c/dresses", languages: { en: "/en/c/dresses" } },
   });
 });

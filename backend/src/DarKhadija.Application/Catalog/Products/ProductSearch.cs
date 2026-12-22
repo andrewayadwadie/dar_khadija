@@ -2,14 +2,16 @@ using System.Linq.Expressions;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Services;
+using DarKhadija.Domain.Search;
 using DarKhadija.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
 
 namespace DarKhadija.Application.Catalog.Products;
 
 /// <summary>
-/// Keeps Product.SearchText in step with the names it is built from: on every product save, and for the
-/// products of a tag, colour, material or category when that is renamed (T031).
+/// Keeps what a product is found by in step with the names it is built from: on every product save, and for the
+/// products of a tag, colour, material or category when that is renamed. Search words are built only here:
+/// Product.SearchText for the dashboard's list, the names and ProductSearchTerm rows for shoppers (008).
 /// </summary>
 internal static class ProductSearch
 {
@@ -26,18 +28,21 @@ internal static class ProductSearch
     public static Expression<Func<Product, bool>> InCategory(int categoryId) =>
         product => product.CategoryId == categoryId;
 
-    /// <summary>Rebuilds the search text of the products that match, from the names as saved now.</summary>
+    /// <summary>Products with the links their words come from, as <see cref="RebuildAsync"/> needs them.</summary>
+    public static IQueryable<Product> WithNames(IAppDbContext db) => db.Products
+        .Include(product => product.Variants)
+        .Include("_tags");
+
+    /// <summary>Rebuilds the words of the products that match, from the names as saved now.</summary>
     public static async Task RefreshAsync(IAppDbContext db, Expression<Func<Product, bool>> affected, CancellationToken cancellationToken)
     {
-        var products = await db.Products
-            .Include(product => product.Variants)
-            .Include("_tags")
-            .Where(affected)
-            .ToListAsync(cancellationToken);
+        var products = await WithNames(db).Where(affected).ToListAsync(cancellationToken);
         await RebuildAsync(db, products, cancellationToken);
     }
 
-    /// <summary>Reads the names they point to once for all of them.</summary>
+    /// <summary>
+    /// Reads the names they point to once for all of them. The products are tracked, or new and not added yet.
+    /// </summary>
     public static async Task RebuildAsync(IAppDbContext db, IReadOnlyCollection<Product> products, CancellationToken cancellationToken)
     {
         if (products.Count == 0)
@@ -59,13 +64,23 @@ internal static class ProductSearch
         var colors = await db.Colors.AsNoTracking().Where(color => colorIds.Contains(color.Id))
             .Select(color => new { color.Id, color.Name }).ToDictionaryAsync(found => found.Id, found => found.Name, cancellationToken);
 
+        // Tracked, so each product gets its own current words and only the differences are saved.
+        var saved = products.Where(product => product.Id != 0).Select(product => product.Id).ToList();
+        if (saved.Count > 0)
+        {
+            await db.ProductSearchTerms.Where(term => saved.Contains(term.ProductId)).LoadAsync(cancellationToken);
+        }
+
         foreach (var product in products)
         {
-            product.UpdateSearchText(SearchTextBuilder.Build(new SearchSource(
+            var source = new SearchSource(
                 product.NameAr, product.NameEn, product.SearchKeywordsAr, product.SearchKeywordsEn,
                 categories.GetValueOrDefault(product.CategoryId),
                 product.MaterialId is { } material ? materials.GetValueOrDefault(material) : null,
-                Names(product.TagIds, tags), Names(Colors(product), colors))));
+                Names(product.TagIds, tags), Names(Colors(product), colors),
+                product.DescriptionHtmlAr, product.DescriptionHtmlEn);
+            product.UpdateSearchText(SearchTextBuilder.Build(source));
+            product.UpdateSearchWords(SearchTermsBuilder.Build(source));
         }
     }
 

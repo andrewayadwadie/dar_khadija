@@ -1,6 +1,13 @@
 @import "@dar-khadija/ui/styles.css";
 
-/* Keep focus and the skip-link destination clear of the sticky header and the phone's sticky add bar. */
+/* Keep focus and the skip-link destination clear of the sticky header, the phone's sticky add bar
+   and the WhatsApp button, which only shows when the shop has a number. */
 html {
-  scroll-padding-block: calc(var(--header-height) + 4px) calc(var(--sticky-bar-space, 0px) + 4px);
+  scroll-padding-block: calc(var(--header-height) + 4px)
+    calc(var(--sticky-bar-space, 0px) + var(--floating-space, 0px) + 4px);
+}
+
+/* Its height and its distance from the block end. */
+html:has([data-whatsapp]) {
+  --floating-space: 5.25rem;
 }

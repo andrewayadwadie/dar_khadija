@@ -9,7 +9,7 @@ As built in 004 (20 Dec 2026).
 
 **Category** — Id, ParentId? (two levels at most), NameAr, NameEn, Slug (unique among live rows), DescriptionAr/En?, ImageUrl?, BannerImageUrl?, DisplayOrder (among its siblings), ShowOnHome bit, HomeProductsCount (default 8), IsActive, IsDeleted, SeoTitleAr/En?, SeoDescriptionAr/En?
 
-**Product** — Id, CategoryId, ProductTypeId, AgeGroupId, NameAr?, NameEn? (a draft may be unnamed), Slug (unique among live rows), ShortDescriptionAr/En?, DescriptionHtmlAr/En? (sanitised on save), Price, CompareAtPrice?, CostPrice? (admin only), Status (Draft, Active, Archived), PublishedAt? (set on first publish), NewUntil? (date), IsBestSeller bit, BestSellerOrder?, DisplayOrder (inside its category), MaterialId?, FitId?, SeasonId?, CareAr/En?, ModelInfoAr/En?, VideoUrl?, WeightGrams?, SearchKeywordsAr/En?, SearchText (normalised, rebuilt by the app), RatingAverage decimal(3,2), RatingCount, SoldCount (denormalised), SeoTitleAr/En?, SeoDescriptionAr/En?, IsDeleted, Revision (goes up with every variant or picture change, so RowVersion changes with them), RowVersion
+**Product** — Id, CategoryId, ProductTypeId, AgeGroupId, NameAr?, NameEn? (a draft may be unnamed), Slug (unique among live rows), ShortDescriptionAr/En?, DescriptionHtmlAr/En? (sanitised on save), Price, CompareAtPrice?, CostPrice? (admin only), Status (Draft, Active, Archived), PublishedAt? (set on first publish), NewUntil? (date), IsBestSeller bit, BestSellerOrder?, DisplayOrder (inside its category), MaterialId?, FitId?, SeasonId?, CareAr/En?, ModelInfoAr/En?, VideoUrl?, WeightGrams?, SearchKeywordsAr/En?, SearchText (normalised, rebuilt by the app; for the dashboard's product list), SearchNameAr/En (the whole normalised names, 008), RatingAverage decimal(3,2), RatingCount, SoldCount (denormalised), SeoTitleAr/En?, SeoDescriptionAr/En?, IsDeleted, Revision (goes up with every variant or picture change, so RowVersion changes with them), RowVersion
 - Shoppers see a product only when it is Active and its category and that category's parent are active (one shared query filter for 005–008).
 
 **ProductVariant** — Id, ProductId, ColorId?, SizeId?, Sku? (unique when set; `DK-{productId}-{first 3 letters of the colour slug}-{size code}` when left empty, with -2, -3… if taken), StockQuantity (never below 0), IsActive, HasStockHistory, IsRetired (taken out of the matrix but kept for its stock movements), RowVersion. No per-variant price: the product's Price and CompareAtPrice apply to every variant.
@@ -18,6 +18,8 @@ As built in 004 (20 Dec 2026).
 **ProductImage** — Id, ProductId, ColorId?, StorageKey (`products/{productId}/{guid}`), Url, Width, Height, Widths (stored WebP widths, such as "480,960,1200,1600"), Lqip (tiny base64 preview), AltAr/En?, DisplayOrder. The first picture is the cover, the second the hover picture.
 
 **ProductTag** — ProductId, TagId · **ProductOccasion** — ProductId, OccasionId
+
+**ProductSearchTerm** (008) — ProductId, Term `nvarchar(50)` (normalised, binary collation), Source (1 Name, 2 Keyword: tags and hidden keywords, 3 Attribute: category, colours and material, 4 Description). Key (ProductId, Term): one row per product and word with its strongest source. Rebuilt with SearchText and not audited. Deleting a product, which only marks it, removes its words.
 
 **ProductType**, **Tag**, **Material**, **Occasion**, **Season**, **Fit** — Id, NameAr, NameEn, Slug, DisplayOrder, IsActive · **AgeGroup** — the same plus MinAge?, MaxAge? · **Color** — the same plus Hex (shared palette for filters) · **Size** — Id, Code, Group (Clothing, Shoes, Bags), DisplayOrder, IsActive; unique (Group, Code). Deleting a lookup that products use is refused (`LOOKUP_IN_USE`); it can be switched off instead.
 
@@ -81,7 +83,9 @@ OTP codes live in Redis only (no table).
 
 **ContactMessage** — Id, Name, Phone, Message, Status (New, Replied, Closed), EmailSentAt?, Ip, Locale
 
-**SearchLog** — Id, Query, NormalizedQuery, ResultCount, Locale, CreatedAt
+**SearchLog** (008) — Id, Query, NormalizedQuery (at most 100), ResultCount (direct matches only), Locale, CreatedAt. No visitor id, customer or IP. Rows older than 12 months are deleted by the daily cleanup.
+
+**PopularSearch** (008) — Id, TextAr, TextEn (at most 60 each), DisplayOrder; at most 5 rows. **SynonymGroup** (008) — Id, with 2 to 10 **SearchSynonym** rows — Id, GroupId, Word, NormalizedWord (unique, so a word is in one group only). Both are audited.
 
 ## Admin
 **AdminUser** — Id, Email (unique), PasswordHash, FullName, Role (Owner, Manager, OrdersStaff), TwoFactorSecret?, IsActive, LastLoginAt
@@ -89,7 +93,7 @@ OTP codes live in Redis only (no table).
 **AuditLog** — Id, AdminUserId, Action, EntityType, EntityId, ChangesJson, CreatedAt
 
 ## Key indexes
-Category (ParentId, DisplayOrder) · Product (CategoryId, Status, DisplayOrder) · Product (IsBestSeller, BestSellerOrder) · Product (Price) · Product (PublishedAt) · Product (SoldCount) · Product (RatingAverage) · ProductImage (ProductId, DisplayOrder) · StockMovement (VariantId, Id) · full-text on Product.SearchText · ProductVariant (ProductId) · Order (CustomerId, PlacedAt) · Order (Status, PlacedAt) · Review (Status, CreatedAt) · Review (ProductId).
+Category (ParentId, DisplayOrder) · Product (CategoryId, Status, DisplayOrder) · Product (IsBestSeller, BestSellerOrder) · Product (Price) · Product (PublishedAt) · Product (SoldCount) · Product (RatingAverage) · ProductImage (ProductId, DisplayOrder) · StockMovement (VariantId, Id) · ProductSearchTerm (Term) including ProductId, Source · SearchLog (CreatedAt, NormalizedQuery) · ProductVariant (ProductId, ColorId, SizeId) including IsActive, IsRetired, StockQuantity, so that filters and their counts read only the index (008) · Order (CustomerId, PlacedAt) · Order (Status, PlacedAt) · Review (Status, CreatedAt) · Review (ProductId).
 
 ## Additions from the Spec Kit plans (15 Dec 2026)
 - Product gains Rating1Count..Rating5Count with reviews (013).
@@ -99,5 +103,5 @@ Category (ParentId, DisplayOrder) · Product (CategoryId, Status, DisplayOrder) 
 - **CustomerAddress** gains RecipientName, RecipientPhoneE164, Notes. Customer gains BlockedReason, DeletedAt (010).
 - **Review** gains DisplayNameAr/En, InternalNote, Ip (013). **ContactMessage** gains Type, OrderNumber, IsRead, InternalNote, CustomerId, EmailAttempts (014).
 - **OutboxMessage** — Id, Type, PayloadJson, OccurredAt, ProcessedAt?, Attempts, Error? (011).
-- **NotificationLog**, **BackInStockSubscription** (016). **SearchSynonym**, **ProductSearchTrigram** (008).
+- **NotificationLog**, **BackInStockSubscription** (016).
 - Extra indexes: Coupon (Code) unique · CouponRedemption (CouponId, CustomerId, ReversedAt) · Order (IdempotencyKey) unique.

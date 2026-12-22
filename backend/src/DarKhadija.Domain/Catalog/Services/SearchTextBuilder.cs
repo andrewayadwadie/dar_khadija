@@ -7,17 +7,17 @@ namespace DarKhadija.Domain.Catalog.Services;
 public sealed record SearchSource(
     string? NameAr, string? NameEn, string? KeywordsAr, string? KeywordsEn,
     LocalizedText? Category, LocalizedText? Material,
-    IReadOnlyCollection<LocalizedText> Tags, IReadOnlyCollection<LocalizedText> Colors);
+    IReadOnlyCollection<LocalizedText> Tags, IReadOnlyCollection<LocalizedText> Colors,
+    string? DescriptionHtmlAr = null, string? DescriptionHtmlEn = null);
 
 /// <summary>
-/// Builds Product.SearchText (specs/008-search-filters-sort/plan.md, Normalisation): every field normalised,
-/// each word once, and Arabic words starting with ال also without it, so الفستان is found by فستان.
+/// Builds Product.SearchText, for the dashboard's product list: every field but the descriptions normalised,
+/// each word once, and Arabic words starting with ال also without it, so الفستان is found by فستان. Shoppers
+/// search the words of <see cref="SearchTermsBuilder"/> instead.
 /// </summary>
 public static class SearchTextBuilder
 {
     public const int MaxLength = 4000;
-
-    private const string Article = "ال";
 
     public static string Build(SearchSource source)
     {
@@ -33,24 +33,15 @@ public static class SearchTextBuilder
 
         var words = new List<string>();
         var seen = new HashSet<string>(StringComparer.Ordinal);
-        foreach (var word in texts.SelectMany(ArabicTextNormalizer.Words))
-        {
-            Add(word);
-            if (word.Length > Article.Length + 1 && word.StartsWith(Article, StringComparison.Ordinal))
-            {
-                Add(word[Article.Length..]);
-            }
-        }
-
-        var text = string.Join(' ', words);
-        return text.Length <= MaxLength ? text : text[..text.LastIndexOf(' ', MaxLength)];
-
-        void Add(string word)
+        foreach (var word in texts.SelectMany(ArabicTextNormalizer.Words).SelectMany(SearchWords.Forms))
         {
             if (seen.Add(word))
             {
                 words.Add(word);
             }
         }
+
+        var text = string.Join(' ', words);
+        return text.Length <= MaxLength ? text : text[..text.LastIndexOf(' ', MaxLength)];
     }
 }

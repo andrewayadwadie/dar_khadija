@@ -54,7 +54,7 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
           { label: t("nav.home"), href: to("") },
           ...categories,
           { label: t("nav.new"), href: to("/new"), listing: true },
-          { label: t("nav.sale"), href: to("/search?onSale=true"), sale: true },
+          { label: t("nav.sale"), href: to("/search?onSale=true"), sale: true, listing: true },
         ]}
         menuLinks={[{ label: t("nav.orders"), href: to("/account/orders"), icon: "bag" }]}
         searchHref={to("/search")}

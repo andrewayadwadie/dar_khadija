@@ -10,6 +10,7 @@ using DarKhadija.Infrastructure.Persistence;
 using DarKhadija.Infrastructure.Persistence.Interceptors;
 using DarKhadija.Infrastructure.Persistence.Seeding;
 using DarKhadija.Infrastructure.Revalidation;
+using DarKhadija.Infrastructure.Search;
 using DarKhadija.Infrastructure.Settings;
 using DarKhadija.Infrastructure.Storage;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
@@ -37,6 +38,7 @@ public static class DependencyInjection
         AddAuth(services);
         AddSettings(services);
         AddStorage(services);
+        services.AddScoped<ISearchService, SqlSearchService>();
         services.AddScoped<INewsletterSubscriptions, Newsletter.NewsletterSubscriptions>();
         services.AddSingleton<INewsletterRateLimit, Newsletter.NewsletterRateLimit>();
 
@@ -50,6 +52,7 @@ public static class DependencyInjection
     /// <summary>Applies migrations and development data on start. Never call this in production.</summary>
     public static IServiceCollection AddDatabaseInitializer(this IServiceCollection services) => services
         .AddScoped<IDataSeeder, OwnerSeeder>()
+        .AddScoped<IDataSeeder, SearchTermsSeeder>()
         .AddHostedService<DatabaseInitializer>();
 
     /// <summary>Stops a production start without its secrets, instead of failing at the first sign-in.</summary>

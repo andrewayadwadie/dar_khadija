@@ -15,6 +15,7 @@
         "API_URL",
         "IMAGES_ADDRESS",
         "REVALIDATION_SECRET",
+        "SHOPPER_ADDRESS_HEADER",
         "SITE_URL"
       ]
     },

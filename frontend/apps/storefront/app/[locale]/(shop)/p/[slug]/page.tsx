@@ -118,7 +118,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 />
                 <Reveal className="grid min-w-0 gap-5">
                   <ShareButton canonicalUrl={canonicalUrl} locale={locale} name={product.name} />
-                  <ProductTags tags={product.tags} label={t("product.tags")} />
+                  <ProductTags locale={locale} tags={product.tags} label={t("product.tags")} />
                   <DetailsTabs product={product} locale={locale} t={details} />
                 </Reveal>
               </div>

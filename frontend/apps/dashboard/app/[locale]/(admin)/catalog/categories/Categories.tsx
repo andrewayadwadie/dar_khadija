@@ -155,7 +155,7 @@ export function Categories() {
       )}
 
       {!saved ? (
-        <div className="grid gap-2" aria-busy aria-label={t("loading")}>
+        <div role="status" className="grid gap-2" aria-busy aria-label={t("loading")}>
           {[1, 2, 3, 4].map((key) => (
             <Skeleton key={key} className="h-17 rounded-md" />
           ))}

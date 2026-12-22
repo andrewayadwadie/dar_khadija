@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261221181213_AddReturnSummary";
+    public override string LastMigrationId => "20261222110531_VariantStockInIndex";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1018,6 +1018,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(500)
                     .HasColumnType("nvarchar(500)");
 
+                b.Property<string>("SearchNameAr")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<string>("SearchNameEn")
+                    .IsRequired()
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
                 b.Property<string>("SearchText")
                     .IsRequired()
                     .HasMaxLength(4000)
@@ -1252,8 +1262,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique()
                     .HasFilter("[Sku] IS NOT NULL");
 
-                b.HasIndex("ProductId", "ColorId", "SizeId")
+                var index = b.HasIndex("ProductId", "ColorId", "SizeId")
                     .IsUnique();
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index, new[] { "IsActive", "IsRetired", "StockQuantity" });
 
                 b.ToTable("ProductVariants", t =>
                     {
@@ -1369,6 +1381,146 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("NewsletterSubscribers");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Search.PopularSearch", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("DisplayOrder")
+                    .HasColumnType("int");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Text", "DarKhadija.Domain.Search.PopularSearch.Text#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(60)
+                            .HasColumnType("nvarchar(60)")
+                            .HasColumnName("TextAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(60)
+                            .HasColumnType("nvarchar(60)")
+                            .HasColumnName("TextEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.ToTable("PopularSearches");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Search.ProductSearchTerm", b =>
+            {
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<string>("Term")
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .UseCollation("Latin1_General_100_BIN2");
+
+                b.Property<int>("Source")
+                    .HasColumnType("int");
+
+                b.HasKey("ProductId", "Term");
+
+                var index = b.HasIndex("Term");
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index, new[] { "ProductId", "Source" });
+
+                b.ToTable("ProductSearchTerms");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Search.SearchLog", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Locale")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(2)");
+
+                b.Property<string>("NormalizedQuery")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)")
+                    .UseCollation("Latin1_General_100_BIN2");
+
+                b.Property<string>("Query")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<int>("ResultCount")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                var index = b.HasIndex("CreatedAt", "NormalizedQuery");
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index, new[] { "ResultCount" });
+
+                b.ToTable("SearchLogs");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Search.SearchSynonym", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("GroupId")
+                    .HasColumnType("int");
+
+                b.Property<string>("NormalizedWord")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)")
+                    .UseCollation("Latin1_General_100_BIN2");
+
+                b.Property<string>("Word")
+                    .IsRequired()
+                    .HasMaxLength(50)
+                    .HasColumnType("nvarchar(50)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("GroupId");
+
+                b.HasIndex("NormalizedWord")
+                    .IsUnique();
+
+                b.ToTable("SearchSynonyms");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Search.SynonymGroup", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.HasKey("Id");
+
+                b.ToTable("SynonymGroups");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Settings.ContentPage", b =>
@@ -2074,6 +2226,24 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("DarKhadija.Domain.Search.ProductSearchTerm", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.Product", null)
+                    .WithMany("_searchTerms")
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Search.SearchSynonym", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Search.SynonymGroup", null)
+                    .WithMany("Words")
+                    .HasForeignKey("GroupId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Catalog.Product", b =>
             {
                 b.Navigation("Images");
@@ -2082,12 +2252,19 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Navigation("_occasions");
 
+                b.Navigation("_searchTerms");
+
                 b.Navigation("_tags");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductVariant", b =>
             {
                 b.Navigation("Movements");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Search.SynonymGroup", b =>
+            {
+                b.Navigation("Words");
             });
 #pragma warning restore 612, 618
     }

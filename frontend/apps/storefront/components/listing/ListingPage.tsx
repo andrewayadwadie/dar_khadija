@@ -18,19 +18,25 @@ export interface ListingPageProps {
   description?: string | null;
   /** Sub-category chips, quick chips and sort (US1, US5). */
   toolbar?: ReactNode;
-  /** The filter drawer of 008. */
+  /** The button that opens the filter drawer (008 US2). */
   filters?: ReactNode;
+  /** The filters that are on, each with a way to take it off (008 US2). */
+  applied?: ReactNode;
+  /** A line under the count, such as "did you mean" on the search page. */
+  notice?: ReactNode;
   /** The cards the server drew: every page up to the one in the address. */
   products: Product[];
   /** Load more under the grid (US1). */
   more?: MoreOptions;
   /** Anything else under the grid. */
   footer?: ReactNode;
-  /** When a chip is on: an empty list says nothing matches and leads here, the list without chips. */
+  /** When a filter is on: an empty list says nothing matches and leads here, the list without filters. */
   clearChoicesHref?: string;
+  /** What an empty list without filters shows, in place of the usual words. */
+  empty?: ReactNode;
 }
 
-/** The frame shared by a category, /new and /best-sellers (006 FR-002, FR-008). */
+/** The frame shared by a category, /new, /best-sellers (006 FR-002, FR-008) and the search page (008). */
 export async function ListingPage({
   locale,
   breadcrumbs,
@@ -39,10 +45,13 @@ export async function ListingPage({
   description,
   toolbar,
   filters,
+  applied,
+  notice,
   products,
   more,
   footer,
   clearChoicesHref,
+  empty,
 }: ListingPageProps) {
   const t = await getTranslations({ locale, namespace: "storefront.listing" });
 
@@ -55,18 +64,16 @@ export async function ListingPage({
           <p className="text-body-sm text-ink-muted">
             {t("count", { count, shown: formatNumber(count, locale) })}
           </p>
+          {notice}
           {description && <p className="max-w-140 wrap-anywhere md:text-body-lg">{description}</p>}
         </header>
         {(toolbar || filters) && (
-          <div
-            role="group"
-            aria-label={t("toolbar")}
-            className="flex flex-wrap items-end justify-between gap-3"
-          >
+          <div role="group" aria-label={t("toolbar")} className="flex flex-wrap items-end gap-3">
             {toolbar}
             {filters}
           </div>
         )}
+        {applied}
         {/* Dims while a new sort or chip is drawn (ResultsPending). */}
         <div className="grid gap-8 transition-opacity duration-200 group-has-[[data-results-pending]]/shop:opacity-50 motion-reduce:transition-none">
           {products.length ? (
@@ -74,6 +81,8 @@ export async function ListingPage({
               <ProductGrid products={products} locale={locale} label={t("products")} more={more} />
               {footer}
             </>
+          ) : empty && !clearChoicesHref ? (
+            empty
           ) : (
             <section className="grid justify-items-center gap-4 rounded-xl bg-surface-sunken px-6 py-16 text-center">
               <h2 className="font-display text-heading-2 text-ink-heading">

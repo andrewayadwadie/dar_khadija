@@ -2,7 +2,7 @@
 
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
-import { useId, useState } from "react";
+import { type MouseEvent, useId, useState } from "react";
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
 import { Drawer } from "./Drawer";
@@ -18,7 +18,11 @@ interface MobileMenuProps {
   logoSrc: string | StaticImageData;
   homeHref: string;
   links: NavLink[];
-  shortcuts: (NavLink & { icon: IconProps["name"] })[];
+  shortcuts: (NavLink & {
+    icon: IconProps["name"];
+    /** Runs once the menu closes, and may stop the link. */
+    onClick?: (event: MouseEvent) => void;
+  })[];
   languageSwitch: boolean;
   themeToggle: boolean;
   locale?: Locale;
@@ -108,7 +112,10 @@ export function MobileMenu({
               <Link
                 href={link.href}
                 prefetch={false}
-                onClick={close}
+                onClick={(event) => {
+                  close();
+                  link.onClick?.(event);
+                }}
                 className="flex min-h-11 items-center gap-3 text-label hover:text-accent-text"
               >
                 <Icon name={link.icon} />

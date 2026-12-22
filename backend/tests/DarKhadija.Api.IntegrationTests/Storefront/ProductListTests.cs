@@ -104,7 +104,7 @@ public sealed class ProductListTests(Backing backing) : IAsyncLifetime
         foreach (var query in new[]
         {
             "?category=dresses&pageSize=49", "?category=dresses&pageSize=0", "?category=dresses&page=0",
-            "?category=dresses&page=2147483647", "", "?category=dresses&collection=new", "?collection=old",
+            "?category=dresses&page=2147483647", "?category=dresses&collection=new", "?collection=old",
             "?category=dresses&sort=cheapest", "?category=Not_A_Slug",
         })
         {

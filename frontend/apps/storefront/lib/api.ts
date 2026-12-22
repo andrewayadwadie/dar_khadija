@@ -1,11 +1,16 @@
 import { ApiError, type components, createApi } from "@dar-khadija/api-client";
 import type { Locale } from "@dar-khadija/i18n";
 import { getTranslations } from "next-intl/server";
+import { headers } from "next/headers";
 import { cache } from "react";
 import {
+  facetsQuery,
+  isOneOfMany,
   LISTING_PAGE_SIZE,
   listingQuery,
+  type ListQuery,
   type ProductCardView,
+  type ProductFacets,
   type ProductPage,
   type ProductQuery,
 } from "./listing";
@@ -37,6 +42,46 @@ function api(...tags: Tag[]) {
       signal: AbortSignal.timeout(TIME_LIMIT_MS),
     }),
   );
+}
+
+/** Both names are fixed by the API (SearchRateLimit.cs). */
+const SHOPPER_HEADER = "X-Dk-Shopper-Address";
+const SECRET_HEADER = "X-Dk-Storefront-Secret";
+
+let toldAboutAddress = false;
+
+/**
+ * Who the page is being drawn for. The API limits searches per shopper (008 FR-010), but these calls come
+ * from this server, so it names her address and proves itself with the secret both already share. The
+ * address is read only from the header that the host sets, named in SHOPPER_ADDRESS_HEADER: a browser can
+ * write any other. Without that setting nobody is named, and all of these calls share one limit.
+ */
+async function shopperHeaders(): Promise<Record<string, string>> {
+  const name = process.env.SHOPPER_ADDRESS_HEADER;
+  const secret = process.env.REVALIDATION_SECRET;
+  if (!name || !secret) {
+    if (!toldAboutAddress) {
+      toldAboutAddress = true;
+      console.warn(
+        "SHOPPER_ADDRESS_HEADER or REVALIDATION_SECRET is not set: searches drawn on the server share one limit.",
+      );
+    }
+    return {};
+  }
+  const address = (await headers()).get(name)?.trim();
+  return address ? { [SHOPPER_HEADER]: address, [SECRET_HEADER]: secret } : {};
+}
+
+/**
+ * For what one shopper typed or chose: asked again every time, because Next.js would otherwise keep a copy
+ * of every text anyone makes up. The API keeps its own for a few minutes.
+ */
+async function shopperApi() {
+  const shopper = await shopperHeaders();
+  return createApi(process.env.API_URL || DEFAULT_ADDRESS, (request) => {
+    for (const [name, value] of Object.entries(shopper)) request.headers.set(name, value);
+    return fetch(request, { cache: "no-store", signal: AbortSignal.timeout(TIME_LIMIT_MS) });
+  });
 }
 
 const lastGood = new Map<Locale, PublicSettings>();
@@ -173,6 +218,7 @@ export type CategoryPageView = components["schemas"]["CategoryPageView"];
 export {
   LISTING_PAGE_SIZE,
   type ProductCardView,
+  type ProductFacets,
   type ProductPage,
   type ProductQuery,
   type ProductSort,
@@ -183,6 +229,8 @@ const emptyPage = (): ProductPage => ({
   page: 1,
   pageSize: LISTING_PAGE_SIZE,
   total: 0,
+  didYouMean: null,
+  tagName: null,
 });
 
 /** Not found, or not a slug at all: either way the shopper sees the 404 page. */
@@ -285,6 +333,38 @@ export const getSimilarProducts = cache(
 
 const lastGoodProducts = new Map<string, ProductPage>();
 
+/** Whether the API refused because this shopper searched too often. */
+export const isRateLimited = (error: unknown) =>
+  error instanceof ApiError && error.code === "RATE_LIMITED";
+
+/** A list that depends on her text, a tag or drawer filters. No last good copy: there would be one per text. */
+const readShopperProducts = cache(async (search: string): Promise<ProductPage | null> => {
+  const query: ReturnType<typeof listingQuery> = JSON.parse(search);
+  try {
+    const { data } = await (await shopperApi()).GET("/api/v1/products", { params: { query } });
+    if (!Array.isArray(data?.items)) throw new Error("The API sent no products.");
+    return data;
+  } catch (error) {
+    if (isMissing(error, "CATEGORY_NOT_FOUND")) return null;
+    throw error;
+  }
+});
+
+const readFacets = cache(async (search: string): Promise<ProductFacets | null> => {
+  const query: ReturnType<typeof facetsQuery> = JSON.parse(search);
+  try {
+    const { data } = await (await shopperApi()).GET("/api/v1/search/facets", { params: { query } });
+    return data ?? null;
+  } catch (error) {
+    console.error("The filters could not be read:", error instanceof Error ? error.message : error);
+    return null;
+  }
+});
+
+/** The filters of a list with their names and counts. Never throws: null when the API cannot say. */
+export const getFacets = (locale: Locale, query: ListQuery) =>
+  readFacets(JSON.stringify(facetsQuery(locale, query)));
+
 /** react's cache compares arguments by identity, so the query and tags arrive as text. */
 const readProducts = cache(async (search: string, tags: string): Promise<ProductPage | null> => {
   const query: ReturnType<typeof listingQuery> = JSON.parse(search);
@@ -309,12 +389,14 @@ const readProducts = cache(async (search: string, tags: string): Promise<Product
 });
 
 /**
- * One page of a category, /new or /best-sellers (006 FR-001, FR-008). Null when the category is not
- * found; throws when the API cannot say, as getPublicPage does.
+ * One page of a category, /new, /best-sellers (006 FR-001, FR-008) or the search page (008). Null when the
+ * category is not found; throws when the API cannot say, as getPublicPage does.
  */
 export function getProducts(locale: Locale, query: ProductQuery): Promise<ProductPage | null> {
+  const search = JSON.stringify(listingQuery(locale, query));
+  if (isOneOfMany(query)) return readShopperProducts(search);
   const tags: Tag[] = ["catalog", "settings"];
   if (query.categoryId) tags.push(`category:${query.categoryId}`);
   if (query.collection === "best-sellers") tags.push("best-sellers");
-  return readProducts(JSON.stringify(listingQuery(locale, query)), tags.join(","));
+  return readProducts(search, tags.join(","));
 }

@@ -2,6 +2,9 @@ import { isLocale } from "@dar-khadija/i18n";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, permanentRedirect } from "next/navigation";
+import { AppliedFilters, preloadApplied } from "@/components/filters/AppliedFilters";
+import { FilterButton } from "@/components/filters/FilterButton";
+import { FilterMessages } from "@/components/filters/FilterMessages";
 import { ListingPage } from "@/components/listing/ListingPage";
 import { QuickChips } from "@/components/listing/QuickChips";
 import { SortSelect } from "@/components/listing/SortSelect";
@@ -12,6 +15,7 @@ import {
   choiceParams,
   choiceQuery,
   clearChoicesHref,
+  countFilters,
   loadListingChoices,
 } from "@/lib/listing-params";
 import { createListingMetadata } from "@/lib/metadata";
@@ -32,8 +36,8 @@ function withQuery(path: string, search: Search) {
 }
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const [{ locale, slug }, { page: query }] = await Promise.all([params, searchParams]);
-  const page = readPage(query);
+  const [{ locale, slug }, search] = await Promise.all([params, searchParams]);
+  const page = readPage(search.page);
   if (!isLocale(locale) || !page) return {};
   const category = (await getCategoryPage(locale, slug))?.category;
   if (!category) return {};
@@ -43,13 +47,14 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     description: category.seo.description ?? category.description,
     path: `/c/${category.slug}`,
     page,
+    filtered: countFilters(loadListingChoices(search)) > 0,
   });
 }
 
 /**
  * A category with its children's products, in the dashboard's order unless the shopper sorts (006 US1,
  * US5). The address's page says how many pages are shown: the server draws up to five of them and Load
- * more the rest. The sort and chips in the address apply to every page.
+ * more the rest. The sort and filters in the address apply to every page.
  */
 export default async function CategoryPage({ params, searchParams }: Props) {
   const [{ locale, slug }, search] = await Promise.all([params, searchParams]);
@@ -64,6 +69,7 @@ export default async function CategoryPage({ params, searchParams }: Props) {
 
   const choices = loadListingChoices(search);
   const list = { category: category.slug, ...choiceQuery(choices) };
+  preloadApplied(locale, choices, list);
   const shown = Math.min(page, SERVER_PAGES);
   const [t, ...pages] = await Promise.all([
     getTranslations({ locale, namespace: "storefront" }),
@@ -99,6 +105,12 @@ export default async function CategoryPage({ params, searchParams }: Props) {
           <SortSelect />
         </>
       }
+      filters={
+        <FilterMessages locale={locale}>
+          <FilterButton locale={locale} scope={{ category: category.slug }} />
+        </FilterMessages>
+      }
+      applied={<AppliedFilters locale={locale} choices={choices} query={list} />}
       products={pages.flatMap((each) => each?.items ?? [])}
       more={{ query: list, path, params: choiceParams(choices), total, shown }}
       clearChoicesHref={clearChoicesHref(path, choices)}

@@ -1,8 +1,6 @@
-using System.Collections.Concurrent;
 using DarKhadija.Api.IntegrationTests.Fixtures;
 using Microsoft.Extensions.DependencyInjection;
 using Serilog.Core;
-using Serilog.Events;
 
 namespace DarKhadija.Api.IntegrationTests;
 
@@ -27,17 +25,5 @@ public sealed class RequestLogTests
         var line = Assert.Single(log.For("log-test"), text => text.Contains("/api/v1/ping", StringComparison.Ordinal));
         Assert.Contains("200", line);
         Assert.DoesNotContain("01000000000", line);
-    }
-
-    private sealed class LogCapture : ILogEventSink
-    {
-        private readonly ConcurrentQueue<LogEvent> _events = new();
-
-        public void Emit(LogEvent logEvent) => _events.Enqueue(logEvent);
-
-        public IEnumerable<string> For(string correlationId) => _events
-            .Where(entry => entry.Properties.TryGetValue("CorrelationId", out var value)
-                && value is ScalarValue { Value: string id } && id == correlationId)
-            .Select(entry => entry.RenderMessage(System.Globalization.CultureInfo.InvariantCulture));
     }
 }

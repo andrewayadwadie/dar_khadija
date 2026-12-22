@@ -4,7 +4,7 @@ import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { CollectionPage } from "@/components/listing/CollectionPage";
 import { readPage } from "@/lib/listing";
-import { loadListingChoices } from "@/lib/listing-params";
+import { countFilters, loadListingChoices } from "@/lib/listing-params";
 import { createListingMetadata } from "@/lib/metadata";
 
 type Props = PageProps<"/[locale]/new">;
@@ -13,8 +13,8 @@ type Props = PageProps<"/[locale]/new">;
 export const revalidate = 25;
 
 export async function generateMetadata({ params, searchParams }: Props): Promise<Metadata> {
-  const [{ locale }, { page: query }] = await Promise.all([params, searchParams]);
-  const page = readPage(query);
+  const [{ locale }, search] = await Promise.all([params, searchParams]);
+  const page = readPage(search.page);
   if (!isLocale(locale) || !page) return {};
   const t = await getTranslations({ locale, namespace: "storefront.newIn" });
   return createListingMetadata(locale, {
@@ -22,6 +22,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
     description: t("description"),
     path: "/new",
     page,
+    filtered: countFilters(loadListingChoices(search)) > 0,
   });
 }
 

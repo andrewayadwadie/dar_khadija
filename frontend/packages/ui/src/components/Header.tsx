@@ -3,7 +3,7 @@
 import Image, { type StaticImageData } from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useMemo, useState } from "react";
+import { type MouseEvent, useEffect, useMemo, useState } from "react";
 import logoMark from "../../brand/logo-mark-transparent.png";
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
@@ -31,6 +31,11 @@ export interface HeaderProps {
   cartCount?: number;
   wishCount?: number;
   searchPlaceholder?: string;
+  /**
+   * Opens the search overlay in place of the search page. `field` is the header's own field when she used
+   * it, with what she typed so far. Without it, and before the page's code runs, search is a link and a form.
+   */
+  onSearch?: (field?: HTMLInputElement) => void;
   languageSwitch?: boolean;
   themeToggle?: boolean;
   locale?: Locale;
@@ -72,6 +77,7 @@ export function Header({
   cartCount,
   wishCount,
   searchPlaceholder,
+  onSearch,
   languageSwitch = true,
   themeToggle = true,
   locale,
@@ -87,6 +93,13 @@ export function Header({
     () => nav.map((link) => ({ ...link, active: link.active ?? link.href === pathname })),
     [nav, pathname],
   );
+
+  /** A press for a new tab or window stays with the browser. */
+  function openSearch(event: MouseEvent) {
+    if (!onSearch || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    onSearch();
+  }
 
   return (
     <header data-scroll={shown} className="group/header sticky top-0 z-sticky">
@@ -139,6 +152,7 @@ export function Header({
               icon="search"
               label={t("search")}
               href={searchHref}
+              onLinkClick={openSearch}
               className="max-sm:hidden xl:hidden"
             />
             <form
@@ -152,6 +166,10 @@ export function Header({
                 name="q"
                 aria-label={t("search")}
                 placeholder={searchPlaceholder ?? t("searchPlaceholder")}
+                autoComplete="off"
+                // Not on focus: closing the overlay gives the focus back to this field.
+                onClick={(event) => onSearch?.(event.currentTarget)}
+                onInput={(event) => onSearch?.(event.currentTarget)}
                 className="min-w-0 flex-1 bg-transparent text-label font-normal text-ink text-ellipsis outline-none placeholder:text-ink-subtle"
               />
             </form>
@@ -184,7 +202,7 @@ export function Header({
         homeHref={homeHref}
         links={links}
         shortcuts={[
-          { label: t("search"), href: searchHref, icon: "search" },
+          { label: t("search"), href: searchHref, icon: "search", onClick: openSearch },
           { label: t("account"), href: accountHref, icon: "user" },
           ...menuLinks,
           {

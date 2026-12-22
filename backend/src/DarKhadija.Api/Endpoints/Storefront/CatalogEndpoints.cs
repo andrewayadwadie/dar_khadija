@@ -38,24 +38,23 @@ internal sealed class CatalogEndpoints : IEndpointGroup
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         api.MapGet("/products", async (
-                    [FromQuery, Description("A category slug. Lists it and its children. Give this or collection.")] string? category,
-                    [FromQuery, Description("new or best-sellers. Give this or category.")] string? collection,
+                    [AsParameters] ProductFilterParameters filter,
                     [FromQuery, Description("recommended (default), newest, price_asc, price_desc, best_selling or top_rated.")] string? sort,
                     [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
-                    [FromQuery, Description("Only products with a choice in stock.")] bool? inStock,
-                    [FromQuery, Description("Only products with an old price.")] bool? onSale,
-                    [FromQuery, Description("Only products still marked New.")] bool? isNew,
                     HttpContext context, IDispatcher dispatcher, CancellationToken token,
                     int page = 1, [Description("From 1 to 48 products.")] int pageSize = 24) =>
                 (await dispatcher.QueryAsync(
-                    new ListProducts(context.Language(), category, collection, sort, page, pageSize, inStock, onSale, isNew),
-                    token)).ToHttpResult())
+                    new ListProducts(context.Language(), filter.ToFilter(), sort, page, pageSize), token)).ToHttpResult())
+            .RequireRateLimiting(SearchRateLimit.Read)
+            .WithMetadata(new LimitedOnlyWithText())
             .WithName("listPublicProducts")
             .WithTags("Storefront")
-            .WithSummary("One page of a category, new arrivals or best sellers; sold-out products last")
-            .Produces<PagedList<ProductCardView>>()
+            .WithSummary("One page of a category, a collection, a text or the whole shop; sold-out products last")
+            .WithDescription("With q, recommended means the best match first and calls count towards the search limit (429 RATE_LIMITED).")
+            .Produces<ProductListing>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status404NotFound);
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
 
         api.MapGet("/products/by-slug/{slug}", async (
                     string slug,

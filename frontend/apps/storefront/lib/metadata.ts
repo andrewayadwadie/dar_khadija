@@ -106,6 +106,7 @@ export async function createListingMetadata(
     description,
     path,
     page,
+    filtered = false,
   }: {
     title: string;
     seoTitle?: string | null;
@@ -113,6 +114,8 @@ export async function createListingMetadata(
     /** The address after the language, such as /c/abayas. */
     path: string;
     page: number;
+    /** Some of the list, in one of endless ways: search engines get the whole list's address instead. */
+    filtered?: boolean;
   },
 ): Promise<Metadata> {
   const [{ siteName, description: fallback, image }, t] = await Promise.all([
@@ -121,12 +124,14 @@ export async function createListingMetadata(
   ]);
   const numbered = (name: string) =>
     page === 1 ? name : t("pageTitle", { title: name, page: formatNumber(page, locale) });
-  const address = (language: Locale) => `/${language}${path}${page > 1 ? `?page=${page}` : ""}`;
+  const address = (language: Locale) =>
+    `/${language}${path}${page > 1 && !filtered ? `?page=${page}` : ""}`;
   const text = description ?? fallback;
   return {
     // As for pages from the dashboard: a title written for search engines is complete as it is.
     title: seoTitle ? { absolute: numbered(seoTitle) } : numbered(title),
     description: text,
+    robots: filtered ? { index: false, follow: true } : undefined,
     alternates: {
       canonical: address(locale),
       languages: {

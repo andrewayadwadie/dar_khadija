@@ -24,6 +24,7 @@ export interface Section {
     | "bestSellers"
     | "lookups"
     | "lowStock"
+    | "search"
     | "coupons"
     | "reviews"
     | "customers"
@@ -74,6 +75,13 @@ export const storeSections: Section[] = [
     key: "lowStock",
     path: "/catalog/stock/low",
     icon: PackageMinus,
+    permission: "catalog.read",
+    write: "catalog.write",
+  },
+  {
+    key: "search",
+    path: "/insights/search",
+    icon: "search",
     permission: "catalog.read",
     write: "catalog.write",
   },

@@ -13,7 +13,8 @@ export async function ShopFrame({ locale, children }: { locale: Locale; children
   const { storefront } = await getMessages({ locale });
 
   return (
-    // Only what browser code draws: the cards Load more adds, the header's counts and their texts.
+    // Only what browser code draws: the cards Load more adds, the header's counts and
+    // their texts, and the search overlay.
     <NextIntlClientProvider
       locale={locale}
       timeZone="Africa/Cairo"
@@ -22,6 +23,7 @@ export async function ShopFrame({ locale, children }: { locale: Locale; children
           badges: storefront.badges,
           listing: storefront.listing,
           quickAdd: storefront.quickAdd,
+          search: storefront.search,
         },
       }}
     >

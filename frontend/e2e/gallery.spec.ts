@@ -42,6 +42,8 @@ const components = [
   "ProductCard",
   "ProductGallery",
   "ProductLightbox",
+  "SuggestionsList",
+  "PriceRange",
   "CartItem",
   "OrderSummary",
   "DataTable",

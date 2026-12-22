@@ -5,6 +5,7 @@ using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
@@ -52,6 +53,15 @@ public sealed class DispatcherTests : IDisposable
 
         Assert.Equal("Nour", result.Value);
         Assert.Equal(["begin", "commit"], _db.Events);
+    }
+
+    [Fact]
+    public async Task A_command_that_asks_for_none_runs_without_a_transaction_and_known_exceptions_are_still_translated()
+    {
+        Assert.Equal("Nour", (await _dispatcher.SendAsync(new Note("Nour"), TestContext.Current.CancellationToken)).Value);
+        Assert.Equal("CONCURRENCY_CONFLICT", (await _dispatcher.SendAsync(new Note("conflict"), TestContext.Current.CancellationToken)).Error.Code);
+
+        Assert.Empty(_db.Events);
     }
 
     [Fact]
@@ -166,6 +176,14 @@ public sealed class DispatcherTests : IDisposable
         }
     }
 
+    public sealed record Note(string Text) : ICommand<string>, IWithoutTransaction;
+
+    public sealed class NoteHandler : ICommandHandler<Note, string>
+    {
+        public Task<Result<string>> HandleAsync(Note command, CancellationToken cancellationToken) =>
+            command.Text == "conflict" ? throw new TimeoutException() : Task.FromResult<Result<string>>(command.Text);
+    }
+
     public sealed record GetLength(string Text) : IQuery<int>;
 
     public sealed class GetLengthValidator : AbstractValidator<GetLength>
@@ -256,6 +274,14 @@ public sealed class DispatcherTests : IDisposable
         public DbSet<ProductVariant> ProductVariants => throw new NotSupportedException();
 
         public DbSet<ProductImage> ProductImages => throw new NotSupportedException();
+
+        public DbSet<ProductSearchTerm> ProductSearchTerms => throw new NotSupportedException();
+
+        public DbSet<SearchLog> SearchLogs => throw new NotSupportedException();
+
+        public DbSet<PopularSearch> PopularSearches => throw new NotSupportedException();
+
+        public DbSet<SynonymGroup> SynonymGroups => throw new NotSupportedException();
 
         public DbSet<StockMovement> StockMovements => throw new NotSupportedException();
 

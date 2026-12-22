@@ -3,6 +3,7 @@ using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 
@@ -58,6 +59,14 @@ public interface IAppDbContext
     DbSet<ProductVariant> ProductVariants { get; }
 
     DbSet<ProductImage> ProductImages { get; }
+
+    DbSet<ProductSearchTerm> ProductSearchTerms { get; }
+
+    DbSet<SearchLog> SearchLogs { get; }
+
+    DbSet<PopularSearch> PopularSearches { get; }
+
+    DbSet<SynonymGroup> SynonymGroups { get; }
 
     DbSet<StockMovement> StockMovements { get; }
 

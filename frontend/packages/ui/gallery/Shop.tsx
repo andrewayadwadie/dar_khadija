@@ -15,11 +15,13 @@ import {
   IconButton,
   OrderSummary,
   Price,
+  PriceRange,
   ProductCard,
   type ProductCardImage,
   ProductGallery,
   SizeGuideTable,
   StickyActionBar,
+  SuggestionsList,
   TextField,
   useLocale,
 } from "../src";
@@ -132,6 +134,63 @@ function SampleStickyBar() {
   );
 }
 
+/** The second row is the one the arrow keys are on. */
+function SampleSuggestions() {
+  const { suggestions, products } = useSample();
+  const categories = {
+    id: "categories",
+    label: suggestions.categories,
+    items: [{ id: "category", label: suggestions.category, href: "#" }],
+  };
+  return (
+    <>
+      <SuggestionsList
+        id="sample-suggestions"
+        label={suggestions.label}
+        activeId="product-1"
+        groups={[
+          {
+            id: "products",
+            label: suggestions.products,
+            items: products.slice(0, 2).map((product, index) => ({
+              id: `product-${index}`,
+              label: product.name,
+              href: "#",
+              image: null,
+              price: 1295,
+              compareAt: index === 0 ? 1650 : undefined,
+            })),
+          },
+          categories,
+        ]}
+      />
+      <SuggestionsList
+        id="sample-suggestions-none"
+        label={suggestions.label}
+        empty={<p className="px-2">{suggestions.none}</p>}
+        groups={[categories]}
+      />
+      <SuggestionsList id="sample-loading" label={suggestions.label} groups={[]} loading />
+    </>
+  );
+}
+
+function SamplePriceRange() {
+  const { priceRange } = useSample();
+  const [value, setValue] = useState<[number, number]>([600, 1800]);
+  return (
+    <PriceRange
+      min={350}
+      max={2400}
+      value={value}
+      onChange={setValue}
+      label={priceRange.label}
+      minLabel={priceRange.min}
+      maxLabel={priceRange.max}
+    />
+  );
+}
+
 export function Shop({ productCardImages }: { productCardImages?: ProductCardImage[] }) {
   const text = useSample();
   const { num, money } = useLocale();
@@ -199,6 +258,12 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
       </Example>
       <Example name="StickyActionBar">
         <SampleStickyBar />
+      </Example>
+      <Example name="SuggestionsList" className="grid gap-6 md:grid-cols-3">
+        <SampleSuggestions />
+      </Example>
+      <Example name="PriceRange" className="grid max-w-drawer">
+        <SamplePriceRange />
       </Example>
       <Example name="CartItem">
         <CartItem {...dress} price={1295} compareAt={1650} variant={text.variant} />

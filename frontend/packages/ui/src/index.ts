@@ -25,6 +25,7 @@ export { Modal, type ModalProps } from "./components/Modal";
 export { OrderSummary, type OrderSummaryProps } from "./components/OrderSummary";
 export { Popover, type PopoverProps } from "./components/Popover";
 export { Price, type PriceProps } from "./components/Price";
+export { PriceRange, type PriceRangeProps } from "./components/PriceRange";
 export { ProductCard, type ProductCardProps } from "./components/ProductCard";
 export type { ProductCardImage } from "./components/ProductCardMedia";
 export { ProductImage, type ProductImageProps } from "./components/ProductImage";
@@ -59,6 +60,13 @@ export {
   StickyActionBar,
   type StickyActionBarProps,
 } from "./components/StickyActionBar";
+export {
+  type Suggestion,
+  suggestionElementId,
+  type SuggestionGroup,
+  SuggestionsList,
+  type SuggestionsListProps,
+} from "./components/SuggestionsList";
 export { Accordion, type AccordionItem } from "./components/Accordion";
 export { SizeGuideTable, type SizeGuideTableProps } from "./components/SizeGuideTable";
 export { Tabs, type TabsProps } from "./components/Tabs";
@@ -83,3 +91,4 @@ export { ThemeScript } from "./theme/ThemeScript";
 export { cx } from "./cx";
 
 export { useTouchControls } from "./use-touch-controls";
+export { useDialog } from "./use-dialog";

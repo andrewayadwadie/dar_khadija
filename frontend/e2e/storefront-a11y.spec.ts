@@ -43,7 +43,8 @@ test.beforeAll(async ({ browser }) => {
         page,
         parent,
         { ar: `فستان سهرة من الساتان ${index}`, en: `Satin evening dress ${run} ${index}` },
-        { stock: index, picture: true, publish: true },
+        // Different prices, so that the filters have a price range.
+        { stock: index, picture: true, publish: true, price: 900 + index * 100 },
       );
       products.push(id);
       expect(
@@ -507,11 +508,19 @@ async function checkTrap(page: Page, layer: Locator, presses: number) {
           inside: element.contains(active) || active === document.body,
           at: active?.outerHTML.slice(0, 120),
           outline:
-            !active || active === document.body ? "browser" : getComputedStyle(active).outlineStyle,
+            !active || active === document.body
+              ? "browser"
+              : // A price thumb's ring cannot be read from outside; the gallery's pictures show it.
+                active.matches("input[type=range]")
+                ? "thumb"
+                : // A text field draws its ring on the frame around it.
+                  [active, active.parentElement]
+                    .map((each) => (each ? getComputedStyle(each).outlineStyle : "none"))
+                    .find((style) => style !== "none"),
         };
       });
       expect(stop.inside, `${key} ${index + 1} left the layer: ${stop.at}`).toBe(true);
-      expect(stop.outline, `${key} ${index + 1} has no visible focus: ${stop.at}`).not.toBe("none");
+      expect(stop.outline, `${key} ${index + 1} has no visible focus: ${stop.at}`).toBeTruthy();
     }
 }
 
@@ -713,5 +722,209 @@ for (const [locale, colorScheme] of [
     } finally {
       await context.close();
     }
+  });
+}
+
+const searchText = {
+  ar: {
+    overlay: "البحث في المتجر",
+    pieces: "القطع",
+    text: "فستان سهرة من الساتان",
+    typo: "الساطان",
+    didYouMean: "هل تقصدين",
+    unknown: "كرسي خشب",
+    none: "مفيش قطع باسم «كرسي خشب»",
+    filter: /^تصفية/,
+    drawer: "تصفية القطع",
+    size: "المقاس",
+    show: /^عرض/,
+    applied: "الاختيارات الحالية",
+    remove: "إزالة M",
+  },
+  en: {
+    overlay: "Search the shop",
+    pieces: "Pieces",
+    text: "satin evening dress",
+    typo: "satim",
+    didYouMean: "Did you mean",
+    unknown: "wooden chair",
+    none: "No pieces called “wooden chair”",
+    filter: /^Filter/,
+    drawer: "Filter the pieces",
+    size: "Size",
+    show: /^Show/,
+    applied: "Current choices",
+    remove: "Remove M",
+  },
+} as const;
+
+/** Colours are measured once nothing is fading any more; a placeholder's shimmer never ends. */
+const violations = async (page: Page, scope?: string) => {
+  await page.waitForFunction(() =>
+    document
+      .getAnimations()
+      .every(
+        (each) =>
+          each.effect?.getComputedTiming().endTime === Infinity || each.playState !== "running",
+      ),
+  );
+  const builder = new AxeBuilder({ page });
+  if (scope) builder.include(scope);
+  return (await builder.analyze()).violations;
+};
+
+/** Every state of the overlay from the keyboard: before she types, results, a typo and nothing found. */
+async function checkSearchOverlay(page: Page, locale: "ar" | "en") {
+  const text = searchText[locale];
+  const overlay = page.getByRole("dialog", { name: text.overlay });
+  const field = overlay.getByRole("combobox");
+  const options = overlay.getByRole("option");
+  const pieces = overlay.getByRole("group", { name: text.pieces }).getByRole("option");
+
+  // The header's code has to be there before it can hear the key.
+  await expect(async () => {
+    await page.keyboard.press("/");
+    await expect(field).toBeFocused({ timeout: 1000 });
+  }).toPass();
+  await expect(options.first()).toBeVisible();
+  await expect(overlay).toHaveCSS("opacity", "1");
+  expect(await violations(page, "dialog[open]")).toEqual([]);
+  await noSidewaysScroll(page);
+
+  await page.keyboard.type(text.text);
+  await expect(pieces.first()).toBeVisible();
+  await page.keyboard.press("ArrowDown");
+  await expect(pieces.first()).toHaveAttribute("aria-selected", "true");
+  await expect(pieces.first()).not.toHaveCSS("outline-style", "none");
+  await expect(field).toBeFocused();
+  const row = await pieces.first().getAttribute("id");
+  await expect(field).toHaveAttribute("aria-activedescendant", row ?? "");
+  // Every row comes into view as the arrows reach it.
+  for (let index = 1, count = await options.count(); index < count; index++) {
+    await page.keyboard.press("ArrowDown");
+    await expect(options.nth(index)).toHaveAttribute("aria-selected", "true");
+    await expect(options.nth(index)).toBeInViewport({ ratio: 0.9 });
+  }
+  expect(await violations(page, "dialog[open]")).toEqual([]);
+  await checkTrap(page, overlay, 4);
+  await noSidewaysScroll(page);
+
+  await field.focus();
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type(text.typo);
+  await expect(overlay.getByText(text.didYouMean)).toBeVisible();
+  expect(await violations(page, "dialog[open]")).toEqual([]);
+  // The close button, then the word she meant.
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(overlay.locator("p button")).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(field).toBeFocused();
+  await expect(overlay.getByText(text.didYouMean)).toBeHidden();
+
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type(text.unknown);
+  await expect(overlay.getByText(text.none).first()).toBeVisible();
+  await expect(overlay.getByRole("status")).toHaveText(text.none);
+  expect(await violations(page, "dialog[open]")).toEqual([]);
+  await page.keyboard.press("Escape");
+  await expect(overlay).toBeHidden();
+}
+
+/** Opens the drawer, chooses a size, applies it and takes it off again, all from the keyboard. */
+async function checkFilterDrawer(page: Page, locale: "ar" | "en") {
+  const text = searchText[locale];
+  const opener = page.getByRole("main").getByRole("button", { name: text.filter });
+  const drawer = page.getByRole("dialog", { name: text.drawer });
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await expect(drawer.getByRole("slider")).toHaveCount(2);
+  await checkTrap(page, drawer, 8);
+
+  // Every group open, so that every kind of option is checked.
+  const groups = drawer.locator("h2 > button[aria-expanded=false]");
+  for (let left = await groups.count(); left > 0; left--) {
+    await groups.first().focus();
+    await page.keyboard.press("Enter");
+    await expect(groups).toHaveCount(left - 1);
+  }
+  const medium = drawer.getByRole("button", { name: /^M/ });
+  await medium.focus();
+  const counted = page.waitForResponse((response) => response.url().includes("/search/facets"));
+  await page.keyboard.press("Space");
+  await expect(medium).toHaveAttribute("aria-pressed", "true");
+  const show = drawer.getByRole("button", { name: text.show });
+  // Until the new count is there, the old one is dimmed.
+  await counted;
+  await expect(show.locator("span").first()).toHaveCSS("opacity", "1");
+  expect(await violations(page, "dialog[open]")).toEqual([]);
+  await noSidewaysScroll(page);
+
+  await show.focus();
+  await page.keyboard.press("Enter");
+  await expect(drawer).toBeHidden();
+  await expect(opener).toBeFocused();
+  const chip = page
+    .getByRole("list", { name: text.applied })
+    .getByRole("button", { name: text.remove });
+  await expect(chip).toBeVisible();
+  await expect(page.locator("[data-results-pending]")).toHaveCount(0);
+  await noSidewaysScroll(page);
+  expect(await violations(page, "main")).toEqual([]);
+  await chip.focus();
+  await page.keyboard.press("Enter");
+  await expect(chip).toBeHidden();
+  // The chip is gone, so the focus goes to the button that opens the filters.
+  await expect(opener).toBeFocused();
+}
+
+for (const [locale, colorScheme] of [
+  ["ar", "light"],
+  ["en", "light"],
+  ["ar", "dark"],
+  ["en", "dark"],
+] as const) {
+  test(`${locale} ${colorScheme}: search, its results and the filters work from the keyboard at every width`, async ({
+    page,
+  }) => {
+    test.slow();
+    await page.emulateMedia({ colorScheme });
+    const text = searchText[locale];
+    const results = `${storefront}/${locale}/search?${new URLSearchParams({ q: text.text })}`;
+    await inStore(page, results, async () => {
+      expect(await page.locator(pathToProduct).count()).toBeGreaterThanOrEqual(4);
+    });
+    for (const width of widths)
+      await test.step(`at ${width}px`, async () => {
+        await page.setViewportSize({ width, height: 844 });
+        await test.step("the results page", async () => {
+          await page.goto(results);
+          await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+          await noSidewaysScroll(page);
+          const count = await page
+            .locator(pathToProduct)
+            .evaluateAll((links) => new Set(links.map((link) => link.getAttribute("href"))).size);
+          expect(count).toBeGreaterThanOrEqual(4);
+          await checkKeyboard(page, count);
+          await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
+          await expect(
+            page.locator("[data-reveal]").filter({ has: page.getByRole("contentinfo") }),
+          ).toHaveCSS("opacity", "1");
+          expect(await violations(page)).toEqual([]);
+        });
+        await test.step("the overlay", async () => {
+          await page.goto(`${storefront}/${locale}`);
+          await checkSearchOverlay(page, locale);
+        });
+        await test.step("the filter drawer", async () => {
+          await page.goto(`${storefront}/${locale}/c/${categorySlug}`);
+          await checkFilterDrawer(page, locale);
+        });
+      });
+    await test.step("nothing found", async () => {
+      await page.goto(`${storefront}/${locale}/search?${new URLSearchParams({ q: text.unknown })}`);
+      await expect(page.getByRole("heading", { name: text.none })).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
   });
 }

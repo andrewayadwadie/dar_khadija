@@ -17,6 +17,8 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
         "POST /auth/2fa/setup", // Nothing is on until it is confirmed.
     ];
 
+    private static readonly object PopularAbaya = new { items = new[] { new { textAr = "عباية", textEn = "Abaya" } } };
+
     private static readonly PageBody Page = new("عنوان", "Title", "<p>نص</p>", "<p>Text</p>");
 
     private AdminApi _api = null!;
@@ -298,6 +300,20 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 var all = (await _owner.GetAsync("/best-sellers/order")).Json.EnumerateArray().Select(CatalogSetup.Id).Reverse();
                 return () => _owner.PutAsync("/best-sellers/order", new { ids = all.ToArray() });
             }),
+            ["PUT /popular-searches"] = (AuditActions.Created, () => Task.FromResult(
+                () => _owner.PutAsync("/popular-searches", PopularAbaya))),
+            ["POST /search-synonyms"] = (AuditActions.Created, () => Task.FromResult(
+                () => _owner.PostAsync("/search-synonyms", GroupOf("عباية", "abaya")))),
+            ["PUT /search-synonyms/{id:int}"] = (AuditActions.Created, async () =>
+            {
+                var group = CatalogSetup.Id((await _owner.PostAsync("/search-synonyms", GroupOf("فستان", "dress"))).Ok().Json);
+                return () => _owner.PutAsync($"/search-synonyms/{group}", GroupOf("فستان", "gown"));
+            }),
+            ["DELETE /search-synonyms/{id:int}"] = (AuditActions.Deleted, async () =>
+            {
+                var group = CatalogSetup.Id((await _owner.PostAsync("/search-synonyms", GroupOf("شنطة", "bag"))).Ok().Json);
+                return () => _owner.DeleteAsync($"/search-synonyms/{group}");
+            }),
             ["POST /uploads/images"] = (AuditActions.ImageUploaded, () => Task.FromResult(
                 () => _owner.UploadAsync("/uploads/images", Pictures.Png(20, 10), "a.png", "image/png"))),
 
@@ -346,4 +362,6 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
         var email = $"person{++_people}@example.com";
         return (email, await _api.AddAdminAsync(email, AdminRole.OrdersStaff, mustChangePassword));
     }
+
+    private static object GroupOf(params string[] words) => new { words };
 }
