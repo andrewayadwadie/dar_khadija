@@ -217,8 +217,8 @@
 
 **Purpose**: per-language metadata and rich results for every product page.
 
-- [ ] T053 [P] Tests in `PDP/metadata.test.ts`: title and description from the product's SEO fields, else name and short description; canonical and `alternates.languages` for ar and en; Open Graph image is the first image; JSON-LD `Product` with `offers` (price, `priceCurrency` EGP, availability from stock), `aggregateRating` only when the count is ≥ 3, and `BreadcrumbList`
-- [ ] T054 Add `createProductMetadata` to `STORE/lib/metadata.ts` and `generateMetadata` in `PDP/page.tsx`; add `PDP/_components/ProductJsonLd.tsx` typed with `schema-dts` (JSON escaped for `<`) (T053 passes); e2e checks the JSON-LD is in the HTML; check one page with the Rich Results test and record it in `quickstart.md` (SC-003)
+- [X] T053 [P] Tests in `PDP/metadata.test.ts`: title and description from the product's SEO fields, else name and short description; canonical and `alternates.languages` for ar and en; Open Graph image is the first image; JSON-LD `Product` with `offers` (price, `priceCurrency` EGP, availability from stock), `aggregateRating` only when the count is ≥ 3, and `BreadcrumbList`
+- [X] T054 Add `createProductMetadata` to `STORE/lib/metadata.ts` and `generateMetadata` in `PDP/page.tsx`; add `PDP/_components/ProductJsonLd.tsx` typed with `schema-dts` (JSON escaped for `<`) (T053 passes); e2e checks the JSON-LD is in the HTML; check one page with the Rich Results test and record it in `quickstart.md` (SC-003)
 
 ---
 

@@ -3,7 +3,7 @@ import appleIcon from "@dar-khadija/ui/icons/apple-touch-icon.png";
 import favicon from "@dar-khadija/ui/icons/favicon.png";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
-import { getPublicSettings, type PublicPage } from "./api";
+import { getPublicSettings, type ProductDetailView, type PublicPage } from "./api";
 
 /** The store's own title, description and sharing picture, or the texts that come with the site. */
 async function defaults(locale: Locale) {
@@ -65,6 +65,31 @@ export async function createPageMetadata(page: PublicPage, locale: Locale): Prom
       title: page.seoTitle ?? page.title,
       description,
       images: page.heroImageUrl ?? image ?? undefined,
+    },
+  };
+}
+
+export async function createProductMetadata(
+  product: Pick<ProductDetailView, "name" | "shortDescription" | "seo" | "images">,
+  locale: Locale,
+): Promise<Metadata> {
+  const { siteName, description: fallback, image } = await defaults(locale);
+  const { title: seoTitle, description: seoDescription, alternates } = product.seo;
+  const canonical = alternates[locale];
+  const description = seoDescription ?? product.shortDescription ?? fallback;
+  return {
+    metadataBase: siteAddress() ?? new URL("http://localhost:3000"),
+    title: seoTitle ? { absolute: seoTitle } : product.name,
+    description,
+    alternates: { canonical, languages: { ...alternates, "x-default": alternates.ar } },
+    openGraph: {
+      type: "website",
+      siteName,
+      locale,
+      url: canonical,
+      title: seoTitle ?? product.name,
+      description,
+      images: product.images[0]?.url ?? image ?? undefined,
     },
   };
 }

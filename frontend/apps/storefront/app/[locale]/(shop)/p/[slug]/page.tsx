@@ -1,15 +1,17 @@
 import { isLocale } from "@dar-khadija/i18n";
 import { Reveal } from "@dar-khadija/motion";
 import { Breadcrumbs } from "@dar-khadija/ui";
+import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { getProduct } from "@/lib/api";
-import { siteAddress } from "@/lib/metadata";
+import { createProductMetadata, siteAddress } from "@/lib/metadata";
 import { AddToBag } from "./_components/AddToBag";
 import { DetailsTabs } from "./_components/DetailsTabs";
 import { Gallery } from "./_components/Gallery";
 import { LiveProductSelectionProvider } from "./_components/LiveProductSelectionProvider";
 import { ProductInfo } from "./_components/ProductInfo";
+import { ProductJsonLd } from "./_components/ProductJsonLd";
 import { ProductMessages } from "./_components/ProductMessages";
 import { ProductTags } from "./_components/ProductTags";
 import { RecentlyViewed } from "./_components/RecentlyViewed";
@@ -23,6 +25,13 @@ type Search = Awaited<Props["searchParams"]>;
 
 /** REFRESH_SECONDS in lib/api.ts. Next.js reads only a number written here. */
 export const revalidate = 25;
+
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { locale, slug } = await params;
+  if (!isLocale(locale)) return {};
+  const product = (await getProduct(locale, slug))?.product;
+  return product ? createProductMetadata(product, locale) : {};
+}
 
 /** The same choice of colour and size on the current address, for an old slug. */
 function withQuery(path: string, search: Search) {
@@ -55,20 +64,18 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const canonicalPath = product.seo.alternates[locale];
   const base = siteAddress();
   const canonicalUrl = base ? new URL(canonicalPath, base).href : canonicalPath;
+  const breadcrumbs = [
+    { label: t("nav.home"), href: `/${locale}` },
+    ...product.breadcrumbs.map((crumb) => ({
+      label: crumb.name,
+      href: `/${locale}/c/${crumb.slug}`,
+    })),
+  ];
 
   return (
     <div className="mx-auto grid max-w-max grid-cols-1 gap-6 px-4 pt-6 pb-16 md:gap-8 md:px-6 md:pt-8 lg:pb-24">
-      <Breadcrumbs
-        locale={locale}
-        items={[
-          { label: t("nav.home"), href: `/${locale}` },
-          ...product.breadcrumbs.map((crumb) => ({
-            label: crumb.name,
-            href: `/${locale}/c/${crumb.slug}`,
-          })),
-          { label: product.name },
-        ]}
-      />
+      <ProductJsonLd product={product} locale={locale} breadcrumbs={breadcrumbs} />
+      <Breadcrumbs locale={locale} items={[...breadcrumbs, { label: product.name }]} />
       {/* The choice of colour and size is shared by both columns: the gallery follows the colour (US3). */}
       <ProductMessages locale={locale}>
         <LiveProductSelectionProvider

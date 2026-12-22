@@ -393,6 +393,80 @@ test("a shopper sees similar products and the ones she opened before (US6)", asy
   }
 });
 
+test("product metadata and structured data are in the server HTML (FR-008)", async ({ page }) => {
+  test.slow();
+  await signIn(page);
+  const run = Date.now().toString(36);
+  const name = { ar: "فستان حرير", en: `Silk dress ${run}` };
+  const categoryName = { ar: "فساتين حرير", en: `Silk dresses ${run}` };
+  const categoryId = await makeCategory(page, categoryName.ar, categoryName.en, false);
+  let productId: number | undefined;
+
+  try {
+    productId = await makeProduct(page, categoryId, name, {
+      stock: 2,
+      picture: true,
+      publish: true,
+    });
+    const { slug, price, images } = await read<ProductView>(page, `/products/${productId}`);
+
+    for (const locale of ["ar", "en"] as const) {
+      // An HTML-limited crawler receives metadata in the head without running JavaScript.
+      const path = `/${locale}/p/${slug}`;
+      const response = await page.request.get(`${storefront}${path}?color=42&size=L`, {
+        headers: { "User-Agent": "Twitterbot" },
+      });
+      expect(response.ok()).toBe(true);
+      const result = await page.evaluate(
+        (html) => {
+          const document = new DOMParser().parseFromString(html, "text/html");
+          const alternate = (language: string) =>
+            document.head.querySelector(`link[hreflang="${language}"]`)?.getAttribute("href");
+          const json = document.querySelector('script[type="application/ld+json"]')?.textContent;
+          return {
+            title: document.title,
+            canonical: document.head.querySelector('link[rel="canonical"]')?.getAttribute("href"),
+            ar: alternate("ar"),
+            en: alternate("en"),
+            image: document.head
+              .querySelector('meta[property="og:image"]')
+              ?.getAttribute("content"),
+            json: json ? JSON.parse(json) : null,
+          };
+        },
+        await response.text(),
+      );
+
+      expect(result.title).toContain(name[locale]);
+      expect(result.canonical).toMatch(new RegExp(`${path}$`));
+      expect(result.ar).toMatch(new RegExp(`/ar/p/${slug}$`));
+      expect(result.en).toMatch(new RegExp(`/en/p/${slug}$`));
+      expect(result.image).toBe(images[0]?.url);
+      expect(result.json).toMatchObject({
+        "@graph": [
+          {
+            "@type": "Product",
+            name: name[locale],
+            offers: { price, priceCurrency: "EGP", availability: "https://schema.org/InStock" },
+          },
+          {
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { position: 1 },
+              { position: 2, name: categoryName[locale] },
+              { position: 3, name: name[locale] },
+            ],
+          },
+        ],
+      });
+      expect(result.json["@graph"][0]).not.toHaveProperty("aggregateRating");
+    }
+  } finally {
+    if (productId) expect((await api(page, "DELETE", `/products/${productId}`)).ok()).toBe(true);
+    expect((await api(page, "DELETE", `/categories/${categoryId}`)).ok()).toBe(true);
+  }
+});
+
 /** A finger drag across the page, as touch events, from `from` to `to` at height `y`. */
 async function swipe(page: Page, from: number, to: number, y: number) {
   const session = await page.context().newCDPSession(page);
