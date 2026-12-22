@@ -1,6 +1,7 @@
 "use client";
 
 import type { Locale } from "@dar-khadija/i18n";
+import { useReducedMotionSafe } from "@dar-khadija/motion";
 import { ColorSwatches, QuantityStepper, SizePicker } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useId, useRef } from "react";
@@ -65,7 +66,7 @@ export function VariantSelector({ locale, sizeGuide }: { locale: Locale; sizeGui
   );
 }
 
-/** A picker that Add asked for: outlined in the danger colour, with the reason, and focused. */
+/** A picker that Add asked for: scrolled to, outlined in the danger colour, with the reason, and focused. */
 function Asked({
   option,
   missing,
@@ -82,9 +83,15 @@ function Asked({
   const asked = missing?.option === option;
   const ask = asked ? missing.ask : 0;
 
+  const reduced = useReducedMotionSafe();
   useEffect(() => {
-    if (ask) ref.current?.querySelector<HTMLInputElement>("input:not(:disabled)")?.focus();
-  }, [ask]);
+    if (!ask) return;
+    // Centred, so neither the sticky header nor the phone's sticky add bar covers it.
+    ref.current?.scrollIntoView?.({ block: "center", behavior: reduced ? "auto" : "smooth" });
+    ref.current
+      ?.querySelector<HTMLInputElement>("input:not(:disabled)")
+      ?.focus({ preventScroll: true });
+  }, [ask, reduced]);
 
   return (
     <div

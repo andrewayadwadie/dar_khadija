@@ -26,7 +26,7 @@ export function WhatsAppButton({ phone, locale, className }: WhatsAppButtonProps
         target="_blank"
         rel="noopener noreferrer"
         className={cx(
-          "fixed end-4 bottom-4 z-sticky inline-flex size-15 items-center justify-center gap-3 rounded-pill bg-success text-title text-surface-raised shadow-lg transition duration-fast motion-safe:hover:-translate-y-0.5 md:end-8 md:bottom-6 md:w-auto md:px-6",
+          "fixed end-4 bottom-[calc(1rem+var(--sticky-bar-space,0px))] z-sticky inline-flex size-15 items-center justify-center gap-3 rounded-pill bg-success text-title text-surface-raised shadow-lg transition-[translate,bottom] duration-fast motion-reduce:transition-none motion-safe:hover:-translate-y-0.5 md:end-8 md:bottom-6 md:w-auto md:px-6",
           className,
         )}
       >

@@ -167,6 +167,7 @@
       },
       "add": {
         "addToBag": "Add to bag",
+        "stickyBar": "Quick add to bag",
         "added": "Added to your bag",
         "refused": "We can't add that many right now. Try fewer",
         "optionSoldOut": "That option is sold out",

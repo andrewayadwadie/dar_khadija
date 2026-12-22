@@ -54,6 +54,11 @@ export {
   useSocialName,
 } from "./components/SocialIcon";
 export { Switch, type SwitchProps } from "./components/Switch";
+export {
+  STICKY_BAR_SPACE,
+  StickyActionBar,
+  type StickyActionBarProps,
+} from "./components/StickyActionBar";
 export { Accordion, type AccordionItem } from "./components/Accordion";
 export { SizeGuideTable, type SizeGuideTableProps } from "./components/SizeGuideTable";
 export { Tabs, type TabsProps } from "./components/Tabs";

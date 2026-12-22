@@ -14,10 +14,12 @@ import {
   Drawer,
   IconButton,
   OrderSummary,
+  Price,
   ProductCard,
   type ProductCardImage,
   ProductGallery,
   SizeGuideTable,
+  StickyActionBar,
   TextField,
   useLocale,
 } from "../src";
@@ -106,6 +108,30 @@ function SampleSizeGuide() {
   );
 }
 
+/** The phone's sticky Add to bag. Fixed at the foot of the screen, so the example opens it on demand. */
+function SampleStickyBar() {
+  const { stickyBar } = useSample();
+  const { t } = useLocale();
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <Button variant="secondary" aria-pressed={open} onClick={() => setOpen(!open)}>
+        {open ? stickyBar.hide : stickyBar.show}
+      </Button>
+      <StickyActionBar open={open} label={stickyBar.label}>
+        <div className="shrink-0">
+          <Price amount={1295} compareAt={1650} />
+        </div>
+        <div className="min-w-0 flex-1">
+          <Button block size="lg" iconStart="bag">
+            {t("addToBag")}
+          </Button>
+        </div>
+      </StickyActionBar>
+    </>
+  );
+}
+
 export function Shop({ productCardImages }: { productCardImages?: ProductCardImage[] }) {
   const text = useSample();
   const { num, money } = useLocale();
@@ -170,6 +196,9 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
       </Example>
       <Example name="Accordion and SizeGuideTable" className="grid max-w-drawer gap-4">
         <SampleSizeGuide />
+      </Example>
+      <Example name="StickyActionBar">
+        <SampleStickyBar />
       </Example>
       <Example name="CartItem">
         <CartItem {...dress} price={1295} compareAt={1650} variant={text.variant} />

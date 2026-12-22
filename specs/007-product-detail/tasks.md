@@ -205,9 +205,9 @@
 
 **Independent Test**: on a 375 px screen, scrolling past the Add button slides the bar up; scrolling back hides it; on desktop it never appears; the bar's button adds the selected variant, or scrolls to the size picker and highlights it when no size is chosen.
 
-- [ ] T050 [P] [US7] Component test in `PDP/_components/StickyAddBar.test.tsx` (mock IntersectionObserver): shows when the main button leaves the viewport, hides when it returns, hidden from md up, same disabled and sold-out states as the main button, no size → scrolls to the picker and shows the highlight; e2e in `frontend/e2e/storefront-product.spec.ts` on the mobile project
-- [ ] T051 [US7] Add `UI/StickyActionBar.tsx` (fixed at the block end, safe-area padding, slides with `transform` only, fades only under reduced motion), add it to the gallery and `docs/03-design-system.md`
-- [ ] T052 [US7] Build `PDP/_components/StickyAddBar.tsx` (client, IntersectionObserver on the main AddToBag, price + the same add action from the selection context; the main and sticky buttons are the same action, so the view still has one primary action) and add it to `PDP/page.tsx` (T050 passes) (depends on T051, T017)
+- [X] T050 [P] [US7] Component test in `PDP/_components/StickyAddBar.test.tsx` (mock IntersectionObserver): shows when the main button leaves the viewport, hides when it returns, hidden from md up, same disabled and sold-out states as the main button, no size → scrolls to the picker and shows the highlight; e2e in `frontend/e2e/storefront-product.spec.ts` on the mobile project
+- [X] T051 [US7] Add `UI/StickyActionBar.tsx` (fixed at the block end, safe-area padding, slides with `transform` only, fades only under reduced motion), add it to the gallery and `docs/03-design-system.md`
+- [X] T052 [US7] Build `PDP/_components/StickyAddBar.tsx` (client, IntersectionObserver on the main AddToBag, price + the same add action from the selection context; the main and sticky buttons are the same action, so the view still has one primary action) and add it to `PDP/page.tsx` (T050 passes) (depends on T051, T017)
 
 **Checkpoint**: the add button is always within reach on a phone.
 

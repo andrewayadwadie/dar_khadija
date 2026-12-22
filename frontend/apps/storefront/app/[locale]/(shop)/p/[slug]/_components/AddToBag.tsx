@@ -8,6 +8,7 @@ import { type Flight, FlyToBag, flightFrom } from "@/components/FlyToBag";
 import { useAddToCart } from "@/lib/shop/ShopProvider";
 import { sellable } from "@/lib/variants";
 import { useProductSelection } from "./selection";
+import { StickyAddBar, type StickyPrice } from "./StickyAddBar";
 
 type Problem = "refused" | "gone" | "failed" | "soldOut";
 
@@ -15,8 +16,9 @@ type Problem = "refused" | "gone" | "failed" | "soldOut";
  * The page's one primary button (US1). The bag changes only after the server approves the line's new
  * total; then the count goes up, a screen reader hears "أُضيفت إلى الحقيبة" and the picture flies to the
  * bag. A refusal or a network failure leaves the bag as it was and says why, never how many are left.
+ * With `price`, the phone's sticky bar (US7) repeats the same button once this one has scrolled away.
  */
-export function AddToBag() {
+export function AddToBag({ price }: { price?: StickyPrice }) {
   const t = useTranslations("storefront.product");
   const reduced = useReducedMotionSafe();
   const add = useAddToCart();
@@ -35,6 +37,7 @@ export function AddToBag() {
   const [problem, setProblem] = useState<Problem | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
   const finishFlight = useCallback(() => setFlight(null), []);
+  const main = useRef<HTMLDivElement>(null);
   const soldOut = !rows.some(sellable);
 
   async function handleRefusal(rejectedVariantId: number) {
@@ -95,18 +98,28 @@ export function AddToBag() {
     soldOut: t("add.optionSoldOut"),
   } satisfies Record<Problem, string>;
 
+  // One action, drawn twice: large here, medium in the sticky bar, where the price shares the row.
+  const button = (size: "md" | "lg") => (
+    <Button
+      block
+      size={size}
+      iconStart={soldOut ? undefined : "bag"}
+      disabled={removed || soldOut}
+      loading={busy}
+      onClick={() => void addToBag()}
+    >
+      {soldOut ? t("stock.soldOut") : t("add.addToBag")}
+    </Button>
+  );
+
   return (
     <div className="grid gap-3">
-      <Button
-        block
-        size="lg"
-        iconStart={soldOut ? undefined : "bag"}
-        disabled={removed || soldOut}
-        loading={busy}
-        onClick={() => void addToBag()}
-      >
-        {soldOut ? t("stock.soldOut") : t("add.addToBag")}
-      </Button>
+      <div ref={main}>{button("lg")}</div>
+      {price && (
+        <StickyAddBar target={main} price={price}>
+          {button("md")}
+        </StickyAddBar>
+      )}
       <p role="status" aria-atomic="true" className="sr-only">
         {/* The key makes a second add announce again. */}
         {added > 0 && <span key={added}>{t("add.added")}</span>}

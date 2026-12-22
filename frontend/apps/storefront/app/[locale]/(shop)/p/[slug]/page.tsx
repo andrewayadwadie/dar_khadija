@@ -95,7 +95,14 @@ export default async function ProductPage({ params, searchParams }: Props) {
                   product.sizeGuide ? <SizeGuideDrawer guide={product.sizeGuide} /> : undefined
                 }
               />
-              <AddToBag />
+              {/* On a phone, a sticky bar repeats it once it scrolls away (US7). */}
+              <AddToBag
+                price={{
+                  locale,
+                  amount: product.price,
+                  compareAt: product.compareAtPrice ?? undefined,
+                }}
+              />
               <Reveal className="grid min-w-0 gap-5">
                 <ShareButton canonicalUrl={canonicalUrl} locale={locale} name={product.name} />
                 <ProductTags tags={product.tags} label={t("product.tags")} />

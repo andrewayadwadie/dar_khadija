@@ -139,6 +139,50 @@ test("a shopper chooses a colour and a size, adds it and keeps the choice in the
         await context.close();
       }
     });
+
+    await test.step("Arabic mobile: the sticky bar follows the main button (US7)", async () => {
+      const context = await browser.newContext({ ...devices["Pixel 7"], colorScheme: "light" });
+      try {
+        const mobile = await context.newPage();
+        const path = new URL(page.url()).pathname;
+        await mobile.goto(`${storefront}${path}?color=${rose.id}`);
+        const bar = mobile.getByRole("region", { name: "إضافة سريعة إلى الحقيبة" });
+        // A jump, not a scroll through: the bar must notice the button went from below to above the screen.
+        const toTheEnd = () =>
+          mobile.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+        await expect(mobile.getByRole("heading", { level: 1, name: name.ar })).toBeVisible();
+        await expect(bar).toBeHidden();
+
+        await toTheEnd();
+        await expect(bar).toBeVisible();
+        await expect(bar).toContainText(/[٠-٩]/);
+
+        // The main button comes first; the open bar holds a second one with the same name.
+        await mobile
+          .getByRole("button", { name: "أضيفي إلى الحقيبة" })
+          .first()
+          .scrollIntoViewIfNeeded();
+        await expect(bar).toBeHidden();
+
+        // No size yet: the bar's button brings the size picker into view and highlights it.
+        await toTheEnd();
+        await bar.getByRole("button", { name: "أضيفي إلى الحقيبة" }).click();
+        await expect(mobile.getByRole("alert").filter({ hasText: "اختاري المقاس" })).toBeVisible();
+        await expect(mobile.locator("[data-asked]")).toHaveClass(/ring-danger/);
+        await expect(mobile.getByRole("radio", { name: "S", exact: true })).toBeInViewport();
+
+        await mobile.getByRole("radio", { name: "M", exact: true }).check();
+        await toTheEnd();
+        await bar.getByRole("button", { name: "أضيفي إلى الحقيبة" }).click();
+        await expect(bagCount(mobile)).toHaveText("الحقيبة ١");
+      } finally {
+        await context.close();
+      }
+
+      // Never on a wide screen.
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      await expect(page.locator('section[aria-label="إضافة سريعة إلى الحقيبة"]')).toBeHidden();
+    });
   } finally {
     if (productId) expect((await api(page, "DELETE", `/products/${productId}`)).ok()).toBe(true);
     expect((await api(page, "DELETE", `/categories/${categoryId}`)).ok()).toBe(true);
