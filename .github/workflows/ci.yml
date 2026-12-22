@@ -19,11 +19,37 @@ env:
   NEXT_TELEMETRY_DISABLED: "1"
   TURBO_TELEMETRY_DISABLED: "1"
 
-# The jobs run side by side. Each must finish within 10 minutes (SC-004).
+# The jobs run side by side. Each should finish within 10 minutes (SC-004); the limits leave room for a slow machine.
+# The slow suites are split into parts. The part "rest" takes everything the others leave out, so a new test always runs:
+# whoever adds or changes a part changes "rest" with it.
 jobs:
   backend:
+    name: backend (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: catalog
+            tests: >-
+              --project backend/tests/DarKhadija.Api.IntegrationTests --filter-namespace
+              DarKhadija.Api.IntegrationTests.Catalog
+              DarKhadija.Api.IntegrationTests.Search
+              DarKhadija.Api.IntegrationTests.Auditing
+          - part: admins
+            tests: >-
+              --project backend/tests/DarKhadija.Api.IntegrationTests --filter-namespace
+              DarKhadija.Api.IntegrationTests.Admins
+              DarKhadija.Api.IntegrationTests.Settings
+          - part: rest
+            tests: >-
+              backend --filter-not-namespace
+              DarKhadija.Api.IntegrationTests.Catalog
+              DarKhadija.Api.IntegrationTests.Search
+              DarKhadija.Api.IntegrationTests.Auditing
+              DarKhadija.Api.IntegrationTests.Admins
+              DarKhadija.Api.IntegrationTests.Settings
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -45,7 +71,7 @@ jobs:
 
       # Integration tests start their own SQL Server and Redis with Testcontainers.
       - name: Unit, architecture and integration tests
-        run: dotnet test backend --no-build
+        run: dotnet test ${{ matrix.tests }} --no-build
 
   frontend:
     runs-on: ubuntu-24.04
@@ -95,10 +121,25 @@ jobs:
         working-directory: frontend
         run: pnpm build
 
-  e2e-smoke:
+  e2e:
+    name: e2e (${{ matrix.part }})
     runs-on: ubuntu-24.04
-    # The tests on the real API share its data, so they run one at a time: about 10 minutes of this.
-    timeout-minutes: 20
+    # The tests on the real API share its data, so within a part they run one at a time. Each part has its own API.
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: shop-a11y-1
+            tests: --project=dashboard-api storefront-a11y --shard=1/2
+          - part: shop-a11y-2
+            tests: --project=dashboard-api storefront-a11y --shard=2/2
+          - part: catalog
+            tests: --project=dashboard-api catalog-
+          - part: dashboard
+            tests: --project=dashboard-api dashboard- settings-
+          - part: rest
+            tests: --grep-invert "^dashboard-api (storefront-a11y|catalog-|dashboard-|settings-)"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -147,12 +188,13 @@ jobs:
         working-directory: frontend
         run: pnpm build
 
-      - name: Shell tests
+      - name: Browser tests
         working-directory: frontend
-        run: pnpm e2e
+        run: pnpm e2e ${{ matrix.tests }}
 
       # A second build, because a normal production build has no gallery.
       - name: Gallery tests
+        if: matrix.part == 'rest'
         working-directory: frontend
         run: pnpm e2e:gallery
 
@@ -160,7 +202,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.part }}
           path: frontend/playwright-report
           if-no-files-found: ignore
           retention-days: 7

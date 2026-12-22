@@ -27,10 +27,36 @@ const full = {
 
 test.use({ baseURL: dashboardUrl, reducedMotion: "reduce" });
 
+/** The floating WhatsApp button only shows once the store has a number, and it must never cover what has the focus. */
+async function showWhatsApp(page: Page) {
+  const { contact, phones, socialLinks } = await read<components["schemas"]["AdminSettings"]>(
+    page,
+    "/settings",
+  );
+  if (phones.some((phone) => phone.isPrimaryWhatsApp)) return;
+  const saved = await api(page, "PUT", "/settings/contact", {
+    ...contact,
+    phones: [
+      ...phones,
+      {
+        id: null,
+        labelAr: "الطلبات",
+        labelEn: "Orders",
+        number: "01012345678",
+        isWhatsApp: true,
+        isPrimaryWhatsApp: true,
+      },
+    ],
+    socialLinks,
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+}
+
 test.beforeAll(async ({ browser }) => {
   const page = await browser.newPage({ baseURL: dashboardUrl });
   try {
     await signIn(page);
+    await showWhatsApp(page);
     const run = Date.now().toString(36);
     const parent = await makeCategory(
       page,
