@@ -24,4 +24,42 @@ public static class SearchWords
             ? [word, word[Article.Length..]]
             : [word];
     }
+
+    /// <summary>
+    /// A normalised text with each word spelled as in the first of these names that has it, in lower case. A word
+    /// that no name has stays as it is.
+    /// </summary>
+    public static string AsWritten(string normalized, IEnumerable<string?> names)
+    {
+        ArgumentNullException.ThrowIfNull(normalized);
+        ArgumentNullException.ThrowIfNull(names);
+        var spellings = new Dictionary<string, string>(StringComparer.Ordinal);
+        foreach (var written in names.SelectMany(name => (name ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)))
+        {
+            if (Of(written).ToList() is [var word])
+            {
+                spellings.TryAdd(word, Trimmed(written).ToLowerInvariant());
+            }
+        }
+
+        return string.Join(' ', normalized.Split(' ').Select(word => spellings.GetValueOrDefault(word, word)));
+    }
+
+    /// <summary>Without the brackets, commas and other marks around a word.</summary>
+    private static string Trimmed(string written)
+    {
+        var from = 0;
+        var to = written.Length;
+        while (from < to && !char.IsLetterOrDigit(written[from]))
+        {
+            from++;
+        }
+
+        while (to > from && !char.IsLetterOrDigit(written[to - 1]))
+        {
+            to--;
+        }
+
+        return written[from..to];
+    }
 }

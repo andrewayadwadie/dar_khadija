@@ -144,7 +144,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** One page of a category, new arrivals or best sellers; sold-out products last */
+        /**
+         * One page of a category, a collection, a text or the whole shop; sold-out products last
+         * @description With q, recommended means the best match first and calls count towards the search limit (429 RATE_LIMITED).
+         */
         get: operations["listPublicProducts"];
         put?: never;
         post?: never;
@@ -293,6 +296,43 @@ export interface paths {
         put?: never;
         /** Opt into WhatsApp news with an Egyptian mobile number */
         post: operations["joinNewsletter"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search/suggest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Up to 6 products and 3 categories for a text being typed; without a text or a result, the first main categories */
+        get: operations["suggestSearch"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/search/facets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The filters of a listing with how many products each would leave
+         * @description Takes the scope and filters of listPublicProducts. A group's counts use every filter except its own; options with no products are left out unless chosen.
+         */
+        get: operations["getProductFacets"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1581,6 +1621,37 @@ export interface components {
             code?: null | string;
             recoveryCode?: null | string;
         };
+        FacetCategory: {
+            slug: string;
+            name: string;
+            /** Format: int32 */
+            count: number;
+            parent: null | string;
+        };
+        FacetColor: {
+            slug: string;
+            name: string;
+            hex: string;
+            /** Format: int32 */
+            count: number;
+        };
+        FacetOption: {
+            slug: string;
+            name: string;
+            /** Format: int32 */
+            count: number;
+        };
+        FacetPrice: {
+            /** Format: double */
+            min: number;
+            /** Format: double */
+            max: number;
+        };
+        FacetSize: {
+            code: string;
+            /** Format: int32 */
+            count: number;
+        };
         GovernorateInput: {
             /** Format: int32 */
             id: number;
@@ -2080,6 +2151,30 @@ export interface components {
             returnSummary: null | string;
             returnPolicyUrl?: null | string;
         };
+        ProductFacets: {
+            /** Format: int32 */
+            total: number;
+            categories: components["schemas"]["FacetCategory"][];
+            types: components["schemas"]["FacetOption"][];
+            ages: components["schemas"]["FacetOption"][];
+            colors: components["schemas"]["FacetColor"][];
+            sizes: components["schemas"]["FacetSize"][];
+            materials: components["schemas"]["FacetOption"][];
+            occasions: components["schemas"]["FacetOption"][];
+            seasons: components["schemas"]["FacetOption"][];
+            fits: components["schemas"]["FacetOption"][];
+            price: null | components["schemas"]["FacetPrice"];
+            /** Format: int32 */
+            inStock: number;
+            /** Format: int32 */
+            onSale: number;
+            /** Format: int32 */
+            isNew: number;
+            /** Format: int32 */
+            bestSeller: number;
+            /** Format: int32 */
+            rating4plus: number;
+        };
         ProductImageView: {
             /** Format: int32 */
             id: number;
@@ -2096,6 +2191,16 @@ export interface components {
             colorId: null | number;
             /** Format: int32 */
             displayOrder: number;
+        };
+        ProductListing: {
+            items: components["schemas"]["ProductCardView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+            didYouMean?: null | string;
         };
         ProductListItem: {
             /** Format: int32 */
@@ -2325,6 +2430,12 @@ export interface components {
             sizeIds: null | number[];
             rows: null | components["schemas"]["VariantRowInput"][];
         };
+        SearchSuggestions: {
+            products: components["schemas"]["SuggestedProduct"][];
+            categories: components["schemas"]["SuggestedCategory"][];
+            popular: string[];
+            didYouMean: null | string;
+        };
         SecuritySettingsView: {
             requireTwoFactorForAdmins: boolean;
         };
@@ -2456,6 +2567,21 @@ export interface components {
         };
         /** @enum {unknown} */
         StockReason: "Restock" | "Damage" | "Correction" | "Return" | "Order" | "OrderCancel";
+        SuggestedCategory: {
+            slug: string;
+            name: string;
+        };
+        SuggestedProduct: {
+            /** Format: int32 */
+            id: number;
+            slug: string;
+            name: string;
+            image: null | components["schemas"]["CardImage"];
+            /** Format: double */
+            price: number;
+            /** Format: double */
+            compareAtPrice: null | number;
+        };
         TwoFactorKey: {
             key: string;
             otpAuthUri: string;
@@ -2858,20 +2984,48 @@ export interface operations {
     listPublicProducts: {
         parameters: {
             query?: {
-                /** @description A category slug. Lists it and its children. Give this or collection. */
+                /** @description A category slug. Lists it and its children. Not together with collection. */
                 category?: string;
-                /** @description new or best-sellers. Give this or category. */
+                /** @description new or best-sellers. Not together with category. */
                 collection?: string;
-                /** @description recommended (default), newest, price_asc, price_desc, best_selling or top_rated. */
-                sort?: string;
-                /** @description ar or en. Without it, Accept-Language decides. */
-                lang?: string;
+                /** @description What she typed. Fewer than 2 letters or digits counts as no text. */
+                q?: string;
+                /** @description Category slugs, each with its children. Like every list here: at most 20, any of them may match. */
+                categories?: string[];
+                /** @description Product type slugs. */
+                types?: string[];
+                /** @description Age group slugs. */
+                ages?: string[];
+                /** @description Colour slugs. With sizes, one choice in stock must have both. */
+                colors?: string[];
+                /** @description Size codes. */
+                sizes?: string[];
+                /** @description Material slugs. */
+                materials?: string[];
+                /** @description Occasion slugs. */
+                occasions?: string[];
+                /** @description Season slugs. */
+                seasons?: string[];
+                /** @description Fit slugs. */
+                fits?: string[];
+                /** @description In pounds, this price included. */
+                minPrice?: number;
+                /** @description In pounds, this price included. */
+                maxPrice?: number;
+                /** @description From 1 to 5. Only products with 3 or more ratings count. */
+                minRating?: number;
                 /** @description Only products with a choice in stock. */
                 inStock?: boolean;
                 /** @description Only products with an old price. */
                 onSale?: boolean;
                 /** @description Only products still marked New. */
                 isNew?: boolean;
+                /** @description Only best sellers. */
+                bestSeller?: boolean;
+                /** @description recommended (default), newest, price_asc, price_desc, best_selling or top_rated. */
+                sort?: string;
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
                 page?: number;
                 /** @description From 1 to 48 products. */
                 pageSize?: number;
@@ -2888,7 +3042,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["PagedListOfProductCardView"];
+                    "application/json": components["schemas"]["ProductListing"];
                 };
             };
             /** @description Bad Request */
@@ -2902,6 +3056,15 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3293,6 +3456,146 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    suggestSearch: {
+        parameters: {
+            query?: {
+                /** @description What she typed. Fewer than 2 letters or digits counts as no text. */
+                q?: string;
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchSuggestions"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getProductFacets: {
+        parameters: {
+            query?: {
+                /** @description A category slug. Lists it and its children. Not together with collection. */
+                category?: string;
+                /** @description new or best-sellers. Not together with category. */
+                collection?: string;
+                /** @description What she typed. Fewer than 2 letters or digits counts as no text. */
+                q?: string;
+                /** @description Category slugs, each with its children. Like every list here: at most 20, any of them may match. */
+                categories?: string[];
+                /** @description Product type slugs. */
+                types?: string[];
+                /** @description Age group slugs. */
+                ages?: string[];
+                /** @description Colour slugs. With sizes, one choice in stock must have both. */
+                colors?: string[];
+                /** @description Size codes. */
+                sizes?: string[];
+                /** @description Material slugs. */
+                materials?: string[];
+                /** @description Occasion slugs. */
+                occasions?: string[];
+                /** @description Season slugs. */
+                seasons?: string[];
+                /** @description Fit slugs. */
+                fits?: string[];
+                /** @description In pounds, this price included. */
+                minPrice?: number;
+                /** @description In pounds, this price included. */
+                maxPrice?: number;
+                /** @description From 1 to 5. Only products with 3 or more ratings count. */
+                minRating?: number;
+                /** @description Only products with a choice in stock. */
+                inStock?: boolean;
+                /** @description Only products with an old price. */
+                onSale?: boolean;
+                /** @description Only products still marked New. */
+                isNew?: boolean;
+                /** @description Only best sellers. */
+                bestSeller?: boolean;
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductFacets"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Error */

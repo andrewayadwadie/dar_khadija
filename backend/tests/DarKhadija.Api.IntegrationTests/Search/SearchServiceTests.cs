@@ -79,7 +79,7 @@ public sealed class SearchServiceTests(Backing backing) : IAsyncLifetime
 
         Assert.Equal([gown], found.Hits.Select(hit => hit.ProductId));
         Assert.Equal(0, found.DirectCount);
-        Assert.Equal("فستان سهره", found.CorrectedText);
+        Assert.Equal("فستان سهرة", found.CorrectedText); // As the shop writes it.
 
         var nothing = await FindAsync("zzzzzz");
         Assert.Empty(nothing.Hits);

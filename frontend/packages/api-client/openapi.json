@@ -364,13 +364,14 @@
         "tags": [
           "Storefront"
         ],
-        "summary": "One page of a category, new arrivals or best sellers; sold-out products last",
+        "summary": "One page of a category, a collection, a text or the whole shop; sold-out products last",
+        "description": "With q, recommended means the best match first and calls count towards the search limit (429 RATE_LIMITED).",
         "operationId": "listPublicProducts",
         "parameters": [
           {
             "name": "category",
             "in": "query",
-            "description": "A category slug. Lists it and its children. Give this or collection.",
+            "description": "A category slug. Lists it and its children. Not together with collection.",
             "schema": {
               "type": "string"
             }
@@ -378,25 +379,143 @@
           {
             "name": "collection",
             "in": "query",
-            "description": "new or best-sellers. Give this or category.",
+            "description": "new or best-sellers. Not together with category.",
             "schema": {
               "type": "string"
             }
           },
           {
-            "name": "sort",
+            "name": "q",
             "in": "query",
-            "description": "recommended (default), newest, price_asc, price_desc, best_selling or top_rated.",
+            "description": "What she typed. Fewer than 2 letters or digits counts as no text.",
             "schema": {
               "type": "string"
             }
           },
           {
-            "name": "lang",
+            "name": "categories",
             "in": "query",
-            "description": "ar or en. Without it, Accept-Language decides.",
+            "description": "Category slugs, each with its children. Like every list here: at most 20, any of them may match.",
             "schema": {
-              "type": "string"
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "description": "Product type slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "ages",
+            "in": "query",
+            "description": "Age group slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "colors",
+            "in": "query",
+            "description": "Colour slugs. With sizes, one choice in stock must have both.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sizes",
+            "in": "query",
+            "description": "Size codes.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "materials",
+            "in": "query",
+            "description": "Material slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "occasions",
+            "in": "query",
+            "description": "Occasion slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "seasons",
+            "in": "query",
+            "description": "Season slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "fits",
+            "in": "query",
+            "description": "Fit slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "description": "In pounds, this price included.",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "description": "In pounds, this price included.",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "minRating",
+            "in": "query",
+            "description": "From 1 to 5. Only products with 3 or more ratings count.",
+            "schema": {
+              "type": "number",
+              "format": "double"
             }
           },
           {
@@ -421,6 +540,30 @@
             "description": "Only products still marked New.",
             "schema": {
               "type": "boolean"
+            }
+          },
+          {
+            "name": "bestSeller",
+            "in": "query",
+            "description": "Only best sellers.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "sort",
+            "in": "query",
+            "description": "recommended (default), newest, price_asc, price_desc, best_selling or top_rated.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
             }
           },
           {
@@ -449,7 +592,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/PagedListOfProductCardView"
+                  "$ref": "#/components/schemas/ProductListing"
                 }
               }
             }
@@ -466,6 +609,16 @@
           },
           "404": {
             "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -996,6 +1149,319 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/suggest": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Up to 6 products and 3 categories for a text being typed; without a text or a result, the first main categories",
+        "operationId": "suggestSearch",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "description": "What she typed. Fewer than 2 letters or digits counts as no text.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchSuggestions"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/search/facets": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "The filters of a listing with how many products each would leave",
+        "description": "Takes the scope and filters of listPublicProducts. A group's counts use every filter except its own; options with no products are left out unless chosen.",
+        "operationId": "getProductFacets",
+        "parameters": [
+          {
+            "name": "category",
+            "in": "query",
+            "description": "A category slug. Lists it and its children. Not together with collection.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "collection",
+            "in": "query",
+            "description": "new or best-sellers. Not together with category.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "description": "What she typed. Fewer than 2 letters or digits counts as no text.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "categories",
+            "in": "query",
+            "description": "Category slugs, each with its children. Like every list here: at most 20, any of them may match.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "types",
+            "in": "query",
+            "description": "Product type slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "ages",
+            "in": "query",
+            "description": "Age group slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "colors",
+            "in": "query",
+            "description": "Colour slugs. With sizes, one choice in stock must have both.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "sizes",
+            "in": "query",
+            "description": "Size codes.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "materials",
+            "in": "query",
+            "description": "Material slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "occasions",
+            "in": "query",
+            "description": "Occasion slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "seasons",
+            "in": "query",
+            "description": "Season slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "fits",
+            "in": "query",
+            "description": "Fit slugs.",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "minPrice",
+            "in": "query",
+            "description": "In pounds, this price included.",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "maxPrice",
+            "in": "query",
+            "description": "In pounds, this price included.",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "minRating",
+            "in": "query",
+            "description": "From 1 to 5. Only products with 3 or more ratings count.",
+            "schema": {
+              "type": "number",
+              "format": "double"
+            }
+          },
+          {
+            "name": "inStock",
+            "in": "query",
+            "description": "Only products with a choice in stock.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "onSale",
+            "in": "query",
+            "description": "Only products with an old price.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "isNew",
+            "in": "query",
+            "description": "Only products still marked New.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "bestSeller",
+            "in": "query",
+            "description": "Only best sellers.",
+            "schema": {
+              "type": "boolean"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductFacets"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
                 }
               }
             }
@@ -5548,6 +6014,110 @@
           }
         }
       },
+      "FacetCategory": {
+        "required": [
+          "slug",
+          "name",
+          "count",
+          "parent"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "parent": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FacetColor": {
+        "required": [
+          "slug",
+          "name",
+          "hex",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "hex": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "FacetOption": {
+        "required": [
+          "slug",
+          "name",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "FacetPrice": {
+        "required": [
+          "min",
+          "max"
+        ],
+        "type": "object",
+        "properties": {
+          "min": {
+            "type": "number",
+            "format": "double"
+          },
+          "max": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "FacetSize": {
+        "required": [
+          "code",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "GovernorateInput": {
         "required": [
           "id",
@@ -7715,6 +8285,117 @@
           }
         }
       },
+      "ProductFacets": {
+        "required": [
+          "total",
+          "categories",
+          "types",
+          "ages",
+          "colors",
+          "sizes",
+          "materials",
+          "occasions",
+          "seasons",
+          "fits",
+          "price",
+          "inStock",
+          "onSale",
+          "isNew",
+          "bestSeller",
+          "rating4plus"
+        ],
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetCategory"
+            }
+          },
+          "types": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            }
+          },
+          "ages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            }
+          },
+          "colors": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetColor"
+            }
+          },
+          "sizes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetSize"
+            }
+          },
+          "materials": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            }
+          },
+          "occasions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            }
+          },
+          "seasons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            }
+          },
+          "fits": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FacetOption"
+            }
+          },
+          "price": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FacetPrice"
+              }
+            ]
+          },
+          "inStock": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "onSale": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isNew": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "bestSeller": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "rating4plus": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "ProductImageView": {
         "required": [
           "id",
@@ -7777,6 +8458,41 @@
           "displayOrder": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "ProductListing": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductCardView"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "didYouMean": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -8834,6 +9550,41 @@
           }
         }
       },
+      "SearchSuggestions": {
+        "required": [
+          "products",
+          "categories",
+          "popular",
+          "didYouMean"
+        ],
+        "type": "object",
+        "properties": {
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestedProduct"
+            }
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SuggestedCategory"
+            }
+          },
+          "popular": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "didYouMean": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SecuritySettingsView": {
         "required": [
           "requireTwoFactorForAdmins"
@@ -9416,6 +10167,65 @@
           "Order",
           "OrderCancel"
         ]
+      },
+      "SuggestedCategory": {
+        "required": [
+          "slug",
+          "name"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          }
+        }
+      },
+      "SuggestedProduct": {
+        "required": [
+          "id",
+          "slug",
+          "name",
+          "image",
+          "price",
+          "compareAtPrice"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "image": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CardImage"
+              }
+            ]
+          },
+          "price": {
+            "type": "number",
+            "format": "double"
+          },
+          "compareAtPrice": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
       },
       "TwoFactorKey": {
         "required": [

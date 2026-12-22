@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ButtonHTMLAttributes } from "react";
+import type { ButtonHTMLAttributes, MouseEventHandler } from "react";
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
 import { Icon, type IconProps } from "./Icon";
@@ -17,6 +17,8 @@ export interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement>
   active?: boolean;
   /** Makes it a link that looks like a button. */
   href?: string;
+  /** With `href`: runs before the link is followed, and may stop it. */
+  onLinkClick?: MouseEventHandler<HTMLAnchorElement>;
   locale?: Locale;
 }
 
@@ -37,6 +39,7 @@ export function IconButton({
   count = 0,
   active,
   href,
+  onLinkClick,
   locale,
   className,
   type = "button",
@@ -74,7 +77,14 @@ export function IconButton({
 
   if (href) {
     return (
-      <Link href={href} prefetch={false} aria-label={name} title={label} className={classes}>
+      <Link
+        href={href}
+        prefetch={false}
+        onClick={onLinkClick}
+        aria-label={name}
+        title={label}
+        className={classes}
+      >
         {content}
       </Link>
     );

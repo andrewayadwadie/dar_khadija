@@ -27,7 +27,7 @@ export function SortSelect() {
   );
 
   return (
-    <div className="w-full sm:w-64">
+    <div className="w-full sm:ms-auto sm:w-64">
       <Select
         id={SORT_ID}
         label={t("sort")}

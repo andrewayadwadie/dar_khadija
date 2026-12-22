@@ -3,50 +3,54 @@
 Source: the **Dar Khadija** design system in Claude Design (last changed 13 Dec 2026: brand cocoa brown replaced with burgundy #5C1F33). Exact values are in `design-tokens.json`; CSS variables ready to import are in `design-tokens.css`; React component props are in `design-system-components.d.ts`.
 
 ## 1. Brand
+
 - Women's fashion house: dresses, abayas, bags, shoes. Slogan **أناقة مُفصلة لكِ** / "Elegance tailored for you".
 - Logo: a butterfly carrying a dress on a hanger, soft bubbly lettering. Mood: **soft, playful, feminine, calm mint grounds, one loud pink for the next action.**
 - Logo files (in Claude Design → Assets → Logos): `logo-mark-transparent.png` (header 52px desktop / 40px mobile, footer, favicon), `logo-full-on-pattern.png` (splash, about, social), `logo-full-outlined.png` (campaign art only), `logo-mark-on-white.png`. Never retype or redraw the logo; min 32px tall; never on pink or busy photos.
 - Pattern: `pattern-background.png` (butterflies carrying dresses, bags, shoes, abayas in pattern-sage). Use behind hero, empty states, packaging. Never put body text directly on it.
 
 ## 2. Colour
+
 Raw palette (brand art only): burgundy `#5C1F33`, sage `#9CCCAE`, pink `#FF66C4`, mist `#CCE4D2`, charcoal `#272727`, pattern-sage `#B1C1B0`.
 
 Semantic tokens (use these in UI):
 
-| Token | Light | Dark | Use |
-|---|---|---|---|
-| surface | #F6FAF7 | #170D11 | Page |
-| surface-raised | #FFFFFF | #221519 | Cards, header, drawers, inputs |
-| surface-sunken | #E9F3EC | #2B1C22 | Order summary, filters, placeholders |
-| surface-brand | #CCE4D2 | #22302A | Hero, newsletter, promo, product image ground |
-| surface-inverse | #5C1F33 | #1E2B24 | Footer, announcement bar |
-| on-inverse | #F6FAF7 | #F3F7F4 | Text on inverse |
-| ink | #272727 | #F3F7F4 | Body, names, prices |
-| ink-heading | #5C1F33 | #CCE4D2 | Lemonada headings |
-| ink-muted | #5C5753 | #BCCBC1 | Meta, old prices |
-| ink-subtle | #6E6A66 | #A3B2A8 | Placeholders, captions (never on surface-brand) |
-| line / line-strong | #D7E5DB / #74897A | #3D2A32 / #86707A | Dividers / control borders |
-| primary / primary-hover | #FF66C4 / #F351B5 | #FF66C4 / #FF85D0 | The one main action per view |
-| on-primary | #4A1729 | #4A1729 | Text on pink (never white) |
-| secondary / hover | #5C1F33 / #7A2944 | #CCE4D2 / #E1EFE5 | Buy now, Apply, selected size |
-| on-secondary | #FFFFFF | #5C1F33 | |
-| accent-text | #B0186F | #FF8AD2 | Sale price, links, active nav |
-| accent-soft | #FFE3F4 | #3D1A2F | Sale badge ground, active heart |
-| selected | #9CCCAE | #477059 | Active filter chips |
-| success / -soft | #2B6A48 / #DDEFE3 | #8FD1A8 / #1E3328 | In stock |
-| warning / -soft | #8A5300 / #FFF1D6 | #F2B866 / #3A2A12 | Low stock, stars |
-| danger / -soft | #B3261E / #FCE4E2 | #FF8A80 / #3D1C1A | Sold out, errors |
-| focus | #B0186F | #FF8AD2 | 2px ring, 2px offset |
-| scrim | rgba(39,39,39,.48) | rgba(0,0,0,.64) | Behind drawers/modals |
+| Token                   | Light              | Dark              | Use                                             |
+| ----------------------- | ------------------ | ----------------- | ----------------------------------------------- |
+| surface                 | #F6FAF7            | #170D11           | Page                                            |
+| surface-raised          | #FFFFFF            | #221519           | Cards, header, drawers, inputs                  |
+| surface-sunken          | #E9F3EC            | #2B1C22           | Order summary, filters, placeholders            |
+| surface-brand           | #CCE4D2            | #22302A           | Hero, newsletter, promo, product image ground   |
+| surface-inverse         | #5C1F33            | #1E2B24           | Footer, announcement bar                        |
+| on-inverse              | #F6FAF7            | #F3F7F4           | Text on inverse                                 |
+| ink                     | #272727            | #F3F7F4           | Body, names, prices                             |
+| ink-heading             | #5C1F33            | #CCE4D2           | Lemonada headings                               |
+| ink-muted               | #5C5753            | #BCCBC1           | Meta, old prices                                |
+| ink-subtle              | #6E6A66            | #A3B2A8           | Placeholders, captions (never on surface-brand) |
+| line / line-strong      | #D7E5DB / #74897A  | #3D2A32 / #86707A | Dividers / control borders                      |
+| primary / primary-hover | #FF66C4 / #F351B5  | #FF66C4 / #FF85D0 | The one main action per view                    |
+| on-primary              | #4A1729            | #4A1729           | Text on pink (never white)                      |
+| secondary / hover       | #5C1F33 / #7A2944  | #CCE4D2 / #E1EFE5 | Buy now, Apply, selected size                   |
+| on-secondary            | #FFFFFF            | #5C1F33           |                                                 |
+| accent-text             | #B0186F            | #FF8AD2           | Sale price, links, active nav                   |
+| accent-soft             | #FFE3F4            | #3D1A2F           | Sale badge ground, active heart                 |
+| selected                | #9CCCAE            | #477059           | Active filter chips                             |
+| success / -soft         | #2B6A48 / #DDEFE3  | #8FD1A8 / #1E3328 | In stock                                        |
+| warning / -soft         | #8A5300 / #FFF1D6  | #F2B866 / #3A2A12 | Low stock, stars                                |
+| danger / -soft          | #B3261E / #FCE4E2  | #FF8A80 / #3D1C1A | Sold out, errors                                |
+| focus                   | #B0186F            | #FF8AD2           | 2px ring, 2px offset                            |
+| scrim                   | rgba(39,39,39,.48) | rgba(0,0,0,.64)   | Behind drawers/modals                           |
 
 Rules: one `primary` per view; status colour always paired with a word; sage never carries text; never dim or invert product photos in dark mode.
 
 ## 3. Typography
+
 - **Lemonada** (display, 300–700): `display-xl` 56/76 700, `display-lg` 44/60 700, `heading-1` 34/48 700, `heading-2` 26/38 600, `heading-3` 20/30 600. Headings in `ink-heading`. Never for body, buttons or prices. Never tighter than 1.3 line height.
 - **Rubik** (text, 300–900): `title-lg` 20/28 600, `title` 16/24 500, `body-lg` 17/28, `body` 15/24, `body-sm` 13/20, `label` 14/20 500, `button` 15/20 600, `caption` 12/16 500, `overline` 12/16 600 +0.08em (Latin only), `price-lg` 26/34 600, `price` 16/24 600, `price-compare` 14/20.
 - Hero uses `display-xl` on desktop, `display-lg` under 768px. Arabic is never letter-spaced, italic or uppercase-styled. Fonts are OFL; files are in Claude Design → fonts.
 
 ## 4. Spacing, layout, breakpoints
+
 - 4px base: space-1 4 · 2 8 · 3 12 · 4 16 · 5 20 · 6 24 · 8 32 · 10 40 · 12 48 · 16 64 · 24 96.
 - Section padding `space-16` desktop / `space-12` mobile; hero `space-24`; card gutter `space-6`; page gutter `space-6` / `space-4` mobile.
 - `container-max` 1280px, `container-narrow` 760px (checkout, account).
@@ -56,11 +60,13 @@ Rules: one `primary` per view; status colour always paired with a word; sage nev
 - z-index: sticky 100, drawer 200, modal 300, toast 400.
 
 ## 5. Shape and elevation
+
 - Radius: xs 6 (checkbox), sm 10 (inputs, size chips), md 16 (product images), lg 24 (cards, panels), xl 36 (hero, newsletter), pill (buttons, chips, badges, steppers, swatches, search).
 - Shadows are burgundy-tinted in light, black in dark: xs, sm (cards at rest), md (hover, dropdowns), lg (cart drawer, toasts), xl (modals), `shadow-pink` only on primary button hover.
 
 ## 6. Components (React 18, `window.DarKhadija` in the Claude Design bundle)
-LocaleProvider, LanguageSwitch, ThemeToggle, Icon, Button (primary/secondary/outline/ghost/link; sm 36 / md 46 / lg 54), IconButton, Badge (new, sale, hot, brand, success, warning, danger, neutral), Price, Rating, TextField, Select, Checkbox, QuantityStepper, SizePicker (a size without stock stays in place, dashed and struck through, and its name says it is unavailable), ColorSwatches (a sold-out colour stays in place, faded with a slash, and its name says sold out through `disabledLabel`), Chip (ChipLink: the same chip as a link, `aria-current` drawn as selected; sub-category chips), Tabs, Breadcrumbs, Alert (also toast), AnnouncementBar, Header, Footer, ProductCard, ProductGallery, ProductLightbox, StickyActionBar, CartItem, OrderSummary.
+
+LocaleProvider, LanguageSwitch, ThemeToggle, Icon, Button (primary/secondary/outline/ghost/link; sm 36 / md 46 / lg 54), IconButton, Badge (new, sale, hot, brand, success, warning, danger, neutral), Price, Rating, TextField, Select, Checkbox, QuantityStepper, SizePicker (a size without stock stays in place, dashed and struck through, and its name says it is unavailable), ColorSwatches (a sold-out colour stays in place, faded with a slash, and its name says sold out through `disabledLabel`), Chip (ChipLink: the same chip as a link, `aria-current` drawn as selected; sub-category chips), Tabs, Breadcrumbs, Alert (also toast), AnnouncementBar, Header, Footer, ProductCard, ProductGallery, ProductLightbox, StickyActionBar, SuggestionsList, PriceRange, CartItem, OrderSummary.
 Rebuild them as typed React components in the storefront (`packages/ui`) using `design-tokens.css`, matching the props in `design-system-components.d.ts`.
 
 Icons: custom set on a 24px grid, 1.75 stroke, round caps (bag, heart, search, user, menu, close, plus, minus, check, chevron-down, chevron-end, arrow-end, truck, trash, info, alert, hanger, filter, star, sun, moon, globe). Extra icons: Lucide at stroke-width 1.75. `chevron-end`/`arrow-end` mirror in RTL.
@@ -81,7 +87,16 @@ Icons: custom set on a 24px grid, 1.75 stroke, round caps (bag, heart, search, u
 
 **Sticky action bar (007).** A bar fixed at the block end of the screen on `surface-raised` with a `line` top border and `shadow-lg`, at `z-sticky`, with 12px block padding plus the safe-area inset and 12px between its parts. On the product page it holds the price at inline-start and the medium primary "أضيفي إلى الحقيبة" filling the rest, and it exists only below `md`. It slides up once the main Add to bag has scrolled up under the header and slides back down when that button returns; it stays hidden while she has not reached the button yet. It moves with `transform` only (`duration-drawer`, ease-out); under reduced motion it fades instead (`duration-fast`). Its button is the same action as the main one, and the two are never visible together, so the view keeps one primary button. Closed, it is inert (no tab stop, nothing read out). Open, it is a region named "إضافة سريعة إلى الحقيبة" / "Quick add to bag" and sets `--sticky-bar-space`, which lifts the WhatsApp button above it and adds block-end scroll padding so focused fields are not hidden behind it. If the Tab that scrolled the main button away left the focus under the opening bar, the page scrolls that control clear. When it asks for a missing colour or size, the page scrolls the picker to the centre of the screen and highlights it. See the storefront component gallery.
 
+**Search overlay and SuggestionsList (008).** The overlay is a native modal dialog on `surface-raised`: the whole screen on phones, and from `md` a `narrow` panel (`radius-lg` at its bottom corners, `shadow-xl`) that hangs under the header. At the top is a pill field on `surface-sunken` with a close IconButton; below it, in order: "هل تقصدين" with the corrected text as a link-like button, the suggestions, and an outline "عرض كل النتائج". SuggestionsList draws named groups. A product row has a 48×64 picture on `surface-brand` (the hanger when there is none), its name on up to two lines and a small Price; other rows have an 18px icon. Rows are at least 44px high; hover uses `surface-sunken`, and the row that the arrow keys are on uses `selected` with an inner `focus` ring. The field keeps the focus (an ARIA combobox), the arrows go round, Enter opens the active row or the results page, and Escape closes and returns the focus. Rows come in 40ms apart (opacity and an 8px rise) on the first opening only; under reduced motion they only fade. Four placeholder rows show before the first answer, and later ones replace each other without a flash.
+
+**PriceRange (008).** Two native range inputs on one 4px `line-strong` track with the chosen part in `secondary`. The thumbs are 24px, `surface-raised` with a 2px `secondary` border, in a 44px high area, and show the `focus` ring. Both values stand above the track in EGP with the page's digits, "من" at inline-start and "إلى" at inline-end. It mirrors in Arabic: the lowest price is on the right, and the left arrow key raises a value. The thumbs may meet but never cross.
+
+**Filter drawer (008).** Opened by an outline "تصفية" Button with the filter icon and the number of active filters in a `selected` pill. It is the inline-end Drawer with a sticky header (title, close) and a sticky footer (ghost "مسح الكل" and the one primary button "عرض {n} نتيجة"). Groups are Accordion sections in this order: price (always open), category (sub-categories set in), type, age, size (Chips), colour (20px dot beside the name); then the checkboxes in stock, on sale and 4 stars and more; then material, occasion, season and fit; then new and best seller. A group with a choice starts open, and its header has a note with the number chosen. Every option carries its count in `ink-muted`. Groups and options with nothing to choose are left out, unless they are on. Choices are a draft: only the primary button changes the page, and its number dims while the next count is on its way.
+
+**Applied chips (008).** Under the sort and quick chips, one removable Chip per value ("إزالة {name}" on its button), one for the price range, then a link Button "مسح الكل". They are drawn by the server, so the grid does not move. The quick chips are not repeated there. After a chip is removed the focus goes to the filter button.
+
 ## 7. Bilingual and theming rules
+
 - URLs `/ar/...` and `/en/...`; server renders `<html lang dir>`. Logical CSS only.
 - Mirrors: layout, alignment, drawer side, badge/heart corners, stepper, directional icons. Never mirrors: logo, photos, bag/heart/search/truck icons, star fill start, size codes.
 - Numbers: Arabic pages use Arabic-Indic digits + ج.م (١٬٢٩٥ ج.م); English pages Latin + EGP (1,295 EGP). Emails, phones, URLs, codes, order numbers always LTR. Wrap Latin words inside Arabic in `<bdi>`.
@@ -90,33 +105,35 @@ Icons: custom set on a 24px grid, 1.75 stroke, round caps (bag, heart, search, u
 - Copy: feminine "you" in Arabic ("أضيفي إلى الحقيبة", "تسوّقي الآن"), sentence case English, no emoji, no exclamation marks. Product names: cut then fabric/detail ("فستان ميدي بكسرات").
 
 ## 8. Motion and animation (extends the design system)
+
 The design system defines 150–200ms ease for hover/press/colour, 250ms drawers from the inline end, product image zoom 3% on card hover, and reduced-motion fallbacks (fades only). The site's richer animation requirement is built on top of that:
 
 **Library:** Motion (`motion/react`, formerly Framer Motion) for components; CSS for simple hovers; optional Lenis for smooth scrolling. Use `whileInView` with `viewport={{ once: true, amount: 0.2 }}`. Shared parts draw with `m` from `motion/react-m` inside `<Animated>`, not with `motion`, which adds features no page uses to every page. `animate` from `packages/motion` is the small build: it takes CSS properties (`translate`, `scale`, `opacity`) and `type: spring`.
 
-| Element | Animation | Timing |
-|---|---|---|
-| Section enter | Fade + rise 24px; children stagger 60ms | 600ms, ease-out `cubic-bezier(.22,1,.36,1)` |
-| Between sections | Next section's background slides/clips up over the previous one (clip-path or scale 0.98 → 1), soft curved divider shapes in `surface-brand` | Scroll-linked |
-| Section titles | Reveal **word by word** (Arabic: never split letters), slight blur 4px → 0 | 500ms, 50ms per word |
-| Body text | Line fade-in on scroll | 400ms |
-| Hero | Logo mark floats gently (butterfly wing flutter loop, 4s), pattern parallax at 0.3x scroll | Loop / scroll |
-| Product cards | Enter with stagger; hover: lift (shadow-sm → md), image zoom 3%, second image cross-fade, quick-add slides up | 200ms |
-| Buttons | Hover: background to `primary-hover` + `shadow-pink`; press: scale 0.97; arrow icon nudges 4px toward inline end | 150ms |
-| Links / nav | Underline grows from inline start | 200ms |
-| Headings on hover (interactive titles) | Colour to `accent-text`, small butterfly icon fades in at inline start | 200ms |
-| Heart (favourite) | Pop scale 1 → 1.25 → 1 with fill to `accent-soft` | 300ms spring |
-| Add to cart | Small thumbnail flies to the bag icon; bag count bounces | 500ms |
-| Drawers / modals | Slide from inline end / fade + scale 0.96 → 1, scrim fade | 250ms |
-| Page transitions | Cross-fade 200ms (View Transitions API where supported) | 200ms |
-| Numbers (price, counts) | Count-up on first view only in stats | 800ms |
-| Skeletons | Shimmer on `surface-sunken` | 1.2s loop |
+| Element                                | Animation                                                                                                                                    | Timing                                      |
+| -------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------- |
+| Section enter                          | Fade + rise 24px; children stagger 60ms                                                                                                      | 600ms, ease-out `cubic-bezier(.22,1,.36,1)` |
+| Between sections                       | Next section's background slides/clips up over the previous one (clip-path or scale 0.98 → 1), soft curved divider shapes in `surface-brand` | Scroll-linked                               |
+| Section titles                         | Reveal **word by word** (Arabic: never split letters), slight blur 4px → 0                                                                   | 500ms, 50ms per word                        |
+| Body text                              | Line fade-in on scroll                                                                                                                       | 400ms                                       |
+| Hero                                   | Logo mark floats gently (butterfly wing flutter loop, 4s), pattern parallax at 0.3x scroll                                                   | Loop / scroll                               |
+| Product cards                          | Enter with stagger; hover: lift (shadow-sm → md), image zoom 3%, second image cross-fade, quick-add slides up                                | 200ms                                       |
+| Buttons                                | Hover: background to `primary-hover` + `shadow-pink`; press: scale 0.97; arrow icon nudges 4px toward inline end                             | 150ms                                       |
+| Links / nav                            | Underline grows from inline start                                                                                                            | 200ms                                       |
+| Headings on hover (interactive titles) | Colour to `accent-text`, small butterfly icon fades in at inline start                                                                       | 200ms                                       |
+| Heart (favourite)                      | Pop scale 1 → 1.25 → 1 with fill to `accent-soft`                                                                                            | 300ms spring                                |
+| Add to cart                            | Small thumbnail flies to the bag icon; bag count bounces                                                                                     | 500ms                                       |
+| Drawers / modals                       | Slide from inline end / fade + scale 0.96 → 1, scrim fade                                                                                    | 250ms                                       |
+| Page transitions                       | Cross-fade 200ms (View Transitions API where supported)                                                                                      | 200ms                                       |
+| Numbers (price, counts)                | Count-up on first view only in stats                                                                                                         | 800ms                                       |
+| Skeletons                              | Shimmer on `surface-sunken`                                                                                                                  | 1.2s loop                                   |
 
 Rules: never animate layout-shifting properties on scroll (use transform/opacity); respect `prefers-reduced-motion` (replace movement with 150ms fades, no parallax, no flutter); keep CLS = 0; no animation on prices or form inputs while typing.
 
 ## 9. Page recipes (from the design system)
+
 - **Home:** AnnouncementBar + Header, then the visible dashboard-ordered sections, then Footer. Start with the hero on surface-brand (radius-xl, display-xl, one primary button, uploaded picture or brand mark on the pattern), followed by category tiles. Best sellers, category rows grouped together, and New in use sideways snap on mobile and four columns on desktop. Tiles have a category picture or hanger icon. Reviews ("آراء عملائنا") use a manual carousel and are hidden while empty. The promo uses a secondary action. The newsletter has one LTR phone field and explains WhatsApp consent.
-- **Category:** Breadcrumbs, heading-1 + count in ink-muted, sub-category ChipLinks, a sort Select, Chip quick filters (In stock, On sale, New; an empty result offers to clear them) + filter IconButton opening the drawer (Checkbox, ColorSwatches sm, price range; 008), removable applied chips, grid (2 / 3 / 4 columns, dimmed while new results load), "عرض المزيد" outline button (a real link to `?page=n+1`; with JavaScript it appends in place and shows the Button loading state).
+- **Category:** Breadcrumbs, heading-1 + count in ink-muted, sub-category ChipLinks, a sort Select, Chip quick filters (In stock, On sale, New; an empty result offers to clear them) + filter Button opening the filter drawer (008), removable applied chips, grid (2 / 3 / 4 columns, dimmed while new results load), "عرض المزيد" outline button (a real link to `?page=n+1`; with JavaScript it appends in place and shows the Button loading state).
 - **Product:** 3:4 gallery with thumbnails; info column: heading-1 name, Rating, Price lg (+ low-stock warning badge), ColorSwatches, SizePicker + size-guide link, QuantityStepper, primary "أضيفي إلى الحقيبة", secondary "اشتري الآن" (from 011), wishlist IconButton outline; Tabs on desktop and Accordion on mobile (details, size & fit, delivery & returns); similar products row; sticky add-to-bag bar on mobile.
 - **Cart:** CartItem list + OrderSummary (sticky on desktop), free-shipping Alert.
 - **Checkout:** container-narrow single column, TextField/Select groups (contact, address, governorate), payment = cash on delivery, compact OrderSummary, one primary "تأكيد الطلب".

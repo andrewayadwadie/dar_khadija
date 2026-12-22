@@ -19,6 +19,9 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
     /// <summary>With fewer direct matches than this, a misspelled word is corrected.</summary>
     private const int Enough = 3;
 
+    /// <summary>Enough names to find how the shop writes a corrected word.</summary>
+    private const int NamesToRead = 20;
+
     public Task<SearchMatches> FindAsync(SearchPhrase phrase, CancellationToken cancellationToken)
     {
         ArgumentNullException.ThrowIfNull(phrase);
@@ -27,6 +30,22 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
         var key = Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(phrase.Text)));
         return cache.GetOrCreateAsync(
             $"search:matches:{key}", token => ReadAsync(phrase, token), [CacheTags.Catalog], MatchesLifetime, cancellationToken);
+    }
+
+    public async Task<IReadOnlyList<int>> FindCategoriesAsync(SearchPhrase phrase, CancellationToken cancellationToken)
+    {
+        ArgumentNullException.ThrowIfNull(phrase);
+        var categories = await db.Categories.AsNoTracking().VisibleToShoppers()
+            .Select(category => new { category.Id, category.Name }).ToListAsync(cancellationToken);
+        var words = phrase.Words.Select(Alternatives).ToList();
+        return [.. categories
+            .Where(category =>
+            {
+                // Stored words of products also have a form without the article, so a name must too.
+                var terms = SearchWords.Of(category.Name.Ar).Concat(SearchWords.Of(category.Name.En)).SelectMany(SearchWords.Forms).ToList();
+                return words.All(alternatives => terms.Exists(term => StartsWithAny(term, alternatives)));
+            })
+            .Select(category => category.Id)];
     }
 
     private async Task<SearchMatches> ReadAsync(SearchPhrase phrase, CancellationToken cancellationToken)
@@ -41,7 +60,23 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
         var added = (await MatchAsync(corrected, cancellationToken)).Where(hit => !found.Contains(hit.ProductId)).ToList();
         return added.Count == 0
             ? new SearchMatches(direct, direct.Count, null)
-            : new SearchMatches([.. direct, .. added], direct.Count, corrected.Text);
+            : new SearchMatches([.. direct, .. added], direct.Count, await AsWrittenAsync(corrected, added, cancellationToken));
+    }
+
+    /// <summary>
+    /// The corrected text is shown to her, so its words take the spelling of the products it found: سهرة, not the
+    /// stored سهره.
+    /// </summary>
+    private async Task<string> AsWrittenAsync(SearchPhrase corrected, List<SearchHit> added, CancellationToken cancellationToken)
+    {
+        var ids = added.Take(NamesToRead).Select(hit => hit.ProductId).ToList();
+        var names = await (
+            from product in db.Products.AsNoTracking()
+            join category in db.Categories on product.CategoryId equals category.Id
+            where ids.Contains(product.Id)
+            select new { product.NameAr, product.NameEn, Category = category.Name }).ToListAsync(cancellationToken);
+        return SearchWords.AsWritten(
+            corrected.Text, names.SelectMany(name => new[] { name.NameAr, name.NameEn, name.Category.Ar, name.Category.En }));
     }
 
     /// <summary>The visible products that have every word, best first.</summary>
@@ -61,8 +96,13 @@ internal sealed class SqlSearchService(IAppDbContext db, ICacheService cache) : 
             join term in matching on product.Id equals term.ProductId
             select new
             {
-                product.Id, product.SearchNameAr, product.SearchNameEn, product.IsBestSeller, product.PublishedAt,
-                term.Term, term.Source,
+                product.Id,
+                product.SearchNameAr,
+                product.SearchNameEn,
+                product.IsBestSeller,
+                product.PublishedAt,
+                term.Term,
+                term.Source,
             }).ToListAsync(cancellationToken);
 
         return SearchRank.Order(phrase.Text, rows.GroupBy(row => row.Id).Select(found =>

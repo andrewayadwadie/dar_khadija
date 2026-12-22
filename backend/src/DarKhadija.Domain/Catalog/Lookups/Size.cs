@@ -64,6 +64,9 @@ public sealed partial class Size : AuditableEntity<int>, IAudited, IOrdered
     /// <summary>The form a code is stored and compared in.</summary>
     public static string Normalize(string? code) => code?.Trim().ToUpperInvariant() ?? "";
 
+    /// <summary>Whether this could be the code of a size, once normalised.</summary>
+    public static bool IsCode(string? code) => CodePattern().IsMatch(Normalize(code));
+
     private static Result<string> CheckCode(string? code)
     {
         var value = Normalize(code);

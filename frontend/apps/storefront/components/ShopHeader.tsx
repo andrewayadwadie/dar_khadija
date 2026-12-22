@@ -1,12 +1,14 @@
 "use client";
 
+import type { Locale } from "@dar-khadija/i18n";
 import { animate, useReducedMotionSafe } from "@dar-khadija/motion";
-import { Header, type HeaderProps, useLocale } from "@dar-khadija/ui";
+import { type HeaderProps, useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { useCartCount, useFavouriteCount } from "@/lib/shop/ShopProvider";
+import { SearchLauncher } from "./search/SearchLauncher";
 
-export function ShopHeader({ locale, ...props }: HeaderProps) {
+export function ShopHeader({ locale, ...props }: HeaderProps & { locale: Locale }) {
   const { num } = useLocale(locale);
   const cartCount = useCartCount();
   const wishCount = useFavouriteCount();
@@ -36,7 +38,7 @@ export function ShopHeader({ locale, ...props }: HeaderProps) {
 
   return (
     <>
-      <Header {...props} locale={locale} cartCount={cartCount} wishCount={wishCount} />
+      <SearchLauncher {...props} locale={locale} cartCount={cartCount} wishCount={wishCount} />
       <span role="status" className="sr-only">
         {cartCount > 0 && t("bagCount", { count: num(cartCount) })}
       </span>

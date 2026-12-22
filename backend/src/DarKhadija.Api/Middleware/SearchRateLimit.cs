@@ -6,6 +6,9 @@ using Microsoft.AspNetCore.RateLimiting;
 
 namespace DarKhadija.Api.Middleware;
 
+/// <summary>On a read that also lists without a text: only a call that looks for one counts towards the limit.</summary>
+internal sealed class LimitedOnlyWithText;
+
 /// <summary>
 /// Search limits per shopper (008 FR-010). Pages drawn on the storefront's server ask for many shoppers from
 /// one address, so the storefront names the shopper in a header, believed only with the secret both know.
@@ -29,9 +32,15 @@ internal static class SearchRateLimit
 
     public static void AddSearchPolicies(this RateLimiterOptions options)
     {
-        options.AddPolicy(Read, context => PerShopper(context, ReadSetting, 120));
+        options.AddPolicy(Read, context => IsPlainListing(context)
+            ? RateLimitPartition.GetNoLimiter("plain-listing")
+            : PerShopper(context, ReadSetting, 120));
         options.AddPolicy(Log, context => PerShopper(context, LogSetting, 30));
     }
+
+    private static bool IsPlainListing(HttpContext context) =>
+        context.GetEndpoint()?.Metadata.GetMetadata<LimitedOnlyWithText>() is not null &&
+        string.IsNullOrWhiteSpace(context.Request.Query["q"]);
 
     private static RateLimitPartition<string> PerShopper(HttpContext context, string setting, int usual) =>
         RateLimitPartition.GetFixedWindowLimiter(

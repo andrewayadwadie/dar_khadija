@@ -14,6 +14,9 @@ const settings = {
   seoDefaults: { title: "دار خديجة", description: null, imageUrl: null },
 };
 
+const incoming = vi.hoisted(() => ({ headers: new Headers() }));
+vi.mock("next/headers", () => ({ headers: async () => incoming.headers }));
+
 const network = vi.fn<(request: Request, options: RequestInit) => Promise<Response>>();
 
 function firstCall() {
@@ -353,6 +356,82 @@ describe("a product listing", () => {
       page: 1,
       pageSize: 24,
       total: 0,
+      didYouMean: null,
     });
+  });
+});
+
+describe("a list of what one shopper typed or chose", () => {
+  const list = { items: [], page: 1, pageSize: 24, total: 0, didYouMean: "فستان" };
+  const facets = { total: 0, colors: [] };
+  const sent = (index = 0) => network.mock.calls[index]?.[0].headers;
+
+  beforeEach(() => {
+    vi.stubEnv("SHOPPER_ADDRESS_HEADER", "x-real-address");
+    vi.stubEnv("REVALIDATION_SECRET", "shared-secret");
+    incoming.headers = new Headers({
+      "x-real-address": "203.0.113.7",
+      "x-forwarded-for": "198.51.100.1",
+      "cf-connecting-ip": "198.51.100.2",
+      "x-dk-shopper-address": "198.51.100.3",
+    });
+    network.mockImplementation(async (request) =>
+      Response.json(request.url.includes("facets") ? facets : list),
+    );
+  });
+
+  it("says who asks, from the named header only, with the shared secret", async () => {
+    const { getProducts } = await open();
+    expect(await getProducts("ar", { q: "فستن", page: 1 })).toEqual(list);
+    expect(sent()?.get("X-Dk-Shopper-Address")).toBe("203.0.113.7");
+    expect(sent()?.get("X-Dk-Storefront-Secret")).toBe("shared-secret");
+    expect(JSON.stringify([...(sent() ?? [])])).not.toContain("198.51.100");
+  });
+
+  it("does not trust another header when the named one is missing", async () => {
+    incoming.headers.delete("x-real-address");
+    const { getProducts } = await open();
+    await getProducts("ar", { q: "فستان", page: 1 });
+    expect(sent()?.has("X-Dk-Shopper-Address")).toBe(false);
+    expect(sent()?.has("X-Dk-Storefront-Secret")).toBe(false);
+  });
+
+  it("sends nothing about her without the setting, and says so once", async () => {
+    vi.stubEnv("SHOPPER_ADDRESS_HEADER", "");
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const { getProducts } = await open();
+    await getProducts("ar", { q: "فستان", page: 1 });
+    await getProducts("ar", { q: "عباية", page: 1 });
+    expect(sent()?.has("X-Dk-Shopper-Address")).toBe(false);
+    expect(warn).toHaveBeenCalledOnce();
+  });
+
+  it("is never kept by Next.js, and neither are the filters' counts", async () => {
+    const { getFacets, getProducts } = await open();
+    await getProducts("ar", { q: "فستان", page: 1 });
+    await getFacets("ar", { category: "dresses", colors: ["black"] });
+    for (const [, options] of network.mock.calls) {
+      expect(options).toMatchObject({ cache: "no-store" });
+      expect(options).not.toHaveProperty("next");
+    }
+    expect(network.mock.calls[1]?.[0].url).toContain("/api/v1/search/facets?");
+    expect(sent(1)?.get("X-Dk-Shopper-Address")).toBe("203.0.113.7");
+  });
+
+  it("keeps the secret out of the other calls", async () => {
+    const { getProducts } = await open();
+    await getProducts("ar", { category: "dresses", page: 1 });
+    expect(sent()?.has("X-Dk-Storefront-Secret")).toBe(false);
+    expect(sent()?.has("X-Dk-Shopper-Address")).toBe(false);
+  });
+
+  it("tells a refusal for searching too often from other errors", async () => {
+    network.mockResolvedValue(
+      Response.json({ code: "RATE_LIMITED", status: 429, title: "" }, { status: 429 }),
+    );
+    const { getProducts, isRateLimited } = await open();
+    const error = await getProducts("ar", { q: "فستان", page: 1 }).catch((reason) => reason);
+    expect(isRateLimited(error)).toBe(true);
+    expect(isRateLimited(new TypeError("offline"))).toBe(false);
   });
 });

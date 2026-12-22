@@ -31,3 +31,17 @@ it("toggles sections with Enter and Space and announces the expanded state", asy
   await userEvent.keyboard(" ");
   expect(size).toHaveAttribute("aria-expanded", "false");
 });
+
+it("can start open, with a note beside the title", () => {
+  render(
+    <Accordion
+      items={[
+        { id: "color", label: "اللون", note: "٢", defaultOpen: true, content: "أسود" },
+        { id: "size", label: "المقاس", content: "M" },
+      ]}
+    />,
+  );
+  expect(screen.getByRole("button", { name: /اللون.*٢/ })).toHaveAttribute("aria-expanded", "true");
+  expect(screen.getByText("أسود")).toBeVisible();
+  expect(screen.getByText("M")).not.toBeVisible();
+});
