@@ -1,0 +1,34 @@
+using DarKhadija.Api.Middleware;
+using DarKhadija.Api.Shopping;
+using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Storefront.Shopping;
+
+namespace DarKhadija.Api.Endpoints.Storefront;
+
+internal sealed class FavoritesEndpoints : IEndpointGroup
+{
+    public void Map(IEndpointRouteBuilder api)
+    {
+        api.MapPut("/favorites/{productId:int}", async (int productId, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(new SaveFavorite(productId), token)).ToHttpResult())
+            .NoStore()
+            .StartsGuests()
+            .WithName("saveFavorite")
+            .WithTags("Storefront")
+            .WithSummary("Saves a product to the favourites; one already saved keeps its place")
+            .WithDescription("404 PRODUCT_NOT_FOUND for a hidden product; 409 FAVORITES_LIMIT over 200.")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound)
+            .ProducesProblem(StatusCodes.Status409Conflict);
+
+        api.MapDelete("/favorites/{productId:int}", async (int productId, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(new RemoveFavorite(productId), token)).ToHttpResult())
+            .NoStore()
+            .WithName("removeFavorite")
+            .WithTags("Storefront")
+            .WithSummary("Removes a product from the favourites; one that is not there is fine")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+    }
+}

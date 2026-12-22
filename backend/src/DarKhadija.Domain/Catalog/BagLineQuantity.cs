@@ -14,6 +14,9 @@ public static class BagLineQuantity
 
     public static int Limit(ProductVariant variant, int threshold) => variant.LowStockCount(threshold) ?? MaxPerLine;
 
+    public static bool IsSellable(ProductVariant variant) =>
+        variant.IsActive && !variant.IsRetired && variant.StockQuantity > 0;
+
     /// <summary>Approves <paramref name="lineTotal"/>, the line's quantity after the add, or refuses it with no count.</summary>
     public static Result Check(ProductVariant variant, int threshold, int lineTotal)
     {
@@ -22,8 +25,7 @@ public static class BagLineQuantity
             return CatalogErrors.Invalid("lineQuantity", "Ask for at least one piece.");
         }
 
-        var sellable = variant.IsActive && !variant.IsRetired && variant.StockQuantity > 0;
-        return sellable && lineTotal <= variant.StockQuantity && lineTotal <= Limit(variant, threshold)
+        return IsSellable(variant) && lineTotal <= variant.StockQuantity && lineTotal <= Limit(variant, threshold)
             ? Result.Success()
             : CatalogErrors.OutOfStock;
     }
