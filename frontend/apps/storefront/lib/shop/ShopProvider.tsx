@@ -1,52 +1,75 @@
 "use client";
 
+import { Toast } from "@dar-khadija/ui";
+import { useTranslations } from "next-intl";
 import { createContext, type ReactNode, useContext, useState, useSyncExternalStore } from "react";
-import { createLocalShopStore } from "./localShopStore";
-import type { ShopStore } from "./shopStore";
-import { validateLine } from "./validateLine";
+import { createServerShopStore } from "./serverShopStore";
+import type { FavouriteProblem, ShopStore } from "./shopStore";
 
-const Shop = createContext<ShopStore | null>(null);
+interface ShopContext {
+  store: ShopStore;
+  explain: (problem: FavouriteProblem) => void;
+}
+
+const Shop = createContext<ShopContext | null>(null);
 const zero = () => 0;
 const unselected = () => false;
 
+const heartMessages = {
+  full: "favouritesFull",
+  gone: "favouriteGone",
+  noCookies: "noCookies",
+  failed: "favouriteFailed",
+} as const satisfies Record<FavouriteProblem, string>;
+
+/** Her favourites and bag for every part of the page, and the one message that says why a heart turned back. */
 export function ShopProvider({ children }: { children: ReactNode }) {
-  const [store] = useState(() => createLocalShopStore({ validate: validateLine }));
-  return <Shop value={store}>{children}</Shop>;
+  const t = useTranslations("storefront.quickAdd");
+  const [store] = useState(() => createServerShopStore());
+  const [problem, setProblem] = useState<FavouriteProblem | null>(null);
+  return (
+    <Shop value={{ store, explain: setProblem }}>
+      {children}
+      <Toast tone="danger" open={problem !== null} onClose={() => setProblem(null)}>
+        {problem && t(heartMessages[problem])}
+      </Toast>
+    </Shop>
+  );
 }
 
 function useShop() {
-  const store = useContext(Shop);
-  if (!store) throw new Error("ShopProvider is missing");
-  return store;
+  const shop = useContext(Shop);
+  if (!shop) throw new Error("ShopProvider is missing");
+  return shop;
 }
 
 export function useFavourite(productId: number) {
-  const { favourites, subscribe } = useShop();
+  const { store, explain } = useShop();
+  const { favourites, subscribe } = store;
   const active = useSyncExternalStore(subscribe, () => favourites.has(productId), unselected);
-  return { active, toggle: () => favourites.toggle(productId) };
+  async function toggle() {
+    const outcome = await favourites.toggle(productId);
+    if (outcome !== "done") explain(outcome);
+  }
+  return { active, toggle };
 }
 
 export function useFavouriteCount() {
-  const { favourites, subscribe } = useShop();
+  const { favourites, subscribe } = useShop().store;
   return useSyncExternalStore(subscribe, () => favourites.ids().length, zero);
 }
 
 export function useCartCount() {
-  const { cart, subscribe } = useShop();
+  const { cart, subscribe } = useShop().store;
   return useSyncExternalStore(subscribe, cart.count, zero);
 }
 
-/** The validated add: it resolves to "added" only after the server approved the line's new total. */
+/** Resolves to "added" only after the server put the pieces in the bag. */
 export function useAddToCart() {
-  return useShop().cart.add;
+  return useShop().store.cart.add;
 }
 
-/** The pieces of one variant already in the bag, kept current across tabs. */
-export function useBagQuantity(variantId: number | undefined) {
-  const { cart, subscribe } = useShop();
-  return useSyncExternalStore(
-    subscribe,
-    () => (variantId === undefined ? 0 : cart.quantityOf(variantId)),
-    zero,
-  );
+/** The bag itself: reading and changing its lines. Pages use `useCart`. */
+export function useBag() {
+  return useShop().store.cart;
 }

@@ -20,7 +20,7 @@ export function FavoriteButton({ productId, name }: { productId: number; name: s
       active={active}
       label={t(active ? "remove" : "save", { name })}
       onClick={({ currentTarget }) => {
-        toggle();
+        void toggle();
         previous.current?.stop();
         const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
         previous.current = reduced

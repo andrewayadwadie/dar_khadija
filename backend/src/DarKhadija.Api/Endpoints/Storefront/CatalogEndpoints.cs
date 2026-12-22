@@ -7,13 +7,8 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DarKhadija.Api.Endpoints.Storefront;
 
-/// <summary>The body of validate-add: the chosen variant and the bag line's total after the add.</summary>
-public sealed record ValidateAddBody(int VariantId, int LineQuantity);
-
 internal sealed class CatalogEndpoints : IEndpointGroup
 {
-    private const int MaxBodyBytes = 1024;
-
     public void Map(IEndpointRouteBuilder api)
     {
         api.MapGet("/categories", async (
@@ -80,23 +75,6 @@ internal sealed class CatalogEndpoints : IEndpointGroup
             .Produces<VariantAvailabilityView>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
-
-        api.MapPost("/products/{id:int}/variants/validate-add", async (
-                    int id, ValidateAddBody body, HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
-                {
-                    context.Response.Headers.CacheControl = "no-store";
-                    return (await dispatcher.QueryAsync(
-                        new ValidateProductAdd(id, body.VariantId, body.LineQuantity), token)).ToHttpResult();
-                })
-            .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes))
-            .WithName("validateProductAdd")
-            .WithTags("Storefront")
-            .WithSummary("Approves a bag line's total for a variant against current stock, before the browser saves it")
-            .WithDescription("lineQuantity is the line's total after the add. 204 approves it. 409 OUT_OF_STOCK refuses it with no stock count; 404 PRODUCT_NOT_FOUND when the product is hidden. Never cached.")
-            .Produces(StatusCodes.Status204NoContent)
-            .ProducesProblem(StatusCodes.Status400BadRequest)
-            .ProducesProblem(StatusCodes.Status404NotFound)
-            .ProducesProblem(StatusCodes.Status409Conflict);
 
         api.MapGet("/products/best-sellers", async (
                     [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,

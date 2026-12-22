@@ -1,0 +1,260 @@
+import { devices, expect, type Page, test } from "@playwright/test";
+import type { components } from "../packages/api-client/src/schema";
+import { api, makeCategory, makeProduct, read } from "./support/catalog";
+import { dashboardUrl, signIn } from "./support/dashboard";
+import { inStore } from "./support/storefront";
+
+type CategoryView = components["schemas"]["CategoryView"];
+type ProductView = components["schemas"]["ProductView"];
+
+const storefront = process.env.HOME_STOREFRONT_URL ?? "http://localhost:3000";
+
+test.use({ baseURL: dashboardUrl });
+// One set of products for the whole file.
+test.describe.configure({ mode: "default" });
+
+const names = { dress: "فستان الحقيبة", scarf: "وشاح الحقيبة" };
+let shelf: { path: string; categoryId: number };
+const products: { id: number; variantId: number }[] = [];
+
+test.beforeAll(async ({ browser }) => {
+  const page = await browser.newPage({ baseURL: dashboardUrl });
+  await signIn(page);
+  const run = Date.now().toString(36);
+  const categoryId = await makeCategory(page, "رف الحقيبة", `Bag shelf ${run}`, false);
+  const { slug } = await read<CategoryView>(page, `/categories/${categoryId}`);
+  shelf = { path: `${storefront}/ar/c/${slug}`, categoryId };
+  for (const [name, price] of [
+    [names.dress, 1200],
+    [names.scarf, 300],
+  ] as const) {
+    const id = await makeProduct(
+      page,
+      categoryId,
+      { ar: name, en: `Bag piece ${price} ${run}` },
+      { stock: 20, picture: true, publish: true, price },
+    );
+    const [variant] = (await read<ProductView>(page, `/products/${id}`)).variants;
+    if (!variant) throw new Error("The product has no variant");
+    products.push({ id, variantId: variant.id });
+  }
+  await inStore(page, shelf.path, async () => {
+    await expect(card(page, names.scarf)).toBeVisible({ timeout: 2000 });
+  });
+  await page.close();
+});
+
+test.afterAll(async ({ browser }) => {
+  const page = await browser.newPage({ baseURL: dashboardUrl });
+  await signIn(page);
+  for (const { id } of products.splice(0))
+    expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
+  expect((await api(page, "DELETE", `/categories/${shelf.categoryId}`)).ok()).toBe(true);
+  await page.close();
+});
+
+const card = (page: Page, name: string) =>
+  page.getByRole("article").filter({ has: page.getByRole("link", { name, exact: true }) });
+const bagIcon = (page: Page) => page.getByRole("banner").getByRole("link", { name: /^الحقيبة/ });
+const favouritesIcon = (page: Page) =>
+  page.getByRole("banner").getByRole("link", { name: /^المفضلة/ });
+const heart = (page: Page, name: string) =>
+  card(page, name).getByRole("button", { name: new RegExp(`${name}.*مفضلة`) });
+
+/** Her lists have arrived, so a tap is sent at once and survives a reload. */
+async function openShelf(page: Page) {
+  const lists = page.waitForResponse((answer) => /\/shopper(\/import)?$/.test(answer.url()));
+  await page.goto(shelf.path);
+  await lists;
+}
+
+async function addFromCard(page: Page, name: string) {
+  await card(page, name).hover();
+  await card(page, name).getByRole("button", { name: "أضيفي إلى الحقيبة" }).click();
+}
+
+test("hearts and the bag survive a reload and a new page in the same browser", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({ ...devices["Desktop Chrome"], colorScheme: "light" });
+  const page = await context.newPage();
+  await openShelf(page);
+  await heart(page, names.dress).click();
+  await heart(page, names.scarf).click();
+  await addFromCard(page, names.dress);
+  await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة ١");
+  await expect(favouritesIcon(page)).toHaveAccessibleName("المفضلة ٢");
+
+  const [guest] = await context.cookies(`${storefront}/api/v1`);
+  expect(guest).toMatchObject({ name: "guest_id", httpOnly: true, sameSite: "Lax" });
+  expect(await page.evaluate(() => localStorage.getItem("dk-shop"))).toBeNull();
+
+  await page.reload();
+  await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة ١");
+  await expect(heart(page, names.dress)).toHaveAttribute("aria-pressed", "true");
+  await page.close();
+
+  // Closed and opened again: only the browser's saved cookies come back.
+  const later = await browser.newContext({ storageState: await context.storageState() });
+  await context.close();
+  const reopened = await later.newPage();
+  await openShelf(reopened);
+  await expect(bagIcon(reopened)).toHaveAccessibleName("الحقيبة ١");
+  await expect(favouritesIcon(reopened)).toHaveAccessibleName("المفضلة ٢");
+  await later.close();
+});
+
+test("another tab's changes arrive when she comes back", async ({ browser }) => {
+  const context = await browser.newContext({ ...devices["Desktop Chrome"], colorScheme: "light" });
+  const first = await context.newPage();
+  await openShelf(first);
+  await addFromCard(first, names.dress);
+  await expect(bagIcon(first)).toHaveAccessibleName("الحقيبة ١");
+  const second = await context.newPage();
+  await openShelf(second);
+  await addFromCard(second, names.dress);
+  await expect(bagIcon(second)).toHaveAccessibleName("الحقيبة ٢");
+  await first.evaluate(() => window.dispatchEvent(new Event("focus")));
+  await expect(bagIcon(first)).toHaveAccessibleName("الحقيبة ٢");
+  await context.close();
+});
+
+test("the lists that the shop used to keep in the browser are taken over once", async ({
+  browser,
+}) => {
+  const [dress, scarf] = products;
+  if (!dress || !scarf) throw new Error("No products");
+  const context = await browser.newContext({ ...devices["Desktop Chrome"], colorScheme: "light" });
+  const page = await context.newPage();
+  const imports: string[] = [];
+  page.on("request", (request) => {
+    if (request.url().endsWith("/shopper/import")) imports.push(request.url());
+  });
+  await page.route("**/old-shop", (route) => route.fulfill({ body: "", contentType: "text/html" }));
+  await page.goto(`${storefront}/old-shop`);
+  await page.evaluate(
+    (entry) => localStorage.setItem("dk-shop", entry),
+    JSON.stringify({ version: 1, favourites: [scarf.id], cart: { [dress.variantId]: 3 } }),
+  );
+
+  await openShelf(page);
+  await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة ٣");
+  await expect(heart(page, names.scarf)).toHaveAttribute("aria-pressed", "true");
+  await expect.poll(() => page.evaluate(() => localStorage.getItem("dk-shop"))).toBeNull();
+
+  await openShelf(page);
+  await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة ٣");
+  expect(imports).toHaveLength(1);
+  await context.close();
+});
+
+test("without cookies nothing is kept, and a message says why", async ({ browser }) => {
+  const context = await browser.newContext({ ...devices["Desktop Chrome"], colorScheme: "light" });
+  await context.addInitScript(() =>
+    Object.defineProperty(Navigator.prototype, "cookieEnabled", { get: () => false }),
+  );
+  const page = await context.newPage();
+  await page.goto(shelf.path);
+  const message = page.getByText("الحقيبة والمفضلة تحتاجان إلى ملفات تعريف الارتباط");
+  await addFromCard(page, names.dress);
+  await expect(message).toBeVisible();
+  await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة");
+  await message.locator("..").getByRole("button").click();
+  await expect(message).toBeHidden();
+
+  await heart(page, names.dress).click();
+  await expect(message).toBeVisible();
+  await expect(heart(page, names.dress)).toHaveAttribute("aria-pressed", "false");
+  expect(await context.cookies(`${storefront}/api/v1`)).toEqual([]);
+  await context.close();
+});
+
+/** Raises, checks and removes in the drawer, then finds the bag as she left it on its page and after reopening. */
+for (const device of ["Desktop Chrome", "Pixel 7"] as const) {
+  test(`a guest fills, changes and keeps her bag on ${device} (US1)`, async ({ browser }) => {
+    test.slow();
+    const context = await browser.newContext({ ...devices[device], colorScheme: "light" });
+    const page = await context.newPage();
+    await openShelf(page);
+    const drawer = page.getByRole("dialog", { name: "حقيبتكِ" });
+    const line = (within: Page | typeof drawer, name: string) =>
+      within.getByRole("listitem").filter({ hasText: name });
+
+    await test.step("an add does not open the drawer", async () => {
+      await addFromCard(page, names.dress);
+      await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة ١");
+      await addFromCard(page, names.scarf);
+      await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة ٢");
+      await expect(drawer).toBeHidden();
+    });
+
+    await test.step("the icon opens it, newest line first", async () => {
+      await bagIcon(page).click();
+      await expect(drawer).toBeVisible();
+      await expect(drawer.getByRole("heading", { level: 3 }).first()).toHaveText(names.scarf);
+      await expect(drawer.getByText("١٬٥٠٠ ج.م")).toBeVisible();
+      await expect(page).toHaveURL(shelf.path);
+    });
+
+    await test.step("raise one, remove the other", async () => {
+      const more = line(drawer, names.dress).getByRole("button", { name: "زيادة" });
+      await more.click();
+      await more.click();
+      await expect(drawer.getByText("٣٬٩٠٠ ج.م")).toBeVisible();
+      await expect(bagIcon(page)).toHaveAttribute("aria-label", "الحقيبة ٤");
+      await drawer.getByRole("button", { name: `إزالة ${names.scarf}` }).click();
+      await expect(line(drawer, names.scarf)).toHaveCount(0);
+      await expect(line(drawer, names.dress)).toBeFocused();
+      await expect(drawer.getByText("٣٬٦٠٠ ج.م").last()).toBeVisible();
+    });
+
+    await test.step("Escape closes it and gives the focus back to the icon", async () => {
+      await page.keyboard.press("Escape");
+      await expect(drawer).toBeHidden();
+      await expect(bagIcon(page)).toBeFocused();
+    });
+
+    await test.step("View bag opens the page and closes the drawer", async () => {
+      await bagIcon(page).click();
+      await drawer.getByRole("link", { name: "عرض الحقيبة" }).click();
+      await expect(page).toHaveURL(`${storefront}/ar/cart`);
+      await expect(page.getByRole("heading", { level: 1, name: "حقيبتكِ" })).toBeVisible();
+      await expect(drawer).toBeHidden();
+      await expect(line(page, names.dress).getByRole("status")).toHaveText("٣");
+      // On its own page the icon only leads here.
+      await bagIcon(page).click();
+      await expect(drawer).toBeHidden();
+      expect(await page.locator('meta[name="robots"]').getAttribute("content")).toContain(
+        "noindex",
+      );
+    });
+
+    await test.step("closed and opened again, the bag is as she left it", async () => {
+      const later = await browser.newContext({
+        ...devices[device],
+        storageState: await context.storageState(),
+      });
+      const reopened = await later.newPage();
+      await reopened.goto(`${storefront}/ar/cart`);
+      await expect(line(reopened, names.dress).getByRole("status")).toHaveText("٣");
+      await reopened.getByRole("button", { name: `إزالة ${names.dress}` }).click();
+      await expect(reopened.getByRole("heading", { name: "حقيبتكِ فارغة" })).toBeVisible();
+      await expect(reopened.getByRole("link", { name: "تصفّحي الجديد" })).toBeFocused();
+      await later.close();
+    });
+    await context.close();
+  });
+}
+
+test("the bag icon is a link without JavaScript", async ({ browser }) => {
+  const context = await browser.newContext({
+    ...devices["Desktop Chrome"],
+    javaScriptEnabled: false,
+  });
+  const page = await context.newPage();
+  await page.goto(`${storefront}/ar`);
+  await bagIcon(page).click();
+  await expect(page).toHaveURL(`${storefront}/ar/cart`);
+  await expect(page.getByRole("heading", { level: 1, name: "حقيبتكِ" })).toBeVisible();
+  await context.close();
+});

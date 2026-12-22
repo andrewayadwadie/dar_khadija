@@ -5,6 +5,7 @@ import { NextIntlClientProvider } from "next-intl";
 import type { ComponentProps } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import en from "../../../../packages/i18n/src/messages/en.json";
+import { fakeShopApi, refusals } from "@/lib/shop/fakeShopApi";
 import { ShopProvider, useCartCount } from "@/lib/shop/ShopProvider";
 import { QuickAdd } from "./QuickAdd";
 
@@ -40,7 +41,6 @@ function show(product = simple) {
 }
 
 beforeEach(() => {
-  localStorage.clear();
   vi.stubGlobal("matchMedia", (media: string) => ({
     matches: media.includes("reduced-motion"),
     addEventListener: vi.fn(),
@@ -48,51 +48,32 @@ beforeEach(() => {
   }));
 });
 
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
 
-/** The shop's API: availability answers in turn, and validate-add with the given statuses in turn. */
-function api(availability: unknown[], verdicts: number[]) {
-  const request = vi.fn<(input: Request) => Promise<Response>>(async (input) => {
-    if (input.url.endsWith("/validate-add")) {
-      const status = verdicts.shift() ?? 204;
-      return status === 204
-        ? new Response(null, { status })
-        : Response.json(
-            {
-              title: "Refused",
-              status,
-              code: status === 409 ? "OUT_OF_STOCK" : "PRODUCT_NOT_FOUND",
-              traceId: "t",
-            },
-            { status, headers: { "Content-Type": "application/problem+json" } },
-          );
-    }
-    return Response.json(availability.length > 1 ? availability.shift() : availability[0]);
+/** Her lists on the server, and the product's availability answers in turn. */
+function api(availability: unknown[] = [available], cart: Record<number, number> = {}) {
+  return fakeShopApi({
+    cart,
+    other: () => (availability.length > 1 ? availability.shift() : availability[0]),
   });
-  vi.stubGlobal("fetch", request);
-  return request;
 }
 
-/** The body of the nth validate-add request. */
-const validation = (request: ReturnType<typeof api>, index: number) => {
-  const [sent] =
-    request.mock.calls.filter(([input]) => input.url.endsWith("/validate-add"))[index] ?? [];
-  if (!sent) throw new Error(`No validate-add request ${index}`);
-  return sent.json();
-};
-
 it("asks the server and adds the default variant without opening a picker", async () => {
-  const request = api([available], [204]);
+  const shop = api();
   show();
   await userEvent.click(screen.getByRole("button", { name: "Add to bag" }));
   await waitFor(() => expect(screen.getByLabelText("Bag count")).toHaveTextContent("1"));
-  expect(request).toHaveBeenCalledOnce();
-  expect(await validation(request, 0)).toEqual({ variantId: 11, lineQuantity: 1 });
+  expect(shop.log()).toEqual(["GET /shopper", "POST /cart/items"]);
+  expect(shop.calls[1]?.body).toEqual({ variantId: 11, quantity: 1 });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.querySelector("[data-cart-flight]")).toBeNull();
 });
 
 it("shows the Notify me link when the product is sold out", () => {
+  api();
   show({ ...simple, inStock: false });
   expect(screen.getByRole("link", { name: "Notify me" })).toHaveAttribute("href", "/en/p/dress");
 });
@@ -106,19 +87,16 @@ it("opens with the available sizes and updates them after a stock change before 
     ],
   };
   const variant = { id: 11, colorId: null, sizeId: 1, inStock: true };
-  api(
-    [
-      { options, variants: [variant] },
-      {
-        options: {
-          ...options,
-          sizes: options.sizes.map((size) => ({ ...size, available: false })),
-        },
-        variants: [{ ...variant, inStock: false }],
+  api([
+    { options, variants: [variant] },
+    {
+      options: {
+        ...options,
+        sizes: options.sizes.map((size) => ({ ...size, available: false })),
       },
-    ],
-    [409],
-  );
+      variants: [{ ...variant, inStock: false }],
+    },
+  ]).refuse("POST /cart/items", refusals.outOfStock);
   show({ ...simple, hasVariants: true, defaultVariantId: null });
   const user = userEvent.setup();
   await user.click(screen.getByRole("button", { name: "Add to bag" }));
@@ -135,28 +113,38 @@ it("opens with the available sizes and updates them after a stock change before 
 });
 
 it("counts what is in the bag and explains a refused line without a stock number", async () => {
-  const request = api([available], [204, 409]);
+  api([available], { 11: 1 }).refuse("POST /cart/items", refusals.outOfStock);
   show();
-  const user = userEvent.setup();
-  await user.click(screen.getByRole("button", { name: "Add to bag" }));
   await waitFor(() => expect(screen.getByLabelText("Bag count")).toHaveTextContent("1"));
-  await user.click(screen.getByRole("button", { name: "Add to bag" }));
+  await userEvent.click(screen.getByRole("button", { name: "Add to bag" }));
   expect(
     await screen.findByText("Your bag already has the most of this option we can add"),
   ).toBeVisible();
   expect(screen.getByLabelText("Bag count")).toHaveTextContent("1");
-  expect(await validation(request, 1)).toEqual({ variantId: 11, lineQuantity: 2 });
 });
 
-it("keeps the bag unchanged and offers a retry message when the check cannot be made", async () => {
-  vi.stubGlobal(
-    "fetch",
-    vi.fn(async () => Promise.reject(new TypeError("Failed to fetch"))),
-  );
+it.each([
+  [refusals.lineFull, "Your bag already has the most of this option we can add"],
+  [refusals.cartFull, "Your bag is full. Remove an item to add another"],
+  [refusals.gone, "That option just sold out"],
+  ["offline", "Could not check availability. Try again"],
+] as const)("leaves the bag as it was and says why (%o)", async (refusal, message) => {
+  const gone = { ...available, variants: [{ ...available.variants[0], inStock: false }] };
+  api([gone]).refuse("POST /cart/items", refusal);
   show();
   await userEvent.click(screen.getByRole("button", { name: "Add to bag" }));
-  expect(await screen.findByText("Could not check availability. Try again")).toBeVisible();
+  expect(await screen.findByText(message)).toBeVisible();
   expect(screen.getByLabelText("Bag count")).toHaveTextContent("0");
+});
+
+it("explains that the bag needs cookies and sends nothing", async () => {
+  vi.spyOn(navigator, "cookieEnabled", "get").mockReturnValue(false);
+  const shop = api();
+  show();
+  await userEvent.click(screen.getByRole("button", { name: "Add to bag" }));
+  expect(await screen.findByText(/^The bag and favourites need cookies/)).toBeVisible();
+  expect(screen.getByLabelText("Bag count")).toHaveTextContent("0");
+  expect(shop.calls).toEqual([]);
 });
 
 it("uses an always visible icon button on touch devices", () => {
@@ -165,6 +153,7 @@ it("uses an always visible icon button on touch devices", () => {
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
   }));
+  api();
   show();
   expect(screen.getByRole("button", { name: "Add to bag" })).toHaveClass("size-9");
 });

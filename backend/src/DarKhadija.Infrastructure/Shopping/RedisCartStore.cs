@@ -37,6 +37,12 @@ internal sealed class RedisCartStore(IConnectionMultiplexer redis, IOptions<Redi
         return pieces - before + tonumber(ARGV[3])
         """;
 
+    private const string RemoveLine = """
+        redis.call('HDEL', KEYS[1], ARGV[1])
+        redis.call('PEXPIRE', KEYS[1], ARGV[2])
+        redis.call('PEXPIRE', KEYS[2], ARGV[2])
+        """;
+
     public async Task<IReadOnlyList<CartLine>> ReadAsync(ShopperId shopper, CancellationToken cancellationToken)
     {
         var fields = await redis.GetDatabase().HashGetAllAsync(KeyOf(shopper)).WaitAsync(cancellationToken);
@@ -58,7 +64,7 @@ internal sealed class RedisCartStore(IConnectionMultiplexer redis, IOptions<Redi
         var rest = string.Create(CultureInfo.InvariantCulture, $"|{line.PriceSeen}|{GuestKeys.ToUnixMs(line.AddedAt)}");
         var answer = (int)await redis.GetDatabase().ScriptEvaluateAsync(
             SaveLine,
-            [KeyOf(shopper), GuestKeys.Favorites(options.Value, shopper)],
+            KeysOf(shopper),
             [line.VariantId, expectedQuantity, line.Quantity, rest, CartLimits.MaxLines, GuestKeys.LifetimeMs])
             .WaitAsync(cancellationToken);
         return answer switch
@@ -68,6 +74,10 @@ internal sealed class RedisCartStore(IConnectionMultiplexer redis, IOptions<Redi
             _ => new CartSave(CartSaveOutcome.Saved, answer),
         };
     }
+
+    public Task RemoveAsync(ShopperId shopper, int variantId, CancellationToken cancellationToken) =>
+        redis.GetDatabase().ScriptEvaluateAsync(RemoveLine, KeysOf(shopper), [variantId, GuestKeys.LifetimeMs])
+            .WaitAsync(cancellationToken);
 
     public Task KeepAsync(ShopperId shopper, CancellationToken cancellationToken) =>
         redis.GetDatabase().KeyExpireAsync(KeyOf(shopper), GuestKeys.Lifetime).WaitAsync(cancellationToken);
@@ -83,4 +93,6 @@ internal sealed class RedisCartStore(IConnectionMultiplexer redis, IOptions<Redi
     }
 
     private RedisKey KeyOf(ShopperId shopper) => GuestKeys.Cart(options.Value, shopper);
+
+    private RedisKey[] KeysOf(ShopperId shopper) => [KeyOf(shopper), GuestKeys.Favorites(options.Value, shopper)];
 }

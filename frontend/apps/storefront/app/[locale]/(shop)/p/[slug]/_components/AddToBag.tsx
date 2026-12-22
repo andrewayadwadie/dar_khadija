@@ -1,25 +1,28 @@
 "use client";
 
 import { useReducedMotionSafe } from "@dar-khadija/motion";
-import { Button, Toast } from "@dar-khadija/ui";
+import { Button, Toast, useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { type Flight, FlyToBag, flightFrom } from "@/components/FlyToBag";
 import { useAddToCart } from "@/lib/shop/ShopProvider";
-import { sellable } from "@/lib/variants";
+import type { AddOutcome } from "@/lib/shop/shopStore";
+import { MAX_PER_LINE, sellable } from "@/lib/variants";
 import { useProductSelection } from "./selection";
 import { StickyAddBar, type StickyPrice } from "./StickyAddBar";
 
-type Problem = "refused" | "gone" | "failed" | "soldOut";
+type Problem = Exclude<AddOutcome, "added"> | "soldOut";
 
 /**
- * The page's one primary button (US1). The bag changes only after the server approves the line's new
- * total; then the count goes up, a screen reader hears "أُضيفت إلى الحقيبة" and the picture flies to the
+ * The page's one primary button (US1). The bag changes only after the server has put the pieces in
+ * it; then the count goes up, a screen reader hears "أُضيفت إلى الحقيبة" and the picture flies to the
  * bag. A refusal or a network failure leaves the bag as it was and says why, never how many are left.
  * With `price`, the phone's sticky bar (US7) repeats the same button once this one has scrolled away.
  */
 export function AddToBag({ price }: { price?: StickyPrice }) {
   const t = useTranslations("storefront.product");
+  const shared = useTranslations("storefront.quickAdd");
+  const { num } = useLocale();
   const reduced = useReducedMotionSafe();
   const add = useAddToCart();
   const choice = useProductSelection();
@@ -93,6 +96,9 @@ export function AddToBag({ price }: { price?: StickyPrice }) {
 
   const messages = {
     refused: t("add.refused"),
+    lineFull: t("add.lineFull", { max: num(MAX_PER_LINE) }),
+    full: shared("bagFull"),
+    noCookies: shared("noCookies"),
     gone: t("stock.noLongerAvailable"),
     failed: t("add.failed"),
     soldOut: t("add.optionSoldOut"),

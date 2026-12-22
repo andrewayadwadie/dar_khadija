@@ -102,6 +102,10 @@ describe("line limit and the 006 wire format", () => {
     expect(lineLimit({ id: 1, colorId: null, sizeId: null, stock: "low", lowStockCount: 3 })).toBe(
       3,
     );
+    // The shop can call 15 pieces low; a line still holds ten.
+    expect(lineLimit({ id: 1, colorId: null, sizeId: null, stock: "low", lowStockCount: 15 })).toBe(
+      10,
+    );
     expect(lineLimit({ id: 1, colorId: null, sizeId: null, stock: "inStock" })).toBe(10);
     expect(lineLimit({ id: 1, colorId: null, sizeId: null, stock: "out" })).toBe(0);
     expect(lineLimit(undefined)).toBe(0);

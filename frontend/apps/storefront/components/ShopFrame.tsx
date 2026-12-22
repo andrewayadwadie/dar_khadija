@@ -14,13 +14,14 @@ export async function ShopFrame({ locale, children }: { locale: Locale; children
 
   return (
     // Only what browser code draws: the cards Load more adds, the header's counts and
-    // their texts, and the search overlay.
+    // their texts, the bag, and the search overlay.
     <NextIntlClientProvider
       locale={locale}
       timeZone="Africa/Cairo"
       messages={{
         storefront: {
           badges: storefront.badges,
+          cart: storefront.cart,
           listing: storefront.listing,
           quickAdd: storefront.quickAdd,
           search: storefront.search,

@@ -89,7 +89,31 @@
       "lowStock": "Only {count} left",
       "color": "Colour",
       "size": "Size",
-      "bagCount": "Bag {count}"
+      "bagCount": "Bag {count}",
+      "bagFull": "Your bag is full. Remove an item to add another",
+      "noCookies": "The bag and favourites need cookies. Turn them on in your browser, then try again",
+      "favouritesFull": "Your favourites are full. Remove one to save another",
+      "favouriteGone": "This item is no longer available",
+      "favouriteFailed": "Could not save your favourites. Try again"
+    },
+    "cart": {
+      "title": "Your bag",
+      "loading": "Loading your bag",
+      "failed": "Could not load your bag. Check your connection and try again",
+      "retry": "Try again",
+      "empty": "Your bag is empty",
+      "emptyLead": "Whatever you add stays here until you come back to it",
+      "browse": "See what's new",
+      "products": "Items",
+      "subtotal": "Subtotal",
+      "summary": "Bag summary",
+      "view": "View bag",
+      "unavailable": "No longer available. Remove it from your bag",
+      "removed": "{name} was removed from your bag",
+      "refused": "That many are not available right now",
+      "lineFull": "You can have up to {max} of each option",
+      "gone": "Your bag has changed. Check it before you go on",
+      "changeFailed": "Could not save the change. Try again"
     },
     "listing": {
       "count": "{count, plural, =0 {No pieces} one {1 piece} other {{shown} pieces}}",
@@ -229,7 +253,8 @@
         "added": "Added to your bag",
         "refused": "We can't add that many right now. Try fewer",
         "optionSoldOut": "That option is sold out",
-        "failed": "Could not add to your bag. Try again"
+        "failed": "Could not add to your bag. Try again",
+        "lineFull": "Your bag can hold up to {max} of each option"
       },
       "stock": {
         "inStock": "In stock",

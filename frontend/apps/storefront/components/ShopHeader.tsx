@@ -6,7 +6,7 @@ import { type HeaderProps, useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { useCartCount, useFavouriteCount } from "@/lib/shop/ShopProvider";
-import { SearchLauncher } from "./search/SearchLauncher";
+import { CartLauncher } from "./cart/CartLauncher";
 
 export function ShopHeader({ locale, ...props }: HeaderProps & { locale: Locale }) {
   const { num } = useLocale(locale);
@@ -38,7 +38,7 @@ export function ShopHeader({ locale, ...props }: HeaderProps & { locale: Locale 
 
   return (
     <>
-      <SearchLauncher {...props} locale={locale} cartCount={cartCount} wishCount={wishCount} />
+      <CartLauncher {...props} locale={locale} cartCount={cartCount} wishCount={wishCount} />
       <span role="status" className="sr-only">
         {cartCount > 0 && t("bagCount", { count: num(cartCount) })}
       </span>

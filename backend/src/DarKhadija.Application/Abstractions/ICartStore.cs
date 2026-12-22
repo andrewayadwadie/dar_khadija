@@ -19,6 +19,9 @@ public interface ICartStore
     /// </summary>
     Task<CartSave> SaveAsync(ShopperId shopper, CartLine line, int expectedQuantity, CancellationToken cancellationToken);
 
+    /// <summary>A missing line is fine.</summary>
+    Task RemoveAsync(ShopperId shopper, int variantId, CancellationToken cancellationToken);
+
     Task KeepAsync(ShopperId shopper, CancellationToken cancellationToken);
 }
 

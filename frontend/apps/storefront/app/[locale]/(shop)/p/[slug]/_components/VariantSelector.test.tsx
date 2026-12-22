@@ -5,6 +5,7 @@ import { NuqsTestingAdapter, type UrlUpdateEvent } from "nuqs/adapters/testing";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ar from "../../../../../../../../packages/i18n/src/messages/ar.json";
 import en from "../../../../../../../../packages/i18n/src/messages/en.json";
+import { fakeShopApi, refusals } from "@/lib/shop/fakeShopApi";
 import { ShopProvider } from "@/lib/shop/ShopProvider";
 import type { VariantRow } from "@/lib/variants";
 import { AddToBag } from "./AddToBag";
@@ -75,8 +76,9 @@ const increase = () =>
     .at(-1) as HTMLElement;
 const quantity = () => within(screen.getByRole("group", { name: "Quantity" })).getByRole("status");
 
+let shop: ReturnType<typeof fakeShopApi>;
 beforeEach(() => {
-  localStorage.clear();
+  shop = fakeShopApi();
   vi.stubGlobal("matchMedia", (media: string) => ({
     matches: media.includes("reduced-motion"),
     addEventListener: vi.fn(),
@@ -177,44 +179,23 @@ it("ignores values the product does not offer", () => {
   ).toEqual([]);
 });
 
-function validateAnswers(...statuses: number[]) {
-  const request = vi.fn<(input: Request) => Promise<Response>>(async () => {
-    const status = statuses.shift() ?? 204;
-    return status === 204
-      ? new Response(null, { status })
-      : Response.json({ title: "Refused", status, code: "OUT_OF_STOCK", traceId: "t" }, { status });
-  });
-  vi.stubGlobal("fetch", request);
-  return request;
-}
-
-function sent(request: ReturnType<typeof validateAnswers>) {
-  const [input] = request.mock.calls[0] ?? [];
-  if (!input) throw new Error("Nothing was sent");
-  return input;
-}
-
-const bag = () => JSON.parse(localStorage.getItem("dk-shop") ?? "{}").cart;
-
-it("adds the chosen variant and quantity after the server approves", async () => {
-  const request = validateAnswers(204);
+it("adds the chosen variant and quantity", async () => {
   const user = userEvent.setup();
   show({ search: "?color=2&size=L" });
   await user.click(increase());
   await user.click(screen.getByRole("button", { name: "Add to bag" }));
   expect(await screen.findByText("Added to your bag")).toBeInTheDocument();
-  expect(bag()).toEqual({ 203: 2 });
-  expect(new URL(sent(request).url).pathname).toBe("/api/v1/products/7/variants/validate-add");
+  expect([...shop.saved.cart]).toEqual([[203, 2]]);
 });
 
 it("explains a refused line without a stock number and leaves the bag as it was", async () => {
-  localStorage.setItem("dk-shop", '{"version":1,"favourites":[],"cart":{"203":4}}');
-  const request = validateAnswers(409);
+  shop.saved.cart.set(203, 4);
+  shop.refuse("POST /cart/items", refusals.outOfStock);
   const user = userEvent.setup();
   show({ search: "?color=2&size=L" });
   for (let i = 0; i < 2; i++) await user.click(increase());
   await user.click(screen.getByRole("button", { name: "Add to bag" }));
   expect(await screen.findByText("We can't add that many right now. Try fewer")).toBeVisible();
-  expect(await sent(request).json()).toEqual({ variantId: 203, lineQuantity: 7 });
-  expect(bag()).toEqual({ 203: 4 });
+  expect(shop.calls.at(-1)?.body).toEqual({ variantId: 203, quantity: 3 });
+  expect([...shop.saved.cart]).toEqual([[203, 4]]);
 });

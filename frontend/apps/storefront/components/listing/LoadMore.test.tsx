@@ -57,7 +57,12 @@ beforeEach(() => {
     const url = new URL(request.url);
     return answer(pageOf(Number(url.searchParams.get("page")), 50));
   });
-  vi.stubGlobal("fetch", (request: Request) => network(request));
+  vi.stubGlobal("fetch", async (request: Request) =>
+    // Her own lists, which the hearts ask for; `network` counts the listing's pages.
+    request.url.endsWith("/shopper")
+      ? Response.json({ favorites: [], cart: [] })
+      : network(request),
+  );
   vi.stubGlobal("matchMedia", () => ({
     matches: false,
     addEventListener: vi.fn(),

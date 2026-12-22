@@ -493,6 +493,15 @@ const noSidewaysScroll = async (page: Page) =>
     ),
   ).toBe(0);
 
+/**
+ * A shopper nobody knows yet: the bag's line limit would refuse the next width's add. Before opening a page,
+ * because the answer to its first read of her lists sets the cookie again.
+ */
+async function startOver(page: Page) {
+  await page.context().clearCookies({ name: "guest_id" });
+  await page.evaluate(() => localStorage.clear());
+}
+
 /** Tab and Shift+Tab stay in the open layer, and every stop shows its focus. */
 async function checkTrap(page: Page, layer: Locator, presses: number) {
   await expect
@@ -682,10 +691,8 @@ for (const [locale, colorScheme] of [
     for (const width of widths)
       await test.step(`at ${width}px`, async () => {
         await page.setViewportSize({ width, height: 844 });
+        await startOver(page);
         await page.goto(`${storefront}/${locale}/p/${full.slug}`);
-        // The bag's line limit would refuse the next width's add.
-        await page.evaluate(() => localStorage.clear());
-        await page.reload();
         await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
         await checkProductPage(page, locale, width);
       });
@@ -714,7 +721,7 @@ for (const [locale, colorScheme] of [
       });
       for (const width of [320, 390]) {
         await page.setViewportSize({ width, height: 844 });
-        await page.evaluate(() => localStorage.clear());
+        await startOver(page);
         await page.goto(`${storefront}/${locale}/p/${full.slug}`);
         await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
         await checkProductPage(page, locale, width);

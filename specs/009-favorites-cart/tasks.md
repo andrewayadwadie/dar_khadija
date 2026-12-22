@@ -64,17 +64,17 @@
 
 ### Tests
 
-- [ ] T012 [P] Write failing tests in `STORE/lib/shop/serverShopStore.test.ts`: state is read once per load and on focus; a heart changes at once and rolls back with a reason when it fails; an add waits for the server and maps every error code to its `AddOutcome`; adds from one page queue; with cookies off nothing is sent and the outcome is `noCookies`; a failed first read shows no counts and is tried again on focus
-- [ ] T013 [P] Write failing tests in `STORE/lib/shop/handOver.test.ts`: a valid `dk-shop` entry is sent once and removed only after a good answer; a broken entry is removed without a call; no entry means no call
-- [ ] T014 [P] Extend `STORE/components/card/QuickAdd.test.tsx`, `FavoriteButton.test.tsx` and the product page's `StickyAddBar.test.tsx`: messages for `full`, `noCookies`, the favourites limit and a failed heart
-- [ ] T015 [P] Write failing e2e tests in `frontend/e2e/storefront-bag.spec.ts` (add it to `withApi`): heart and add survive a reload and a new page in the same browser, the header counts agree, a 006 copy is taken over once, blocked cookies show the message; raise the new-guest setting for the browser tests
+- [X] T012 [P] Write failing tests in `STORE/lib/shop/serverShopStore.test.ts`: state is read once per load and on focus; a heart changes at once and rolls back with a reason when it fails; an add waits for the server and maps every error code to its `AddOutcome`; adds from one page queue; with cookies off nothing is sent and the outcome is `noCookies`; a failed first read shows no counts and is tried again on focus
+- [X] T013 [P] Write failing tests in `STORE/lib/shop/handOver.test.ts`: a valid `dk-shop` entry is sent once and removed only after a good answer; a broken entry is removed without a call; no entry means no call
+- [X] T014 [P] Extend `STORE/components/card/QuickAdd.test.tsx`, `FavoriteButton.test.tsx` and the product page's `StickyAddBar.test.tsx`: messages for `full`, `noCookies`, the favourites limit and a failed heart
+- [X] T015 [P] Write failing e2e tests in `frontend/e2e/storefront-bag.spec.ts` (add it to `withApi`): heart and add survive a reload and a new page in the same browser, the header counts agree, a 006 copy is taken over once, blocked cookies show the message; raise the new-guest setting for the browser tests
 
 ### Implementation
 
-- [ ] T016 Extend `STORE/lib/shop/shopStore.ts` (outcomes `full` and `noCookies`, the reason a heart failed) and implement `STORE/lib/shop/serverShopStore.ts` (after T012)
-- [ ] T017 Implement `STORE/lib/shop/handOver.ts` with the untrusted-data checks of `localShopStore.ts` (send `favorites` in the order the entry has them, oldest first; the API expects that), switch `STORE/lib/shop/ShopProvider.tsx` to the server store, and delete `localShopStore.ts`, `validateLine.ts` and their tests (after T016)
-- [ ] T018 Show the new messages in `STORE/components/card/QuickAdd.tsx`, `STORE/components/card/FavoriteButton.tsx` and `SHOP/p/[slug]/_components/AddToBag.tsx`; one shared toast for hearts, loaded only when needed (after T017)
-- [ ] T019 Remove `APP/Storefront/Products/ValidateProductAdd.cs`, its endpoint and body record in `API/Endpoints/Storefront/CatalogEndpoints.cs` and `API_TESTS/Storefront/ValidateProductAddTests.cs`, once T004 covers its cases; run `gen:api`; cap the stepper at 10 for a low variant too (`lineLimit` in `STORE/lib/variants.ts` and `BagLineQuantity.Limit`): with a low-stock setting above 10 they still allow the low count, which the bag now refuses with `CART_LIMIT_QUANTITY`; in the same change correct the 006 and 007 rules in `CLAUDE.md` (the server owns the lists, `validate-add` is gone); weigh the product page against 265 KB gz and cut before going on if it is over (after T018)
+- [X] T016 Extend `STORE/lib/shop/shopStore.ts` (outcomes `full` and `noCookies`, the reason a heart failed) and implement `STORE/lib/shop/serverShopStore.ts` (after T012)
+- [X] T017 Implement `STORE/lib/shop/handOver.ts` with the untrusted-data checks of `localShopStore.ts` (send `favorites` in the order the entry has them, oldest first; the API expects that), switch `STORE/lib/shop/ShopProvider.tsx` to the server store, and delete `localShopStore.ts`, `validateLine.ts` and their tests (after T016)
+- [X] T018 Show the new messages in `STORE/components/card/QuickAdd.tsx`, `STORE/components/card/FavoriteButton.tsx` and `SHOP/p/[slug]/_components/AddToBag.tsx`; one shared toast for hearts, loaded only when needed (after T017)
+- [X] T019 Remove `APP/Storefront/Products/ValidateProductAdd.cs`, its endpoint and body record in `API/Endpoints/Storefront/CatalogEndpoints.cs` and `API_TESTS/Storefront/ValidateProductAddTests.cs`, once T004 covers its cases; run `gen:api`; cap the stepper at 10 for a low variant too (`lineLimit` in `STORE/lib/variants.ts` and `BagLineQuantity.Limit`): with a low-stock setting above 10 they still allow the low count, which the bag now refuses with `CART_LIMIT_QUANTITY`; in the same change correct the 006 and 007 rules in `CLAUDE.md` (the server owns the lists, `validate-add` is gone); weigh the product page against 265 KB gz and cut before going on if it is over (after T018)
 
 **Checkpoint**: nothing looks different, but the lists follow the cookie and not the browser's storage.
 
@@ -88,20 +88,20 @@
 
 ### Tests
 
-- [ ] T020 [P] [US1] Write failing unit tests in `D_TESTS/Shopping/CartPricingTests.cs`: line totals, subtotal and count, newest line first, the stepper's end is the low-stock count or 10, an empty bag
-- [ ] T021 [P] [US1] Write failing integration tests in `API_TESTS/Shopping/CartReadTests.cs`: names, colour and size in the asked language, current price, PATCH sets the total and refuses above stock without a number, PATCH on a missing line is `CART_LINE_NOT_FOUND`, DELETE is repeatable, neither creates a guest without a cookie, `no-store`, no cost or stock number
-- [ ] T022 [P] [US1] Write failing tests in `frontend/packages/ui/src/components/commerce.test.tsx`: `CartItem` with a link, a busy state and an unavailable state (no stepper, only Remove); `OrderSummary` without a total and without a button
-- [ ] T023 [P] [US1] Write failing tests in `STORE/components/cart/CartView.test.tsx` and `CartLauncher.test.tsx`: loading, empty, error with retry, quick stepper taps become one call, a refused quantity goes back with a message, removing moves the focus to a sensible place and is announced; the icon opens the drawer on a plain click, stays a link otherwise and on `/cart`
-- [ ] T024 [US1] Add failing e2e tests to `frontend/e2e/storefront-bag.spec.ts`: the independent test above on mobile and desktop, an add does not open the drawer, the bag icon works as a link without JavaScript
+- [X] T020 [P] [US1] Write failing unit tests in `D_TESTS/Shopping/CartPricingTests.cs`: line totals, subtotal and count, newest line first, the stepper's end is the low-stock count or 10, an empty bag
+- [X] T021 [P] [US1] Write failing integration tests in `API_TESTS/Shopping/CartReadTests.cs`: names, colour and size in the asked language, current price, PATCH sets the total and refuses above stock without a number, PATCH on a missing line is `CART_LINE_NOT_FOUND`, DELETE is repeatable, neither creates a guest without a cookie, `no-store`, no cost or stock number
+- [X] T022 [P] [US1] Write failing tests in `frontend/packages/ui/src/components/commerce.test.tsx`: `CartItem` with a link, a busy state and an unavailable state (no stepper, only Remove); `OrderSummary` without a total and without a button
+- [X] T023 [P] [US1] Write failing tests in `STORE/components/cart/CartView.test.tsx` and `CartLauncher.test.tsx`: loading, empty, error with retry, quick stepper taps become one call, a refused quantity goes back with a message, removing moves the focus to a sensible place and is announced; the icon opens the drawer on a plain click, stays a link otherwise and on `/cart`
+- [X] T024 [US1] Add failing e2e tests to `frontend/e2e/storefront-bag.spec.ts`: the independent test above on mobile and desktop, an add does not open the drawer, the bag icon works as a link without JavaScript
 
 ### Implementation
 
-- [ ] T025 [US1] Implement `D/Shopping/CartPricing.cs` and `PricedCart.cs` for available lines (T020)
-- [ ] T026 [US1] Implement `GetCart`, `UpdateCartLine` and `RemoveCartLine` in `APP/Storefront/Shopping/` and map them in `API/Endpoints/Storefront/CartEndpoints.cs`; run `gen:api` (after T025)
-- [ ] T027 [P] [US1] Extend `UI/CartItem.tsx` and `UI/OrderSummary.tsx`, with gallery samples in `frontend/packages/ui/gallery/Shop.tsx` and entries in `docs/03-design-system.md` (T022)
-- [ ] T028 [US1] Add `cart.update` and `cart.remove` to `STORE/lib/shop/shopStore.ts` and `serverShopStore.ts` (with tests in `serverShopStore.test.ts`: joined stepper taps, roll back with a reason, the header's count follows the bag's `itemsCount`), then build `STORE/lib/shop/useCart.ts` and `CartView.tsx`, `CartLineRow.tsx` and `CartTotals.tsx` in `STORE/components/cart/` (after T026, T027)
-- [ ] T029 [US1] Build `STORE/components/cart/CartDrawer.tsx` and `CartLauncher.tsx` (code loads on first use; one primary button "عرض الحقيبة / View bag") and wire them into `STORE/components/ShopHeader.tsx` and `UI/Header.tsx`, keeping `data-cart-target` and the count's motion (after T028)
-- [ ] T030 [US1] Build `SHOP/cart/page.tsx`: prebuilt frame, skeleton of the same height, sticky summary on desktop, empty state leading to `/new`, not indexed; weigh the home and product pages again (after T028, T029)
+- [X] T025 [US1] Implement `D/Shopping/CartPricing.cs` and `PricedCart.cs` for available lines (T020)
+- [X] T026 [US1] Implement `GetCart`, `UpdateCartLine` and `RemoveCartLine` in `APP/Storefront/Shopping/` and map them in `API/Endpoints/Storefront/CartEndpoints.cs`; run `gen:api` (after T025)
+- [X] T027 [P] [US1] Extend `UI/CartItem.tsx` and `UI/OrderSummary.tsx`, with gallery samples in `frontend/packages/ui/gallery/Shop.tsx` and entries in `docs/03-design-system.md` (T022)
+- [X] T028 [US1] Add `cart.update` and `cart.remove` to `STORE/lib/shop/shopStore.ts` and `serverShopStore.ts` (with tests in `serverShopStore.test.ts`: joined stepper taps, roll back with a reason, the header's count follows the bag's `itemsCount`), then build `STORE/lib/shop/useCart.ts` and `CartView.tsx`, `CartLineRow.tsx` and `CartTotals.tsx` in `STORE/components/cart/` (after T026, T027)
+- [X] T029 [US1] Build `STORE/components/cart/CartDrawer.tsx` and `CartLauncher.tsx` (code loads on first use; one primary button "عرض الحقيبة / View bag") and wire them into `STORE/components/ShopHeader.tsx` and `UI/Header.tsx`, keeping `data-cart-target` and the count's motion (after T028)
+- [X] T030 [US1] Build `SHOP/cart/page.tsx`: prebuilt frame, skeleton of the same height, sticky summary on desktop, empty state leading to `/new`, not indexed; weigh the home and product pages again (after T028, T029)
 
 **Checkpoint**: MVP. A guest can fill, change and keep a bag.
 

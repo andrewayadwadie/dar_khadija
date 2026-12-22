@@ -36,6 +36,8 @@ export interface HeaderProps {
    * it, with what she typed so far. Without it, and before the page's code runs, search is a link and a form.
    */
   onSearch?: (field?: HTMLInputElement) => void;
+  /** Opens the bag's drawer in place of its page. Without it, and before the page's code runs, it is a link. */
+  onCart?: () => void;
   languageSwitch?: boolean;
   themeToggle?: boolean;
   locale?: Locale;
@@ -78,6 +80,7 @@ export function Header({
   wishCount,
   searchPlaceholder,
   onSearch,
+  onCart,
   languageSwitch = true,
   themeToggle = true,
   locale,
@@ -94,12 +97,13 @@ export function Header({
     [nav, pathname],
   );
 
-  /** A press for a new tab or window stays with the browser. */
-  function openSearch(event: MouseEvent) {
-    if (!onSearch || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  /** Opens something here instead of following the link. A press for a new tab or window stays with the browser. */
+  const instead = (open?: () => void) => (event: MouseEvent) => {
+    if (!open || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
-    onSearch();
-  }
+    open();
+  };
+  const openSearch = instead(onSearch && (() => onSearch()));
 
   return (
     <header data-scroll={shown} className="group/header sticky top-0 z-sticky">
@@ -189,7 +193,13 @@ export function Header({
               className="max-md:hidden"
             />
             <span data-cart-target className="inline-flex">
-              <IconButton icon="bag" label={t("bag")} count={cartCount} href={cartHref} />
+              <IconButton
+                icon="bag"
+                label={t("bag")}
+                count={cartCount}
+                href={cartHref}
+                onLinkClick={instead(onCart)}
+              />
             </span>
           </div>
         </div>

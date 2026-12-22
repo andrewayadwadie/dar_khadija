@@ -121,6 +121,7 @@ jobs:
             echo "Seed__OwnerPassword=$owner_password"
             # Every test signs in from the same address.
             echo "Auth__AttemptsPerMinute=1000"
+            echo "Shopping__NewGuestsPer10Minutes=100000"
             echo "API_PROXY_TARGET=https://localhost:7001"
             # The storefront reads its settings here. Playwright gives it the same secret.
             echo "API_URL=https://localhost:7001"

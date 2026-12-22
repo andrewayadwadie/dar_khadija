@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { CartItem } from "./CartItem";
 import { OrderSummary } from "./OrderSummary";
 import { ProductCard } from "./ProductCard";
@@ -135,6 +135,59 @@ describe("CartItem", () => {
     await userEvent.click(screen.getByRole("button", { name: "زيادة" }));
     expect(screen.getByText("١٬٠٠٠ ج.م")).toBeInTheDocument();
   });
+});
+
+describe("CartItem in the bag", () => {
+  const line = { name: "فستان", price: 500, quantity: 2, onQuantity: vi.fn(), onRemove: vi.fn() };
+  afterEach(() => vi.clearAllMocks());
+
+  it("leads to the product by its name; the picture adds no second stop", () => {
+    render(<CartItem {...line} href="/ar/p/dress" />);
+    expect(screen.getByRole("link")).toHaveAccessibleName("فستان");
+    expect(screen.getByRole("link")).toHaveAttribute("href", "/ar/p/dress");
+    const picture = document.querySelector('a[aria-hidden="true"]');
+    expect(picture).toHaveAttribute("href", "/ar/p/dress");
+    expect(picture).toHaveAttribute("tabindex", "-1");
+  });
+
+  it("takes no presses while it is busy, and keeps the focus", async () => {
+    const { rerender } = render(<CartItem {...line} />);
+    const remove = screen.getByRole("button", { name: "إزالة فستان" });
+    await userEvent.click(remove);
+    expect(line.onRemove).toHaveBeenCalledOnce();
+    rerender(<CartItem {...line} busy />);
+    expect(remove).toHaveFocus();
+    await userEvent.click(remove);
+    await userEvent.click(screen.getByRole("button", { name: "زيادة" }));
+    expect(line.onRemove).toHaveBeenCalledOnce();
+    expect(line.onQuantity).not.toHaveBeenCalled();
+    expect(remove.closest("[aria-busy]")).toHaveAttribute("aria-busy", "true");
+  });
+
+  it("that cannot be bought any more has no stepper and no price, only Remove", async () => {
+    render(<CartItem {...line} unavailable note="لم يعد متاحًا" />);
+    expect(screen.queryByRole("group")).toBeNull();
+    expect(screen.queryByText(/ج\.م/)).toBeNull();
+    expect(screen.getByText("لم يعد متاحًا")).toBeVisible();
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+    await userEvent.click(screen.getByRole("button", { name: "إزالة فستان" }));
+    expect(line.onRemove).toHaveBeenCalledOnce();
+  });
+});
+
+it("OrderSummary shows no total and no button that it was not given", () => {
+  render(<OrderSummary lines={[{ label: "المجموع الفرعي", value: 2590 }]} />);
+  expect(screen.getAllByRole("definition")).toHaveLength(1);
+  expect(screen.queryByText("الإجمالي")).toBeNull();
+  expect(screen.queryByRole("button")).toBeNull();
+});
+
+it("OrderSummary dims its numbers while the server works them out again", () => {
+  render(<OrderSummary lines={[{ label: "المجموع الفرعي", value: 2590 }]} busy />);
+  expect(screen.getByRole("definition").closest("[aria-busy]")).toHaveAttribute(
+    "aria-busy",
+    "true",
+  );
 });
 
 it("OrderSummary formats its lines and has one main button", async () => {

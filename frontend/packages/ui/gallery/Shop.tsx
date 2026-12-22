@@ -268,8 +268,13 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
       <Example name="CartItem">
         <CartItem {...dress} price={1295} compareAt={1650} variant={text.variant} />
         <CartItem {...bag} price={890} image={pattern} max={2} note={text.cartNote} />
+        <CartItem {...dress} price={1295} variant={text.variant} quantity={2} busy />
+        <CartItem {...bag} price={890} image={pattern} unavailable note={text.cartGone} />
       </Example>
-      <Example name="OrderSummary">
+      <Example name="OrderSummary" className="grid gap-6 md:grid-cols-2">
+        <div className="max-w-drawer">
+          <OrderSummary lines={[{ label: text.summary.subtotal, value: 2185 }]} />
+        </div>
         <div className="max-w-drawer">
           <OrderSummary
             lines={[
@@ -278,6 +283,7 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
               { label: text.summary.delivery, value: text.summary.free, tone: "success" },
             ]}
             total={1985}
+            onCheckout={() => {}}
             note={text.summaryNote}
             promo={
               <div className="flex items-end gap-2">

@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useCallback, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useAddToCart } from "@/lib/shop/ShopProvider";
+import type { AddOutcome } from "@/lib/shop/shopStore";
 import { type Flight, FlyToBag, flightFrom } from "../FlyToBag";
 import { variantAvailability, VariantPickerSheet } from "../variant-picker/VariantPickerSheet";
 
@@ -21,6 +22,16 @@ interface QuickAddProps {
   hasVariants: boolean;
   defaultVariantId: number | null;
 }
+
+type Message = "soldOutNow" | "limitReached" | "loadError" | "bagFull" | "noCookies";
+
+/** The outcomes that explain themselves. The others depend on what is in stock now. */
+const messages: Partial<Record<AddOutcome, Message>> = {
+  failed: "loadError",
+  lineFull: "limitReached",
+  full: "bagFull",
+  noCookies: "noCookies",
+};
 
 export function QuickAdd({
   id,
@@ -41,7 +52,7 @@ export function QuickAdd({
   const pending = useRef(false);
   const [busy, setBusy] = useState(false);
   const [picker, setPicker] = useState<"unopened" | "open" | "closed">("unopened");
-  const [message, setMessage] = useState<"soldOutNow" | "limitReached" | "loadError" | null>(null);
+  const [message, setMessage] = useState<Message | null>(null);
   const [flight, setFlight] = useState<Flight | null>(null);
   const open = picker === "open";
   const finishFlight = useCallback(() => setFlight(null), []);
@@ -64,8 +75,8 @@ export function QuickAdd({
       if (outcome === "added") {
         setFlight(thumbnail);
         if (open) setPicker("closed");
-      } else if (outcome === "failed") {
-        setMessage("loadError");
+      } else if (messages[outcome]) {
+        setMessage(messages[outcome]);
       } else {
         // Refused: sold out since the sheet opened, or the line already holds the most allowed.
         const current = await queryClient
