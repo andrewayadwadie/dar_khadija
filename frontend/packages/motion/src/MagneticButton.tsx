@@ -1,7 +1,9 @@
 "use client";
 
-import { motion, useSpring } from "motion/react";
+import { useSpring } from "motion/react";
+import * as m from "motion/react-m";
 import type { PointerEvent, ReactNode } from "react";
+import { Animated } from "./Animated";
 import { useReducedMotionSafe } from "./use-reduced-motion-safe";
 
 const PULL = 0.25;
@@ -22,16 +24,18 @@ export function MagneticButton({ children }: { children: ReactNode }) {
   }
 
   return (
-    <motion.span
-      className="inline-block"
-      style={{ x, y }}
-      onPointerMove={lean}
-      onPointerLeave={() => {
-        x.set(0);
-        y.set(0);
-      }}
-    >
-      {children}
-    </motion.span>
+    <Animated>
+      <m.span
+        className="inline-block"
+        style={{ x, y }}
+        onPointerMove={lean}
+        onPointerLeave={() => {
+          x.set(0);
+          y.set(0);
+        }}
+      >
+        {children}
+      </m.span>
+    </Animated>
   );
 }

@@ -7,7 +7,7 @@
 
 ## Technical Context
 **Primary Dependencies**: Next.js 16.5, Embla (gallery), yet-another-react-lightbox (zoom/fullscreen, RTL), Motion, TanStack Query, schema-dts (JSON-LD types)
-**Performance Goals**: detail endpoint p95 < 150 ms cached; JS for page < 150 KB gz
+**Performance Goals**: detail endpoint p95 < 150 ms cached; JS for page < 265 KB gz on first load (scripts in the page's HTML; raised from 150 KB on 22 Dec 2026, see `quickstart.md`)
 
 ## Constitution Check
 - **IV–VI.** Use logical gallery placement, localized labels and shared motion with reduced-motion support. Each new design-system part appears in the documentation and storefront gallery before product-page integration. Owner screenshot approval remains a release gate (FR-011).

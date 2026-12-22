@@ -39,8 +39,7 @@ export function FlyToBag({ flight, finish }: { flight: Flight; finish: () => voi
     const motion = animate(
       ref.current,
       {
-        x: [0, flight.x],
-        y: [0, flight.y],
+        translate: ["0px 0px", `${flight.x}px ${flight.y}px`],
         scale: [1, 0.12],
         opacity: [1, 1, 0],
       },

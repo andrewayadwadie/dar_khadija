@@ -1,7 +1,6 @@
 "use client";
 
-import { type Locale as Lang, locales } from "@dar-khadija/i18n";
-import { switchLocalePath } from "@dar-khadija/i18n/routing";
+import { type Locale as Lang, locales, switchLocalePath } from "@dar-khadija/i18n";
 import { usePathname } from "next/navigation";
 import type { MouseEvent } from "react";
 import { cx } from "../cx";

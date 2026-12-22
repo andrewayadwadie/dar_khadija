@@ -1,7 +1,8 @@
 "use client";
 
-import { motion } from "motion/react";
+import * as m from "motion/react-m";
 import { useRef, useState } from "react";
+import { Animated } from "./Animated";
 import { isSpace, type RevealTextProps, splitWords, textElements } from "./text";
 import { FADE, LINE, LINE_GAP } from "./timing";
 import { useReducedMotionSafe } from "./use-reduced-motion-safe";
@@ -22,29 +23,31 @@ export function RevealLines({ as = "p", children, ...rest }: RevealTextProps) {
   useOnReveal(ref, () => {
     if (ref.current) setLines(measureLines(ref.current));
   });
-  const Element = textElements[as] as typeof motion.p;
+  const Element = textElements[as] as typeof m.p;
 
   return (
-    <Element {...rest} ref={ref}>
-      {splitWords(children).map((part, index) =>
-        isSpace(part) ? (
-          part
-        ) : (
-          <motion.span
-            key={index}
-            data-reveal
-            initial={{ opacity: 0 }}
-            animate={{ opacity: lines ? 1 : 0 }}
-            transition={
-              reduced
-                ? { duration: FADE }
-                : { duration: LINE, delay: (lines?.[index / 2] ?? 0) * LINE_GAP }
-            }
-          >
-            {part}
-          </motion.span>
-        ),
-      )}
-    </Element>
+    <Animated>
+      <Element {...rest} ref={ref}>
+        {splitWords(children).map((part, index) =>
+          isSpace(part) ? (
+            part
+          ) : (
+            <m.span
+              key={index}
+              data-reveal
+              initial={{ opacity: 0 }}
+              animate={{ opacity: lines ? 1 : 0 }}
+              transition={
+                reduced
+                  ? { duration: FADE }
+                  : { duration: LINE, delay: (lines?.[index / 2] ?? 0) * LINE_GAP }
+              }
+            >
+              {part}
+            </m.span>
+          ),
+        )}
+      </Element>
+    </Animated>
   );
 }

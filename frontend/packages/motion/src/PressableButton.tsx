@@ -1,7 +1,9 @@
 "use client";
 
-import { type HTMLMotionProps, motion } from "motion/react";
+import { type HTMLMotionProps } from "motion/react";
+import * as m from "motion/react-m";
 import type { ReactNode } from "react";
+import { Animated } from "./Animated";
 import { PRESS } from "./timing";
 import { useReducedMotionSafe } from "./use-reduced-motion-safe";
 
@@ -22,19 +24,21 @@ export function PressableButton({
   const reduced = useReducedMotionSafe();
 
   return (
-    <motion.button
-      {...rest}
-      type={type}
-      whileTap={reduced ? { opacity: 0.8 } : { scale: 0.97 }}
-      transition={{ duration: PRESS }}
-      className={`group/press inline-flex items-center gap-2 ${className}`}
-    >
-      {children}
-      {iconEnd && (
-        <span className="transition-[translate] duration-fast motion-safe:group-hover/press:translate-x-1 motion-safe:rtl:group-hover/press:-translate-x-1">
-          {iconEnd}
-        </span>
-      )}
-    </motion.button>
+    <Animated>
+      <m.button
+        {...rest}
+        type={type}
+        whileTap={reduced ? { opacity: 0.8 } : { scale: 0.97 }}
+        transition={{ duration: PRESS }}
+        className={`group/press inline-flex items-center gap-2 ${className}`}
+      >
+        {children}
+        {iconEnd && (
+          <span className="transition-[translate] duration-fast motion-safe:group-hover/press:translate-x-1 motion-safe:rtl:group-hover/press:-translate-x-1">
+            {iconEnd}
+          </span>
+        )}
+      </m.button>
+    </Animated>
   );
 }

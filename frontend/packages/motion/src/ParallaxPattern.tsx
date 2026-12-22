@@ -1,7 +1,9 @@
 "use client";
 
-import { motion, useScroll, useTransform } from "motion/react";
+import { useScroll, useTransform } from "motion/react";
+import * as m from "motion/react-m";
 import { type ReactNode, useRef } from "react";
+import { Animated } from "./Animated";
 import { useReducedMotionSafe } from "./use-reduced-motion-safe";
 
 /** docs/03-design-system.md §8: the pattern moves at 0.3 of the scroll. */
@@ -27,15 +29,17 @@ export function ParallaxPattern({
   const y = useTransform(scrollYProgress, [0, 1], ["0%", reduced ? "0%" : SHIFT]);
 
   return (
-    <div
-      ref={ref}
-      aria-hidden="true"
-      className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
-    >
-      {/* Starts higher by what it will travel, so its top edge is never seen. */}
-      <motion.div data-parallax className="absolute inset-x-0 -top-[30%] h-[130%]" style={{ y }}>
-        {children}
-      </motion.div>
-    </div>
+    <Animated>
+      <div
+        ref={ref}
+        aria-hidden="true"
+        className={`pointer-events-none absolute inset-0 overflow-hidden ${className}`}
+      >
+        {/* Starts higher by what it will travel, so its top edge is never seen. */}
+        <m.div data-parallax className="absolute inset-x-0 -top-[30%] h-[130%]" style={{ y }}>
+          {children}
+        </m.div>
+      </div>
+    </Animated>
   );
 }

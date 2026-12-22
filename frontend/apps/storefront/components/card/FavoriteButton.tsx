@@ -1,6 +1,6 @@
 "use client";
 
-import { animate } from "@dar-khadija/motion";
+import { animate, spring } from "@dar-khadija/motion";
 import { IconButton } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
@@ -29,7 +29,7 @@ export function FavoriteButton({ productId, name }: { productId: number; name: s
               currentTarget,
               { scale: 1.25 },
               {
-                type: "spring",
+                type: spring,
                 visualDuration: 0.12,
                 bounce: 0.1,
                 onComplete: () => {
@@ -37,7 +37,7 @@ export function FavoriteButton({ productId, name }: { productId: number; name: s
                     currentTarget,
                     { scale: 1 },
                     {
-                      type: "spring",
+                      type: spring,
                       visualDuration: 0.18,
                       bounce: 0.15,
                     },

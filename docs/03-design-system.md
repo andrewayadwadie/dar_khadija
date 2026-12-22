@@ -92,7 +92,7 @@ Icons: custom set on a 24px grid, 1.75 stroke, round caps (bag, heart, search, u
 ## 8. Motion and animation (extends the design system)
 The design system defines 150–200ms ease for hover/press/colour, 250ms drawers from the inline end, product image zoom 3% on card hover, and reduced-motion fallbacks (fades only). The site's richer animation requirement is built on top of that:
 
-**Library:** Motion (`motion/react`, formerly Framer Motion) for components; CSS for simple hovers; optional Lenis for smooth scrolling. Use `whileInView` with `viewport={{ once: true, amount: 0.2 }}`.
+**Library:** Motion (`motion/react`, formerly Framer Motion) for components; CSS for simple hovers; optional Lenis for smooth scrolling. Use `whileInView` with `viewport={{ once: true, amount: 0.2 }}`. Shared parts draw with `m` from `motion/react-m` inside `<Animated>`, not with `motion`, which adds features no page uses to every page. `animate` from `packages/motion` is the small build: it takes CSS properties (`translate`, `scale`, `opacity`) and `type: spring`.
 
 | Element | Animation | Timing |
 |---|---|---|

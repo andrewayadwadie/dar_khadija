@@ -4,6 +4,7 @@ import { Breadcrumbs } from "@dar-khadija/ui";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, permanentRedirect } from "next/navigation";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import { getProduct } from "@/lib/api";
 import { createProductMetadata, siteAddress } from "@/lib/metadata";
 import { AddToBag } from "./_components/AddToBag";
@@ -77,51 +78,57 @@ export default async function ProductPage({ params, searchParams }: Props) {
       <ProductJsonLd product={product} locale={locale} breadcrumbs={breadcrumbs} />
       <Breadcrumbs locale={locale} items={[...breadcrumbs, { label: product.name }]} />
       {/* The choice of colour and size is shared by both columns: the gallery follows the colour (US3). */}
-      <ProductMessages locale={locale}>
-        <LiveProductSelectionProvider
-          key={product.id}
-          productId={product.id}
-          locale={locale}
-          colors={product.colors}
-          sizes={product.sizes}
-          rows={product.variants}
-        >
-          <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
-            {/* The fixed 3:4 frame keeps the layout still while the pictures load. */}
-            <section aria-label={t("product.gallery")} className="min-w-0">
-              <Gallery
-                locale={locale}
-                product={{ name: product.name, images: product.images, videoUrl: product.videoUrl }}
-              />
-            </section>
-            <div className="grid min-w-0 gap-6 md:sticky md:top-24">
-              <ProductInfo locale={locale} product={product} />
-              <VariantSelector
-                locale={locale}
-                sizeGuide={
-                  product.sizeGuide ? <SizeGuideDrawer guide={product.sizeGuide} /> : undefined
-                }
-              />
-              {/* On a phone, a sticky bar repeats it once it scrolls away (US7). */}
-              <AddToBag
-                price={{
-                  locale,
-                  amount: product.price,
-                  compareAt: product.compareAtPrice ?? undefined,
-                }}
-              />
-              <Reveal className="grid min-w-0 gap-5">
-                <ShareButton canonicalUrl={canonicalUrl} locale={locale} name={product.name} />
-                <ProductTags tags={product.tags} label={t("product.tags")} />
-                <DetailsTabs product={product} locale={locale} t={details} />
-              </Reveal>
+      <NuqsAdapter>
+        <ProductMessages locale={locale}>
+          <LiveProductSelectionProvider
+            key={product.id}
+            productId={product.id}
+            locale={locale}
+            colors={product.colors}
+            sizes={product.sizes}
+            rows={product.variants}
+          >
+            <div className="grid grid-cols-1 items-start gap-8 md:grid-cols-2 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:gap-12">
+              {/* The fixed 3:4 frame keeps the layout still while the pictures load. */}
+              <section aria-label={t("product.gallery")} className="min-w-0">
+                <Gallery
+                  locale={locale}
+                  product={{
+                    name: product.name,
+                    images: product.images,
+                    videoUrl: product.videoUrl,
+                  }}
+                />
+              </section>
+              <div className="grid min-w-0 gap-6 md:sticky md:top-24">
+                <ProductInfo locale={locale} product={product} />
+                <VariantSelector
+                  locale={locale}
+                  sizeGuide={
+                    product.sizeGuide ? <SizeGuideDrawer guide={product.sizeGuide} /> : undefined
+                  }
+                />
+                {/* On a phone, a sticky bar repeats it once it scrolls away (US7). */}
+                <AddToBag
+                  price={{
+                    locale,
+                    amount: product.price,
+                    compareAt: product.compareAtPrice ?? undefined,
+                  }}
+                />
+                <Reveal className="grid min-w-0 gap-5">
+                  <ShareButton canonicalUrl={canonicalUrl} locale={locale} name={product.name} />
+                  <ProductTags tags={product.tags} label={t("product.tags")} />
+                  <DetailsTabs product={product} locale={locale} t={details} />
+                </Reveal>
+              </div>
             </div>
-          </div>
-        </LiveProductSelectionProvider>
-        {/* Under the columns (US6). The cards' browser parts use the same messages. */}
-        <SimilarProducts locale={locale} productId={product.id} slug={product.slug} />
-        <RecentlyViewed key={product.id} productId={product.id} locale={locale} />
-      </ProductMessages>
+          </LiveProductSelectionProvider>
+          {/* Under the columns (US6). The cards' browser parts use the same messages. */}
+          <SimilarProducts locale={locale} productId={product.id} slug={product.slug} />
+          <RecentlyViewed key={product.id} productId={product.id} locale={locale} />
+        </ProductMessages>
+      </NuqsAdapter>
     </div>
   );
 }

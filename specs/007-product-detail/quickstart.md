@@ -80,7 +80,27 @@ The 2.79 s run was the first one after the build, while the image optimizer was 
 
 **Layout shift** was watched in Chromium as a Pixel 7 and at 1440 × 900 while scrolling the whole page down and up, with both rows filled and the sticky bar opening on the phone. No shift was recorded, with the browser's API calls answered at once or held for 800 ms. The same observer did record a shift that was forced as a control.
 
-**Page scripts miss the plan's budget.** The page loads 298.5 KB of gzipped scripts against a budget of 150 KB. Of that, 288 KB is shared by every storefront page (a plain policy page loads 288.3 KB and the category page 296.7 KB). The product page adds 10.6 KB of its own, and the full-screen viewer loads only when opened. The speed targets are met regardless. Reaching 150 KB means reducing the shared frame, which is work for the whole storefront.
+**Page scripts meet the corrected budget of 265 KB on first load.** The product page needs 260.8 KB of gzipped scripts. It was 294.5 KB before the shared scripts were reduced on 22 Dec 2026. Both builds were weighed the same way, in Chromium as a Pixel 7 with the same catalogue:
+
+| Page | First load before | First load after | Saved | With prefetched scripts, before → after |
+| --- | ---: | ---: | ---: | ---: |
+| Policy (`/ar/policies/returns`) | 284.3 KB | 228.1 KB | 56.2 KB | 288.3 → 252.1 KB |
+| Home | 287.9 KB | 250.1 KB | 37.8 KB | 287.9 → 250.1 KB |
+| Category | 292.6 KB | 255.1 KB | 37.5 KB | 296.7 → 266.4 KB |
+| Product | 294.5 KB | 260.8 KB | 33.7 KB | 298.5 → 272.1 KB |
+
+"First load" is the scripts named in the page's HTML. The last column adds the scripts of other pages, which Next.js fetches ahead for the links in view. The saving came from four changes:
+
+- The shared packages declare `sideEffects`, so a page no longer takes a whole package for one component.
+- The language switch no longer pulls in Next.js's server code: `switchLocalePath` has its own file.
+- The shared motion parts load only the Motion features they use, and the heart, the bag badge and the fly-to-bag picture run on the browser's own animations.
+- `nuqs` loads only on the listings and the product page.
+
+The plan first asked for 150 KB, which is not reachable with this stack. React and Next.js alone are about 139 KB. On the home page Motion adds about 45 KB, TanStack Query with the API client about 16 KB, and the translations' formatter about 12 KB. The rest is mostly the shop's own components, the picture carousel and `nuqs`. The Owner therefore set the budget to **265 KB on first load for any storefront page** on 22 Dec 2026. It also replaces the 120 KB for the home page in `specs/005-storefront-shell-home/plan.md`.
+
+Lighthouse mobile after the change, all with CLS 0: product 96, 100 and 100; category 100; policy 100. The home page was compared in alternating runs: 95, 100 and 100 after, against 94, 99 and 99 before, with the median blocking time down from 93 ms to 52 ms. One earlier home run scored 74 because of a single 1.6 s task that Lighthouse could not attribute to any script. It did not come back.
+
+After the change lint, type checks and the 1,073 unit tests pass, as do the storefront end-to-end suites (including motion, reduced motion and accessibility), the dashboard sign-in and profile suites, and the component gallery (60 passed, 8 skipped). The heart, badge and fly-to-bag animations were also sampled frame by frame, with and without reduced motion.
 
 | Interaction | Budget | p50 | p95 | Max | Runs |
 | --- | --- | ---: | ---: | ---: | ---: |

@@ -1,8 +1,7 @@
 "use client";
 
 import { type components, useApi } from "@dar-khadija/api-client";
-import type { Locale } from "@dar-khadija/i18n";
-import { switchLocalePath } from "@dar-khadija/i18n/routing";
+import { type Locale, switchLocalePath } from "@dar-khadija/i18n";
 import { Avatar, Button, Skeleton, TextField, theme } from "@dar-khadija/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
