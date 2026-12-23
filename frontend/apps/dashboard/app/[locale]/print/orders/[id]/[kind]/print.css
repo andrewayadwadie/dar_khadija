@@ -1,0 +1,31 @@
+@page order-invoice {
+  size: a4 portrait;
+  margin: 12mm;
+}
+
+@page order-slip {
+  size: 105mm 148mm;
+  margin: 7mm;
+}
+
+.order-print {
+  color-scheme: light;
+}
+
+.order-print[data-paper="invoice"] {
+  page: order-invoice;
+}
+
+.order-print[data-paper="slip"] {
+  page: order-slip;
+}
+
+@media print {
+  body:has(.order-print) {
+    background: transparent;
+  }
+
+  .order-print :is(tr, .print-keep-together) {
+    break-inside: avoid;
+  }
+}

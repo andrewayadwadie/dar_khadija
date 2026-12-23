@@ -35,6 +35,7 @@ export const entityTypes = [
   "SizeGuide",
   "PopularSearch",
   "SearchSynonym",
+  "Order",
 ] as const;
 
 const isDay = (text: string | null) =>

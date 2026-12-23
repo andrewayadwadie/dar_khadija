@@ -1330,6 +1330,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/{id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Order data for the invoice and packing slip, with the number as a PNG QR code */
+        get: operations["getOrderPrint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exports up to 10,000 matching orders to UTF-8 CSV */
+        post: operations["exportOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/governorates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Governorate names for filtering current and historical orders */
+        get: operations["listOrderGovernorates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/categories/{id}/products/order": {
         parameters: {
             query?: never;
@@ -2591,6 +2642,17 @@ export interface components {
             code?: null | string;
             recoveryCode?: null | string;
         };
+        ExportOrders: {
+            status?: null | components["schemas"]["OrderStatus"];
+            late?: null | boolean;
+            /** Format: date */
+            from?: null | string;
+            /** Format: date */
+            to?: null | string;
+            /** Format: int32 */
+            governorateId?: null | number;
+            q?: null | string;
+        };
         FacetCategory: {
             slug: string;
             name: string;
@@ -2918,6 +2980,16 @@ export interface components {
         };
         /** @enum {unknown} */
         OrderEventKind: "Placed" | "StatusChanged" | "LinesReturned" | "DeliveryCorrected";
+        OrderGovernorate: {
+            /** Format: int32 */
+            id: number;
+            nameAr: string;
+            nameEn: string;
+        };
+        OrderPrintView: {
+            order: components["schemas"]["PrintableOrder"];
+            qrCode: string;
+        };
         OrderRecipient: {
             name: string;
             phone: string;
@@ -3073,6 +3145,56 @@ export interface components {
         PopularSearchText: {
             textAr: string;
             textEn: string;
+        };
+        PrintableOrder: {
+            number: string;
+            status: components["schemas"]["OrderStatus"];
+            /** Format: date-time */
+            placedAt: string;
+            customer: null | components["schemas"]["PrintCustomer"];
+            delivery: components["schemas"]["PrintDelivery"];
+            items: components["schemas"]["PrintItem"][];
+            /** Format: double */
+            subtotal: number;
+            /** Format: double */
+            shippingFee: number;
+            /** Format: double */
+            total: number;
+            /** Format: double */
+            amountToCollect: number;
+        };
+        PrintCustomer: {
+            name: null | string;
+            phone: null | string;
+        };
+        PrintDelivery: {
+            recipientName: null | string;
+            recipientPhone: null | string;
+            governorateNameAr: string;
+            city: null | string;
+            area: null | string;
+            street: null | string;
+            building: null | string;
+            floor: null | string;
+            apartment: null | string;
+            landmark: null | string;
+            extraPhone: null | string;
+        };
+        PrintItem: {
+            /** Format: int32 */
+            id: number;
+            productNameAr: string;
+            sku: string;
+            colorNameAr: null | string;
+            sizeCode: null | string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: double */
+            lineTotal: number;
+            /** Format: date-time */
+            returnedAt: null | string;
         };
         Problem: {
             type?: string;
@@ -7896,6 +8018,117 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOrderPrint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPrintView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportOrders"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listOrderGovernorates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderGovernorate"][];
+                };
             };
             /** @description Error */
             default: {

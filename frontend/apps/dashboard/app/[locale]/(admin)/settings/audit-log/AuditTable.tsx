@@ -12,6 +12,7 @@ type Admin = components["schemas"]["AdminDetails"];
 const tones: Record<string, BadgeProps["tone"]> = {
   Created: "success",
   Updated: "brand",
+  OrdersExported: "brand",
   Deleted: "danger",
   SignInFailed: "warning",
   LockedOut: "danger",
@@ -145,7 +146,11 @@ function Summary({ entry: { action, changes, entityType } }: { entry: Entry }) {
   const [first] = fields;
 
   if (!first) return <span className="text-ink-muted">{t("common.none")}</span>;
-  if (action === "Updated" && fields.length === 1) {
+  if (
+    action === "Updated" &&
+    fields.length === 1 &&
+    (first[1].old != null || first[1].new != null)
+  ) {
     const [field, { old, new: next }] = first;
     const dir = texts.isLatin(field) ? "ltr" : undefined;
     return (
@@ -192,20 +197,28 @@ function Changes({ changes, entity }: { changes: NonNullable<Entry["changes"]>; 
               <th scope="row" className={`${cell} font-normal text-ink-muted`}>
                 {texts.field(field, entity)}
               </th>
-              <td className={cell}>
-                <del className="inline-block max-w-full rounded-xs bg-danger-soft px-2.5 py-0.5 text-ink wrap-anywhere">
-                  <bdi dir={texts.isLatin(field) ? "ltr" : undefined}>
-                    {texts.value(field, old, entity)}
-                  </bdi>
-                </del>
-              </td>
-              <td className={cell}>
-                <ins className="inline-block max-w-full rounded-xs bg-success-soft px-2.5 py-0.5 font-medium text-ink no-underline wrap-anywhere">
-                  <bdi dir={texts.isLatin(field) ? "ltr" : undefined}>
-                    {texts.value(field, next, entity)}
-                  </bdi>
-                </ins>
-              </td>
+              {old == null && next == null ? (
+                <td className={cell} colSpan={2}>
+                  {t("valueHidden")}
+                </td>
+              ) : (
+                <>
+                  <td className={cell}>
+                    <del className="inline-block max-w-full rounded-xs bg-danger-soft px-2.5 py-0.5 text-ink wrap-anywhere">
+                      <bdi dir={texts.isLatin(field) ? "ltr" : undefined}>
+                        {texts.value(field, old, entity)}
+                      </bdi>
+                    </del>
+                  </td>
+                  <td className={cell}>
+                    <ins className="inline-block max-w-full rounded-xs bg-success-soft px-2.5 py-0.5 font-medium text-ink no-underline wrap-anywhere">
+                      <bdi dir={texts.isLatin(field) ? "ltr" : undefined}>
+                        {texts.value(field, next, entity)}
+                      </bdi>
+                    </ins>
+                  </td>
+                </>
+              )}
             </tr>
           ))}
         </tbody>

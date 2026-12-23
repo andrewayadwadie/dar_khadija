@@ -361,6 +361,9 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 var (id, version) = await OrderAsync();
                 return () => _owner.PutAsync($"/orders/{id}/note", new { note = StaffNote, version });
             }),
+            ["POST /orders/export"] = (AuditActions.OrdersExported, () => Task.FromResult(
+                () => _owner.PostAsync("/orders/export", new { }))),
+
             // Last, because it changes how everyone signs in.
             ["PUT /security-settings"] = (AuditActions.Created, () => Task.FromResult(
                 () => _owner.PutAsync("/security-settings", new { requireTwoFactorForAdmins = true }))),

@@ -112,6 +112,7 @@ public static class DependencyInjection
         services.AddSingleton<IPasswordHasher, AdminPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
         services.AddSingleton<IConfigureOptions<JwtBearerOptions>, AccessTokenValidation>();
+        services.AddSingleton<IQrCodes, QrCodes>();
         services.AddSingleton<ITotpService, TotpService>();
         services.AddSingleton<IChallengeStore, ChallengeStore>();
         services.AddScoped<IAdminLocks, AdminLocks>();

@@ -166,15 +166,15 @@
 
 ### Tests
 
-- [ ] T048 [P] [US3] Write failing tests in `ORDERS/OrderList.test.tsx`, `filters.test.ts` and `NewOrders.test.tsx`: tabs with counts, late chip, filters in the address but never the search text, empty and failed states; the hint appears for a higher `newestId`, stops asking while the page is hidden, and moves nothing by itself
-- [ ] T049 [P] [US3] Write failing tests in `ORDERS/[id]/OrderView.test.tsx`: only allowed next statuses, one primary button, the note says that it stays in the dashboard, cancel reasons, returning lines with the new amount, correcting with the new fee and total first, an old version asks to load again, the WhatsApp links to the customer and to another recipient, read-only without `orders.write`, a deleted customer, `<bdi>` and LTR
-- [ ] T050 [P] [US3] Write a failing `frontend/e2e/dashboard-orders.spec.ts`: the independent test, a partial return, a corrected governorate, a search by phone. Add it to `withApi`; the `dashboard-` part of `ci.yml` already covers it
+- [X] T048 [P] [US3] Write failing tests in `ORDERS/OrderList.test.tsx`, `filters.test.ts` and `NewOrders.test.tsx`: tabs with counts, late chip, filters in the address but never the search text, empty and failed states; the hint appears for a higher `newestId`, stops asking while the page is hidden, and moves nothing by itself
+- [X] T049 [P] [US3] Write failing tests in `ORDERS/[id]/OrderView.test.tsx`: only allowed next statuses, one primary button, the note says that it stays in the dashboard, cancel reasons, returning lines with the new amount, correcting with the new fee and total first, an old version asks to load again, the WhatsApp links to the customer and to another recipient, read-only without `orders.write`, a deleted customer, `<bdi>` and LTR
+- [X] T050 [P] [US3] Write a failing `frontend/e2e/dashboard-orders.spec.ts`: the independent test, a partial return, a corrected governorate, a search by phone. Add it to `withApi`; the `dashboard-` part of `ci.yml` already covers it
 
 ### Implementation
 
-- [ ] T051 [US3] Build `page.tsx`, `OrderList.tsx`, `filters.ts`, `columns.tsx` and `NewOrders.tsx` in `ORDERS/` (T048)
-- [ ] T052 [US3] Build `page.tsx`, `OrderView.tsx`, `StatusDialog.tsx` and `ReturnDialog.tsx` in `ORDERS/[id]/` (T049, after T051)
-- [ ] T053 [US3] Build `DeliveryDrawer.tsx` and the admin note in `ORDERS/[id]/`; add orders to the names and filters of the audit log in `DASH/app/[locale]/(admin)/settings/audit-log/`, with fields that have no values (T049, T050, after T052)
+- [X] T051 [US3] Build `page.tsx`, `OrderList.tsx`, `filters.ts`, `columns.tsx` and `NewOrders.tsx` in `ORDERS/` (T048)
+- [X] T052 [US3] Build `page.tsx`, `OrderView.tsx`, `StatusDialog.tsx` and `ReturnDialog.tsx` in `ORDERS/[id]/` (T049, after T051)
+- [X] T053 [US3] Build `DeliveryDrawer.tsx` and the admin note in `ORDERS/[id]/`; add orders to the names and filters of the audit log in `DASH/app/[locale]/(admin)/settings/audit-log/`, with fields that have no values (T049, T050, after T052)
 
 **Checkpoint**: 011 is usable by the shop from order to delivery.
 
@@ -188,13 +188,13 @@
 
 ### Tests
 
-- [ ] T054 [P] [US4] Write failing tests in `APP_TESTS/CsvWriterTests.cs` (quotes, line breaks, cells that Excel would run, phones, byte-order mark) and `API_TESTS/Orders/OrderExportTests.cs` (the same filters as the search, more than 10,000 refused, the audit entry without the search text, 403) and the print answer with its QR code; add the export to `WriteRoutesTests.cs`
-- [ ] T055 [P] [US4] Write failing tests in `DASH/app/[locale]/print/orders/[id]/[kind]/PrintedOrder.test.tsx`: invoice and slip, returned lines, another recipient, always Arabic; printing starts only once fonts, logo and QR code are there; an unknown kind is not found; without `orders.read` only the no-access message; light also when the dashboard is dark. Add both pages and the export to `frontend/e2e/dashboard-orders.spec.ts`
+- [X] T054 [P] [US4] Write failing tests in `APP_TESTS/CsvWriterTests.cs` (quotes, line breaks, cells that Excel would run, phones, byte-order mark) and `API_TESTS/Orders/OrderExportTests.cs` (the same filters as the search, more than 10,000 refused, the audit entry without the search text, 403) and the print answer with its QR code; add the export to `WriteRoutesTests.cs`
+- [X] T055 [P] [US4] Write failing tests in `DASH/app/[locale]/print/orders/[id]/[kind]/PrintedOrder.test.tsx`: invoice and slip, returned lines, another recipient, always Arabic; printing starts only once fonts, logo and QR code are there; an unknown kind is not found; without `orders.read` only the no-access message; light also when the dashboard is dark. Add both pages and the export to `frontend/e2e/dashboard-orders.spec.ts`
 
 ### Implementation
 
-- [ ] T056 [US4] Take the QR code out of `INFRA/Auth/TotpService.cs` into `INFRA/QrCodes.cs` behind `APP/Abstractions/IQrCodes.cs`; implement `GetOrderPrint.cs`, `CsvWriter.cs` and `ExportOrders.cs` in `APP/Orders/Admin/` with their routes, and the action `OrdersExported` in `D/Auditing/AuditActions.cs`; run `gen:api` (T054)
-- [ ] T057 [US4] Describe both printouts in `docs/03-design-system.md`; build `page.tsx` and `PrintedOrder.tsx` in `DASH/app/[locale]/print/orders/[id]/[kind]/` with `@page` for A4 and A6, their own check of `orders.read` and always the light theme, the print buttons in `ORDERS/[id]/OrderView.tsx` and the export button in `ORDERS/OrderList.tsx` (T055, after T056)
+- [X] T056 [US4] Take the QR code out of `INFRA/Auth/TotpService.cs` into `INFRA/QrCodes.cs` behind `APP/Abstractions/IQrCodes.cs`; implement `GetOrderPrint.cs`, `CsvWriter.cs` and `ExportOrders.cs` in `APP/Orders/Admin/` with their routes, and the action `OrdersExported` in `D/Auditing/AuditActions.cs`; run `gen:api` (T054)
+- [X] T057 [US4] Describe both printouts in `docs/03-design-system.md`; build `page.tsx` and `PrintedOrder.tsx` in `DASH/app/[locale]/print/orders/[id]/[kind]/` with `@page` for A4 and A6, their own check of `orders.read` and always the light theme, the print buttons in `ORDERS/[id]/OrderView.tsx` and the export button in `ORDERS/OrderList.tsx` (T055, after T056)
 
 **Checkpoint**: all four stories are complete.
 

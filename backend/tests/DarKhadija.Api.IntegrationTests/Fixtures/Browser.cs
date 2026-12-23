@@ -97,7 +97,10 @@ public sealed class Browser(HttpClient client, string ip)
         }
 
         return new Answer(
-            response.StatusCode, text.Length == 0 ? default : JsonSerializer.Deserialize<JsonElement>(text), text, setCookies,
+            response.StatusCode,
+            text.Length == 0 || response.Content.Headers.ContentType?.MediaType == "text/csv"
+                ? default
+                : JsonSerializer.Deserialize<JsonElement>(text), text, setCookies,
             response.Headers.CacheControl?.ToString());
     }
 

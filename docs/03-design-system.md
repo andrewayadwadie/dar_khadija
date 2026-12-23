@@ -181,3 +181,11 @@ Rules: never animate layout-shifting properties on scroll (use transform/opacity
 - Favourites use the listing's cards, three beside the links on wide screens. An empty list is the same `surface-sunken` panel everywhere (bag, favourites, orders, addresses): an icon, a heading-2, an optional line and one primary button.
 - Orders (011): a card each, the newest first, and the whole card leads to the order: the number as its title, the day, the status Badge, up to four 44px pictures (the last place says "+3" when there are more), the pieces and the total. "اعرضي طلبات أكثر" is an outline button below them; placeholder cards hold the place of the next ones. An order's page has four cards: status with the Timeline and one outline button (cancel while Pending, afterwards WhatsApp), pieces, delivery with her note, and the OrderSummary, which takes returned pieces off as a line of its own. Cancelling asks for a reason in a Modal with a secondary button; afterwards the focus goes to the status card's title.
 - Deleting the account: an outline button opens a danger Alert that says what is erased and that it is final, before the code is sent. The code does not send itself here: she presses a secondary button that names what happens.
+
+### Order invoice and packing slip (011)
+
+Both sheets use Arabic, RTL, the light surface and ink tokens, and the Dar Khadija logo. The order number, phones and SKUs read LTR. The QR encodes the order number. A print-only page removes dashboard controls, and the print dialog waits for the Arabic fonts, logo and QR image.
+
+- **Invoice (A4 portrait)** uses 12 mm margins and the display heading style. It shows the order number and date, customer and delivery details, the item snapshot with quantities and prices, returned items with a text label, shipping, total and COD amount.
+- **Packing slip (A6 portrait)** uses 7 mm margins. It shows the recipient and phones, address, pieces still being sent and the COD amount in the largest type on the sheet.
+- Use the line token to separate sections. Repeat the item header when the invoice spans pages, keep rows together, and use plain surfaces so both sheets remain readable in black and white.
