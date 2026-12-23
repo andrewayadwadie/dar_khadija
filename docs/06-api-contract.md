@@ -89,16 +89,16 @@ Every answer is `no-store`.
 | GET/POST | /me/addresses?lang= | (010) at most 10; the default first, then the newest; each has `governorate`, its name in one language, and `deliverable`, false once it is switched off. POST and every call below answer with the whole list, because a change can move the default |
 | PUT/DELETE | /me/addresses/{id} | (010) PUT replaces the whole address and needs an active governorate, also when it stays the same; deleting the default makes the newest other one the default |
 | POST | /me/addresses/{id}/default | (010) make it the default |
-| GET | /me/orders | list with status |
-| GET | /me/orders/{orderNumber} | detail + status timeline |
-| POST | /me/orders/{orderNumber}/cancel | only while Pending |
+| GET | /me/orders?page&lang= | (011) `{ orderNumber, status, placedAt, total, itemsCount, images[] }`, newest first, 10 a page |
+| GET | /me/orders/{orderNumber} | (011) items, delivery, totals, `amountToCollect`, `timeline[{ status, at }]`, `canCancel` |
+| POST | /me/orders/{orderNumber}/cancel | (011) `{ reason }`, only while Pending → the order |
 | GET | /me/reviews | own reviews and their status |
 
 ### Checkout (auth)
 | Method | Path | Notes |
 |---|---|---|
-| POST | /checkout/preview | `{ addressId or address, couponCode? }` → validated totals, shipping fee, stock/price warnings |
-| POST | /checkout/place-order | same body + `idempotencyKey` → creates order (COD), clears cart, returns order number |
+| GET | /checkout?governorateId=&lang= | (011) `{ lines[], leftOut[], itemsCount, subtotal, shipping?: { fee, isFree, deliveryDaysMin, deliveryDaysMax }, total?, freeShipping?, blockedBy?, maxTotal? }`. Lines as in `/cart`; `leftOut` cannot be bought and stays in the bag. No shipping and no total without a governorate. `blockedBy` is `TOO_MANY_OPEN_ORDERS` or `COD_LIMIT_EXCEEDED` |
+| POST | /checkout/place-order | (011) `{ addressId? or address?, recipient?: { name, phone }, note?, seen: { lines: [{ variantId, quantity, unitPrice }], shippingFee, total }, idempotencyKey }` → 201 `{ orderNumber, total }`. `seen` is what she was shown and is only compared. The same key again answers 200 with the same order. Coupons: 012 |
 
 ## Dashboard (`/api/v1/admin`, admin JWT, role-checked)
 | Area | Endpoints |
@@ -110,7 +110,7 @@ Every answer is `no-store`.
 | Ordering | GET/PUT /admin/categories/{id}/products/order · GET/PUT /admin/best-sellers/order · PATCH /admin/products/{id}/best-seller `{ isBestSeller }` |
 | Lookups | GET/POST /admin/lookups/{kind} · PUT/DELETE /admin/lookups/{kind}/{id} · PUT /admin/lookups/{kind}/order (kind: product-types, age-groups, colors, sizes, tags, materials, occasions, seasons, fits) · GET/POST /admin/size-guides · GET/PUT/DELETE /admin/size-guides/{id} · GET /admin/size-guides/find?categoryId&productTypeId |
 | Stock | POST /admin/variants/{id}/stock-adjust `{ change, reason, note }` · GET /admin/variants/{id}/stock-history · GET /admin/stock/low?page&pageSize |
-| Orders | GET /admin/orders (filters: status, date range, q) · GET /admin/orders/{id} · PATCH /admin/orders/{id}/status `{ status, note }` · GET /admin/orders/export.csv |
+| Orders | (011) POST /admin/orders/search `{ status?, late?, from?, to?, governorateId?, q?, page, pageSize }` (a read; names and phones must not be in an address) · GET /admin/orders/counts `{ byStatus, late, newestId }` · GET /admin/orders/{id} · PATCH /admin/orders/{id}/status `{ status, cancelReason?, note?, version }` · POST /admin/orders/{id}/returns `{ lines: [{ itemId, restock }], note?, version }` · GET /admin/orders/{id}/delivery-quote?governorateId= · PUT /admin/orders/{id}/delivery `{ recipientName, recipientPhone, address, seenTotal, version }` · PUT /admin/orders/{id}/note · GET /admin/orders/{id}/print (with a QR code) · POST /admin/orders/export (the search body → CSV, at most 10,000 orders). Reads need `orders.read`, also the search and the export; changes need `orders.write` |
 | Coupons | GET/POST /admin/coupons · GET/PUT/DELETE /admin/coupons/{id} (DELETE archives when used) · PATCH /admin/coupons/{id}/active · POST /admin/coupons/{id}/duplicate · GET /admin/coupons/check-code · POST /admin/coupons/generate-code · POST /admin/coupons/batches · GET /admin/coupons/batches/{id}[/export.csv] · GET /admin/coupons/{id}/report · GET /admin/coupons/{id}/redemptions[/export.csv] |
 | Reviews | GET /admin/reviews?status= · PATCH /admin/reviews/{id} `{ status, isFeatured }` |
 | Customers | GET /admin/customers · GET /admin/customers/{id} · PATCH /admin/customers/{id}/block |
@@ -138,6 +138,10 @@ Product saves (007) reserve `best-sellers` and `cards` for future slug assignmen
 ## Customer account error codes (010)
 `PHONE_INVALID` 400, `PHONE_NOT_EGYPTIAN` 400, `OTP_COOLDOWN` 429 and `OTP_RATE_LIMITED` 429 (both with `retryAfterSeconds` and `Retry-After`, as every 429 `RATE_LIMITED` has), `OTP_BUSY` 503 (the shop-wide cap, or its part kept for customers), `OTP_INVALID` 400 (+ `attemptsLeft`), `OTP_EXPIRED` 410 (also an unknown challenge), `OTP_LOCKED` 410, `OTP_PROVIDER_FAILED` 502, `REGISTRATION_EXPIRED` 410, `AGE_TOO_YOUNG` 400, `TERMS_REQUIRED` 400, `PHONE_TAKEN` 409, `CUSTOMER_BLOCKED` 403 (only after a correct code), `SESSION_ENDED` 401, `ADDRESS_LIMIT` 409, `ADDRESS_NOT_FOUND` 404 (also another customer's), `GOVERNORATE_NOT_SERVED` 409. Verify and register also answer `RATE_LIMITED` 429 after 100 calls per address per 10 minutes.
 
+## Checkout and order error codes (011)
+Storefront: `CART_EMPTY` 409 (nothing in the bag can be bought), `OUT_OF_STOCK` 409, `PRICE_CHANGED` 409 (a price, the fee or the total), `BAG_CHANGED` 409 (other lines than she saw), `TOO_MANY_OPEN_ORDERS` 409, `COD_LIMIT_EXCEEDED` 409, `GOVERNORATE_NOT_SERVED` 409, `ADDRESS_NOT_FOUND` 404, `CUSTOMER_BLOCKED` 403, `ORDER_NOT_FOUND` 404 (also another customer's), `ORDER_NOT_CANCELLABLE` 409, `CONCURRENCY_CONFLICT` 409 (another order took the same number at that moment; try again with the same key), `RATE_LIMITED` 429 (100 calls of place-order per network address in 10 minutes). `/me/deletion/code` and `/me/deletion` gain `ORDER_OPEN` 409.
+Admin: `ORDER_NOT_FOUND` 404, `ORDER_STATUS_INVALID` 409, `ORDER_DELIVERY_LOCKED` 409, `ORDER_LINE_NOT_RETURNABLE` 409, `PRICE_CHANGED` 409, `GOVERNORATE_NOT_SERVED` 409, `EXPORT_TOO_LARGE` 409, `CONCURRENCY_CONFLICT` 409.
+
 ## Coupon error codes (012)
 Storefront: `COUPON_INVALID`, `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USAGE_LIMIT_REACHED`, `COUPON_NOT_APPLICABLE`, `COUPON_MIN_SUBTOTAL` (+`remaining`), `COUPON_MIN_ITEMS` (+`remaining`), `COUPON_NOT_ELIGIBLE`, `COUPON_FIRST_ORDER_ONLY`, `COUPON_CUSTOMER_LIMIT_REACHED`, `COUPON_RATE_LIMITED`.
 Admin: `COUPON_CODE_TAKEN`, `COUPON_FIELD_LOCKED`, `COUPON_INVALID_VALUE`, `COUPON_INVALID_DATES`, `COUPON_SCOPE_EMPTY`.
@@ -151,4 +155,4 @@ Errors: `OUT_OF_STOCK` 409 (an unsellable variant or a total above the stock; ne
 
 ## Other endpoints added by the plans
 - `GET /pages/{key}` (about, returns, delivery, privacy, terms) · `GET /products/{id}/stock` · `GET /reviews` · `GET /me/reviews`
-- Admin: `/admin/auth/me` (GET, PUT; see "Admin sign-in"), `/admin/auth/2fa/*` (`setup`, `confirm`, `disable`, `recovery-codes`), `/admin/auth/password`, `/admin/auth/password/first`, `/admin/auth/logout-all`, `/admin/users/*` (incl. `DELETE /admin/users/{id}/2fa`), `/admin/security-settings`, `/admin/audit-log`, `/admin/pages/{key}`, `/admin/uploads/images`, `/admin/lookups/{kind}`, `/admin/orders/events` (SSE), `/admin/orders/{id}/invoice.pdf`, `/admin/orders/{id}/packing-slip.pdf`, `/admin/reviews/bulk`, `/admin/customers/{id}/block|unblock`, `/admin/reports/*`.
+- Admin: `/admin/auth/me` (GET, PUT; see "Admin sign-in"), `/admin/auth/2fa/*` (`setup`, `confirm`, `disable`, `recovery-codes`), `/admin/auth/password`, `/admin/auth/password/first`, `/admin/auth/logout-all`, `/admin/users/*` (incl. `DELETE /admin/users/{id}/2fa`), `/admin/security-settings`, `/admin/audit-log`, `/admin/pages/{key}`, `/admin/uploads/images`, `/admin/lookups/{kind}`, `/admin/reviews/bulk`, `/admin/customers/{id}/block|unblock`, `/admin/reports/*`.

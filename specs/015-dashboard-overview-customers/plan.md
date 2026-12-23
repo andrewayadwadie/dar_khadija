@@ -1,5 +1,7 @@
 # Implementation Plan: Dashboard overview, customers and reports
 
+> Note from the 011 plan (revised 2026-12-23): there are no `OrderPlaced` / `OrderStatusChanged` events. Clear the overview's cache tag from the order commands, as `IPublicChange` does, or cache it for a short time only.
+
 **Branch**: `015-dashboard-overview-customers` | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
 
 ## Summary

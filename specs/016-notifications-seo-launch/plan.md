@@ -1,5 +1,7 @@
 # Implementation Plan: Notifications, SEO, performance and launch readiness
 
+> Note from the 011 plan (revised 2026-12-23): the outbox comes from 014, not from 011. Placing an order and changing its status do not write to it yet; `OrderHistory` holds what happened and `Orders.Locale` the language.
+
 **Branch**: `016-notifications-seo-launch` | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
 
 ## Summary
