@@ -45,22 +45,21 @@ OTP codes and registration tokens live in Redis only (no table).
 ## Orders
 **Governorate** — Id, NameAr, NameEn, ShippingFee?, DeliveryDaysMin?, DeliveryDaysMax? (1 to 30), IsActive, DisplayOrder (seeded 27, inactive with no fee; activation requires a fee and delivery days)
 
-**Order** (011) — Id, Number (unique, `DK-YYMMDD-XXXX`, the last four at random), CustomerId, Status (Pending, Confirmed, Preparing, Shipped, Delivered, Cancelled, Returned), PaymentMethod (CashOnDelivery), Subtotal, ShippingFee, Total, AmountToCollect (the total less returned lines; 0 when cancelled or returned), RecipientName?, RecipientPhoneE164?, HasOtherRecipient, GovernorateId, GovernorateNameAr/En, City?, Area?, Street?, Building?, Floor?, Apartment?, Landmark?, ExtraPhoneE164?, SearchName? (normalised names), CustomerNote?, AdminNote?, CancelReason?, Locale, IdempotencyKey (unique per customer), PlacedAt, ConfirmedAt?, ShippedAt?, DeliveredAt?, CancelledAt?, ReturnedAt?, ErasedAt? (her account was deleted: the personal columns are null), RowVersion. 012 adds DiscountTotal, ShippingDiscount and the coupon snapshot (CouponId?, CouponCode?, CouponType?, CouponValue?).
+**Order** (011) — Id, Number (unique, `DK-YYMMDD-XXXX`, the last four at random), CustomerId, Status (Pending, Confirmed, Preparing, Shipped, Delivered, Cancelled, Returned), PaymentMethod (CashOnDelivery), Subtotal, ShippingFee, Total, AmountToCollect (the total less returned lines; 0 when cancelled or returned), RecipientName?, RecipientPhoneE164?, HasOtherRecipient, GovernorateId, GovernorateNameAr/En, City?, Area?, Street?, Building?, Floor?, Apartment?, Landmark?, ExtraPhoneE164?, SearchName? (normalised names), CustomerNote?, AdminNote?, CancelReason?, Locale, IdempotencyKey (unique per customer), PlacedAt, ConfirmedAt?, ShippedAt?, DeliveredAt?, CancelledAt?, ReturnedAt?, ErasedAt? (her account was deleted: the personal columns are null), RowVersion. 012 adds Discount, ShippingDiscount (the fee a free-shipping coupon waived) and the coupon as it was (CouponId?, CouponCode?, CouponType?, CouponValue?). Total is Subtotal less Discount plus ShippingFee.
 
-**OrderItem** (011) — Id, OrderId, ProductId, VariantId, Sku, ProductNameAr/En, ColorNameAr/En?, SizeCode?, ImageUrl?, UnitPrice, CompareAtPrice?, Quantity, LineTotal, ReturnedAt? (a line is returned whole), Restocked. Everything as it was when ordered; the files of an ordered picture stay when it is taken off the product. 012 adds LineDiscount.
+**OrderItem** (011) — Id, OrderId, ProductId, VariantId, Sku, ProductNameAr/En, ColorNameAr/En?, SizeCode?, ImageUrl?, UnitPrice, CompareAtPrice?, Quantity, LineTotal, ReturnedAt? (a line is returned whole), Restocked. Everything as it was when ordered; the files of an ordered picture stay when it is taken off the product. 012 adds Discount, the line's share.
 
 **OrderHistory** (011) — Id, OrderId, Kind (Placed, StatusChanged, LinesReturned, DeliveryCorrected), FromStatus?, ToStatus, ActorType (Customer, Admin), AdminUserId?, ChangedFields? (names of the fields, never their values), Note?, CreatedAt
 
 ## Promotions (coupons — feature 012)
-**Coupon** — Id, Code (unique, normalised UPPER, never reused), InternalName, TitleAr/En?, DescriptionAr/En?, DiscountType (Percentage, FixedAmount, FreeShipping), Value, MaxDiscountAmount?, MinOrderSubtotal?, MinItemsCount?, StartsAt, EndsAt?, TotalUsageLimit?, PerCustomerLimit? (default 1), UsedCount, FirstOrderOnly, ExcludeSaleItems, Scope (AllProducts, Categories, Products), Eligibility (AllCustomers, SpecificCustomers), IsActive, IsArchived, BatchId?, CreatedByAdminId, RowVersion
-- Status is derived: Disabled / Scheduled / Active / Expired / Exhausted / Archived.
-- CHECKs: Value > 0; Percentage ⇒ Value ≤ 100; EndsAt > StartsAt; UsedCount ≤ TotalUsageLimit.
+**Coupon** (012) — Id, Name, Code? (its one code), CodePrefix? (a batch), CodesCount, TitleAr/En?, DescriptionAr/En?, Type (Percentage, FixedAmount, FreeShipping), Value?, MaxDiscount?, MinSubtotal?, MinItems?, StartsAt, EndsAt?, UsageLimit?, PerCustomerLimit? (default 1, over all codes of a batch), FirstOrderOnly, ExcludeSaleItems, Scope (All, Categories, Products), CategoryIds, ProductIds, ExcludedProductIds (JSON lists), OnlyChosenCustomers, CustomersChangedAt?, IsActive, ArchivedAt?, RowVersion
+- Status is derived: Archived / Disabled / Expired / Exhausted / Scheduled / Active, the first that is true.
+- A use is an order with the coupon that was not cancelled. It is counted from Orders and stored nowhere else.
+- CHECKs: a percentage is 1 to 100, a fixed amount over 0, free shipping has no value; EndsAt > StartsAt; one code, or a prefix with 1 to 1,000 codes and no UsageLimit.
 
-**CouponCategory** (CouponId, CategoryId) · **CouponProduct** (CouponId, ProductId) · **CouponExcludedProduct** (CouponId, ProductId) · **CouponCustomer** (CouponId, CustomerId)
+**CouponCode** (012) — Id, CouponId, Code (unique over all coupons, normalised UPPER; the codes of a used coupon are never used again)
 
-**CouponBatch** — Id, Prefix, Quantity, TemplateCouponId?, CreatedByAdminId, CreatedAt
-
-**CouponRedemption** — Id, CouponId, OrderId (unique), CustomerId, CouponCode (snapshot), DiscountAmount, ShippingDiscount, RedeemedAt, ReversedAt?, ReversalReason?
+**CouponCustomer** (012) — CouponId, CustomerId; deleted with her account
 
 ## Reviews
 **Review** — Id, ProductId, CustomerId?, GuestId? (Guid), DisplayName (customer name, or generated "عميلة ٠٠٤٢ / Customer 0042"), GuestSequence?, Rating tinyint (1–5), Comment?, Status (Pending, Approved, Declined), IsVerifiedPurchase bit, IsFeatured bit, ModeratedByAdminId?, ModeratedAt?, Locale
@@ -105,4 +104,4 @@ Category (ParentId, DisplayOrder) · Product (CategoryId, Status, DisplayOrder) 
 - **Review** gains DisplayNameAr/En, InternalNote, Ip (013). **ContactMessage** gains Type, OrderNumber, IsRead, InternalNote, CustomerId, EmailAttempts (014).
 - **OutboxMessage** — Id, Type, PayloadJson, OccurredAt, ProcessedAt?, Attempts, Error? (014, the first feature that sends something).
 - **NotificationLog**, **BackInStockSubscription** (016).
-- Extra indexes: Coupon (Code) unique · CouponRedemption (CouponId, CustomerId, ReversedAt) · Order (CustomerId, IdempotencyKey) unique · Order (CustomerId, PlacedAt), (CustomerId, Status), (Status, PlacedAt), (PlacedAt), (RecipientPhoneE164) · OrderItem (ProductId) · OrderHistory (OrderId, Id).
+- Extra indexes: CouponCode (Code) unique, (CouponId) · CouponCustomer (CustomerId) · Order (CouponId, CustomerId) where it has a coupon · Order (CustomerId, IdempotencyKey) unique · Order (CustomerId, PlacedAt), (CustomerId, Status), (Status, PlacedAt), (PlacedAt), (RecipientPhoneE164) · OrderItem (ProductId) · OrderHistory (OrderId, Id).

@@ -62,8 +62,8 @@ Every answer is `no-store`. A signed-in customer's lists are her account's. With
 | GET | /favorites?lang=&page=&pageSize= | a page of `ProductCardView`, newest first, hidden products left out |
 | PUT | /favorites/{productId} | `saveFavorite` → 204, repeatable |
 | DELETE | /favorites/{productId} | `removeFavorite` → 204, repeatable |
-| POST | /cart/coupon | `{ code }` → cart with `coupon { code, discount, shippingDiscount, pendingCustomerChecks }`; rate-limited (10 failures / 10 min) |
-| DELETE | /cart/coupon | remove applied coupon |
+| POST | /cart/coupon?lang= | (012) `{ code }` → cart. Saved only when it gives something now; otherwise 409 with the reason and the bag stays as it was. After 10 unknown codes in 10 minutes `RATE_LIMITED` |
+| DELETE | /cart/coupon?lang= | (012) → cart; without a code it is fine too. Every cart has `discount`, `discountedSubtotal` and `coupon? { code, title?, description?, type, value?, status (APPLIED\|WAITING), problem?, remaining?, checkedAtCheckout }` |
 
 ### Customer auth (010)
 Every answer is `no-store`. Signed in means the cookies `dk_access`, `dk_refresh` and `dk_session` are set; no token is in a body.
@@ -97,8 +97,8 @@ Every answer is `no-store`.
 ### Checkout (auth)
 | Method | Path | Notes |
 |---|---|---|
-| GET | /checkout?governorateId=&lang= | (011) `{ lines[], leftOut[], itemsCount, subtotal, shipping?: { fee, isFree, deliveryDaysMin, deliveryDaysMax }, total?, freeShipping?, blockedBy?, maxTotal? }`. Lines as in `/cart`; `leftOut` cannot be bought and stays in the bag. No shipping and no total without a governorate. `blockedBy` is `TOO_MANY_OPEN_ORDERS` or `COD_LIMIT_EXCEEDED` |
-| POST | /checkout/place-order | (011) `{ addressId? or address?, recipient?: { name, phone }, note?, seen: { lines: [{ variantId, quantity, unitPrice }], shippingFee, total }, idempotencyKey }` → 201 `{ orderNumber, total }`. `seen` is what she was shown and is only compared. The same key again answers 200 with the same order. Coupons: 012 |
+| GET | /checkout?governorateId=&lang= | (011) `{ lines[], leftOut[], itemsCount, subtotal, shipping?: { fee, isFree, deliveryDaysMin, deliveryDaysMax }, total?, freeShipping?, blockedBy?, maxTotal? }`. Lines as in `/cart`; `leftOut` cannot be bought and stays in the bag. 012 adds `discount` and `coupon?`; `total` is after the discount. No shipping and no total without a governorate. `blockedBy` is `TOO_MANY_OPEN_ORDERS` or `COD_LIMIT_EXCEEDED` |
+| POST | /checkout/place-order | (011) `{ addressId? or address?, recipient?: { name, phone }, note?, seen: { lines: [{ variantId, quantity, unitPrice }], shippingFee, total }, idempotencyKey }` → 201 `{ orderNumber, total }`. `seen` is what she was shown and is only compared; 012 adds its `discount` and `couponCode?`. The same key again answers 200 with the same order |
 
 ## Dashboard (`/api/v1/admin`, admin JWT, role-checked)
 | Area | Endpoints |
@@ -111,7 +111,7 @@ Every answer is `no-store`.
 | Lookups | GET/POST /admin/lookups/{kind} · PUT/DELETE /admin/lookups/{kind}/{id} · PUT /admin/lookups/{kind}/order (kind: product-types, age-groups, colors, sizes, tags, materials, occasions, seasons, fits) · GET/POST /admin/size-guides · GET/PUT/DELETE /admin/size-guides/{id} · GET /admin/size-guides/find?categoryId&productTypeId |
 | Stock | POST /admin/variants/{id}/stock-adjust `{ change, reason, note }` · GET /admin/variants/{id}/stock-history · GET /admin/stock/low?page&pageSize |
 | Orders | (011) POST /admin/orders/search `{ status?, late?, from?, to?, governorateId?, q?, page, pageSize }` (a read; names and phones must not be in an address) · GET /admin/orders/governorates (bilingual names for historical filters) · GET /admin/orders/counts `{ byStatus, late, newestId }` · GET /admin/orders/{id} · PATCH /admin/orders/{id}/status `{ status, cancelReason?, note?, version }` · POST /admin/orders/{id}/returns `{ lines: [{ itemId, restock }], note?, version }` · GET /admin/orders/{id}/delivery-quote?governorateId= · PUT /admin/orders/{id}/delivery `{ recipientName, recipientPhone, address, seenTotal, version }` · PUT /admin/orders/{id}/note · GET /admin/orders/{id}/print (with a QR code) · POST /admin/orders/export (the search body → CSV, at most 10,000 orders). Reads need `orders.read`, also the search and the export; changes need `orders.write` |
-| Coupons | GET/POST /admin/coupons · GET/PUT/DELETE /admin/coupons/{id} (DELETE archives when used) · PATCH /admin/coupons/{id}/active · POST /admin/coupons/{id}/duplicate · GET /admin/coupons/check-code · POST /admin/coupons/generate-code · POST /admin/coupons/batches · GET /admin/coupons/batches/{id}[/export.csv] · GET /admin/coupons/{id}/report · GET /admin/coupons/{id}/redemptions[/export.csv] |
+| Coupons | (012) GET /admin/coupons `?q&status&type&sort&page` · POST /admin/coupons (a `code`, or a `codePrefix` with `codesCount`) · GET/PUT/DELETE /admin/coupons/{id} (DELETE archives when used) · PATCH /admin/coupons/{id}/active · GET /admin/coupons/new-code · GET /admin/coupons/{id}/report · GET /admin/coupons/{id}/uses, /codes · POST /admin/coupons/{id}/uses/export, /codes/export · POST /admin/customers/search `{ q }` (a read, for choosing customers) |
 | Reviews | GET /admin/reviews?status= · PATCH /admin/reviews/{id} `{ status, isFeatured }` |
 | Customers | GET /admin/customers · GET /admin/customers/{id} · PATCH /admin/customers/{id}/block |
 | Messages | GET /admin/messages · PATCH /admin/messages/{id} `{ status }` |
@@ -143,8 +143,8 @@ Storefront: `CART_EMPTY` 409 (nothing in the bag can be bought), `OUT_OF_STOCK` 
 Admin: `ORDER_NOT_FOUND` 404, `ORDER_STATUS_INVALID` 409, `ORDER_DELIVERY_LOCKED` 409, `ORDER_LINE_NOT_RETURNABLE` 409, `PRICE_CHANGED` 409, `GOVERNORATE_NOT_SERVED` 409, `EXPORT_TOO_LARGE` 409, `CONCURRENCY_CONFLICT` 409.
 
 ## Coupon error codes (012)
-Storefront: `COUPON_INVALID`, `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USAGE_LIMIT_REACHED`, `COUPON_NOT_APPLICABLE`, `COUPON_MIN_SUBTOTAL` (+`remaining`), `COUPON_MIN_ITEMS` (+`remaining`), `COUPON_NOT_ELIGIBLE`, `COUPON_FIRST_ORDER_ONLY`, `COUPON_CUSTOMER_LIMIT_REACHED`, `COUPON_RATE_LIMITED`.
-Admin: `COUPON_CODE_TAKEN`, `COUPON_FIELD_LOCKED`, `COUPON_INVALID_VALUE`, `COUPON_INVALID_DATES`, `COUPON_SCOPE_EMPTY`.
+Storefront: `COUPON_INVALID` (unknown, switched off or archived), `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USED_UP`, `COUPON_NOT_APPLICABLE`, `COUPON_MIN_SUBTOTAL` (+`remaining`), `COUPON_MIN_ITEMS` (+`remaining`), `COUPON_DELIVERY_FREE`, `COUPON_NOT_FOR_YOU`, `COUPON_FIRST_ORDER_ONLY`, `COUPON_CUSTOMER_LIMIT`, `COUPON_CHANGED` (placing an order: another discount than she saw). All 409.
+Admin: `COUPON_NOT_FOUND` 404, `COUPON_CODE_TAKEN`, `COUPON_LOCKED` (code or type of a used coupon), `COUPON_LIMIT_BELOW_USES`, `COUPON_ARCHIVED`, all 409; `VALIDATION_FAILED` with fields.
 
 ## Favourites and cart: warnings and error codes (009)
 Line warnings: `PRICE_CHANGED`, `QUANTITY_REDUCED`, `OUT_OF_STOCK`, `UNAVAILABLE`.
