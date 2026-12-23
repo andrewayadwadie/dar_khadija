@@ -16,6 +16,7 @@ import { Conflict, type Difference } from "../Conflict";
 import { useReadOnly } from "../read-only";
 import { SaveBar } from "../SaveBar";
 import { GovernoratesCard } from "./GovernoratesCard";
+import { OrderLimitsCard } from "./OrderLimitsCard";
 import {
   type AdminSettings,
   LIMITS,
@@ -37,6 +38,7 @@ export function ShippingTab() {
   if (isError) return <LoadError onRetry={() => void refetch()} />;
   return (
     <div role="status" aria-label={t("loading")} className="grid gap-6">
+      <Skeleton className="h-60 rounded-lg!" />
       <Skeleton className="h-60 rounded-lg!" />
       <Skeleton className="h-200 rounded-lg!" />
     </div>
@@ -135,6 +137,8 @@ function ShippingForm({ settings }: { settings: AdminSettings }) {
           </div>
         </Card>
 
+        <OrderLimitsCard />
+
         <Card title={t("returns")}>
           <div className="grid items-start gap-x-6 gap-y-5 md:grid-cols-2">
             <ReturnSummary field="returnSummaryAr" dir="rtl" readOnly={readOnly} />
@@ -211,6 +215,8 @@ function differences(
   };
   add(t("lowStock"), mine.lowStockThreshold, latest.lowStockThreshold);
   add(t("freeShipping"), mine.freeShippingThreshold, latest.freeShippingThreshold);
+  add(t("maxOrderTotal"), mine.maxOrderTotal, latest.maxOrderTotal);
+  add(t("maxOpenOrders"), mine.maxOpenOrders, latest.maxOpenOrders);
 
   for (const field of ["returnSummaryAr", "returnSummaryEn"] as const) {
     if (mine[field].trim() !== latest[field].trim()) {

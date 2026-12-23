@@ -12644,6 +12644,8 @@
         "required": [
           "freeShippingThreshold",
           "lowStockThreshold",
+          "maxOrderTotal",
+          "maxOpenOrders",
           "governorates",
           "version",
           "savedAt",
@@ -12661,6 +12663,17 @@
             "format": "double"
           },
           "lowStockThreshold": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxOrderTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "maxOpenOrders": {
             "type": "integer",
             "format": "int32"
           },
@@ -13590,6 +13603,8 @@
         "required": [
           "freeShippingThreshold",
           "lowStockThreshold",
+          "maxOrderTotal",
+          "maxOpenOrders",
           "governorates",
           "version"
         ],
@@ -13603,6 +13618,17 @@
             "format": "double"
           },
           "lowStockThreshold": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "maxOrderTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "maxOpenOrders": {
             "type": "integer",
             "format": "int32"
           },

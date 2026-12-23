@@ -119,4 +119,37 @@ public sealed class StockTests
         Assert.Null(retired.LowStockCount(5));
         Assert.Equal(2, Assert.Single(product.Variants, variant => variant.ColorId == 2).LowStockCount(5));
     }
+
+    /// <summary>T004 of 011: which orders and returns change what the shop shows.</summary>
+    [Theory]
+    [InlineData(40, -1, false)]
+    [InlineData(6, -1, false)] // Five is not yet below the threshold of five.
+    [InlineData(5, -1, true)]
+    [InlineData(4, -1, true)]
+    [InlineData(1, -1, true)]
+    [InlineData(0, 1, true)]
+    [InlineData(4, 1, true)]
+    [InlineData(5, 1, false)]
+    public void Shoppers_see_a_change_only_when_the_piece_sells_out_comes_back_or_is_low(int stock, int change, bool seen)
+    {
+        var variant = Variant(stock);
+        var before = variant.ShownStock(threshold: 5);
+
+        Assert.True(variant.AdjustStock(change, StockReason.Order, null).IsSuccess);
+
+        Assert.Equal(seen, before != variant.ShownStock(threshold: 5));
+    }
+
+    [Fact]
+    public void Shoppers_see_no_change_of_a_variant_that_is_off()
+    {
+        var product = Draft();
+        product.SetVariants(new Dictionary<int, string>(), new Dictionary<int, string>(), [new VariantRow(null, null, null, 1, false)], 7);
+        var variant = product.Variants[0];
+        var before = variant.ShownStock(threshold: 5);
+
+        Assert.True(variant.AdjustStock(-1, StockReason.Order, null).IsSuccess);
+
+        Assert.Equal(before, variant.ShownStock(threshold: 5));
+    }
 }

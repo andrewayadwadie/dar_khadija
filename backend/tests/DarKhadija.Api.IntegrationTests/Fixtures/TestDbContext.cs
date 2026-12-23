@@ -35,10 +35,21 @@ public sealed class Ribbon : AuditableEntity<int>, IAudited, ISoftDelete
     public bool IsDeleted { get; private set; }
 }
 
-/// <summary>The real context plus two test tables.</summary>
+/// <summary>Something customers and admins both change, with a line that is personal.</summary>
+public sealed class Parcel : AuditableEntity<int>, IAuditedForAdmins
+{
+    public int Weight { get; set; }
+
+    [AuditedWithoutValue]
+    public string? Street { get; set; }
+}
+
+/// <summary>The real context plus three test tables.</summary>
 public sealed class TestDbContext(DbContextOptions<TestDbContext> options) : AppDbContext(options)
 {
     public DbSet<Gown> Gowns => Set<Gown>();
 
     public DbSet<Ribbon> Ribbons => Set<Ribbon>();
+
+    public DbSet<Parcel> Parcels => Set<Parcel>();
 }

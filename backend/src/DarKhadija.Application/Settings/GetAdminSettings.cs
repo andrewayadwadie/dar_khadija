@@ -32,6 +32,7 @@ internal static class AdminSettingsQueries
             await db.ListSocialLinksAsync(cancellationToken),
             new ShippingSettings(
                 settings.FreeShippingThreshold?.Amount, settings.LowStockThreshold,
+                settings.MaxOrderTotal?.Amount, settings.MaxOpenOrders,
                 await db.ListGovernoratesAsync(cancellationToken),
                 settings.ShippingVersion, settings.ShippingSavedAt, names.NameOf(settings.ShippingSavedById),
                 settings.ReturnSummaryAr, settings.ReturnSummaryEn),

@@ -21,6 +21,8 @@ function texts(locale: "ar" | "en" = "ar") {
 const settingsFields: [entity: string, field: string][] = [
   ["SiteSettings", "lowStockThreshold"],
   ["SiteSettings", "freeShippingThreshold"],
+  ["SiteSettings", "maxOrderTotal"],
+  ["SiteSettings", "maxOpenOrders"],
   ["SiteSettings", "announcementAr"],
   ["SiteSettings", "announcementEn"],
   ["SiteSettings", "announcementUrl"],

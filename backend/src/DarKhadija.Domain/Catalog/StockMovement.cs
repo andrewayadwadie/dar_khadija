@@ -2,7 +2,7 @@ using DarKhadija.Domain.Common;
 
 namespace DarKhadija.Domain.Catalog;
 
-/// <summary>Why stock changed (FR-009). Orders (010) and returns add their own.</summary>
+/// <summary>Why stock changed (FR-009). Orders and their cancellations (011) have their own.</summary>
 public enum StockReason
 {
     Restock = 1,

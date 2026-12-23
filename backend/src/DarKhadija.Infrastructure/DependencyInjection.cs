@@ -7,6 +7,7 @@ using DarKhadija.Infrastructure.Catalog;
 using DarKhadija.Infrastructure.Content;
 using DarKhadija.Infrastructure.Customers;
 using DarKhadija.Infrastructure.Health;
+using DarKhadija.Infrastructure.Orders;
 using DarKhadija.Infrastructure.Persistence;
 using DarKhadija.Infrastructure.Persistence.Interceptors;
 using DarKhadija.Infrastructure.Persistence.Seeding;
@@ -115,6 +116,7 @@ public static class DependencyInjection
         services.AddSingleton<IChallengeStore, ChallengeStore>();
         services.AddScoped<IAdminLocks, AdminLocks>();
         services.AddScoped<IVariantLock, VariantLock>();
+        services.AddScoped<IOrderLocks, OrderLocks>();
         services.AddScoped<ISecurityJournal, SecurityJournal>();
         services.TryAddSingleton<ICurrentAdmin, NoCurrentAdmin>(); // The API adds the one that reads the request.
         services.AddHostedService<AuditCleanupService>();

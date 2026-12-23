@@ -1,6 +1,7 @@
 using System.Text.Json;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
+using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Search;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -220,6 +221,7 @@ internal sealed class StockMovementConfiguration : IEntityTypeConfiguration<Stoc
     {
         builder.Property(movement => movement.Note).HasMaxLength(StockMovement.MaxNoteLength);
         builder.HasIndex(movement => new { movement.VariantId, movement.Id });
+        builder.HasOne<Order>().WithMany().HasForeignKey(movement => movement.OrderId).OnDelete(DeleteBehavior.Restrict);
     }
 }
 

@@ -25,6 +25,10 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
 
     public const int MaxLowStockThreshold = 50;
 
+    public const int MinOpenOrders = 1;
+
+    public const int MostOpenOrders = 20;
+
     /// <summary>Receives messages from the contact form. Never shown to shoppers.</summary>
     public EmailAddress? BrandEmail { get; private set; }
 
@@ -39,6 +43,12 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
 
     /// <summary>Null when no order ships free.</summary>
     public Money? FreeShippingThreshold { get; private set; }
+
+    /// <summary>The most an order may cost with shipping (011, FR-011). Null for no maximum.</summary>
+    public Money? MaxOrderTotal { get; private set; } = Money.Create(20_000).Value;
+
+    /// <summary>How many orders of one customer may be on their way at once (011, FR-011a).</summary>
+    public byte MaxOpenOrders { get; private set; } = 3;
 
     /// <summary>Optional plain text for the product page, set independently in each language.</summary>
     public string? ReturnSummaryAr { get; private set; }
@@ -135,8 +145,10 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
 
     /// <inheritdoc cref="UpdateContact"/>
     /// <param name="freeShippingThreshold">More than zero, or null when no order ships free.</param>
+    /// <param name="maxOrderTotal">More than zero, or null for no maximum.</param>
     public Result UpdateShipping(
-        int version, Money? freeShippingThreshold, byte lowStockThreshold, int? savedById, DateTime savedAt,
+        int version, Money? freeShippingThreshold, byte lowStockThreshold, Money? maxOrderTotal, byte maxOpenOrders,
+        int? savedById, DateTime savedAt,
         string? returnSummaryAr = null, string? returnSummaryEn = null)
     {
         if (version != ShippingVersion)
@@ -155,6 +167,16 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
             return SettingsErrors.Invalid("freeShippingThreshold", "More than zero, or empty for none.");
         }
 
+        if (maxOrderTotal is { Amount: 0 })
+        {
+            return SettingsErrors.Invalid("maxOrderTotal", "More than zero, or empty for none.");
+        }
+
+        if (maxOpenOrders is < MinOpenOrders or > MostOpenOrders)
+        {
+            return SettingsErrors.Invalid("maxOpenOrders", $"From {MinOpenOrders} to {MostOpenOrders}.");
+        }
+
         var invalid = new[] { (Field: "returnSummaryAr", Text: returnSummaryAr), (Field: "returnSummaryEn", Text: returnSummaryEn) }
             .Where(summary => !IsValidReturnSummary(summary.Text)).Select(summary => summary.Field).ToList();
         if (invalid.Count > 0)
@@ -166,6 +188,8 @@ public sealed class SiteSettings() : AuditableEntity<int>(SingleId), IAudited
         ReturnSummaryEn = Trimmed(returnSummaryEn);
         FreeShippingThreshold = freeShippingThreshold;
         LowStockThreshold = lowStockThreshold;
+        MaxOrderTotal = maxOrderTotal;
+        MaxOpenOrders = maxOpenOrders;
         ShippingVersion++;
         ShippingSavedById = savedById;
         ShippingSavedAt = savedAt;

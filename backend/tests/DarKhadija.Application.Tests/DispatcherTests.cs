@@ -6,6 +6,7 @@ using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
 using FluentValidation;
@@ -293,6 +294,12 @@ public sealed class DispatcherTests : IDisposable
         public DbSet<CustomerRefreshToken> CustomerRefreshTokens => throw new NotSupportedException();
 
         public DbSet<CustomerAddress> CustomerAddresses => throw new NotSupportedException();
+
+        public DbSet<Order> Orders => throw new NotSupportedException();
+
+        public DbSet<OrderItem> OrderItems => throw new NotSupportedException();
+
+        public DbSet<OrderHistoryEntry> OrderHistory => throw new NotSupportedException();
 
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(0);
 

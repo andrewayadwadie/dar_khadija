@@ -26,6 +26,8 @@ const names = [
 const savedShipping = (): AdminSettings["shipping"] => ({
   freeShippingThreshold: 1500,
   lowStockThreshold: 5,
+  maxOrderTotal: 20000,
+  maxOpenOrders: 3,
   returnSummaryAr: null,
   returnSummaryEn: null,
   governorates: names.map((name, index) => ({
@@ -144,6 +146,41 @@ it("refuses a low-stock threshold outside 1 to 50 before sending", async () => {
 
   expect(saves).toHaveLength(0);
   expect(field).toHaveAccessibleDescription("اكتبي رقماً صحيحاً من ١ إلى ٥٠.");
+});
+
+it("saves both order limits, and an empty maximum means none", async () => {
+  const total = screen.getByLabelText(t.shipping.maxOrderTotal);
+  const open = screen.getByLabelText(t.shipping.maxOpenOrders);
+  expect(total).toHaveValue("٢٠٠٠٠");
+  expect(open).toHaveValue("٣");
+  expect(open).toHaveAccessibleDescription(/من ١ إلى ٢٠/);
+
+  await userEvent.clear(total);
+  await userEvent.type(total, "٧٬٥٠٠");
+  await userEvent.clear(open);
+  await userEvent.type(open, "5");
+  await save();
+  await waitFor(() => expect(stored.shipping.version).toBe(3));
+  expect(saves[0]).toMatchObject({ maxOrderTotal: 7500, maxOpenOrders: 5 });
+
+  await userEvent.clear(total);
+  await save();
+  await waitFor(() => expect(saves).toHaveLength(2));
+  expect(saves[1]).toMatchObject({ maxOrderTotal: null, maxOpenOrders: 5 });
+});
+
+it("refuses order limits outside their range before sending", async () => {
+  const total = screen.getByLabelText(t.shipping.maxOrderTotal);
+  const open = screen.getByLabelText(t.shipping.maxOpenOrders);
+  await userEvent.clear(total);
+  await userEvent.type(total, "0");
+  await userEvent.clear(open);
+  await userEvent.type(open, "٢١");
+  await save();
+
+  expect(saves).toHaveLength(0);
+  expect(total).toHaveAccessibleDescription(t.shipping.thresholdInvalid);
+  expect(open).toHaveAccessibleDescription("اكتبي رقماً صحيحاً من ١ إلى ٢٠.");
 });
 
 it("marks the row that the API refused, by its place in the list", async () => {

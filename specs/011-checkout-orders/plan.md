@@ -60,12 +60,12 @@ frontend/apps/dashboard/
 
 | Table | Columns |
 |---|---|
-| Orders | Id, Number (unique), CustomerId, Status, PaymentMethod (CashOnDelivery), Subtotal, ShippingFee, Total, AmountToCollect, RecipientName?, RecipientPhone?, HasOtherRecipient, GovernorateId, GovernorateNameAr, GovernorateNameEn, City?, Area?, Street?, Building?, Floor?, Apartment?, Landmark?, ExtraPhone?, SearchName?, CustomerNote?, AdminNote?, CancelReason?, Locale, IdempotencyKey, PlacedAt, ConfirmedAt?, ShippedAt?, DeliveredAt?, CancelledAt?, ReturnedAt?, ErasedAt?, CreatedAt, UpdatedAt, RowVersion |
+| Orders | Id, Number (unique), CustomerId, Status, PaymentMethod (CashOnDelivery), Subtotal, ShippingFee, Total, AmountToCollect, RecipientName?, RecipientPhoneE164?, HasOtherRecipient, GovernorateId, GovernorateNameAr, GovernorateNameEn, City?, Area?, Street?, Building?, Floor?, Apartment?, Landmark?, ExtraPhoneE164?, SearchName?, CustomerNote?, AdminNote?, CancelReason?, Locale, IdempotencyKey, PlacedAt, ConfirmedAt?, ShippedAt?, DeliveredAt?, CancelledAt?, ReturnedAt?, ErasedAt?, CreatedAt, UpdatedAt, RowVersion |
 | OrderItems | Id, OrderId, ProductId, VariantId, Sku, ProductNameAr, ProductNameEn, ColorNameAr?, ColorNameEn?, SizeCode?, ImageUrl?, UnitPrice, CompareAtPrice?, Quantity, LineTotal, ReturnedAt?, Restocked |
 | OrderHistory | Id, OrderId, Kind (Placed, StatusChanged, LinesReturned, DeliveryCorrected), FromStatus?, ToStatus, ActorType (Customer, Admin), AdminUserId?, ChangedFields?, Note?, CreatedAt |
 | SiteSettings + | MaxOrderTotal? (20,000 to begin with; null = no maximum), MaxOpenOrders (3; 1 to 20) |
 
-Unique: Number · (CustomerId, IdempotencyKey). Indexes: (CustomerId, PlacedAt) · (CustomerId, Status) · (Status, PlacedAt) · PlacedAt · RecipientPhone · OrderItems (ProductId) · OrderHistory (OrderId, Id). `StockMovements.OrderId` (004) gets its foreign key.
+Unique: Number · (CustomerId, IdempotencyKey). Indexes: (CustomerId, PlacedAt) · (CustomerId, Status) · (Status, PlacedAt) · PlacedAt · RecipientPhoneE164 · OrderItems (ProductId) · OrderHistory (OrderId, Id). `StockMovements.OrderId` (004) gets its foreign key.
 
 - The personal columns are null only for an erased order; a check constraint ties them to `ErasedAt`. The governorate stays, for the figures.
 - The customer's own name and phone are not copied: the dashboard reads them from `Customers`. The recipient is a copy, also when it is herself, because the parcel goes to that name.

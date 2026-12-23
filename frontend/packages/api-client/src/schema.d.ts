@@ -3114,6 +3114,10 @@ export interface components {
             freeShippingThreshold: null | number;
             /** Format: int32 */
             lowStockThreshold: number;
+            /** Format: double */
+            maxOrderTotal: null | number;
+            /** Format: int32 */
+            maxOpenOrders: number;
             governorates: components["schemas"]["GovernorateView"][];
             /** Format: int32 */
             version: number;
@@ -3332,6 +3336,10 @@ export interface components {
             freeShippingThreshold: null | number;
             /** Format: int32 */
             lowStockThreshold: number;
+            /** Format: double */
+            maxOrderTotal: null | number;
+            /** Format: int32 */
+            maxOpenOrders: number;
             governorates: components["schemas"]["GovernorateInput"][];
             /** Format: int32 */
             version: number;

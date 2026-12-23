@@ -32,6 +32,8 @@ const settings: AdminSettings = {
   shipping: {
     freeShippingThreshold: null,
     lowStockThreshold: 5,
+    maxOrderTotal: 20000,
+    maxOpenOrders: 3,
     returnSummaryAr: null,
     returnSummaryEn: null,
     governorates: [],

@@ -3,11 +3,14 @@ using DarKhadija.Domain.Common;
 
 namespace DarKhadija.Domain.Catalog;
 
+/// <param name="LowCount">The only stock number shoppers are told, and only below the threshold.</param>
+public readonly record struct ShownStock(bool IsInStock, int? LowCount);
+
 /// <summary>
 /// One colour and size of a product with its own stock and SKU (FR-005). It has no price: the product's
 /// price applies. A product without options has one variant with neither.
 /// </summary>
-public sealed class ProductVariant : Entity<int>, IAudited
+public sealed class ProductVariant : Entity<int>, IAuditedForAdmins
 {
     public const int MaxSkuLength = 64;
 
@@ -53,6 +56,12 @@ public sealed class ProductVariant : Entity<int>, IAudited
 
     public int? LowStockCount(int threshold) =>
         IsActive && !IsRetired && StockQuantity > 0 && StockQuantity < threshold ? StockQuantity : null;
+
+    /// <summary>
+    /// What the shop shows of its stock. When it is the same before and after a change, shoppers see no difference
+    /// and no cached page has to go (011).
+    /// </summary>
+    public ShownStock ShownStock(int threshold) => new(BagLineQuantity.IsSellable(this), LowStockCount(threshold));
 
     /// <summary>The reasons an admin can give. Orders and their cancellations (011) move stock on their own.</summary>
     public static bool IsAdminReason(StockReason reason) =>
