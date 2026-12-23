@@ -101,9 +101,10 @@ The gzipped scripts named in each page's HTML (1 KB = 1,024 bytes, without the o
 
 ## Found by the last checks (T048 and T051)
 
-Accessibility was checked with axe and the keyboard at 320, 390, 768, 1024, 1280 and 1440 px, in Arabic and English, light and dark: every step of the sign-in with its errors, a used-up timer and an expired code, and every account page with its forms, dialog and empty states. Motion and layout shift were checked at 390 and 1440 px. Nothing shifts. One fault came up and is fixed:
+Accessibility was checked with axe and the keyboard at 320, 390, 768, 1024, 1280 and 1440 px, in Arabic and English, light and dark: every step of the sign-in with its errors, a used-up timer and an expired code, and every account page with its forms, dialog and empty states. Motion and layout shift were checked at 390 and 1440 px. Nothing shifts. Two faults came up and are fixed:
 
 - On a phone, Tab could reach a link of the account's row while part of it was still outside the screen. The row now moves the link into view.
+- The account's row moved the whole page to itself when it started, not only its links. CI found it in the gallery, where a click then missed its button; on an account page a reload further down could jump back up. It now moves only sideways, and a gallery test checks that no component moves the page.
 
 A security review of the branch, by a reviewer who had not written it, found no vulnerability. Two small things it noticed are fixed, with tests:
 
@@ -125,7 +126,7 @@ It also noted choices that stay as they are:
 | Frontend unit tests                                    | 1,427 passed                                |
 | Browser tests with the API                             | 169 passed                                  |
 | Browser tests of the shells and pages without its data | 106 passed                                  |
-| Component gallery                                      | 60 passed                                   |
+| Component gallery, with the 12 checks added after CI   | 72 passed                                   |
 
 One of the 1,666 passed only on a second run: `Saving_the_order_of_100_products_takes_under_a_second` took 1.7 s while other tests ran beside it. Its class passed when it ran alone, as in 009.
 

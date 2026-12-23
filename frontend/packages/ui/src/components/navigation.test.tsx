@@ -31,17 +31,33 @@ describe("AccountNav", () => {
     );
   });
 
-  it("brings the current page into view, which may be at the far end on a phone", async () => {
+  it("moves its row, and never the page, to the current link, which may be at the far end on a phone", async () => {
+    const scrollBy = vi.fn();
     const scrollIntoView = vi.fn();
-    Element.prototype.scrollIntoView = scrollIntoView;
+    Object.assign(Element.prototype, { scrollBy, scrollIntoView });
+    // The row shows 0 to 300. The current link is beyond its left end, the first one near its right end.
+    const box = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.tagName !== "A") return new DOMRect(0, 0, 300, 50);
+      return this.hasAttribute("aria-current")
+        ? new DOMRect(-80, 0, 100, 44)
+        : new DOMRect(250, 0, 100, 44);
+    });
     const { rerender } = render(<AccountNav label="حسابي" links={links} />);
-    expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole("link", { name: "طلباتي" })]);
+    expect(scrollBy.mock.contexts).toEqual([screen.getByRole("list")]);
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: -180, behavior: "instant" });
     rerender(<AccountNav label="حسابي" links={[...links]} />);
-    expect(scrollIntoView).toHaveBeenCalledOnce();
+    expect(scrollBy).toHaveBeenCalledOnce();
 
-    // And so is every other link that she reaches with Tab.
+    // And so it does for every other link that she reaches with Tab.
     await userEvent.tab();
-    expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole("link", { name: "بياناتي" }));
+    expect(screen.getByRole("link", { name: "بياناتي" })).toHaveFocus();
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: 150, behavior: "instant" });
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    box.mockRestore();
+    Reflect.deleteProperty(Element.prototype, "scrollBy");
     Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   });
 });

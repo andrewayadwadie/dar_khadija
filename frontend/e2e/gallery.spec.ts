@@ -158,6 +158,31 @@ for (const app of apps) {
         await expect(page.getByTestId("api-version")).toHaveText("9.8.7");
       });
 
+      test("no component moves the page by itself", async ({ page }) => {
+        await page.goto("/ar/gallery");
+        // The answer is on the page only after the components have started.
+        await expect(page.getByTestId("api-version")).toHaveText("9.8.7");
+        expect(await page.evaluate(() => window.scrollY)).toBe(0);
+      });
+
+      for (const locale of ["ar", "en"]) {
+        test(`/${locale}: the row of her account shows the whole link that Tab reaches`, async ({
+          page,
+        }) => {
+          await page.setViewportSize({ width: 320, height: 700 });
+          await page.goto(`/${locale}/gallery`);
+          await expect(page.getByTestId("api-version")).toHaveText("9.8.7");
+          const row = example(page, "AccountNav").getByRole("list");
+          const links = row.getByRole("link");
+          await links.first().focus();
+          for (let index = 0; index < (await links.count()); index++) {
+            if (index) await page.keyboard.press("Tab");
+            await expect(links.nth(index)).toBeFocused();
+            await expect(links.nth(index)).toBeInViewport({ ratio: 1 });
+          }
+        });
+      }
+
       test("a section moves in when she reaches it", async ({ page }) => {
         const state = () =>
           example(page, "Reveal")

@@ -13,8 +13,15 @@ export interface AccountNavProps {
   children?: ReactNode;
 }
 
-const show = (link: Element | null | undefined) =>
-  link?.scrollIntoView?.({ block: "nearest", inline: "center", behavior: "instant" });
+/** Moves only the row. scrollIntoView would also move the page to it, for example after a reload further down. */
+function centre(row: Element | null, link: Element | null | undefined) {
+  if (!row || !link) return;
+  const middle = (element: Element) => {
+    const { left, width } = element.getBoundingClientRect();
+    return left + width / 2;
+  };
+  row.scrollBy?.({ left: middle(link) - middle(row), behavior: "instant" });
+}
 
 /** The pages of her account: a row that scrolls sideways on phones, a column beside the page on desktop. */
 export function AccountNav({ label, links, children }: AccountNavProps) {
@@ -23,7 +30,7 @@ export function AccountNav({ label, links, children }: AccountNavProps) {
 
   // On a phone the current page may be at the far end of the row.
   useEffect(() => {
-    show(row.current?.querySelector("[aria-current]"));
+    centre(row.current, row.current?.querySelector("[aria-current]"));
   }, [active]);
 
   return (
@@ -32,7 +39,7 @@ export function AccountNav({ label, links, children }: AccountNavProps) {
         ref={row}
         // A browser leaves a link that it can show only in part where it is.
         onFocus={({ target }) => {
-          if (target.matches(":focus-visible")) show(target);
+          if (target.matches(":focus-visible")) centre(row.current, target);
         }}
         className="-mx-4 flex gap-2 overflow-x-auto px-4 py-1 md:-mx-6 md:px-6 lg:mx-0 lg:grid lg:gap-1 lg:overflow-visible lg:p-0"
       >
