@@ -32,9 +32,8 @@ internal static class ApiErrors
         options.OnRejected = async (rejected, _) =>
         {
             var wait = rejected.Lease.TryGetMetadata(MetadataName.RetryAfter, out var value) ? value : DefaultRetryAfter;
-            rejected.HttpContext.Response.Headers.RetryAfter =
-                Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-            await WriteAsync(rejected.HttpContext, StatusCodes.Status429TooManyRequests);
+            await WriteAsync(rejected.HttpContext, new Error(
+                CodeFor(StatusCodes.Status429TooManyRequests), "Too many requests.", ErrorType.RateLimited) { RetryAfter = wait });
         };
     }
 
@@ -64,35 +63,36 @@ internal static class ApiErrors
             : WriteAsync(context, StatusCodes.Status500InternalServerError);
     }
 
-    private static Task WriteAsync(HttpContext context, int status) => WriteAsync(context, status, CodeFor(status));
+    private static Task WriteAsync(HttpContext context, int status) => WriteAsync(context, status, CodeFor(status), null);
 
     private static Task WriteAsync(HttpContext context, Error error) =>
-        WriteAsync(context, StatusFor(error.Type), error.Code, error.Message, error.Fields, error.LockoutEndsAt, error.Missing, error.ProductCount);
+        WriteAsync(context, StatusFor(error.Type), error.Code, error);
 
-    private static Task WriteAsync(
-        HttpContext context,
-        int status,
-        string code,
-        string? detail = null,
-        IReadOnlyDictionary<string, string[]>? fields = null,
-        DateTime? lockoutEndsAt = null,
-        IReadOnlyList<string>? missing = null,
-        int? productCount = null)
+    private static Task WriteAsync(HttpContext context, int status, string code, Error? error)
     {
+        int? seconds = error?.RetryAfter is { } wait ? Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds)) : null;
+        if (seconds is not null)
+        {
+            context.Response.Headers.RetryAfter = seconds.Value.ToString(CultureInfo.InvariantCulture);
+        }
+
         var problem = new Problem
         {
             Title = ReasonPhrases.GetReasonPhrase(status) is { Length: > 0 } title ? title : "Error",
             Status = status,
-            Detail = status >= 500 ? null : detail, // Server failures never explain themselves to callers.
+            Detail = status >= 500 ? null : error?.Message, // Server failures never explain themselves to callers.
             Instance = context.Request.Path,
             Code = code,
             TraceId = context.TraceIdentifier,
-            Errors = fields,
-            LockoutEndsAt = lockoutEndsAt,
-            Missing = missing,
-            ProductCount = productCount,
+            Errors = error?.Fields,
+            LockoutEndsAt = error?.LockoutEndsAt,
+            Missing = error?.Missing,
+            ProductCount = error?.ProductCount,
+            RetryAfterSeconds = seconds,
+            AttemptsLeft = error?.AttemptsLeft,
         };
 
+        context.Response.Headers.CacheControl = "no-store";
         context.Response.StatusCode = status;
         return context.Response.WriteAsJsonAsync(problem, Json, "application/problem+json", context.RequestAborted);
     }

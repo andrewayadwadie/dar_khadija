@@ -26,7 +26,7 @@ internal sealed class CartEndpoints : IEndpointGroup
                     [FromQuery, Description(LanguageHelp)] string? lang,
                     HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.QueryAsync(new GetCart(context.Language()), token)).ToHttpResult())
-            .NoStore()
+            .ForShopper()
             .WithName("getCart")
             .WithTags("Storefront")
             .WithSummary("The bag at current prices and stock, newest line first")
@@ -35,7 +35,7 @@ internal sealed class CartEndpoints : IEndpointGroup
 
         api.MapPost("/cart/items", async (AddToCart body, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(body, token)).ToHttpResult())
-            .NoStore()
+            .ForShopper()
             .StartsGuests()
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes))
             .WithName("addToCart")
@@ -52,7 +52,7 @@ internal sealed class CartEndpoints : IEndpointGroup
                     [FromQuery, Description(LanguageHelp)] string? lang,
                     HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(new UpdateCartLine(variantId, body.Quantity, body.UnitPrice, context.Language()), token)).ToHttpResult())
-            .NoStore()
+            .ForShopper()
             .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes))
             .WithName("updateCartLine")
             .WithTags("Storefront")
@@ -68,7 +68,7 @@ internal sealed class CartEndpoints : IEndpointGroup
                     [FromQuery, Description(LanguageHelp)] string? lang,
                     HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(new RemoveCartLine(variantId, context.Language()), token)).ToHttpResult())
-            .NoStore()
+            .ForShopper()
             .WithName("removeCartLine")
             .WithTags("Storefront")
             .WithSummary("Takes a line out of the bag and answers with the bag; one that is not there is fine")
@@ -77,7 +77,7 @@ internal sealed class CartEndpoints : IEndpointGroup
 
         api.MapPost("/cart/seen", async (MarkCartSeen body, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(body, token)).ToHttpResult())
-            .NoStore()
+            .ForShopper()
             .WithMetadata(new RequestSizeLimitAttribute(MaxSeenBytes))
             .WithName("markCartSeen")
             .WithTags("Storefront")

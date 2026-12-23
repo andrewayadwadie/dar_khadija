@@ -4,7 +4,7 @@ namespace DarKhadija.Application.Abstractions;
 
 /// <summary>
 /// A shopper's bag as she left it. A guest's lives 30 days after the last write or <see cref="KeepAsync"/>, and
-/// a write to either of her lists keeps both. 010 adds the one for customers.
+/// a write to either of her lists keeps both. A customer's stays, and is the same on all her devices.
 /// </summary>
 public interface ICartStore
 {

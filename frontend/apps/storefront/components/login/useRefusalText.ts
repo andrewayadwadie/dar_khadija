@@ -1,0 +1,39 @@
+import { ApiError } from "@dar-khadija/api-client";
+import { formatNumber, type Locale } from "@dar-khadija/i18n";
+import { useTranslations } from "next-intl";
+
+const texts = {
+  PHONE_INVALID: "phone",
+  PHONE_NOT_EGYPTIAN: "phone",
+  OTP_COOLDOWN: "wait",
+  OTP_RATE_LIMITED: "wait",
+  RATE_LIMITED: "wait",
+  OTP_BUSY: "busy",
+  OTP_PROVIDER_FAILED: "provider",
+  OTP_INVALID: "wrongCode",
+  OTP_EXPIRED: "expired",
+  OTP_LOCKED: "locked",
+  CUSTOMER_BLOCKED: "blocked",
+  REGISTRATION_EXPIRED: "registrationExpired",
+  PHONE_TAKEN: "taken",
+} as const;
+
+export const isRefusal = (error: unknown, ...codes: (keyof typeof texts | FormCode)[]) =>
+  error instanceof ApiError && (codes as string[]).includes(error.code);
+
+/** Refusals of the profile, which stand at their field. */
+type FormCode = "AGE_TOO_YOUNG" | "TERMS_REQUIRED" | "VALIDATION_FAILED";
+
+/** Says why a call was refused, and how long to wait or how many tries are left. */
+export function useRefusalText(locale: Locale) {
+  const t = useTranslations("storefront.login.errors");
+  return (error: unknown) => {
+    const refusal = error instanceof ApiError ? error : undefined;
+    const text = texts[refusal?.code as keyof typeof texts] ?? "failed";
+    const count =
+      text === "wait"
+        ? Math.ceil((refusal?.retryAfterSeconds ?? 60) / 60)
+        : (refusal?.attemptsLeft ?? 0);
+    return t(text, { count, shown: formatNumber(count, locale) });
+  };
+}

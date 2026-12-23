@@ -14,7 +14,7 @@ internal sealed class ShopperEndpoints : IEndpointGroup
     {
         api.MapGet("/shopper", async (IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.QueryAsync(new GetShopperState(), token)).ToHttpResult())
-            .NoStore()
+            .ForShopper()
             .WithName("getShopper")
             .WithTags("Storefront")
             .WithSummary("The favourites and bag quantities behind the hearts and the header counts, newest first")
@@ -23,7 +23,7 @@ internal sealed class ShopperEndpoints : IEndpointGroup
 
         api.MapPost("/shopper/import", async (ImportLists body, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(body, token)).ToHttpResult())
-            .NoStore()
+            .ForShopper()
             .StartsGuests()
             .WithMetadata(new RequestSizeLimitAttribute(MaxImportBytes))
             .WithName("importShopperLists")

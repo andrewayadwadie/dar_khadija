@@ -87,23 +87,7 @@ public sealed class CartWriteTests(Backing backing) : IAsyncLifetime
     [Fact]
     public async Task The_31st_line_is_refused_but_the_30_can_still_grow()
     {
-        var product = await _catalog.CreateWithPictureAsync();
-        List<int> colors = [];
-        for (var index = 0; index < 7; index++)
-        {
-            colors.Add(await _catalog.LookupAsync("colors", index));
-        }
-
-        List<int> sizes = [];
-        for (var index = 0; index < 5; index++)
-        {
-            sizes.Add(await _catalog.LookupAsync("sizes", index));
-        }
-
-        var saved = (await _owner.PutAsync($"/products/{Id(product)}/variants", new VariantsBody(Version(product), colors, sizes,
-            [.. colors.SelectMany(color => sizes.Select(size => new VariantRowBody(color, size, 8)))]))).Ok().Json;
-        (await _owner.PostAsync($"/products/{Id(product)}/publish")).Ok();
-        var variants = saved.GetProperty("variants").EnumerateArray().Select(Id).Take(31).ToList();
+        var variants = await _catalog.ThirtyOneVariantsAsync();
         foreach (var variant in variants[..30])
         {
             (await _shopper.AddAsync(variant)).Ok();

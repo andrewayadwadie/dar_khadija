@@ -47,17 +47,19 @@ interface Call {
 }
 
 /**
- * For tests: one guest's lists behind `fetch`, as the API keeps them. `refuse` makes the next calls whose
+ * For tests: one shopper's lists behind `fetch`, as the API keeps them. `refuse` makes the next calls whose
  * "METHOD /path" starts with the given text fail, `answer` gives them another answer, and `hold` keeps their answer back until it is released.
  * `other` answers what is not about her lists, such as a product's availability.
  */
 export function fakeShopApi({
   favourites = [],
   cart = {},
+  isCustomer = false,
   other,
 }: {
   favourites?: number[];
   cart?: Record<number, number>;
+  isCustomer?: boolean;
   other?: (request: Request) => unknown;
 } = {}) {
   const saved = { favourites: [...favourites], cart: new Map(entries(cart)) };
@@ -76,6 +78,7 @@ export function fakeShopApi({
   const state = () => ({
     favorites: saved.favourites,
     cart: [...saved.cart].map(([variantId, quantity]) => ({ variantId, quantity })),
+    isCustomer,
   });
 
   function take<T extends { call: string }>(list: T[], call: string) {

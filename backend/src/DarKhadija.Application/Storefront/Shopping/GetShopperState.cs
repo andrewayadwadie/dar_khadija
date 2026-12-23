@@ -12,9 +12,10 @@ public sealed record GetShopperState : IQuery<ShopperState>;
 /// <summary>Both lists newest first.</summary>
 /// <param name="Favorites">Product ids, without the products that are hidden now.</param>
 /// <param name="Cart">The lines as she left them; the bag itself checks prices and stock.</param>
-public sealed record ShopperState(IReadOnlyList<int> Favorites, IReadOnlyList<ShopperLine> Cart)
+/// <param name="IsCustomer">She is signed in, so the lists are her account's.</param>
+public sealed record ShopperState(IReadOnlyList<int> Favorites, IReadOnlyList<ShopperLine> Cart, bool IsCustomer)
 {
-    public static readonly ShopperState Empty = new([], []);
+    public static readonly ShopperState Empty = new([], [], IsCustomer: false);
 
     internal static async Task<ShopperState> ReadAsync(
         IAppDbContext db, ICartStore carts, IFavoritesStore favorites, ShopperId shopper, CancellationToken cancellationToken)
@@ -28,7 +29,9 @@ public sealed record ShopperState(IReadOnlyList<int> Favorites, IReadOnlyList<Sh
                 .Select(product => product.Id)
                 .ToHashSetAsync(cancellationToken);
         return new ShopperState(
-            [.. saved.Where(visible.Contains)], [.. lines.Select(line => new ShopperLine(line.VariantId, line.Quantity))]);
+            [.. saved.Where(visible.Contains)],
+            [.. lines.Select(line => new ShopperLine(line.VariantId, line.Quantity))],
+            IsCustomer: shopper.CustomerId is not null);
     }
 }
 

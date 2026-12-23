@@ -44,8 +44,14 @@ public static class DependencyInjection
         services.AddScoped<ISearchService, SqlSearchService>();
         services.AddScoped<INewsletterSubscriptions, Newsletter.NewsletterSubscriptions>();
         services.AddSingleton<INewsletterRateLimit, Newsletter.NewsletterRateLimit>();
-        services.AddSingleton<ICartStore, Shopping.RedisCartStore>();
-        services.AddSingleton<IFavoritesStore, Shopping.RedisFavoritesStore>();
+        services.AddSingleton<Shopping.RedisCartStore>();
+        services.AddScoped<IRegistrationLock, RegistrationLock>();
+        services.AddScoped<Shopping.SqlCartStore>();
+        services.AddScoped<IGuestLists, Shopping.GuestLists>();
+        services.AddScoped<ICartStore, Shopping.ShopperCartStore>();
+        services.AddSingleton<Shopping.RedisFavoritesStore>();
+        services.AddScoped<Shopping.SqlFavoritesStore>();
+        services.AddScoped<IFavoritesStore, Shopping.ShopperFavoritesStore>();
         services.AddSingleton<INewGuestLimit, Shopping.NewGuestLimit>();
 
         services.AddHealthChecks()

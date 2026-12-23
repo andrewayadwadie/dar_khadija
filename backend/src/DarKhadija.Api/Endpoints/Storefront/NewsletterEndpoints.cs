@@ -1,4 +1,3 @@
-using System.Globalization;
 using DarKhadija.Api.Middleware;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Storefront.Newsletter;
@@ -37,7 +36,6 @@ internal sealed class NewsletterEndpoints : IEndpointGroup
             return await next(invocation);
         }
 
-        http.Response.Headers.RetryAfter = Math.Max(1, (int)Math.Ceiling(wait.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
-        return Result.Failure<Unit>(RateLimited).ToHttpResult();
+        return Result.Failure<Unit>(RateLimited with { RetryAfter = wait }).ToHttpResult();
     }
 }

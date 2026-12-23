@@ -1,13 +1,17 @@
-import { type InputHTMLAttributes, type ReactNode, useId } from "react";
+import { type InputHTMLAttributes, type ReactNode, type Ref, useId } from "react";
 import { cx } from "../cx";
+import { FieldMessage, fieldAria } from "./Field";
 import { Icon } from "./Icon";
 
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, "type"> {
   label: ReactNode;
   description?: ReactNode;
+  /** Replaces the description. */
+  error?: string;
+  ref?: Ref<HTMLInputElement>;
 }
 
-export function Checkbox({ id, label, description, className, ...rest }: CheckboxProps) {
+export function Checkbox({ id, label, description, error, className, ...rest }: CheckboxProps) {
   const ownId = useId();
   const inputId = id ?? ownId;
 
@@ -18,7 +22,11 @@ export function Checkbox({ id, label, description, className, ...rest }: Checkbo
         id={inputId}
         type="checkbox"
         aria-describedby={description ? `${inputId}-description` : undefined}
-        className="peer mt-px size-5.5 flex-none cursor-pointer appearance-none rounded-xs border-[1.5px] border-line-strong bg-surface-raised checked:border-secondary checked:bg-secondary disabled:cursor-not-allowed disabled:opacity-45"
+        {...(error && fieldAria(inputId, { error }))}
+        className={cx(
+          "peer mt-px size-5.5 flex-none cursor-pointer appearance-none rounded-xs border-[1.5px] bg-surface-raised checked:border-secondary checked:bg-secondary disabled:cursor-not-allowed disabled:opacity-45",
+          error ? "border-danger" : "border-line-strong",
+        )}
       />
       <Icon
         name="check"
@@ -29,7 +37,8 @@ export function Checkbox({ id, label, description, className, ...rest }: Checkbo
         <label htmlFor={inputId} className="cursor-pointer">
           {label}
         </label>
-        {description && (
+        <FieldMessage id={inputId} error={error} />
+        {description && !error && (
           <p id={`${inputId}-description`} className="text-body-sm text-ink-muted">
             {description}
           </p>

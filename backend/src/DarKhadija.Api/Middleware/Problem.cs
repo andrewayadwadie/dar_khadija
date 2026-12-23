@@ -30,4 +30,10 @@ internal sealed record Problem
 
     /// <summary>Only with LOOKUP_IN_USE: how many products use the item, deleted ones included.</summary>
     public int? ProductCount { get; init; }
+
+    /// <summary>Only with a 429: how long to wait before trying again, as in the Retry-After header.</summary>
+    public int? RetryAfterSeconds { get; init; }
+
+    /// <summary>Only with OTP_INVALID: how many tries the code still has.</summary>
+    public int? AttemptsLeft { get; init; }
 }

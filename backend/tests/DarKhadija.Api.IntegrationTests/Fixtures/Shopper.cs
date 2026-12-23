@@ -7,13 +7,16 @@ using StackExchange.Redis;
 
 namespace DarKhadija.Api.IntegrationTests.Fixtures;
 
-/// <summary>Calls /api/v1 as a shopper's browser does and keeps her guest cookie.</summary>
+/// <summary>Calls /api/v1 as a shopper's browser does and keeps her cookies, those of a guest and of a session.</summary>
 internal sealed class Shopper(AdminApi api, string ip = "10.1.0.1", string? forwardedFor = null)
 {
     public const string Cookie = "guest_id";
 
     /// <summary>What the cookie holds; null for a shopper nobody knows yet.</summary>
     public string? GuestId { get; set; }
+
+    /// <summary>The three dk_ cookies while she is signed in, whatever their path.</summary>
+    public Dictionary<string, string> SessionCookies { get; } = [];
 
     public RedisKey CartKey => Key(api, $"guest:{GuestId}:cart");
 
@@ -80,9 +83,15 @@ internal sealed class Shopper(AdminApi api, string ip = "10.1.0.1", string? forw
             request.Headers.Add("X-Forwarded-For", forwardedFor);
         }
 
+        var cookies = new Dictionary<string, string>(SessionCookies);
         if (GuestId is not null)
         {
-            request.Headers.Add("Cookie", $"{Cookie}={GuestId}");
+            cookies[Cookie] = GuestId;
+        }
+
+        if (cookies.Count > 0)
+        {
+            request.Headers.Add("Cookie", string.Join("; ", cookies.Select(c => $"{c.Key}={c.Value}")));
         }
 
         if (body is not null)
@@ -95,11 +104,23 @@ internal sealed class Shopper(AdminApi api, string ip = "10.1.0.1", string? forw
         string[] setCookies = response.Headers.TryGetValues("Set-Cookie", out var values) ? [.. values] : [];
         if (setCookies.FirstOrDefault(cookie => cookie.StartsWith(Cookie + "=", StringComparison.Ordinal)) is { } mine)
         {
-            GuestId = mine.Split(';')[0].Split('=', 2)[1];
+            GuestId = ValueOf(mine) is { Length: > 0 } id ? id : null;
+        }
+
+        foreach (var cookie in setCookies.Where(cookie => cookie.StartsWith("dk_", StringComparison.Ordinal)))
+        {
+            SessionCookies.Remove(cookie.Split('=')[0]);
+            if (ValueOf(cookie) is { Length: > 0 } value)
+            {
+                SessionCookies[cookie.Split('=')[0]] = value;
+            }
         }
 
         return new Answer(
             response.StatusCode, text.Length == 0 ? default : JsonSerializer.Deserialize<JsonElement>(text), text, setCookies,
-            response.Headers.CacheControl?.ToString());
+            response.Headers.CacheControl?.ToString(), response.Headers.RetryAfter?.Delta);
     }
+
+    /// <summary>Empty when the cookie is deleted.</summary>
+    private static string ValueOf(string setCookie) => setCookie.Split(';')[0].Split('=', 2)[1];
 }

@@ -27,6 +27,7 @@ it("sends a valid copy once, oldest favourite first, and then removes it", async
       { variantId: 3, quantity: 2 },
       { variantId: 40, quantity: 1 },
     ],
+    isCustomer: false,
   });
   expect(api.calls[0]?.body).toEqual({
     favorites: [6, 2],

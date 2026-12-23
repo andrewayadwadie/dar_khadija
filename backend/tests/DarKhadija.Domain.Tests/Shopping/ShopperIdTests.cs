@@ -30,4 +30,18 @@ public sealed class ShopperIdTests
 
         Assert.DoesNotContain(guest.Value, $"{guest}", StringComparison.OrdinalIgnoreCase);
     }
+
+    [Fact]
+    public void A_customer_is_the_same_on_every_device_and_never_a_guest()
+    {
+        var customer = ShopperId.Customer(7);
+
+        Assert.Equal(customer, ShopperId.Customer(7));
+        Assert.NotEqual(customer, ShopperId.Customer(8));
+        Assert.Equal(7, customer.CustomerId);
+        Assert.Null(ShopperId.NewGuest().CustomerId);
+        Assert.Equal("customer", $"{customer}");
+        Assert.Throws<InvalidOperationException>(() => customer.Value); // Nothing of hers goes into the guests' keys.
+        Assert.Throws<ArgumentOutOfRangeException>(() => ShopperId.Customer(0));
+    }
 }

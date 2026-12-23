@@ -36,7 +36,7 @@ public sealed partial record Error
     /// <summary>How many products still use what was to be deleted. Only LOOKUP_IN_USE has it.</summary>
     public int? ProductCount { get; init; }
 
-    /// <summary>How long to wait before trying again. Only OTP_COOLDOWN and OTP_RATE_LIMITED have it.</summary>
+    /// <summary>How long to wait before trying again. Only OTP_COOLDOWN, OTP_RATE_LIMITED and RATE_LIMITED have it.</summary>
     public TimeSpan? RetryAfter { get; init; }
 
     /// <summary>How many tries a code still has. Only OTP_INVALID has it.</summary>

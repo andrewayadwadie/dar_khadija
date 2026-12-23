@@ -40,6 +40,8 @@ export type FavouriteOutcome = "done" | FavouriteProblem;
 
 /** The storefront's cart and favourites port. The server owns both lists; this is what the page shows of them. */
 export interface ShopStore {
+  /** She is signed in; false until the server has said so. */
+  isCustomer(): boolean;
   favourites: {
     /** Newest first. */
     ids(): readonly number[];

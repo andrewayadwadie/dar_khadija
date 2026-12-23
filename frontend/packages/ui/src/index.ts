@@ -14,6 +14,7 @@ export {
   type ColorSwatchesProps,
 } from "./components/ColorSwatches";
 export { DataTable, type DataTableColumn, type DataTableProps } from "./components/DataTable";
+export { DateOfBirthField, type DateOfBirthFieldProps } from "./components/DateOfBirthField";
 export { Drawer, type DrawerProps } from "./components/Drawer";
 export { Footer, type FooterContact, type FooterProps } from "./components/Footer";
 export {
@@ -27,6 +28,7 @@ export { LanguageSwitch, type LanguageSwitchProps } from "./components/LanguageS
 export { Menu, type MenuItem, type MenuProps } from "./components/Menu";
 export { Modal, type ModalProps } from "./components/Modal";
 export { OrderSummary, type OrderSummaryProps } from "./components/OrderSummary";
+export { PhoneField, type PhoneFieldProps } from "./components/PhoneField";
 export { Popover, type PopoverProps } from "./components/Popover";
 export { Price, type PriceProps } from "./components/Price";
 export { PriceRange, type PriceRangeProps } from "./components/PriceRange";
@@ -47,6 +49,7 @@ export type {
 } from "./components/ProductLightbox";
 export { QuantityStepper, type QuantityStepperProps } from "./components/QuantityStepper";
 export { Rating, type RatingProps } from "./components/Rating";
+export { SegmentedControl, type SegmentedControlProps } from "./components/SegmentedControl";
 export { Select, type SelectProps } from "./components/Select";
 export { SizePicker, type SizePickerProps } from "./components/SizePicker";
 export { Skeleton } from "./components/Skeleton";

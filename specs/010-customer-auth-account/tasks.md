@@ -66,17 +66,17 @@
 
 ### Tests
 
-- [ ] T014 [P] [US1] Write failing integration tests in `API_TESTS/Customers/SignInTests.cs`: send, verify and register with every error code of plan.md, Contracts; same send answer for known and unknown phones, except `OTP_BUSY` in the reserved third of the shop-wide cap; cookie flags; an existing number signs in directly; blocked only after a correct code; the registration token works once; two registrations of one phone at once; agreement required only while a page is published; per-address limits with `Retry-After`; no phone, code or name in the logs
-- [ ] T015 [P] [US1] Write failing tests in `frontend/packages/ui/src/components/fields.test.tsx` for `PhoneField` (fixed +20, LTR, Arabic digits), `DateOfBirthField` (three labelled selects, days of the month, localised months) and `SegmentedControl` (radio semantics, arrow keys in RTL)
-- [ ] T016 [P] [US1] Write failing tests in `STORE/components/login/LoginSteps.test.tsx`: step changes and focus, sends on the sixth digit, countdown and resend, tries left, locked and expired codes, steps survive a reload, the checkbox message; and move the cases of the dashboard's `safeReturnPath` to `frontend/packages/i18n/src/returnPath.test.ts`
-- [ ] T017 [P] [US1] Write a failing `frontend/e2e/storefront-login.spec.ts` (Arabic, mobile): register a new number from a product page and return to it; a wrong code; a reload at the code step
+- [X] T014 [P] [US1] Write failing integration tests in `API_TESTS/Customers/SignInTests.cs`: send, verify and register with every error code of plan.md, Contracts; same send answer for known and unknown phones, except `OTP_BUSY` in the reserved third of the shop-wide cap; cookie flags; an existing number signs in directly; blocked only after a correct code; the registration token works once; two registrations of one phone at once; agreement required only while a page is published; per-address limits with `Retry-After`; no phone, code or name in the logs
+- [X] T015 [P] [US1] Write failing tests in `frontend/packages/ui/src/components/fields.test.tsx` for `PhoneField` (fixed +20, LTR, Arabic digits), `DateOfBirthField` (three labelled selects, days of the month, localised months) and `SegmentedControl` (radio semantics, arrow keys in RTL)
+- [X] T016 [P] [US1] Write failing tests in `STORE/components/login/LoginSteps.test.tsx`: step changes and focus, sends on the sixth digit, countdown and resend, tries left, locked and expired codes, steps survive a reload, the checkbox message; and move the cases of the dashboard's `safeReturnPath` to `frontend/packages/i18n/src/returnPath.test.ts`
+- [X] T017 [P] [US1] Write a failing `frontend/e2e/storefront-login.spec.ts` (Arabic, mobile): register a new number from a product page and return to it; a wrong code; a reload at the code step
 
 ### Implementation
 
-- [ ] T018 [US1] Implement `SendCode`, `VerifyCode` and `Register` in `APP/Customers/Auth/` with validators, `API/Auth/CustomerRateLimits.cs`, and map them in `API/Endpoints/Storefront/CustomerAuthEndpoints.cs`; run `gen:api` (after T013, T014)
-- [ ] T019 [P] [US1] Add `UI/PhoneField.tsx`, `UI/DateOfBirthField.tsx` and `UI/SegmentedControl.tsx` with gallery samples and entries in `docs/03-design-system.md` (T015)
-- [ ] T020 [P] [US1] Move the safe return path rule to `frontend/packages/i18n/src/returnPath.ts` and use it in the dashboard's `lib/auth/return-path.ts` and in `STORE/lib/auth/returnPath.ts` (T016)
-- [ ] T021 [US1] Build `SHOP/login/page.tsx`, `STORE/components/login/*` and `STORE/lib/auth/signInSteps.ts` (plan.md, Frontend design); add `react-hook-form` to the storefront; raise the limits and set the fixed code for browser tests in `.github/workflows/ci.yml` and `frontend/playwright.config.ts` (after T018 to T020)
+- [X] T018 [US1] Implement `SendCode`, `VerifyCode` and `Register` in `APP/Customers/Auth/` with validators, `API/Auth/CustomerRateLimits.cs`, and map them in `API/Endpoints/Storefront/CustomerAuthEndpoints.cs`; run `gen:api` (after T013, T014)
+- [X] T019 [P] [US1] Add `UI/PhoneField.tsx`, `UI/DateOfBirthField.tsx` and `UI/SegmentedControl.tsx` with gallery samples and entries in `docs/03-design-system.md` (T015)
+- [X] T020 [P] [US1] Move the safe return path rule to `frontend/packages/i18n/src/returnPath.ts` and use it in the dashboard's `lib/auth/return-path.ts` and in `STORE/lib/auth/returnPath.ts` (T016)
+- [X] T021 [US1] Build `SHOP/login/page.tsx`, `STORE/components/login/*` and `STORE/lib/auth/signInSteps.ts` (plan.md, Frontend design); add `react-hook-form` to the storefront; raise the limits and set the fixed code for browser tests in `.github/workflows/ci.yml` and `frontend/playwright.config.ts` (after T018 to T020)
 
 **Checkpoint**: registration works from start to end.
 
@@ -90,16 +90,16 @@
 
 ### Tests
 
-- [ ] T022 [P] [US1a] Write failing unit tests in `D_TESTS/Shopping/ListMergeTests.cs`: the spec's scenarios, stock and 10-piece caps, never below either line, sold-out lines, `PriceSeen`, 30 lines and 200 favourites with the order of plan.md, `listsFull`
-- [ ] T023 [P] [US1a] Write failing integration tests in `API_TESTS/Customers/CustomerListsTests.cs`: the 009 add, change, remove, seen, import and favourites behaviour for a customer, two adds at once, the 31st line, two devices, no guest cookie for a customer, the new-guest limit does not count her, 401 `SESSION_ENDED` and no guest when only `dk_session` is left
-- [ ] T024 [P] [US1a] Write failing integration tests in `API_TESTS/Customers/GuestMergeTests.cs`: merge at sign-in and at registration, guest keys and cookie gone, a second sign-in adds nothing, a failed transaction leaves the guest lists untouched
+- [X] T022 [P] [US1a] Write failing unit tests in `D_TESTS/Shopping/ListMergeTests.cs`: the spec's scenarios, stock and 10-piece caps, never below either line, sold-out lines, `PriceSeen`, 30 lines and 200 favourites with the order of plan.md, `listsFull`
+- [X] T023 [P] [US1a] Write failing integration tests in `API_TESTS/Customers/CustomerListsTests.cs`: the 009 add, change, remove, seen, import and favourites behaviour for a customer, two adds at once, the 31st line, two devices, no guest cookie for a customer, the new-guest limit does not count her, 401 `SESSION_ENDED` and no guest when only `dk_session` is left
+- [X] T024 [P] [US1a] Write failing integration tests in `API_TESTS/Customers/GuestMergeTests.cs`: merge at sign-in and at registration, guest keys and cookie gone, a second sign-in adds nothing, a failed transaction leaves the guest lists untouched
 
 ### Implementation
 
-- [ ] T025 [US1a] Give `D/Shopping/ShopperId.cs` the customer kind and implement `D/Shopping/ListMerge.cs`, `Cart.cs`, `CartItem.cs` and `Favorite.cs`; add their configurations and the migration `CustomerLists` (after T022)
-- [ ] T026 [US1a] Implement `INFRA/Shopping/SqlCartStore.cs`, `SqlFavoritesStore.cs`, `ShopperCartStore.cs` and `ShopperFavoritesStore.cs`, and `API/Shopping/RequestShopper.cs` in place of the `IShopper` part of `GuestCookie` (T023, after T025)
-- [ ] T027 [US1a] Implement `APP/Storefront/Shopping/GuestMerge.cs` and call it from `VerifyCode` and `Register`; say `listsFull` once after sign-in in `STORE/components/login/LoginSteps.tsx` (T024, after T026)
-- [ ] T028 [US1a] Add the merge and the second browser to `frontend/e2e/storefront-login.spec.ts` (after T027)
+- [X] T025 [US1a] Give `D/Shopping/ShopperId.cs` the customer kind and implement `D/Shopping/ListMerge.cs`, `Cart.cs`, `CartItem.cs` and `Favorite.cs`; add their configurations and the migration `CustomerLists` (after T022)
+- [X] T026 [US1a] Implement `INFRA/Shopping/SqlCartStore.cs`, `SqlFavoritesStore.cs`, `ShopperCartStore.cs` and `ShopperFavoritesStore.cs`, and `API/Shopping/RequestShopper.cs` in place of the `IShopper` part of `GuestCookie` (T023, after T025)
+- [X] T027 [US1a] Implement `APP/Storefront/Shopping/GuestMerge.cs` and call it from `VerifyCode` and `Register`; say `listsFull` once after sign-in in `STORE/components/login/LoginSteps.tsx` (T024, after T026)
+- [X] T028 [US1a] Add the merge and the second browser to `frontend/e2e/storefront-login.spec.ts` (after T027)
 
 **Checkpoint**: MVP. A shopper registers and keeps her bag.
 

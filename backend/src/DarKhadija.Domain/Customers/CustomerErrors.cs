@@ -5,6 +5,8 @@ namespace DarKhadija.Domain.Customers;
 
 public static class CustomerErrors
 {
+    public static readonly Error PhoneMissing = new("PHONE_INVALID", "A phone number is required.", ErrorType.Validation);
+
     public static readonly Error OtpBusy = new(
         "OTP_BUSY", "Too many codes were sent. Try again later.", ErrorType.Unavailable);
 
@@ -25,6 +27,12 @@ public static class CustomerErrors
 
     public static readonly Error TermsRequired = new(
         "TERMS_REQUIRED", "She must agree to the terms and the privacy policy.", ErrorType.Validation);
+
+    /// <summary>Said only after a code proved that the phone is hers.</summary>
+    public static readonly Error PhoneTaken = new("PHONE_TAKEN", "This phone already has an account.", ErrorType.Conflict);
+
+    /// <summary>Said only after a correct code.</summary>
+    public static readonly Error Blocked = new("CUSTOMER_BLOCKED", "This account cannot sign in.", ErrorType.Forbidden);
 
     public static readonly Error SessionEnded = new(
         "SESSION_ENDED", "The session has ended. Sign in again.", ErrorType.Unauthorized);

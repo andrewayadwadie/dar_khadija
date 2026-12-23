@@ -49,7 +49,7 @@ interface Step {
 const positive = (value: number) => Number.isSafeInteger(value) && value > 0;
 
 /**
- * Her favourites and bag, kept by the server under the guest cookie (009). The page asks for them once, and
+ * Her favourites and bag, kept by the server for the guest cookie (009) or for her account (010). The page asks for them once, and
  * again whenever she comes back to it, so another tab's changes arrive.
  */
 export function createServerShopStore(
@@ -60,6 +60,8 @@ export function createServerShopStore(
   /** What the server last said, newest first. */
   let saved: readonly number[] = [];
   let count = 0;
+  /** She is signed in, so the lists are her account's. */
+  let isCustomer = false;
   /** Hearts the server has not confirmed yet, and how she left them. */
   const wanted = new Map<number, boolean>();
   let favourites = saved;
@@ -102,6 +104,7 @@ export function createServerShopStore(
           (await api.GET("/api/v1/shopper", { cache: "no-store" })).data,
       );
       if (!state) return;
+      isCustomer = state.isCustomer;
       saved = state.favorites;
       if (bags === before) count = state.cart.reduce((sum, line) => sum + line.quantity, 0);
       changed();
@@ -243,6 +246,7 @@ export function createServerShopStore(
         );
       },
     },
+    isCustomer: () => isCustomer,
     subscribe(listener) {
       if (listeners.size === 0) {
         browser?.addEventListener("focus", cameBack);

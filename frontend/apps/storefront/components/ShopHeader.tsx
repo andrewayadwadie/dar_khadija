@@ -3,13 +3,24 @@
 import type { Locale } from "@dar-khadija/i18n";
 import { animate, useReducedMotionSafe } from "@dar-khadija/motion";
 import { type HeaderProps, useLocale } from "@dar-khadija/ui";
+import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
-import { useCartCount, useFavouriteCount } from "@/lib/shop/ShopProvider";
+import { signInHere, signInPath } from "@/lib/auth/returnPath";
+import { useCartCount, useFavouriteCount, useIsCustomer } from "@/lib/shop/ShopProvider";
 import { CartLauncher } from "./cart/CartLauncher";
 
-export function ShopHeader({ locale, ...props }: HeaderProps & { locale: Locale }) {
+interface ShopHeaderProps extends HeaderProps {
+  locale: Locale;
+  /** What the account's link is called while she is not signed in. */
+  signInLabel: string;
+}
+
+export function ShopHeader({ locale, signInLabel, ...props }: ShopHeaderProps) {
   const { num } = useLocale(locale);
+  const isCustomer = useIsCustomer();
+  const pathname = usePathname();
+  const router = useRouter();
   const cartCount = useCartCount();
   const wishCount = useFavouriteCount();
   const reduced = useReducedMotionSafe();
@@ -38,7 +49,18 @@ export function ShopHeader({ locale, ...props }: HeaderProps & { locale: Locale 
 
   return (
     <>
-      <CartLauncher {...props} locale={locale} cartCount={cartCount} wishCount={wishCount} />
+      <CartLauncher
+        {...props}
+        // The query, such as the colour she chose, is only known when she presses the link.
+        {...(!isCustomer && {
+          accountLabel: signInLabel,
+          accountHref: signInPath(locale, pathname),
+          onAccount: () => router.push(signInHere(locale)),
+        })}
+        locale={locale}
+        cartCount={cartCount}
+        wishCount={wishCount}
+      />
       <span role="status" className="sr-only">
         {cartCount > 0 && t("bagCount", { count: num(cartCount) })}
       </span>

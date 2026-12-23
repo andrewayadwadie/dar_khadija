@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223022051_Customers";
+    public override string LastMigrationId => "20261223023308_CustomerLists";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -2213,6 +2213,76 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("StorePhones");
             });
 
+        modelBuilder.Entity("DarKhadija.Domain.Shopping.Cart", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("CustomerId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CustomerId")
+                    .IsUnique();
+
+                b.ToTable("Carts");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Shopping.CartItem", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("AddedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("CartId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("PriceSeen")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int");
+
+                b.Property<int>("VariantId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CartId", "VariantId")
+                    .IsUnique();
+
+                b.ToTable("CartItems");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Shopping.Favorite", b =>
+            {
+                b.Property<int>("CustomerId")
+                    .HasColumnType("int");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("CustomerId", "ProductId");
+
+                b.ToTable("Favorites");
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Admins.RefreshToken", b =>
             {
                 b.HasOne("DarKhadija.Domain.Admins.AdminUser", null)
@@ -2382,6 +2452,35 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("DarKhadija.Domain.Search.SynonymGroup", null)
                     .WithMany("Words")
                     .HasForeignKey("GroupId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Shopping.Cart", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Customers.Customer", null)
+                    .WithOne()
+                    .HasForeignKey("DarKhadija.Domain.Shopping.Cart", "CustomerId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Shopping.CartItem", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Shopping.Cart", "Cart")
+                    .WithMany()
+                    .HasForeignKey("CartId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.Navigation("Cart");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Shopping.Favorite", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Customers.Customer", null)
+                    .WithMany()
+                    .HasForeignKey("CustomerId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });

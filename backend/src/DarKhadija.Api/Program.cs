@@ -31,13 +31,16 @@ if (builder.Environment.IsDevelopment())
 
 builder.Services.AddAdminAuth();
 builder.Services.AddCustomerAuth();
-builder.Services.AddScoped<IShopper, GuestCookie>();
+builder.Services.AddScoped<GuestCookie>();
+builder.Services.AddScoped<IGuestCookie>(services => services.GetRequiredService<GuestCookie>());
+builder.Services.AddScoped<IShopper, RequestShopper>();
 builder.Services.AddApiOpenApi();
 builder.Services.AddRateLimiter(options =>
 {
     options.UseApiErrors();
     options.AddAdminPolicies();
     options.AddSearchPolicies();
+    options.AddCustomerPolicies();
 });
 builder.Services.AddResponseCompression();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>

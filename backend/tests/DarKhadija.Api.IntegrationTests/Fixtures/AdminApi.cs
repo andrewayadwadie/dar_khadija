@@ -226,7 +226,8 @@ public sealed class Authenticator(string key, FakeClock clock)
     }
 }
 
-public sealed record Answer(HttpStatusCode Status, JsonElement Json, string Body, IReadOnlyList<string> SetCookies, string? CacheControl)
+public sealed record Answer(
+    HttpStatusCode Status, JsonElement Json, string Body, IReadOnlyList<string> SetCookies, string? CacheControl, TimeSpan? RetryAfter = null)
 {
     public string? Code => Text("code");
 

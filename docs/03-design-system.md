@@ -147,3 +147,10 @@ Rules: never animate layout-shifting properties on scroll (use transform/opacity
 - **Checkout:** container-narrow single column, TextField/Select groups (contact, address, governorate), payment = cash on delivery, compact OrderSummary, one primary "تأكيد الطلب".
 - **Account (to design):** profile, orders list with status chips, order detail timeline, favourites grid, addresses.
 - **Dashboard (to design):** same tokens, denser: sidebar nav on `surface-raised`, data tables with `line` borders, status badges, drag handles for ordering.
+
+### Customer registration fields
+
+- `PhoneField`: an Egyptian mobile number, left to right in both languages, after a fixed "+20" in `ink-muted`. It takes Arabic and Persian digits, and drops the zero or the country code of a number that is typed or pasted whole.
+- `DateOfBirthField`: day, month and year as three labelled Selects in one group; on phones the year has a row of its own. Months go by name, digits follow the language, and the days follow the month and the year. One message for the group.
+- `SegmentedControl`: two to four short options side by side, all in view, on inputs' height. They are radio buttons: the chosen one is `surface-brand` with a `secondary` border and semibold text, and the arrow keys move the way they point, also from right to left.
+- `Checkbox` takes an `error`, which replaces its description and draws the box in `danger`.

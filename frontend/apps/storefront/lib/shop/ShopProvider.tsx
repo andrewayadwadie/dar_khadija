@@ -85,3 +85,9 @@ export function useAddToCart() {
 export function useBag() {
   return useShop().store.cart;
 }
+
+/** False until the server has said that she is signed in. */
+export function useIsCustomer() {
+  const { subscribe, isCustomer } = useShop().store;
+  return useSyncExternalStore(subscribe, isCustomer, unselected);
+}
