@@ -1,4 +1,5 @@
 import { type Api, ApiError, type components, createApi } from "@dar-khadija/api-client";
+import { sendWithRenewal } from "@/lib/auth/renewSession";
 import { handOver } from "./handOver";
 import type {
   AddOutcome,
@@ -78,7 +79,9 @@ export function createServerShopStore(
    */
   let queue: Promise<unknown> = Promise.resolve();
   function inTurn<T>(work: (api: Api) => Promise<T>): Promise<T> {
-    const run = queue.then(() => work((client ??= createApi(window.location.origin))));
+    const run = queue.then(() =>
+      work((client ??= createApi(window.location.origin, sendWithRenewal(becameGuest)))),
+    );
     queue = run.catch(() => undefined);
     return run;
   }
@@ -89,6 +92,11 @@ export function createServerShopStore(
     bags++;
     count = cart.itemsCount;
     changed();
+  }
+
+  /** Her sign-in ended: what is shown was her account's, and the guest she is now has lists of her own. */
+  function becameGuest() {
+    void refresh();
   }
 
   let initialRead: Promise<void> | undefined;

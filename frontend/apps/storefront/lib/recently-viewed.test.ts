@@ -1,10 +1,12 @@
-import { beforeEach, expect, it } from "vitest";
+import { beforeEach, expect, it, vi } from "vitest";
 import {
+  clearRecentlyViewed,
   parseRecentlyViewed,
   RECENTLY_VIEWED_KEY,
   RECENTLY_VIEWED_LIMIT,
   recordRecentlyViewed,
   rememberViewed,
+  subscribeRecentlyViewed,
 } from "./recently-viewed";
 
 beforeEach(() => localStorage.clear());
@@ -54,4 +56,14 @@ it("still answers when the browser refuses to store", () => {
     },
   } as unknown as Storage;
   expect(recordRecentlyViewed(6, storage)).toEqual([5]);
+});
+
+it("forgets them, and says so to the page", () => {
+  recordRecentlyViewed(1);
+  const listener = vi.fn();
+  const stop = subscribeRecentlyViewed(listener);
+  clearRecentlyViewed();
+  stop();
+  expect(localStorage.getItem(RECENTLY_VIEWED_KEY)).toBeNull();
+  expect(listener).toHaveBeenCalledOnce();
 });

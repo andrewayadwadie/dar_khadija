@@ -86,6 +86,13 @@ const ar = {
   ] satisfies ColorOption[],
   filters: ["فساتين ميدي", "قطن"],
   applied: "مقاس M",
+  account: {
+    label: "حسابي",
+    profile: "بياناتي",
+    orders: "طلباتي",
+    favourites: "المفضلة",
+    logout: "تسجيل الخروج",
+  },
   tabs: [
     { id: "details", label: "التفاصيل", content: "قماش كريب خفيف ببطانة كاملة." },
     { id: "size", label: "المقاس والقصة", content: "قصة واسعة، ومتاح من S إلى XL." },
@@ -235,6 +242,13 @@ const en: Sample = {
   ],
   filters: ["Midi dresses", "Cotton"],
   applied: "Size M",
+  account: {
+    label: "My account",
+    profile: "Profile",
+    orders: "Orders",
+    favourites: "Favourites",
+    logout: "Log out",
+  },
   tabs: [
     { id: "details", label: "Details", content: "Light crepe, fully lined." },
     { id: "size", label: "Size and fit", content: "Loose fit, from S to XL." },

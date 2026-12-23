@@ -1,5 +1,6 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins.Audit;
+using DarKhadija.Application.Customers.Auth;
 using DarKhadija.Application.Search;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -22,6 +23,7 @@ internal sealed partial class AuditCleanupService(IServiceScopeFactory scopes, I
     {
         await RepeatAsync(new DeleteExpiredSignInEntries(BatchSize), cancellationToken);
         await RepeatAsync(new DeleteExpiredRefreshTokens(BatchSize), cancellationToken);
+        await RepeatAsync(new DeleteEndedCustomerTokens(BatchSize), cancellationToken);
         await RepeatAsync(new DeleteOldSearchLogs(BatchSize), cancellationToken);
     }
 

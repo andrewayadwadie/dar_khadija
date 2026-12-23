@@ -1,5 +1,8 @@
 import { type Locale, safeReturnPath } from "@dar-khadija/i18n";
 
+/** Set by the API next to the session's cookies. It holds no secret. */
+export const SESSION_MARKER = "dk_session";
+
 /** The sign-in page, which brings her back to the page she is on now. */
 export function signInHere(locale: Locale) {
   const { pathname, search, hash } = window.location;

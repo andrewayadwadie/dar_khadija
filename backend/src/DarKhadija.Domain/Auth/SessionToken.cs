@@ -25,6 +25,7 @@ public enum RevokeReason : byte
     Deactivated = 5,
     PasswordChanged = 6,
     TwoFactorTurnedOff = 7,
+    PhoneChanged = 8,
 }
 
 /// <param name="Idle">Sliding: each renewal starts it again.</param>

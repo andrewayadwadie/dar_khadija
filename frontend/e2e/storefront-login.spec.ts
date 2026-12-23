@@ -1,15 +1,11 @@
-import { type BrowserContext, devices, expect, type Page, test } from "@playwright/test";
+import { devices, expect, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { api, makeCategory, makeProduct, read } from "./support/catalog";
+import { CODE, cookieNames, lists, newPhone, NEXT_CODE, storefront } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
 
-const storefront = process.env.HOME_STOREFRONT_URL ?? "http://localhost:3000";
-
-/** The API of a test run is started with this code (Otp__FixedCode), so no message is sent. */
-const CODE = "482913";
-
 const name = "فستان التسجيل";
-const phone = `10${Date.now().toString().slice(-8)}`;
+const phone = newPhone();
 let shelf: { categoryId: number; id: number; variantId: number; path: string };
 
 test.beforeAll(async ({ browser }) => {
@@ -44,14 +40,6 @@ const codeField = (page: Page) => page.getByRole("textbox", { name: "رمز ال
 const press = (page: Page, button: string) => page.getByRole("button", { name: button }).click();
 const bagIcon = (page: Page) => page.getByRole("banner").getByRole("link", { name: /^الحقيبة/ });
 
-/** Her lists as the server has them. */
-const lists = async (context: BrowserContext) =>
-  (await context.request.get(`${storefront}/api/v1/shopper`)).json();
-const cookies = async (context: BrowserContext) =>
-  (await context.cookies([storefront, `${storefront}/api/v1`, `${storefront}/api/v1/auth`])).map(
-    (cookie) => cookie.name,
-  );
-
 test("a new shopper registers from a product page, and her bag follows her to a second browser", async ({
   browser,
 }) => {
@@ -71,7 +59,7 @@ test("a new shopper registers from a product page, and her bag follows her to a 
     expect(
       (await phoneContext.request.put(`${storefront}/api/v1/favorites/${shelf.id}`)).ok(),
     ).toBe(true);
-    expect(await cookies(phoneContext)).toContain("guest_id");
+    expect(await cookieNames(phoneContext)).toContain("guest_id");
   });
 
   await test.step("the menu leads to the sign-in, which sends a code", async () => {
@@ -110,7 +98,7 @@ test("a new shopper registers from a product page, and her bag follows her to a 
   });
 
   await test.step("she is a customer now, with the lists of the guest", async () => {
-    const names = await cookies(phoneContext);
+    const names = await cookieNames(phoneContext);
     expect(names).toEqual(expect.arrayContaining(["dk_access", "dk_refresh", "dk_session"]));
     expect(names).not.toContain("guest_id");
     expect(await lists(phoneContext)).toEqual({
@@ -139,7 +127,7 @@ test("a new shopper registers from a product page, and her bag follows her to a 
     await expect(async () => {
       if (await phoneField(later).isVisible()) await press(later, "أرسلي الرمز");
       await expect(codeField(later)).toBeVisible({ timeout: 2000 });
-    }).toPass({ intervals: [5000], timeout: 75_000 });
+    }).toPass(NEXT_CODE);
     await codeField(later).fill(CODE);
     await expect(later).toHaveURL(/\/ar\/cart$/);
     await expect(bagIcon(later)).toHaveAccessibleName("الحقيبة ٣");
@@ -153,6 +141,34 @@ test("a new shopper registers from a product page, and her bag follows her to a 
       });
     await page.reload();
     await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة ٣");
+  });
+
+  await test.step("on a later visit, when her access token has ended, a piece still joins her own bag", async () => {
+    await phoneContext.clearCookies({ name: "dk_access" });
+    await page.reload();
+    await press(page, "أضيفي إلى الحقيبة");
+    await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة ٤");
+    const names = await cookieNames(phoneContext);
+    expect(names).toContain("dk_access");
+    expect(names).not.toContain("guest_id");
+    expect(await lists(desktop)).toMatchObject({
+      cart: [{ variantId: shelf.variantId, quantity: 4 }],
+      isCustomer: true,
+    });
+  });
+
+  await test.step("she logs out, and this browser shows nothing of her account", async () => {
+    await page.getByRole("button", { name: "القائمة" }).click();
+    await page.getByRole("link", { name: "حسابي" }).click();
+    await press(page, "تسجيل الخروج");
+    await expect(page).toHaveURL(/\/ar$/);
+    await expect(bagIcon(page)).toHaveAccessibleName("الحقيبة");
+    expect(await lists(phoneContext)).toEqual({ favorites: [], cart: [], isCustomer: false });
+    expect(await page.evaluate(() => localStorage.getItem("dk-recently-viewed"))).toBeNull();
+    await page.goto("/ar/account");
+    await expect(page).toHaveURL(/\/ar\/login\?returnTo=%2Far%2Faccount$/);
+    // Her other browser stays signed in.
+    expect(await lists(desktop)).toMatchObject({ isCustomer: true });
   });
 
   await phoneContext.close();

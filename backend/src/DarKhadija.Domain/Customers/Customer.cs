@@ -67,6 +67,22 @@ public sealed class Customer : AuditableEntity<int>, IAggregateRoot
 
     public void SignedIn(DateTime now) => LastLoginAt = now;
 
+    public void Change(CustomerDetails details, Language locale)
+    {
+        FullName = details.FullName;
+        DateOfBirth = details.DateOfBirth;
+        Gender = details.Gender;
+        Email = details.Email;
+        PreferredLocale = locale;
+    }
+
+    /// <param name="phone">Proven to be hers by a code just now.</param>
+    public void ChangePhone(PhoneNumber phone, DateTime now)
+    {
+        Phone = phone;
+        PhoneVerifiedAt = now;
+    }
+
     /// <summary>Final. The row stays only because orders point to it.</summary>
     public void Delete(DateTime now)
     {

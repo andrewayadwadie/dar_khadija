@@ -113,15 +113,15 @@
 
 ### Tests
 
-- [ ] T029 [P] [US2] Write failing integration tests in `API_TESTS/Customers/CustomerSessionTests.cs`: 10, 31 and 40 days with visits, 1 year, two renewals at once, reuse ends the session, logout ends it at once and works without a session, a blocked customer's session is refused, a dashboard token never opens customer routes nor the reverse, clean-up of ended tokens
-- [ ] T030 [P] [US2] Write failing tests in `STORE/lib/auth/renewSession.test.ts` (one renewal for many waiting calls, the body is sent again, renewal refused → repeated as a guest, network failure signs nobody out) and in `STORE/proxy.test.ts` (account pages without `dk_session` go to login with `returnTo`)
+- [X] T029 [P] [US2] Write failing integration tests in `API_TESTS/Customers/CustomerSessionTests.cs`: 10, 31 and 40 days with visits, 1 year, two renewals at once, reuse ends the session, logout ends it at once and works without a session, a blocked customer's session is refused, a dashboard token never opens customer routes nor the reverse, clean-up of ended tokens
+- [X] T030 [P] [US2] Write failing tests in `STORE/lib/auth/renewSession.test.ts` (one renewal for many waiting calls, the body is sent again, renewal refused → repeated as a guest, network failure signs nobody out) and in `STORE/proxy.test.ts` (account pages without `dk_session` go to login with `returnTo`)
 
 ### Implementation
 
-- [ ] T031 [US2] Implement `RefreshCustomerSession` and `LogoutCustomer` in `APP/Customers/Auth/`, map both in `CustomerAuthEndpoints.cs`, and add customer tokens to `INFRA/Auth/AuditCleanupService.cs`; run `gen:api` (T029)
-- [ ] T032 [US2] Implement `STORE/lib/auth/renewSession.ts`, use it in `STORE/lib/shop/serverShopStore.ts` and `STORE/components/Providers.tsx`, and protect `/account` in `STORE/proxy.ts` (T030, after T031)
-- [ ] T033 [US2] Add `UI/AccountNav.tsx` with a gallery sample and an entry in `docs/03-design-system.md`; build `SHOP/account/layout.tsx` with it and `STORE/components/account/LogoutButton.tsx`, which also clears recently viewed products (after T032)
-- [ ] T034 [US2] Add to `frontend/e2e/storefront-login.spec.ts`: a returning customer, an add with an expired access token, logout and the empty bag (after T033)
+- [X] T031 [US2] Implement `RefreshCustomerSession` and `LogoutCustomer` in `APP/Customers/Auth/`, map both in `CustomerAuthEndpoints.cs`, and add customer tokens to `INFRA/Auth/AuditCleanupService.cs`; run `gen:api` (T029)
+- [X] T032 [US2] Implement `STORE/lib/auth/renewSession.ts`, use it in `STORE/lib/shop/serverShopStore.ts` and in the API client of the account pages (`STORE/components/account/AccountFrame.tsx`; `Providers.tsx` has no API client), and protect `/account` in `STORE/proxy.ts` (T030, after T031)
+- [X] T033 [US2] Add `UI/AccountNav.tsx` with a gallery sample and an entry in `docs/03-design-system.md`; build `SHOP/account/layout.tsx` with it and `STORE/components/account/LogoutButton.tsx`, which also clears recently viewed products (after T032)
+- [X] T034 [US2] Add to `frontend/e2e/storefront-login.spec.ts`: a returning customer, an add with an expired access token, logout and the empty bag (after T033)
 
 **Checkpoint**: sessions last and end as the spec says.
 
@@ -135,15 +135,15 @@
 
 ### Tests
 
-- [ ] T035 [P] [US3] Write failing integration tests in `API_TESTS/Customers/ProfileTests.cs`: read and change with validation, the phone cannot be changed by PUT; phone change with `PHONE_TAKEN` only after the code, a challenge of another customer, other sessions ended and this one kept, alert to the old number, a failed alert changes nothing
-- [ ] T036 [P] [US3] Write failing integration tests in `API_TESTS/Customers/DeleteAccountTests.cs`: needs the code, clears personal data, bag, favourites and every session (addresses follow in T041), the phone registers again as a new customer, nothing personal is left in any table
-- [ ] T037 [P] [US3] Write failing tests in `STORE/components/account/ProfileForm.test.tsx`, `PhoneChange.test.tsx` and `DeleteAccount.test.tsx`: server errors at their field, saved message, code step, final warning
+- [X] T035 [P] [US3] Write failing integration tests in `API_TESTS/Customers/ProfileTests.cs`: read and change with validation, the phone cannot be changed by PUT; phone change with `PHONE_TAKEN` only after the code, a challenge of another customer, other sessions ended and this one kept, alert to the old number, a failed alert changes nothing
+- [X] T036 [P] [US3] Write failing integration tests in `API_TESTS/Customers/DeleteAccountTests.cs`: needs the code, clears personal data, bag, favourites and every session (addresses follow in T041), the phone registers again as a new customer, nothing personal is left in any table
+- [X] T037 [P] [US3] Write failing tests in `STORE/components/account/ProfileForm.test.tsx`, `PhoneChange.test.tsx` and `DeleteAccount.test.tsx`: server errors at their field, saved message, code step, final warning
 
 ### Implementation
 
-- [ ] T038 [US3] Implement the use cases of `APP/Customers/Profile/` and map them in `API/Endpoints/Storefront/ProfileEndpoints.cs`; run `gen:api` (T035, T036)
-- [ ] T039 [US3] Build `SHOP/account/page.tsx`, `STORE/lib/auth/useProfile.ts` and `ProfileForm.tsx`, `PhoneChange.tsx`, `DeleteAccount.tsx` in `STORE/components/account/`, sharing the code step with login (T037, after T038)
-- [ ] T040 [US3] Write `frontend/e2e/storefront-account.spec.ts` (Arabic, mobile): edit, phone change with a second browser signed out, deletion and new registration (after T039)
+- [X] T038 [US3] Implement the use cases of `APP/Customers/Profile/` and map them in `API/Endpoints/Storefront/ProfileEndpoints.cs`; run `gen:api` (T035, T036)
+- [X] T039 [US3] Build `SHOP/account/page.tsx`, `STORE/lib/auth/useProfile.ts` and `ProfileForm.tsx`, `PhoneChange.tsx`, `DeleteAccount.tsx` in `STORE/components/account/`, sharing the code step with login (T037, after T038)
+- [X] T040 [US3] Write `frontend/e2e/storefront-account.spec.ts` (Arabic, mobile): edit, phone change with a second browser signed out, deletion and new registration (after T039)
 
 **Checkpoint**: the profile part of US3 is complete.
 

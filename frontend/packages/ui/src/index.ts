@@ -1,3 +1,4 @@
+export { AccountNav, type AccountNavProps } from "./components/AccountNav";
 export { Alert, AlertPanel, type AlertProps } from "./components/Alert";
 export { AnnouncementBar, type AnnouncementBarProps } from "./components/AnnouncementBar";
 export { Avatar, type AvatarProps } from "./components/Avatar";

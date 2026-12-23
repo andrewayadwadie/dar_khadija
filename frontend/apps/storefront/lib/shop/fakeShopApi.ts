@@ -38,6 +38,8 @@ export const refusals = {
   tooMany: { status: 429, code: "RATE_LIMITED" },
   lineGone: { status: 404, code: "CART_LINE_NOT_FOUND" },
   down: { status: 503, code: "SERVICE_UNAVAILABLE" },
+  /** Her access token has ended, or with POST /auth/refresh her whole sign-in. */
+  sessionEnded: { status: 401, code: "SESSION_ENDED" },
 } satisfies Record<string, Refusal>;
 
 interface Call {
@@ -49,7 +51,7 @@ interface Call {
 /**
  * For tests: one shopper's lists behind `fetch`, as the API keeps them. `refuse` makes the next calls whose
  * "METHOD /path" starts with the given text fail, `answer` gives them another answer, and `hold` keeps their answer back until it is released.
- * `other` answers what is not about her lists, such as a product's availability.
+ * `other` answers what is not about her lists, such as a product's availability. Renewing her session works.
  */
 export function fakeShopApi({
   favourites = [],
@@ -105,6 +107,7 @@ export function fakeShopApi({
 
     const answer = take(answers, call);
     if (answer) return Response.json(answer.body);
+    if (call === "POST /auth/refresh") return new Response(null, { status: 204 });
     if (!list) return Response.json(await other?.(request));
     if (call === "GET /shopper") return Response.json(state());
     if (call === "POST /shopper/import") {

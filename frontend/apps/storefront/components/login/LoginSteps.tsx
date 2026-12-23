@@ -1,15 +1,24 @@
 "use client";
 
+import { useApi } from "@dar-khadija/api-client";
 import type { Locale } from "@dar-khadija/i18n";
 import { Alert, Button, Skeleton } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { returnFromSignIn } from "@/lib/auth/returnPath";
-import { firstStep, restoreStep, saveStep, type SignInStep } from "@/lib/auth/signInSteps";
+import {
+  type AuthReply,
+  type CodeSent,
+  firstStep,
+  restoreStep,
+  saveStep,
+  type SignInStep,
+} from "@/lib/auth/signInSteps";
 import { useIsCustomer } from "@/lib/shop/ShopProvider";
-import { type AuthReply, CodeStep } from "./CodeStep";
+import { CodeStep } from "./CodeStep";
 import { PhoneStep } from "./PhoneStep";
 import { type Policy, ProfileStep } from "./ProfileStep";
+import { useSendCode } from "./useSendCode";
 
 interface LoginStepsProps {
   locale: Locale;
@@ -100,7 +109,7 @@ function Steps({ locale, policies }: LoginStepsProps) {
       ) : current.step === "phone" ? (
         <PhoneStep locale={locale} phone={current.phone} notice={notice} onSent={go} />
       ) : current.step === "code" ? (
-        <CodeStep
+        <SignInCode
           locale={locale}
           sent={current}
           onSent={go}
@@ -117,5 +126,27 @@ function Steps({ locale, policies }: LoginStepsProps) {
         />
       )}
     </>
+  );
+}
+
+function SignInCode({
+  onAnswer,
+  ...step
+}: {
+  locale: Locale;
+  sent: CodeSent;
+  onSent: (sent: CodeSent) => void;
+  onChangePhone: () => void;
+  onAnswer: (reply: AuthReply) => void;
+}) {
+  const { challengeId, phone } = step.sent;
+  const { mutateAsync } = useApi().useMutation("post", "/api/v1/auth/otp/verify");
+  const send = useSendCode(step.locale);
+  return (
+    <CodeStep
+      {...step}
+      check={async (code) => onAnswer(await mutateAsync({ body: { challengeId, code } }))}
+      sendAgain={() => send(phone)}
+    />
   );
 }

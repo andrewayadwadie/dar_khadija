@@ -49,6 +49,49 @@ internal sealed class CustomerAuthEndpoints : IEndpointGroup
             .ProducesProblem(StatusCodes.Status409Conflict)
             .ProducesProblem(StatusCodes.Status410Gone)
             .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+        auth.MapPost("/refresh", RefreshAsync)
+            .NoStore()
+            .WithName("refreshCustomer")
+            .WithSummary("Renews her session from its cookie; a refusal clears the cookies, and she is a guest")
+            .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status401Unauthorized);
+
+        auth.MapPost("/logout", async (HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
+                SignOut(context, await dispatcher.SendAsync(
+                    new LogoutCustomer(context.Request.Cookies[CustomerCookies.Refresh]), token)))
+            .NoStore()
+            .WithName("logoutCustomer")
+            .WithSummary("Ends her session on this device; fine also without one")
+            .Produces(StatusCodes.Status204NoContent);
+    }
+
+    private static async Task<IResult> RefreshAsync(HttpContext context, IDispatcher dispatcher, CancellationToken token)
+    {
+        var renewed = await dispatcher.SendAsync(
+            new RefreshCustomerSession(context.Request.Cookies[CustomerCookies.Refresh]), token);
+        if (renewed.IsSuccess)
+        {
+            context.SetCustomerSession(renewed.Value);
+            return Results.NoContent();
+        }
+
+        if (renewed.Error.Type == ErrorType.Unauthorized)
+        {
+            context.ClearCustomerSession(); // Only when the session is over, not while the database is down.
+        }
+
+        return renewed.ToHttpResult();
+    }
+
+    private static IResult SignOut(HttpContext context, Result<Unit> result)
+    {
+        if (result.IsSuccess)
+        {
+            context.ClearCustomerSession();
+        }
+
+        return result.ToHttpResult();
     }
 
     private static IResult Answer(HttpContext context, Result<CustomerSignInResult> result) => result.ToHttpResult(signIn =>

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  AccountNav,
   Breadcrumbs,
   Button,
   Checkbox,
@@ -172,6 +173,20 @@ export function Navigation() {
     <Group title={text.groups.navigation}>
       <Example name="Tabs">
         <Tabs tabs={text.tabs} />
+      </Example>
+      <Example name="AccountNav">
+        <AccountNav
+          label={text.account.label}
+          links={[
+            { label: text.account.profile, href: "#profile", icon: "user", active: true },
+            { label: text.account.orders, href: "#orders", icon: "bag" },
+            { label: text.account.favourites, href: "#favourites", icon: "heart" },
+          ]}
+        >
+          <Button variant="ghost" iconStart="logout">
+            {text.account.logout}
+          </Button>
+        </AccountNav>
       </Example>
       <Example name="Menu">
         <Menu

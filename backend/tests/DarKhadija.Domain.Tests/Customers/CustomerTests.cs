@@ -124,6 +124,30 @@ public class CustomerTests
     }
 
     [Fact]
+    public void Her_details_change_together_and_her_phone_stays()
+    {
+        var customer = Register(agreed: true).Value;
+        var details = CustomerDetails.Create("منى علي", Born.AddDays(1), Gender.Male, null, Today).Value;
+
+        customer.Change(details, Language.Ar);
+
+        Assert.Equal(("منى علي", Born.AddDays(1), Gender.Male), (customer.FullName, customer.DateOfBirth, customer.Gender));
+        Assert.Null(customer.Email);
+        Assert.Equal((Phone, Language.Ar), (customer.Phone, customer.PreferredLocale));
+    }
+
+    [Fact]
+    public void A_new_phone_is_proven_now()
+    {
+        var customer = Register(agreed: true).Value;
+        var phone = PhoneNumber.CreateEgyptianMobile("01198765432").Value;
+
+        customer.ChangePhone(phone, Now.AddDays(2));
+
+        Assert.Equal((phone, Now.AddDays(2)), (customer.Phone, customer.PhoneVerifiedAt));
+    }
+
+    [Fact]
     public void Deleting_clears_every_personal_column()
     {
         var customer = Register(agreed: true).Value;

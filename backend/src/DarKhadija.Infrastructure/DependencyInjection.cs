@@ -48,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<IRegistrationLock, RegistrationLock>();
         services.AddScoped<Shopping.SqlCartStore>();
         services.AddScoped<IGuestLists, Shopping.GuestLists>();
+        services.AddScoped<ICustomerLists, Shopping.CustomerLists>();
         services.AddScoped<ICartStore, Shopping.ShopperCartStore>();
         services.AddSingleton<Shopping.RedisFavoritesStore>();
         services.AddScoped<Shopping.SqlFavoritesStore>();

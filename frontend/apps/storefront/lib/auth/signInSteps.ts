@@ -1,3 +1,8 @@
+import type { components } from "@dar-khadija/api-client";
+
+/** What the API says when she has signed in, or has to give her profile first. */
+export type AuthReply = components["schemas"]["AuthReply"];
+
 /** She typed the phone; a code was sent to it. The times are this device's own clock, in milliseconds. */
 export interface CodeSent {
   step: "code";
@@ -14,6 +19,21 @@ export type SignInStep =
 
 export const firstStep: SignInStep = { step: "phone", phone: "" };
 
+/** What the API says about a code it has just sent, by the clock of this device. */
+export function codeSentTo(
+  phone: string,
+  { challengeId, resendAfterSeconds, expiresInSeconds }: components["schemas"]["CodeSent"],
+): CodeSent {
+  const now = Date.now();
+  return {
+    step: "code",
+    phone,
+    challengeId,
+    resendAt: now + resendAfterSeconds * 1000,
+    expiresAt: now + expiresInSeconds * 1000,
+  };
+}
+
 const KEY = "dk-sign-in";
 
 /**
@@ -21,18 +41,33 @@ const KEY = "dk-sign-in";
  * as the tab is open. Neither the code nor anything of her profile is.
  */
 export function restoreStep(): SignInStep {
+  const kept = read(KEY);
+  return isStep(kept) ? kept : firstStep;
+}
+
+export const saveStep = (step: SignInStep) => write(KEY, step.step === "phone" ? undefined : step);
+
+/** The same for a code sent on her account page, while it can still be used. */
+export function restoreCode(purpose: "phone" | "deletion"): CodeSent | undefined {
+  const kept = read(`dk-code-${purpose}`);
+  return isStep(kept) && kept.step === "code" && kept.expiresAt > Date.now() ? kept : undefined;
+}
+
+export const saveCode = (purpose: "phone" | "deletion", sent?: CodeSent) =>
+  write(`dk-code-${purpose}`, sent);
+
+function read(key: string): unknown {
   try {
-    const kept: unknown = JSON.parse(sessionStorage.getItem(KEY) ?? "null");
-    return isStep(kept) ? kept : firstStep;
+    return JSON.parse(sessionStorage.getItem(key) ?? "null");
   } catch {
-    return firstStep; // Private browsing can refuse storage, and anyone can write to it.
+    return null; // Private browsing can refuse storage, and anyone can write to it.
   }
 }
 
-export function saveStep(step: SignInStep) {
+function write(key: string, value?: SignInStep) {
   try {
-    if (step.step === "phone") sessionStorage.removeItem(KEY);
-    else sessionStorage.setItem(KEY, JSON.stringify(step));
+    if (value) sessionStorage.setItem(key, JSON.stringify(value));
+    else sessionStorage.removeItem(key);
   } catch {
     // Then the step lives as long as the page.
   }

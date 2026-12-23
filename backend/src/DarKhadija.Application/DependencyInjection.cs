@@ -41,6 +41,7 @@ public static class DependencyInjection
         services.AddScoped<AccountRecovery>();
         services.AddScoped<SignInFlow>();
         services.AddScoped<SessionCheck>();
+        services.AddScoped<CodeSending>();
         services.AddScoped<CustomerSessions>();
         services.AddScoped<CustomerSessionCheck>();
         services.AddScoped<GuestMerge>();

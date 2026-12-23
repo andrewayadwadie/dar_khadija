@@ -31,6 +31,10 @@ public static class CustomerErrors
     /// <summary>Said only after a code proved that the phone is hers.</summary>
     public static readonly Error PhoneTaken = new("PHONE_TAKEN", "This phone already has an account.", ErrorType.Conflict);
 
+    /// <summary>She may know this at once: it is her own number.</summary>
+    public static readonly Error PhoneIsHers = Invalid(
+        new Dictionary<string, string[]> { ["newPhone"] = ["The account already uses this phone."] });
+
     /// <summary>Said only after a correct code.</summary>
     public static readonly Error Blocked = new("CUSTOMER_BLOCKED", "This account cannot sign in.", ErrorType.Forbidden);
 

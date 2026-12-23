@@ -339,7 +339,7 @@
         "fullName": "Full name",
         "fullNameError": "Enter your name, 2 to 100 characters",
         "dateOfBirthError": "Choose the day, month and year you were born",
-        "tooYoung": "You must be at least 13 to create an account",
+        "tooYoung": "You must be at least 13",
         "gender": "Gender",
         "female": "Female",
         "male": "Male",
@@ -367,6 +367,42 @@
         "registrationExpired": "It has been too long since you confirmed your number. Ask for a new code.",
         "taken": "This number already has an account. Ask for a code to sign in.",
         "failed": "We couldn’t complete your request. Check your connection and try again."
+      }
+    },
+    "account": {
+      "label": "My account",
+      "logout": "Log out",
+      "logoutFailed": "We couldn’t log you out. Check your connection and try again.",
+      "failed": "We couldn’t load your details. Check your connection and try again.",
+      "retry": "Try again",
+      "cancel": "Cancel",
+      "profile": {
+        "title": "Profile",
+        "details": "Personal details",
+        "language": "Language of our messages to you",
+        "arabic": "العربية",
+        "english": "English",
+        "save": "Save changes",
+        "saved": "Your details are saved"
+      },
+      "phone": {
+        "title": "Mobile number",
+        "change": "Change number",
+        "lead": "We send a code on WhatsApp to the new number. Once you confirm it you sign in with it, and your other devices are signed out.",
+        "label": "New mobile number",
+        "send": "Send code",
+        "same": "This is already your number",
+        "taken": "Another account uses this number. Enter a different one.",
+        "changed": "Your number is changed, and your other devices are signed out."
+      },
+      "deletion": {
+        "title": "Delete account",
+        "lead": "You can delete your account for good. We send you a code to confirm it first.",
+        "start": "Delete account",
+        "warningTitle": "This is final",
+        "warning": "We erase your details, addresses, bag and favourites at once, and they can’t be brought back. All your devices are signed out.",
+        "send": "Send the code",
+        "confirm": "Delete my account for good"
       }
     }
   },

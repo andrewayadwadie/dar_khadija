@@ -1,39 +1,62 @@
 "use client";
 
-import { type components, useApi } from "@dar-khadija/api-client";
 import { formatCountdown, type Locale } from "@dar-khadija/i18n";
 import { Alert, Button, CodeInput } from "@dar-khadija/ui";
+import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import type { CodeSent } from "@/lib/auth/signInSteps";
 import { isRefusal, useRefusalText } from "./useRefusalText";
-import { useSendCode } from "./useSendCode";
-
-export type AuthReply = components["schemas"]["AuthReply"];
 
 const CODE_LENGTH = 6;
 
+/** Takes the code sent on WhatsApp: at the sign-in, for a new number and to delete the account. */
 export function CodeStep({
   locale,
   sent,
+  check,
+  sendAgain,
   onSent,
   onChangePhone,
-  onAnswer,
+  confirm,
+  isInCard,
 }: {
   locale: Locale;
   sent: CodeSent;
+  /** Gives the code to the server and acts on its answer. Rejects with the server's refusal. */
+  check: (code: string) => Promise<void>;
+  sendAgain: () => Promise<CodeSent>;
   /** Another code was sent, or this one can no longer be used. */
   onSent: (sent: CodeSent) => void;
-  onChangePhone: () => void;
-  onAnswer: (reply: AuthReply) => void;
+  /** Only where she typed the number herself. */
+  onChangePhone?: () => void;
+  /** Names what the code does, on a button. Without it the last digit already sends the code. */
+  confirm?: string;
+  /** One card of a page, which has its one primary button elsewhere. */
+  isInCard?: boolean;
 }) {
   const t = useTranslations("storefront.login.code");
   const refusalText = useRefusalText(locale);
   const [code, setCode] = useState("");
   const [now, setNow] = useState(Date.now);
   const field = useRef<HTMLInputElement>(null);
-  const verify = useApi().useMutation("post", "/api/v1/auth/otp/verify");
-  const again = useSendCode(locale);
+  const verify = useMutation({
+    mutationFn: check,
+    onError(refusal) {
+      setCode("");
+      if (isRefusal(refusal, "OTP_EXPIRED", "OTP_LOCKED", "CUSTOMER_BLOCKED"))
+        onSent({ ...sent, expiresAt: 0 });
+    },
+  });
+  const again = useMutation({
+    mutationFn: sendAgain,
+    onSuccess(next) {
+      setCode("");
+      setNow(Date.now());
+      onSent(next);
+      field.current?.focus();
+    },
+  });
   const error = verify.error ?? again.error;
   const isChecking = verify.isPending || verify.isSuccess;
   const isOver = now >= sent.expiresAt;
@@ -44,33 +67,15 @@ export function CodeStep({
     return () => window.clearInterval(timer);
   }, []);
 
-  function type(digits: string) {
-    setCode(digits);
+  function submit(digits: string) {
     if (digits.length < CODE_LENGTH || isChecking) return;
     again.reset();
-    verify.mutate(
-      { body: { challengeId: sent.challengeId, code: digits } },
-      {
-        onSuccess: onAnswer,
-        onError(refusal) {
-          setCode("");
-          if (isRefusal(refusal, "OTP_EXPIRED", "OTP_LOCKED", "CUSTOMER_BLOCKED"))
-            onSent({ ...sent, expiresAt: 0 });
-        },
-      },
-    );
+    verify.mutate(digits);
   }
 
-  function sendAgain() {
-    verify.reset();
-    again.send(sent.phone, {
-      onSent(next) {
-        setCode("");
-        setNow(Date.now());
-        onSent(next);
-        field.current?.focus();
-      },
-    });
+  function type(digits: string) {
+    setCode(digits);
+    if (!confirm) submit(digits);
   }
 
   return (
@@ -83,9 +88,11 @@ export function CodeStep({
             </bdi>
           ),
         })}{" "}
-        <Button variant="link" className="h-auto! p-0!" onClick={onChangePhone}>
-          {t("change")}
-        </Button>
+        {onChangePhone && (
+          <Button variant="link" className="h-auto! p-0!" onClick={onChangePhone}>
+            {t("change")}
+          </Button>
+        )}
       </p>
       {error ? (
         <Alert tone="danger">{refusalText(error)}</Alert>
@@ -102,6 +109,17 @@ export function CodeStep({
         readOnly={isChecking}
         disabled={isOver && !isChecking}
       />
+      {confirm && !isOver && (
+        <Button
+          variant="secondary"
+          className="justify-self-start"
+          loading={isChecking}
+          disabled={code.length < CODE_LENGTH}
+          onClick={() => submit(code)}
+        >
+          {confirm}
+        </Button>
+      )}
       {isChecking ? (
         <p role="status" className="text-body-sm text-ink-muted">
           {t("checking")}
@@ -116,9 +134,12 @@ export function CodeStep({
         <div className="grid justify-items-start gap-3">
           <p className="text-body-sm text-ink-muted">{t("missing")}</p>
           <Button
-            variant={isOver ? "primary" : "outline"}
+            variant={!isOver ? "outline" : isInCard ? "secondary" : "primary"}
             loading={again.isPending}
-            onClick={sendAgain}
+            onClick={() => {
+              verify.reset();
+              again.mutate();
+            }}
           >
             {t("sendAgain")}
           </Button>

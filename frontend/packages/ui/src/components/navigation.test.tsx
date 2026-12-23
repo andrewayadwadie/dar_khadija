@@ -1,12 +1,46 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../locale/LocaleProvider";
+import { AccountNav } from "./AccountNav";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { CategoryMenu } from "./CategoryMenu";
 import { Header } from "./Header";
 import { MobileMenu } from "./MobileMenu";
 import { Tabs } from "./Tabs";
+
+describe("AccountNav", () => {
+  const links = [
+    { label: "بياناتي", href: "/ar/account", icon: "user" as const },
+    { label: "طلباتي", href: "/ar/account/orders", icon: "bag" as const, active: true },
+  ];
+
+  it("lists her pages under its name, marks the current one and ends with what is no page", () => {
+    render(
+      <AccountNav label="حسابي" links={links}>
+        <button type="button">تسجيل الخروج</button>
+      </AccountNav>,
+    );
+    const nav = screen.getByRole("navigation", { name: "حسابي" });
+    const items = within(nav).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["بياناتي", "طلباتي", "تسجيل الخروج"]);
+    expect(within(nav).getByRole("link", { current: "page" })).toHaveTextContent("طلباتي");
+    expect(within(nav).getByRole("link", { name: "بياناتي" })).toHaveAttribute(
+      "href",
+      "/ar/account",
+    );
+  });
+
+  it("brings the current page into view, which may be at the far end on a phone", () => {
+    const scrollIntoView = vi.fn();
+    Element.prototype.scrollIntoView = scrollIntoView;
+    const { rerender } = render(<AccountNav label="حسابي" links={links} />);
+    expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole("link", { name: "طلباتي" })]);
+    rerender(<AccountNav label="حسابي" links={[...links]} />);
+    expect(scrollIntoView).toHaveBeenCalledOnce();
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+});
 
 describe("Tabs", () => {
   const tabs = [

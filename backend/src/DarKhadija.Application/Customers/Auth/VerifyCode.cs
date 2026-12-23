@@ -4,27 +4,19 @@ using DarKhadija.Application.Storefront.Shopping;
 using DarKhadija.Domain.Auth;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
-using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
 namespace DarKhadija.Application.Customers.Auth;
 
 /// <summary>Signs a customer in with the code she received. A phone without an account may register instead.</summary>
-public sealed record VerifyCode(string ChallengeId, string Code) : ICommand<CustomerSignInResult>, IWithoutTransaction;
+public sealed record VerifyCode(string ChallengeId, string Code) : ICommand<CustomerSignInResult>, IWithoutTransaction, ICodeAnswer;
 
 /// <param name="Session">Null when the phone has no account yet.</param>
 /// <param name="RegistrationToken">Then this lets her register with the phone she has just proven.</param>
 /// <param name="ListsFull">Some of what she saved as a guest did not fit into her lists.</param>
 public sealed record CustomerSignInResult(CustomerSession? Session, string? RegistrationToken, bool ListsFull);
 
-internal sealed class VerifyCodeValidator : AbstractValidator<VerifyCode>
-{
-    public VerifyCodeValidator()
-    {
-        RuleFor(command => command.ChallengeId).NotEmpty().MaximumLength(128);
-        RuleFor(command => command.Code).Must(OtpPolicy.IsCode).WithMessage($"Enter {OtpPolicy.CodeLength} digits.");
-    }
-}
+internal sealed class VerifyCodeValidator : CodeAnswerValidator<VerifyCode>;
 
 internal sealed class VerifyCodeHandler(
     IAppDbContext db,

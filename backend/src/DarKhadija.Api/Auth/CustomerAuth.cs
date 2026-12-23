@@ -24,6 +24,20 @@ internal static class CustomerAuth
         return services;
     }
 
+    /// <summary>A group for signed-in customers only. An admin's token does not open it.</summary>
+    public static RouteGroupBuilder MapCustomerGroup(this IEndpointRouteBuilder api, string path)
+    {
+        var group = api.MapGroup(path).RequireAuthorization(policy => policy
+            .AddAuthenticationSchemes(CustomerTokens.Audience)
+            .RequireAuthenticatedUser());
+        group.AddEndpointFilter((context, next) =>
+        {
+            context.HttpContext.Response.Headers.CacheControl = "no-store";
+            return next(context);
+        });
+        return group.ProducesProblem(StatusCodes.Status401Unauthorized);
+    }
+
     /// <summary>Only the cookie counts, never an Authorization header.</summary>
     private static Task ReadCookie(MessageReceivedContext context)
     {

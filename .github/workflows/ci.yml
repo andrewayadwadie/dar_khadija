@@ -135,13 +135,13 @@ jobs:
           - part: shop-a11y-2
             tests: --project=dashboard-api storefront-a11y --shard=2/2
           - part: shopper-login
-            tests: --project=dashboard-api storefront-login
+            tests: --project=dashboard-api storefront-login storefront-account
           - part: catalog
             tests: --project=dashboard-api catalog-
           - part: dashboard
             tests: --project=dashboard-api dashboard- settings-
           - part: rest
-            tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|catalog-|dashboard-|settings-)"
+            tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|catalog-|dashboard-|settings-)"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
