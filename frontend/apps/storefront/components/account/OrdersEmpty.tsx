@@ -3,7 +3,7 @@ import { Button } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { EmptyState } from "../EmptyState";
 
-/** What her orders show until checkout (011) can make one, and later while she has none. */
+/** What her orders show while she has none. */
 export function OrdersEmpty({ locale }: { locale: Locale }) {
   const t = useTranslations("storefront.account.orders");
   return (

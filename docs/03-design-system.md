@@ -160,6 +160,18 @@ Rules: never animate layout-shifting properties on scroll (use transform/opacity
 - `ChoiceCard`: one of several choices that need more than a word, such as an address. It is a radio button drawn as a card with a 22px round mark at the inline start, a semibold label, an optional Badge and one or two lines; the whole card is the target, so it holds no button or link. Chosen: `surface-brand` with a `secondary` border, as in `SegmentedControl`. The others are `surface-raised` with a `line-strong` border. One that cannot be chosen stays in place, keeps its words at full contrast and says why in a `warning` panel; the arrow keys pass over it. They move the way they point, also from right to left.
 - `SuccessMark`: a 96px round on `surface-brand` with the check in `accent-text`. The round fades in and grows from 0.8 (`duration-base`), then the check is drawn from left to right in both languages (`clip-path`, 400ms), once. With reduced motion it is simply there. It is hidden from screen readers; the heading beside it says what happened.
 - `CartItem` with `readOnly` shows a piece of an order: the quantity as text, no stepper and no Remove.
+- `Timeline`: how far an order is, as an ordered list with a 24px round mark per step and a 2px line between them. Steps that happened have a check on `secondary` and their time in `ink-muted`; the current one is semibold `ink-heading`; those to come are an empty `line-strong` ring with `ink-muted` words, and screen readers hear "لم تتم بعد / Not yet". An order that was cancelled or returned ends there, with a cross on `surface-sunken`, and shows nothing to come. It does not move.
+- Order statuses are a Badge, always with the word and with the same tone in both apps:
+
+  | Status | Tone | Words |
+  |---|---|---|
+  | Pending | `warning` | بانتظار التأكيد / Pending |
+  | Confirmed | `brand` | تم التأكيد / Confirmed |
+  | Preparing | `brand` | قيد التجهيز / Preparing |
+  | Shipped | `brand` | خرج للتوصيل / Out for delivery |
+  | Delivered | `success` | تم التوصيل / Delivered |
+  | Cancelled | `neutral` | ملغي / Cancelled |
+  | Returned | `danger` | مرتجع / Returned |
 
 ### Account area (010)
 
@@ -167,4 +179,5 @@ Rules: never animate layout-shifting properties on scroll (use transform/opacity
 - Each page of the account is a column beside it, no wider than `container-narrow`: a heading-1, then cards (`surface-raised`, `radius-lg`, `shadow-sm`). The one primary button saves the page's own form; other steps, such as a new phone number, use secondary and outline buttons.
 - Addresses: a card each, with its name (or its city) and a `brand` Badge on the default; every typed part keeps its own direction. One the shop does not deliver to stays, with a `warning` panel. "أضيفي عنواناً" below the list is the page's primary button; the form takes the place of the list, and its save button becomes the primary one. Deleting asks in a Modal with a secondary button. After a change the focus goes to the address it was about.
 - Favourites use the listing's cards, three beside the links on wide screens. An empty list is the same `surface-sunken` panel everywhere (bag, favourites, orders, addresses): an icon, a heading-2, an optional line and one primary button.
+- Orders (011): a card each, the newest first, and the whole card leads to the order: the number as its title, the day, the status Badge, up to four 44px pictures (the last place says "+3" when there are more), the pieces and the total. "اعرضي طلبات أكثر" is an outline button below them; placeholder cards hold the place of the next ones. An order's page has four cards: status with the Timeline and one outline button (cancel while Pending, afterwards WhatsApp), pieces, delivery with her note, and the OrderSummary, which takes returned pieces off as a line of its own. Cancelling asks for a reason in a Modal with a secondary button; afterwards the focus goes to the status card's title.
 - Deleting the account: an outline button opens a danger Alert that says what is erased and that it is final, before the code is sent. The code does not send itself here: she presses a secondary button that names what happens.

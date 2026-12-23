@@ -119,17 +119,17 @@
 
 ### Tests
 
-- [ ] T033 [P] [US2] Add failing tests to `API_TESTS/Orders/MyOrderTests.cs`: the list newest first, paged, hers only; cancelling with each reason gives back the stock with `OrderCancel` movements and clears the tags; `ORDER_NOT_CANCELLABLE` once Confirmed; cancelling twice at once gives the stock back once; no admin name, note or staff reason in any answer
-- [ ] T034 [P] [US2] Add failing tests to `API_TESTS/Customers/DeleteAccountTests.cs`: `ORDER_OPEN` for each open status, before a code is sent and again with the code; afterwards every name, phone, address line and note of her orders is gone, also from the history and `SearchName`, while items, totals and governorate stay
-- [ ] T035 [P] [US2] Write failing tests in `UI/Timeline.test.tsx` (ordered list, the current step, a cancelled end), `STORE/components/account/OrderList.test.tsx` and `OrderDetail.test.tsx` (status chips, load more, empty state, amounts with a returned line, cancel dialog with a reason, WhatsApp link with the order number once Confirmed and none without a WhatsApp number in the settings, read again on return to the tab), and the refusal in `DeleteAccount.test.tsx`
-- [ ] T036 [P] [US2] Add the independent test to `frontend/e2e/storefront-account.spec.ts`
+- [X] T033 [P] [US2] Add failing tests to `API_TESTS/Orders/MyOrderTests.cs`: the list newest first, paged, hers only; cancelling with each reason gives back the stock with `OrderCancel` movements and clears the tags; `ORDER_NOT_CANCELLABLE` once Confirmed; cancelling twice at once gives the stock back once; no admin name, note or staff reason in any answer
+- [X] T034 [P] [US2] Add failing tests to `API_TESTS/Customers/DeleteAccountTests.cs`: `ORDER_OPEN` for each open status, before a code is sent and again with the code; afterwards every name, phone, address line and note of her orders is gone, also from the history and `SearchName`, while items, totals and governorate stay
+- [X] T035 [P] [US2] Write failing tests in `UI/Timeline.test.tsx` (ordered list, the current step, a cancelled end), `STORE/components/account/OrderList.test.tsx` and `OrderDetail.test.tsx` (status chips, load more, empty state, amounts with a returned line, cancel dialog with a reason, WhatsApp link with the order number once Confirmed and none without a WhatsApp number in the settings, read again on return to the tab), and the refusal in `DeleteAccount.test.tsx`
+- [X] T036 [P] [US2] Add the independent test to `frontend/e2e/storefront-account.spec.ts`
 
 ### Implementation
 
-- [ ] T037 [US2] Implement `ListMyOrders.cs` and `CancelMyOrder.cs` in `APP/Orders/Customer/` with their routes in `MyOrdersEndpoints.cs`; run `gen:api` (T033)
-- [ ] T038 [P] [US2] Refuse open orders in `APP/Customers/Profile/SendDeletionCode.cs` and `DeleteAccount.cs`, and erase the personal columns and notes of her orders there (plan.md, Deleting an account) (T034)
-- [ ] T039 [P] [US2] Build `UI/Timeline.tsx` with its gallery entry and `docs/03-design-system.md`, add the status colours there, and the status names for both apps to `frontend/packages/i18n/src/messages/` (T035)
-- [ ] T040 [US2] Build `OrderList.tsx`, `OrderCard.tsx`, `OrderDetail.tsx` and `CancelOrder.tsx` in `STORE/components/account/`, `SHOP/account/orders/page.tsx` and `[number]/page.tsx`; keep `OrdersEmpty`; mark the orders link in `AccountFrame.tsx` also on an order's page; say `ORDER_OPEN` in `DeleteAccount.tsx` (T035, T036, after T037 to T039)
+- [X] T037 [US2] Implement `ListMyOrders.cs` and `CancelMyOrder.cs` in `APP/Orders/Customer/` with their routes in `MyOrdersEndpoints.cs`; run `gen:api` (T033)
+- [X] T038 [P] [US2] Refuse open orders in `APP/Customers/Profile/SendDeletionCode.cs` and `DeleteAccount.cs`, and erase the personal columns and notes of her orders there (plan.md, Deleting an account) (T034)
+- [X] T039 [P] [US2] Build `UI/Timeline.tsx` with its gallery entry and `docs/03-design-system.md`, add the status colours there, and the status names for both apps to `frontend/packages/i18n/src/messages/` (T035)
+- [X] T040 [US2] Build `OrderList.tsx`, `OrderCard.tsx`, `OrderDetail.tsx` and `CancelOrder.tsx` in `STORE/components/account/`, `SHOP/account/orders/page.tsx` and `[number]/page.tsx`; keep `OrdersEmpty`; mark the orders link in `AccountFrame.tsx` also on an order's page; say `ORDER_OPEN` in `DeleteAccount.tsx` (T035, T036, after T037 to T039)
 
 **Checkpoint**: everything the customer needs is complete.
 
@@ -143,16 +143,16 @@
 
 ### Tests
 
-- [ ] T041 [P] [US3] Add failing unit tests to `D_TESTS/Orders/OrderTests.cs`: the returns table of plan.md, a line returned once, amounts with an unchanged fee, 0 when all is back; correcting the delivery until Shipped, the same governorate keeps the fee, another one changes fee, total and amount, history names the fields only, `SearchName` follows the new recipient
-- [ ] T042 [P] [US3] Write failing tests in `API_TESTS/Orders/OrderSearchTests.cs`: number with and without `DK-`, phone in every form of 010, the customer's and the recipient's name with أ/ا and ة/ه, status, late, days in Cairo, governorate, pages; counts and `newestId`; a deleted customer; 403 without `orders.read`; the search text is not in the logs
-- [ ] T043 [P] [US3] Write failing tests in `API_TESTS/Orders/OrderChangeTests.cs`: every status with its history, the admin's name and stock; returns with and without restocking, also for an archived or deleted product and an erased order; the delivery quote and `PRICE_CHANGED` when it no longer fits; a governorate that is switched off; after a corrected recipient the search finds the new name and no longer the old one; an old `version`; her cancelling against an admin confirming; every admin error of plan.md, Contracts; tags; permissions of each role. Add the write routes to `API_TESTS/Auditing/WriteRoutesTests.cs` with entries free of personal data, and `/orders/search` to its exceptions
+- [X] T041 [P] [US3] Add failing unit tests to `D_TESTS/Orders/OrderTests.cs`: the returns table of plan.md, a line returned once, amounts with an unchanged fee, 0 when all is back; correcting the delivery until Shipped, the same governorate keeps the fee, another one changes fee, total and amount, history names the fields only, `SearchName` follows the new recipient
+- [X] T042 [P] [US3] Write failing tests in `API_TESTS/Orders/OrderSearchTests.cs`: number with and without `DK-`, phone in every form of 010, the customer's and the recipient's name with أ/ا and ة/ه, status, late, days in Cairo, governorate, pages; counts and `newestId`; a deleted customer; 403 without `orders.read`; the search text is not in the logs
+- [X] T043 [P] [US3] Write failing tests in `API_TESTS/Orders/OrderChangeTests.cs`: every status with its history, the admin's name and stock; returns with and without restocking, also for an archived or deleted product and an erased order; the delivery quote and `PRICE_CHANGED` when it no longer fits; a governorate that is switched off; after a corrected recipient the search finds the new name and no longer the old one; an old `version`; her cancelling against an admin confirming; every admin error of plan.md, Contracts; tags; permissions of each role. Add the write routes to `API_TESTS/Auditing/WriteRoutesTests.cs` with entries free of personal data, and `/orders/search` to its exceptions
 
 ### Implementation
 
-- [ ] T044 [US3] Implement `ReturnLines` and `CorrectDelivery` (which builds `SearchName` again) in `D/Orders/Order.cs` (T041)
-- [ ] T045 [US3] Implement `SearchOrders.cs`, `CountOrders.cs` and `GetOrder.cs` in `APP/Orders/Admin/` and `OrdersEndpoints.cs` in `API/Endpoints/Admin/` (T042)
-- [ ] T046 [US3] Implement `ChangeOrderStatus.cs` and `ReturnOrderLines.cs` in `APP/Orders/Admin/` with their routes, on `IOrderLocks` and `StockChanges` (T043, after T044, T045)
-- [ ] T047 [US3] Implement `QuoteDelivery.cs`, `CorrectDelivery.cs` and `UpdateOrderNote.cs` in `APP/Orders/Admin/` with their routes; run `gen:api` (T043, after T046)
+- [X] T044 [US3] Implement `ReturnLines` and `CorrectDelivery` (which builds `SearchName` again) in `D/Orders/Order.cs` (T041)
+- [X] T045 [US3] Implement `SearchOrders.cs`, `CountOrders.cs` and `GetOrder.cs` in `APP/Orders/Admin/` and `OrdersEndpoints.cs` in `API/Endpoints/Admin/` (T042)
+- [X] T046 [US3] Implement `ChangeOrderStatus.cs` and `ReturnOrderLines.cs` in `APP/Orders/Admin/` with their routes, on `IOrderLocks` and `StockChanges` (T043, after T044, T045)
+- [X] T047 [US3] Implement `QuoteDelivery.cs`, `CorrectDelivery.cs` and `UpdateOrderNote.cs` in `APP/Orders/Admin/` with their routes; run `gen:api` (T043, after T046)
 
 **Checkpoint**: staff can do everything over the API; the audit log names no customer.
 

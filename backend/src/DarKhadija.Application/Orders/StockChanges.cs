@@ -1,6 +1,8 @@
+using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Catalog.Products;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Orders;
+using Microsoft.EntityFrameworkCore;
 
 namespace DarKhadija.Application.Orders;
 
@@ -11,17 +13,24 @@ namespace DarKhadija.Application.Orders;
 internal static class StockChanges
 {
     /// <summary>Takes the pieces of a new order, whose quote was made from the same held variants.</summary>
-    /// <param name="held">The variants of the order, locked until the transaction ends (<see cref="Abstractions.IVariantLock"/>).</param>
+    /// <param name="held">The variants of the order, locked until the transaction ends (<see cref="IVariantLock"/>).</param>
     /// <param name="lowStockThreshold">The shop's setting.</param>
     public static IReadOnlyCollection<string> Take(Order order, IEnumerable<ProductVariant> held, int lowStockThreshold) =>
         Move(order, order.Items, item => -item.Quantity, StockReason.Order, adminUserId: null, held, lowStockThreshold);
 
-    /// <summary>Puts pieces back: every line of a cancelled order, or the returned lines that can be sold again.</summary>
+    /// <summary>
+    /// Puts pieces back: every line of a cancelled order, or the returned lines that can be sold again. Also when the
+    /// product was archived or deleted since. The caller holds the order.
+    /// </summary>
     /// <param name="adminUserId">Null when she cancelled it herself.</param>
-    public static IReadOnlyCollection<string> PutBack(
-        Order order, IEnumerable<OrderItem> items, StockReason reason, int? adminUserId, IEnumerable<ProductVariant> held,
-        int lowStockThreshold) =>
-        Move(order, items, item => item.Quantity, reason, adminUserId, held, lowStockThreshold);
+    public static async Task<IReadOnlyCollection<string>> PutBackAsync(
+        IAppDbContext db, IVariantLock variants, Order order, IReadOnlyCollection<OrderItem> items, StockReason reason, int? adminUserId,
+        CancellationToken cancellationToken)
+    {
+        var threshold = await db.SiteSettings.Select(settings => settings.LowStockThreshold).SingleAsync(cancellationToken);
+        var held = await variants.LockAsync([.. items.Select(item => item.VariantId)], cancellationToken);
+        return Move(order, items, item => item.Quantity, reason, adminUserId, held, threshold);
+    }
 
     private static HashSet<string> Move(
         Order order, IEnumerable<OrderItem> items, Func<OrderItem, int> change, StockReason reason, int? adminUserId,

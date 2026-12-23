@@ -89,7 +89,7 @@ Every answer is `no-store`.
 | GET/POST | /me/addresses?lang= | (010) at most 10; the default first, then the newest; each has `governorate`, its name in one language, and `deliverable`, false once it is switched off. POST and every call below answer with the whole list, because a change can move the default |
 | PUT/DELETE | /me/addresses/{id} | (010) PUT replaces the whole address and needs an active governorate, also when it stays the same; deleting the default makes the newest other one the default |
 | POST | /me/addresses/{id}/default | (010) make it the default |
-| GET | /me/orders?page&lang= | (011) `{ orderNumber, status, placedAt, total, itemsCount, images[] }`, newest first, 10 a page |
+| GET | /me/orders?page | (011) `{ orderNumber, status, placedAt, total, itemsCount, images[] }`, newest first, 10 a page |
 | GET | /me/orders/{orderNumber} | (011) items, delivery, totals, `amountToCollect`, `timeline[{ status, at }]`, `canCancel` |
 | POST | /me/orders/{orderNumber}/cancel | (011) `{ reason }`, only while Pending → the order |
 | GET | /me/reviews | own reviews and their status |

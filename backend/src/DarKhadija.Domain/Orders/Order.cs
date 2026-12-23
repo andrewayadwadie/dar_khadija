@@ -2,6 +2,7 @@ using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Search;
+using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.Shopping;
 using DarKhadija.Domain.ValueObjects;
 
@@ -12,6 +13,13 @@ namespace DarKhadija.Domain.Orders;
 /// <param name="Note">What she wants the shop to know.</param>
 /// <param name="Locale">The language she ordered in.</param>
 public sealed record OrderRequest(string Number, Guid IdempotencyKey, string? Note, Language Locale);
+
+/// <summary>A line that came back.</summary>
+/// <param name="Restock">Its pieces can be sold again.</param>
+public sealed record ReturnedLine(int ItemId, bool Restock);
+
+/// <summary>What the order would cost with this delivery.</summary>
+public sealed record DeliveryQuote(decimal ShippingFee, decimal Total);
 
 /// <summary>
 /// A cash-on-delivery order (011). It owns its statuses, its amounts and its history; stock is moved by the use case.
@@ -224,18 +232,194 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
         return Result.Success();
     }
 
+    /// <summary>
+    /// Takes whole lines back from a parcel that was sent, all of them or none (FR-007a). This is the only way to
+    /// <see cref="OrderStatus.Returned"/>. The caller puts the pieces that can be sold again back into stock.
+    /// </summary>
+    /// <param name="note">For the staff.</param>
+    public Result ReturnLines(IReadOnlyCollection<ReturnedLine> lines, OrderActor actor, DateTime now, string? note = null)
+    {
+        ArgumentNullException.ThrowIfNull(lines);
+        ArgumentNullException.ThrowIfNull(actor);
+        if (lines.Count == 0 || lines.DistinctBy(line => line.ItemId).Count() < lines.Count)
+        {
+            return OrderErrors.Invalid("lines", "Pick at least one line, each of them once.");
+        }
+
+        if (Status is not (OrderStatus.Shipped or OrderStatus.Delivered))
+        {
+            return OrderErrors.StatusInvalid;
+        }
+
+        var noted = OrderNote.Create("note", note, OrderHistoryEntry.MaxNoteLength);
+        if (noted.IsFailure)
+        {
+            return noted.Error;
+        }
+
+        var held = _items.Where(item => item.ReturnedAt is null).ToDictionary(item => item.Id);
+        if (!lines.All(line => held.ContainsKey(line.ItemId)))
+        {
+            return OrderErrors.LineNotReturnable;
+        }
+
+        foreach (var line in lines)
+        {
+            var item = held[line.ItemId];
+            item.Return(line.Restock, now);
+            AmountToCollect -= item.LineTotal;
+        }
+
+        var from = Status;
+        if (lines.Count == held.Count)
+        {
+            Status = OrderStatus.Returned;
+            ReturnedAt = now;
+            AmountToCollect = 0; // Nor does she pay for the delivery.
+        }
+        else if (from is OrderStatus.Shipped)
+        {
+            Status = OrderStatus.Delivered; // She kept the rest.
+            DeliveredAt = now;
+        }
+
+        Record(OrderEventKind.LinesReturned, from, actor, noted.Value, now);
+        return Result.Success();
+    }
+
+    /// <summary>Until the parcel leaves (FR-009a).</summary>
+    public bool CanCorrectDelivery => Status is OrderStatus.Pending or OrderStatus.Confirmed or OrderStatus.Preparing;
+
+    /// <summary>
+    /// What the order costs when it goes to this governorate. The order's own one keeps its fee, also when the shop
+    /// no longer delivers there; another one gets today's.
+    /// </summary>
+    /// <param name="freeShippingThreshold">The shop's setting.</param>
+    public Result<DeliveryQuote> QuoteDelivery(Governorate governorate, Money? freeShippingThreshold)
+    {
+        ArgumentNullException.ThrowIfNull(governorate);
+        if (!CanCorrectDelivery)
+        {
+            return OrderErrors.DeliveryLocked;
+        }
+
+        if (governorate.Id == GovernorateId)
+        {
+            return new DeliveryQuote(ShippingFee, Total);
+        }
+
+        var fee = governorate.ShippingFor(Money.Create(Subtotal).Value, freeShippingThreshold);
+        return fee.IsFailure ? fee.Error : new DeliveryQuote(fee.Value.Amount, Subtotal + fee.Value.Amount);
+    }
+
+    /// <summary>
+    /// Replaces who gets the parcel and where, with a new fee for another governorate (FR-009a). History names the
+    /// fields that changed. The most that is paid on delivery is not checked again: she has ordered already.
+    /// </summary>
+    /// <param name="governorate">The one of <paramref name="delivery"/>.</param>
+    /// <param name="freeShippingThreshold">The shop's setting.</param>
+    /// <param name="seenTotal">What the admin was shown before saving.</param>
+    public Result CorrectDelivery(
+        DeliveryDetails delivery, Customer customer, Governorate governorate, Money? freeShippingThreshold, decimal seenTotal,
+        OrderActor actor, DateTime now)
+    {
+        ArgumentNullException.ThrowIfNull(delivery);
+        ArgumentNullException.ThrowIfNull(customer);
+        ArgumentNullException.ThrowIfNull(actor);
+        var quote = QuoteDelivery(governorate, freeShippingThreshold);
+        if (quote.IsFailure)
+        {
+            return quote.Error;
+        }
+
+        if (quote.Value.Total != seenTotal)
+        {
+            return OrderErrors.PriceChanged;
+        }
+
+        var changed = ChangedFields(delivery);
+        if (changed.Count == 0)
+        {
+            return Result.Success();
+        }
+
+        DeliverTo(delivery, customer);
+        ShippingFee = quote.Value.ShippingFee;
+        Total = quote.Value.Total;
+        AmountToCollect = Total; // Nothing can have come back yet.
+        Record(OrderEventKind.DeliveryCorrected, Status, actor, note: null, now, string.Join(',', changed));
+        return Result.Success();
+    }
+
+    /// <summary>What the staff tell each other about the order, at any time. She never sees it.</summary>
+    /// <param name="note">Replaces the one there was; empty takes it away.</param>
+    public Result KeepAdminNote(string? note)
+    {
+        var kept = OrderNote.Create("note", note, MaxAdminNoteLength);
+        if (kept.IsFailure)
+        {
+            return kept.Error;
+        }
+
+        AdminNote = kept.Value;
+        return Result.Success();
+    }
+
     /// <summary>Waiting for the shop's answer for too long (FR-009b).</summary>
-    public bool IsLate(DateTime now) => Status is OrderStatus.Pending && PlacedAt < OrderPolicy.LateBefore(now);
+    public bool IsLate(DateTime now) => OrderPolicy.IsLate(Status, PlacedAt, now);
+
+    /// <summary>Refused when the order changed since <paramref name="version"/> was read.</summary>
+    public Result CheckVersion(IReadOnlyList<byte> version) =>
+        version.SequenceEqual(RowVersion) ? Result.Success() : OrderErrors.OldVersion;
+
+    /// <summary>
+    /// Empties everything about her once she deletes her account (FR-014). What was sold, for how much and to which
+    /// governorate stays.
+    /// </summary>
+    /// <remarks>Load the whole history first: names and numbers end up in its notes.</remarks>
+    public Result Erase(DateTime now)
+    {
+        if (OrderPolicy.OpenStatuses.Contains(Status))
+        {
+            return OrderErrors.Open;
+        }
+
+        RecipientName = null;
+        RecipientPhone = null;
+        City = null;
+        Area = null;
+        Street = null;
+        Building = null;
+        Floor = null;
+        Apartment = null;
+        Landmark = null;
+        ExtraPhone = null;
+        SearchName = null;
+        CustomerNote = null;
+        AdminNote = null;
+        _history.ForEach(entry => entry.EraseNote());
+        ErasedAt = now;
+        return Result.Success();
+    }
 
     private void DeliverTo(DeliveryDetails delivery, Customer customer)
     {
         ArgumentNullException.ThrowIfNull(delivery);
         var address = delivery.Address;
+        if (RecipientName != delivery.RecipientName || RecipientPhone != delivery.RecipientPhone)
+        {
+            // Compared only for a new recipient: she may have changed her own name since the order.
+            HasOtherRecipient = delivery.HasOtherRecipient;
+        }
+
         RecipientName = delivery.RecipientName;
         RecipientPhone = delivery.RecipientPhone;
-        HasOtherRecipient = delivery.HasOtherRecipient;
+        if (GovernorateId != address.GovernorateId)
+        {
+            GovernorateName = delivery.GovernorateName;
+        }
+
         GovernorateId = address.GovernorateId;
-        GovernorateName = delivery.GovernorateName;
         City = address.City;
         Area = address.Area;
         Street = address.Street;
@@ -247,6 +431,27 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
         SearchName = SearchNameOf(delivery.RecipientName, customer.FullName);
     }
 
+    /// <summary>Under the names the API has for them. The dashboard shows them in its own words.</summary>
+    private List<string> ChangedFields(DeliveryDetails delivery)
+    {
+        var address = delivery.Address;
+        (string Name, bool IsChanged)[] fields =
+        [
+            ("recipientName", RecipientName != delivery.RecipientName),
+            ("recipientPhone", RecipientPhone != delivery.RecipientPhone),
+            ("governorateId", GovernorateId != address.GovernorateId),
+            ("city", City != address.City),
+            ("area", Area != address.Area),
+            ("street", Street != address.Street),
+            ("building", Building != address.Building),
+            ("floor", Floor != address.Floor),
+            ("apartment", Apartment != address.Apartment),
+            ("landmark", Landmark != address.Landmark),
+            ("extraPhone", ExtraPhone != address.ExtraPhone),
+        ];
+        return [.. fields.Where(field => field.IsChanged).Select(field => field.Name)];
+    }
+
     /// <summary>Folding can make a name longer, and one that does not fit is still found by its beginning.</summary>
     private static string SearchNameOf(params string?[] names)
     {
@@ -254,6 +459,7 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
         return folded.Length > MaxSearchNameLength ? folded[..MaxSearchNameLength] : folded;
     }
 
-    private void Record(OrderEventKind kind, OrderStatus? from, OrderActor actor, string? note, DateTime now) =>
-        _history.Add(new OrderHistoryEntry(kind, from, Status, actor, note, now));
+    private void Record(
+        OrderEventKind kind, OrderStatus? from, OrderActor actor, string? note, DateTime now, string? changedFields = null) =>
+        _history.Add(new OrderHistoryEntry(kind, from, Status, actor, note, now, changedFields));
 }

@@ -15,7 +15,8 @@ public sealed class OrderHistoryEntry : Entity<int>
     }
 
     internal OrderHistoryEntry(
-        OrderEventKind kind, OrderStatus? fromStatus, OrderStatus toStatus, OrderActor actor, string? note, DateTime createdAt)
+        OrderEventKind kind, OrderStatus? fromStatus, OrderStatus toStatus, OrderActor actor, string? note, DateTime createdAt,
+        string? changedFields = null)
     {
         Kind = kind;
         FromStatus = fromStatus;
@@ -24,6 +25,7 @@ public sealed class OrderHistoryEntry : Entity<int>
         AdminUserId = actor.AdminUserId;
         Note = note;
         CreatedAt = createdAt;
+        ChangedFields = changedFields;
     }
 
     public int OrderId { get; private set; }
@@ -39,11 +41,13 @@ public sealed class OrderHistoryEntry : Entity<int>
 
     public int? AdminUserId { get; private set; }
 
-    /// <summary>Which delivery fields were corrected, never what they said.</summary>
+    /// <summary>Which delivery fields were corrected, with commas in between, never what they said.</summary>
     public string? ChangedFields { get; private set; }
 
     /// <summary>For the staff. Erased with her account, since names and numbers end up here.</summary>
     public string? Note { get; private set; }
 
     public DateTime CreatedAt { get; private set; }
+
+    internal void EraseNote() => Note = null;
 }

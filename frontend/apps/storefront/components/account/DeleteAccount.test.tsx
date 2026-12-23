@@ -77,6 +77,30 @@ it("says why no code was sent", async () => {
   expect(await screen.findByText(/Try again in 25 minutes/)).toBeInTheDocument();
 });
 
+it("deletes nothing while an order is open, and leads to it", async () => {
+  page.refuse(409, { code: "ORDER_OPEN" });
+  page.open(<DeleteAccount locale="en" phone={mona.phone} />);
+  await press("Delete account");
+  await press("Send the code");
+  expect(await screen.findByText(/You still have an open order/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "My orders" })).toHaveAttribute(
+    "href",
+    "/en/account/orders",
+  );
+  expect(screen.queryByRole("textbox")).toBeNull();
+});
+
+it("says the same when she ordered after the code was sent", async () => {
+  page.open(<DeleteAccount locale="en" phone={mona.phone} />);
+  await sendCode();
+  page.refuse(409, { code: "ORDER_OPEN" });
+  typeCode("482913");
+  await press(last);
+  expect(await screen.findByText(/You still have an open order/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "My orders" })).toBeInTheDocument();
+  expect(leaveAccount).not.toHaveBeenCalled();
+});
+
 it("lets her stop at the code, and forgets it", async () => {
   page.open(<DeleteAccount locale="en" phone={mona.phone} />);
   await sendCode();

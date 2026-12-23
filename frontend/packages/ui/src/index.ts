@@ -64,6 +64,7 @@ export {
   useSocialName,
 } from "./components/SocialIcon";
 export { SuccessMark } from "./components/SuccessMark";
+export { Timeline, type TimelineProps, type TimelineStep } from "./components/Timeline";
 export { Switch, type SwitchProps } from "./components/Switch";
 export {
   STICKY_BAR_SPACE,

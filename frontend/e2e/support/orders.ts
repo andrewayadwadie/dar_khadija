@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { type Browser, type BrowserContext, expect } from "@playwright/test";
 import type { components } from "../../packages/api-client/src/schema";
 import { api, makeCategory, makeProduct, read } from "./catalog";
@@ -92,6 +93,36 @@ export async function saveAddress(context: BrowserContext, label: string, govern
     data: { governorateId, city: "مدينة نصر", street: "شارع الطيران", building: "12", label },
   });
   expect(saved.ok(), await saved.text()).toBe(true);
+}
+
+/** Orders what is in this browser's bag to her default address, without the screens. Gives the order's number back. */
+export async function orderBag(context: BrowserContext) {
+  const { request } = context;
+  const addresses = (await (
+    await request.get(`${storefront}/api/v1/me/addresses`)
+  ).json()) as components["schemas"]["AddressView"][];
+  const address = addresses.find(({ isDefault }) => isDefault);
+  if (!address) throw new Error("She has no address");
+  const { lines, shipping, total } = (await (
+    await request.get(`${storefront}/api/v1/checkout?governorateId=${address.governorateId}`)
+  ).json()) as components["schemas"]["CheckoutView"];
+  const placed = await request.post(`${storefront}/api/v1/checkout/place-order?lang=ar`, {
+    data: {
+      addressId: address.id,
+      seen: {
+        lines: lines.map(({ variantId, quantity, unitPrice }) => ({
+          variantId,
+          quantity,
+          unitPrice,
+        })),
+        shippingFee: shipping?.fee,
+        total,
+      },
+      idempotencyKey: randomUUID(),
+    },
+  });
+  expect(placed.status(), await placed.text()).toBe(201);
+  return ((await placed.json()) as components["schemas"]["PlacedOrder"]).orderNumber;
 }
 
 /** Her order as the shop shows it to her. */

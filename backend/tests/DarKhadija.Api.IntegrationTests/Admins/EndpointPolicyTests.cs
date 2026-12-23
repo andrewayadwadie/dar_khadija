@@ -97,6 +97,14 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["POST /search-synonyms"] = ManagerUp,
         ["PUT /search-synonyms/{id:int}"] = ManagerUp,
         ["DELETE /search-synonyms/{id:int}"] = ManagerUp,
+        ["POST /orders/search"] = SignedIn, // Everyone in the dashboard works with orders (011).
+        ["GET /orders/counts"] = SignedIn,
+        ["GET /orders/{id:int}"] = SignedIn,
+        ["GET /orders/{id:int}/delivery-quote"] = SignedIn,
+        ["PATCH /orders/{id:int}/status"] = SignedIn,
+        ["POST /orders/{id:int}/returns"] = SignedIn,
+        ["PUT /orders/{id:int}/delivery"] = SignedIn,
+        ["PUT /orders/{id:int}/note"] = SignedIn,
     };
 
     [Fact]

@@ -24,7 +24,12 @@ export function AccountFrame({ locale, children }: { locale: Locale; children: R
     <CustomerApi locale={locale}>
       <AccountNav
         label={t("label")}
-        links={links.map((link) => ({ ...link, active: link.href === pathname }))}
+        links={links.map((link) => ({
+          ...link,
+          // One of her orders has an address below the list, and no link of its own.
+          active:
+            link.href === pathname || (link.href !== home && pathname.startsWith(`${link.href}/`)),
+        }))}
       >
         <LogoutButton locale={locale} />
       </AccountNav>

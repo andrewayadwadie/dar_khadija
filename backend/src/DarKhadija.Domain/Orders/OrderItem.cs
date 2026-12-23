@@ -65,4 +65,10 @@ public sealed class OrderItem : Entity<int>
 
     /// <summary>Whether its pieces went back into stock when it was returned.</summary>
     public bool Restocked { get; private set; }
+
+    internal void Return(bool restock, DateTime now)
+    {
+        ReturnedAt = now;
+        Restocked = restock;
+    }
 }

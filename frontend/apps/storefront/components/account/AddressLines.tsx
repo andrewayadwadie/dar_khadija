@@ -3,8 +3,9 @@ import { useTranslations } from "next-intl";
 import { Fragment } from "react";
 import type { Address } from "@/lib/auth/useAddresses";
 
-type Parts = Pick<Address, "street" | "building" | "city" | "governorate"> &
-  Partial<Pick<Address, "floor" | "apartment" | "area" | "landmark" | "extraPhone">>;
+type Optional =
+  "street" | "building" | "city" | "floor" | "apartment" | "area" | "landmark" | "extraPhone";
+type Parts = Pick<Address, "governorate"> & { [Part in Optional]?: string | null };
 
 /** Where an address is, line by line. */
 export function AddressLines({ address }: { address: Parts }) {
@@ -16,7 +17,7 @@ export function AddressLines({ address }: { address: Parts }) {
       <Line
         parts={[
           address.street,
-          t("building", { value: building }),
+          building && t("building", { value: building }),
           floor && t("floor", { value: floor }),
           apartment && t("apartment", { value: apartment }),
         ]}

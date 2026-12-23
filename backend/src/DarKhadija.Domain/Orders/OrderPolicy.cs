@@ -15,6 +15,9 @@ public static class OrderPolicy
     /// <summary>A pending order placed before this is late.</summary>
     public static DateTime LateBefore(DateTime now) => now - LateAfter;
 
+    public static bool IsLate(OrderStatus status, DateTime placedAt, DateTime now) =>
+        status is OrderStatus.Pending && placedAt < LateBefore(now);
+
     /// <summary>Whether she may place another order (FR-011a).</summary>
     /// <param name="open">Her orders in one of the <see cref="OpenStatuses"/>.</param>
     /// <param name="most">The Owner's setting.</param>

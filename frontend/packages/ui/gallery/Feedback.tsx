@@ -10,6 +10,7 @@ import {
   Popover,
   Skeleton,
   SuccessMark,
+  Timeline,
   Toast,
 } from "../src";
 import { Example, Group, useSample } from "./Example";
@@ -36,6 +37,10 @@ export function Feedback() {
       </Example>
       <Example name="SuccessMark">
         <SuccessMark />
+      </Example>
+      <Example name="Timeline" className="grid gap-8 sm:grid-cols-2">
+        <Timeline label={text.timeline.label} steps={text.timeline.steps} />
+        <Timeline label={text.timeline.stoppedLabel} steps={text.timeline.stopped} stopped />
       </Example>
       <Example name="Toast">
         <Button variant="outline" onClick={() => setOpen("toast")}>

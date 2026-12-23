@@ -1,6 +1,10 @@
+using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.Shopping;
 using DarKhadija.Domain.ValueObjects;
+using static DarKhadija.Domain.Tests.Catalog.ProductTests;
 using static DarKhadija.Domain.Tests.Orders.OrderSamples;
 
 namespace DarKhadija.Domain.Tests.Orders;
@@ -232,6 +236,265 @@ public sealed class OrderTests
 
         Assert.Equal(another ? null : "TOO_MANY_OPEN_ORDERS", checkedLimit.IsSuccess ? null : checkedLimit.Error.Code);
         Assert.Equal([OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Shipped], OrderPolicy.OpenStatuses);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Pending)]
+    [InlineData(OrderStatus.Confirmed)]
+    [InlineData(OrderStatus.Preparing)]
+    [InlineData(OrderStatus.Shipped)]
+    public void An_open_order_is_not_erased(OrderStatus open)
+    {
+        var order = In(open);
+
+        Assert.Equal("ORDER_OPEN", order.Erase(Noon.AddDays(1)).Error.Code);
+        Assert.Equal((null, "منى أحمد"), (order.ErasedAt, order.RecipientName));
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Delivered)]
+    [InlineData(OrderStatus.Cancelled)]
+    public void Erasing_keeps_what_was_sold_and_where_it_went(OrderStatus closed)
+    {
+        var order = Placed(note: "الاتصال قبل الوصول");
+        OrderStatus[] steps = closed is OrderStatus.Cancelled
+            ? [closed]
+            : [OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Shipped, closed];
+        Assert.All(steps, step => Assert.True(order.ChangeStatus(step, Admin, Noon, CancelReason.NoAnswer, "ردت سارة").IsSuccess));
+
+        Assert.True(order.Erase(Noon.AddDays(1)).IsSuccess);
+
+        Assert.Equal(Noon.AddDays(1), order.ErasedAt);
+        Assert.Equal((null, null, null, null, null), (order.RecipientName, order.RecipientPhone, order.SearchName, order.CustomerNote, order.AdminNote));
+        Assert.Equal((null, null, null, null), (order.City, order.Area, order.Street, order.Building));
+        Assert.Equal((null, null, null, null), (order.Floor, order.Apartment, order.Landmark, order.ExtraPhone));
+        Assert.All(order.History, entry => Assert.Null(entry.Note));
+        Assert.Equal((closed, 1399m, 1459m, 2, "Giza"), (order.Status, order.Subtotal, order.Total, order.Items.Count, order.GovernorateName.En));
+        Assert.Equal(steps.Length + 1, order.History.Count);
+    }
+
+    /// <summary>An order whose lines have ids: 1 is the dress for 1200, 2 the two scarves for 199.</summary>
+    private static Order Sent(OrderStatus status)
+    {
+        var order = In(status);
+        WithId(order.Items.Single(item => item.VariantId == Dress), 1);
+        WithId(order.Items.Single(item => item.VariantId == Scarf), 2);
+        return order;
+    }
+
+    private static Result Return(Order order, params int[] items) =>
+        order.ReturnLines([.. items.Select(item => new ReturnedLine(item, Restock: item == 1))], Admin, Noon.AddDays(2), "العلبة مفتوحة");
+
+    [Theory] // plan.md, Statuses and returns. The fee of 60 never changes.
+    [InlineData(OrderStatus.Shipped, new[] { 1 }, OrderStatus.Delivered, 259)]
+    [InlineData(OrderStatus.Shipped, new[] { 2 }, OrderStatus.Delivered, 1260)]
+    [InlineData(OrderStatus.Shipped, new[] { 1, 2 }, OrderStatus.Returned, 0)]
+    [InlineData(OrderStatus.Delivered, new[] { 1 }, OrderStatus.Delivered, 259)]
+    [InlineData(OrderStatus.Delivered, new[] { 2, 1 }, OrderStatus.Returned, 0)]
+    public void Returning_lines_moves_the_order_and_lowers_what_is_collected(
+        OrderStatus before, int[] lines, OrderStatus after, int amountToCollect)
+    {
+        var order = Sent(before);
+        var steps = order.History.Count;
+
+        Assert.True(Return(order, lines).IsSuccess);
+
+        Assert.Equal((after, (decimal)amountToCollect), (order.Status, order.AmountToCollect));
+        Assert.Equal((1399m, 60m, 1459m), (order.Subtotal, order.ShippingFee, order.Total));
+        Assert.All(order.Items, item => Assert.Equal(lines.Contains(item.Id) ? Noon.AddDays(2) : null, item.ReturnedAt));
+        Assert.All(order.Items, item => Assert.Equal(item.Id == 1 && lines.Contains(1), item.Restocked));
+        Assert.Equal(after is OrderStatus.Returned ? Noon.AddDays(2) : null, order.ReturnedAt);
+        Assert.Equal(
+            (before, after) switch
+            {
+                (OrderStatus.Shipped, OrderStatus.Delivered) => Noon.AddDays(2), // The courier brought back only a part.
+                (OrderStatus.Shipped, _) => null, // It never reached her.
+                _ => Noon.AddHours(4),
+            },
+            order.DeliveredAt);
+
+        var entry = order.History[^1];
+        Assert.Equal(steps + 1, order.History.Count);
+        Assert.Equal(
+            (OrderEventKind.LinesReturned, before, after, 7, "العلبة مفتوحة"),
+            (entry.Kind, entry.FromStatus, entry.ToStatus, entry.AdminUserId, entry.Note));
+    }
+
+    [Fact]
+    public void The_last_lines_make_a_delivered_order_returned()
+    {
+        var order = Sent(OrderStatus.Shipped);
+
+        Assert.True(Return(order, 2).IsSuccess);
+        Assert.Equal((OrderStatus.Delivered, 1260m), (order.Status, order.AmountToCollect));
+
+        Assert.True(Return(order, 1).IsSuccess);
+        Assert.Equal((OrderStatus.Returned, 0m), (order.Status, order.AmountToCollect));
+    }
+
+    [Fact]
+    public void A_line_comes_back_once_and_only_from_its_own_order()
+    {
+        var order = Sent(OrderStatus.Delivered);
+        Assert.True(Return(order, 1).IsSuccess);
+
+        // One line that cannot come back refuses them all.
+        Assert.Equal("ORDER_LINE_NOT_RETURNABLE", Return(order, 2, 1).Error.Code);
+        Assert.Equal("ORDER_LINE_NOT_RETURNABLE", Return(order, 2, 99).Error.Code);
+        Assert.Equal(["lines"], Return(order).Error.Fields!.Keys);
+        Assert.Equal(["lines"], Return(order, 2, 2).Error.Fields!.Keys);
+        Assert.Equal((OrderStatus.Delivered, 259m, null), (order.Status, order.AmountToCollect, order.Items.Single(item => item.Id == 2).ReturnedAt));
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Pending)]
+    [InlineData(OrderStatus.Confirmed)]
+    [InlineData(OrderStatus.Preparing)]
+    [InlineData(OrderStatus.Cancelled)]
+    public void Nothing_comes_back_that_was_not_sent(OrderStatus status) =>
+        Assert.Equal("ORDER_STATUS_INVALID", Return(Sent(status), 1).Error.Code);
+
+    [Fact]
+    public void A_line_still_comes_back_after_she_deleted_her_account()
+    {
+        var order = Sent(OrderStatus.Delivered);
+        Assert.True(order.Erase(Noon.AddDays(1)).IsSuccess);
+
+        Assert.True(Return(order, 1).IsSuccess);
+
+        Assert.Equal((259m, null, "العلبة مفتوحة"), (order.AmountToCollect, order.RecipientName, order.History[^1].Note));
+    }
+
+    private static Governorate Area(int id, decimal fee = 60, bool isActive = true)
+    {
+        var governorate = WithId(new Governorate(LocalizedText.Create($"محافظة {id}", $"Governorate {id}", 50).Value, id), id);
+        Assert.True(governorate.Change(Egp(fee), 1, 3, isActive).IsSuccess);
+        return governorate;
+    }
+
+    private static DeliveryDetails To(
+        int governorateId, string name = "منى أحمد", string phone = "01012345678", string street = "شارع التحرير", string? floor = "3") =>
+        DeliveryDetails.Create(
+            name, phone, Mona(),
+            AddressDetails.Create(null, governorateId, "الجيزة", "الدقي", street, "12", floor, "5", "بجوار المسجد", "01198765432").Value,
+            LocalizedText.Create($"محافظة {governorateId}", $"Governorate {governorateId}", 50).Value).Value;
+
+    [Fact]
+    public void Another_governorate_changes_the_fee_the_total_and_the_amount()
+    {
+        var order = In(OrderStatus.Preparing);
+
+        var quoted = order.QuoteDelivery(Area(5, fee: 85), Egp(5000)).Value;
+        Assert.Equal((85m, 1484m), (quoted.ShippingFee, quoted.Total));
+        Assert.True(order.CorrectDelivery(To(5), Mona(), Area(5, fee: 85), Egp(5000), 1484, Admin, Noon).IsSuccess);
+
+        Assert.Equal((1399m, 85m, 1484m, 1484m), (order.Subtotal, order.ShippingFee, order.Total, order.AmountToCollect));
+        Assert.Equal((5, "Governorate 5"), (order.GovernorateId, order.GovernorateName.En));
+
+        // Today's threshold decides, not the one of the day she ordered.
+        Assert.Equal((0m, 1399m), (order.QuoteDelivery(Area(6), Egp(1399)).Value.ShippingFee, order.QuoteDelivery(Area(6), Egp(1399)).Value.Total));
+    }
+
+    [Fact]
+    public void The_same_governorate_keeps_its_fee_and_name_also_when_it_was_switched_off()
+    {
+        var order = In(OrderStatus.Confirmed);
+        var now = Area(2, fee: 200, isActive: false);
+
+        Assert.Equal((60m, 1459m), (order.QuoteDelivery(now, Egp(100)).Value.ShippingFee, order.QuoteDelivery(now, Egp(100)).Value.Total));
+        Assert.True(order.CorrectDelivery(To(2, street: "شارع مصدق"), Mona(), now, Egp(100), 1459, Admin, Noon).IsSuccess);
+
+        Assert.Equal((60m, 1459m, "شارع مصدق", "Giza"), (order.ShippingFee, order.Total, order.Street, order.GovernorateName.En));
+    }
+
+    [Fact]
+    public void A_correction_is_refused_when_the_total_is_not_the_one_shown_or_the_governorate_is_not_served()
+    {
+        var order = In(OrderStatus.Pending);
+
+        Assert.Equal("PRICE_CHANGED", order.CorrectDelivery(To(5), Mona(), Area(5, fee: 85), null, 1459, Admin, Noon).Error.Code);
+        Assert.Equal("GOVERNORATE_NOT_SERVED", order.QuoteDelivery(Area(5, isActive: false), null).Error.Code);
+        Assert.Equal("GOVERNORATE_NOT_SERVED", order.CorrectDelivery(To(5), Mona(), Area(5, isActive: false), null, 1459, Admin, Noon).Error.Code);
+        Assert.Equal((2, 60m, 1459m), (order.GovernorateId, order.ShippingFee, order.Total));
+        Assert.Single(order.History);
+    }
+
+    [Theory]
+    [InlineData(OrderStatus.Pending, true)]
+    [InlineData(OrderStatus.Confirmed, true)]
+    [InlineData(OrderStatus.Preparing, true)]
+    [InlineData(OrderStatus.Shipped, false)]
+    [InlineData(OrderStatus.Delivered, false)]
+    [InlineData(OrderStatus.Cancelled, false)]
+    public void The_delivery_is_corrected_until_the_parcel_leaves(OrderStatus status, bool allowed)
+    {
+        var order = In(status);
+
+        Assert.Equal(allowed, order.CanCorrectDelivery);
+        foreach (var answer in new Result[]
+                 {
+                     order.QuoteDelivery(Area(2), null),
+                     order.CorrectDelivery(To(2, street: "شارع مصدق"), Mona(), Area(2), null, 1459, Admin, Noon),
+                 })
+        {
+            Assert.Equal(allowed ? null : "ORDER_DELIVERY_LOCKED", answer.IsSuccess ? null : answer.Error.Code);
+        }
+    }
+
+    [Fact]
+    public void History_says_which_fields_were_corrected_and_never_what_they_said()
+    {
+        var order = In(OrderStatus.Confirmed);
+
+        Assert.True(order.CorrectDelivery(
+            To(5, "هبة إبراهيم", "01155555555", "شارع مصدق", floor: null), Mona(), Area(5), null, 1459, Admin, Noon.AddDays(1)).IsSuccess);
+
+        var entry = order.History[^1];
+        Assert.Equal(
+            (OrderEventKind.DeliveryCorrected, OrderStatus.Confirmed, OrderStatus.Confirmed, 7, Noon.AddDays(1), null),
+            (entry.Kind, entry.FromStatus, entry.ToStatus, entry.AdminUserId, entry.CreatedAt, entry.Note));
+        Assert.Equal("recipientName,recipientPhone,governorateId,street,floor", entry.ChangedFields);
+        Assert.Equal((true, "+201155555555", null), (order.HasOtherRecipient, order.RecipientPhone!.Value, order.Floor));
+
+        // The new recipient is found, and the customer herself too. The old recipient was the customer.
+        Assert.Equal("هبه ابراهيم مني احمد", order.SearchName);
+    }
+
+    [Fact]
+    public void A_correction_that_changes_nothing_leaves_no_trace()
+    {
+        var order = In(OrderStatus.Confirmed);
+        var steps = order.History.Count;
+
+        Assert.True(order.CorrectDelivery(To(2), Mona(), Area(2), null, 1459, Admin, Noon).IsSuccess);
+
+        Assert.Equal((steps, false, "Giza"), (order.History.Count, order.HasOtherRecipient, order.GovernorateName.En));
+    }
+
+    [Fact]
+    public void The_name_of_every_delivery_field_fits_in_the_history()
+    {
+        var order = Placed();
+        var everything = DeliveryDetails.Create(
+            "هبة إبراهيم", "01155555555", Mona(), AddressDetails.Create(null, 5, "أ", "ب", "ج", "1", "2", "3", "د", null).Value, Giza).Value;
+
+        Assert.True(order.CorrectDelivery(everything, Mona(), Area(5), null, 1459, Admin, Noon).IsSuccess);
+
+        Assert.Equal(11, order.History[^1].ChangedFields!.Split(',').Length);
+        Assert.True(order.History[^1].ChangedFields!.Length <= OrderHistoryEntry.MaxChangedFieldsLength);
+    }
+
+    [Fact]
+    public void The_shops_note_is_replaced_or_taken_away()
+    {
+        var order = In(OrderStatus.Delivered);
+
+        Assert.True(order.KeepAdminNote("  تتصل بنا بعد السادسة\r\nلا تنسي الهدية ").IsSuccess);
+        Assert.Equal("تتصل بنا بعد السادسة\nلا تنسي الهدية", order.AdminNote);
+
+        Assert.Equal(["note"], order.KeepAdminNote(new string('ن', Order.MaxAdminNoteLength + 1)).Error.Fields!.Keys);
+        Assert.True(order.KeepAdminNote(" ").IsSuccess);
+        Assert.Null(order.AdminNote);
     }
 
     [Fact]

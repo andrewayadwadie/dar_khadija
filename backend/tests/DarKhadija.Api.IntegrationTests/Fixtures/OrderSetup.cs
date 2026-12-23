@@ -80,11 +80,12 @@ internal sealed class OrderSetup : IAsyncDisposable
         db.Database.ExecuteSqlAsync($"UPDATE Products SET Price = {price} WHERE Id = {product}", Token));
 
     /// <summary>A new customer with an account and nothing else. Each phone waits a minute for its next code, others do not.</summary>
-    public async Task<Shopper> SignedInAsync(string phone = CustomerSignIn.Mobile, string ip = "10.1.0.1")
+    public async Task<Shopper> SignedInAsync(
+        string phone = CustomerSignIn.Mobile, string ip = "10.1.0.1", string name = CustomerSignIn.Name)
     {
         var shopper = new Shopper(Api, ip);
         var proven = await shopper.ProveAsync(Messages, phone);
-        (await shopper.RegisterAsync(proven.Text("registrationToken"))).Ok();
+        (await shopper.RegisterAsync(proven.Text("registrationToken"), fullName: name)).Ok();
         return shopper;
     }
 
@@ -121,6 +122,24 @@ internal sealed class OrderSetup : IAsyncDisposable
 
     public async Task<int> StockAsync(int variant) =>
         await Api.WithDbAsync(db => db.ProductVariants.Where(found => found.Id == variant).Select(found => found.StockQuantity).SingleAsync(Token));
+
+    /// <summary>What an admin does to an order, without its stock: that is up to the use case.</summary>
+    public Task MoveAsync(string number, OrderStatus to, CancelReason? reason = null, string? note = null) => Api.SaveAsync(async db =>
+    {
+        var admin = await db.AdminUsers.Select(found => found.Id).FirstAsync(Token);
+        var order = await db.Orders.SingleAsync(found => found.Number == number, Token);
+        Assert.True(order.ChangeStatus(to, OrderActor.Admin(admin), Api.Clock.UtcNow, reason, note).IsSuccess);
+        return await db.SaveChangesAsync(Token);
+    });
+
+    /// <summary>What is left of a closed order and its customer once she deleted her account.</summary>
+    public Task EraseAsync(string number) => Api.SaveAsync(async db =>
+    {
+        var order = await db.Orders.Include(found => found.History).SingleAsync(found => found.Number == number, Token);
+        Assert.True(order.Erase(Api.Clock.UtcNow).IsSuccess);
+        (await db.Customers.SingleAsync(found => found.Id == order.CustomerId, Token)).Delete(Api.Clock.UtcNow);
+        return await db.SaveChangesAsync(Token);
+    });
 
     /// <summary>Every order with its lines and history, the oldest first.</summary>
     public Task<List<Order>> OrdersAsync() => Api.WithDbAsync(db => db.Orders.AsNoTracking()

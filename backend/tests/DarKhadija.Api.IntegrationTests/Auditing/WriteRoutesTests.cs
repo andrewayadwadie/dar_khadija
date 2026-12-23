@@ -2,6 +2,11 @@ using System.Text.Json;
 using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Domain.Admins;
 using DarKhadija.Domain.Auditing;
+using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Shopping;
+using DarKhadija.Domain.ValueObjects;
+using Microsoft.EntityFrameworkCore;
 
 namespace DarKhadija.Api.IntegrationTests.Auditing;
 
@@ -15,7 +20,10 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
     [
         "POST /auth/refresh", // The same session goes on.
         "POST /auth/2fa/setup", // Nothing is on until it is confirmed.
+        "POST /orders/search", // A read: names and phones must not be in an address (011).
     ];
+
+    private const string StaffNote = "Her neighbour opens the door";
 
     private static readonly object PopularAbaya = new { items = new[] { new { textAr = "عباية", textEn = "Abaya" } } };
 
@@ -317,6 +325,42 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             ["POST /uploads/images"] = (AuditActions.ImageUploaded, () => Task.FromResult(
                 () => _owner.UploadAsync("/uploads/images", Pictures.Png(20, 10), "a.png", "image/png"))),
 
+            ["PATCH /orders/{id:int}/status"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await OrderAsync();
+                return () => _owner.PatchAsync($"/orders/{id}/status", new { status = "Confirmed", note = StaffNote, version });
+            }),
+            ["POST /orders/{id:int}/returns"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await OrderAsync(OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Shipped);
+                var itemId = CatalogSetup.Id((await _owner.GetAsync($"/orders/{id}")).Ok().Json.GetProperty("items")[0]);
+                return () => _owner.PostAsync(
+                    $"/orders/{id}/returns", new { lines = new[] { new { itemId, restock = true } }, note = StaffNote, version });
+            }),
+            ["PUT /orders/{id:int}/delivery"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await OrderAsync();
+                var order = (await _owner.GetAsync($"/orders/{id}")).Ok().Json;
+                return () => _owner.PutAsync($"/orders/{id}/delivery", new
+                {
+                    recipientName = "Corrected Recipient",
+                    recipientPhone = "01155555555",
+                    address = new
+                    {
+                        governorateId = order.GetProperty("delivery").GetProperty("governorateId").GetInt32(),
+                        city = "Corrected City",
+                        street = "Corrected Street",
+                        building = "9",
+                    },
+                    seenTotal = order.GetProperty("total").GetDecimal(),
+                    version,
+                });
+            }),
+            ["PUT /orders/{id:int}/note"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await OrderAsync();
+                return () => _owner.PutAsync($"/orders/{id}/note", new { note = StaffNote, version });
+            }),
             // Last, because it changes how everyone signs in.
             ["PUT /security-settings"] = (AuditActions.Created, () => Task.FromResult(
                 () => _owner.PutAsync("/security-settings", new { requireTwoFactorForAdmins = true }))),
@@ -337,7 +381,11 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             Assert.True(added.Exists(entry => entry.Action == action && entry.AdminUserId is not null), $"{route}: no {action}");
         }
 
-        string[] secrets = [AdminApi.Password, Temporary, "passwordHash", "twoFactorSecret", "recoveryCode", .. _ownerApp.RecoveryCodes];
+        string[] secrets =
+        [
+            AdminApi.Password, Temporary, "passwordHash", "twoFactorSecret", "recoveryCode", .. _ownerApp.RecoveryCodes,
+            StaffNote, "Ordering Customer", "Ordered Street", "Corrected", "20105555", "1155555555", // Of an order (011).
+        ];
         Assert.All((await _api.AuditAsync()).Where(entry => entry.ChangesJson is not null), entry => Assert.All(secrets,
             secret => Assert.DoesNotContain(secret, entry.ChangesJson, StringComparison.OrdinalIgnoreCase)));
     }
@@ -348,6 +396,40 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
     {
         var catalog = await CatalogAsync();
         return (catalog, await catalog.CreateAsync(catalog.Body($"Dress {++_people}")));
+    }
+
+    /// <summary>An order as a customer placed it, then taken through these steps.</summary>
+    private async Task<(int Id, string Version)> OrderAsync(params OrderStatus[] steps)
+    {
+        var (_, variant) = await (await CatalogAsync()).StockedAsync(4);
+        var phone = PhoneNumber.CreateEgyptianMobile($"0105555{++_people:0000}").Value;
+        return await _api.SaveAsync(async db =>
+        {
+            var now = _api.Clock.UtcNow;
+            var details = CustomerDetails.Create("Ordering Customer", new DateOnly(1995, 5, 1), Gender.Female, null, DateOnly.FromDateTime(now)).Value;
+            var customer = Customer.Register(phone, details, Language.Ar, new Agreement(IsNeeded: false, IsGiven: false), now).Value;
+            db.Customers.Add(customer);
+            await db.SaveChangesAsync();
+
+            var cairo = await db.Governorates.AsNoTracking().OrderBy(found => found.DisplayOrder).FirstAsync();
+            Assert.True(cairo.Change(Money.Create(50).Value, 1, 3, isActive: true).IsSuccess);
+            var sold = await db.ProductVariants.SingleAsync(found => found.Id == variant);
+            var bag = CartPricing.Price(
+                [new CartLine(variant, 1, 1, now)], new Dictionary<int, CartOffer> { [variant] = new(sold, 1200, true) }, threshold: 5);
+            var address = AddressDetails.Create(null, cairo.Id, "Cairo", null, "Ordered Street", "1", null, null, null, null).Value;
+            var name = LocalizedText.Create("فستان", "Dress", 200).Value;
+            var order = Order.Place(
+                new OrderRequest($"DK-261215-{_people:0000}", Guid.NewGuid(), null, Language.Ar), customer,
+                DeliveryDetails.Create("Ordering Customer", phone.Value, customer, address, cairo.Name).Value,
+                CheckoutQuote.For(bag, cairo, freeShippingThreshold: null).Value,
+                new Dictionary<int, OrderedProduct> { [variant] = new(sold.ProductId, "DK-1", name, null, null, null, null) }, now).Value;
+            db.Orders.Add(order);
+            await db.SaveChangesAsync();
+            var admin = await db.AdminUsers.Select(found => found.Id).FirstAsync();
+            Assert.All(steps, step => Assert.True(order.ChangeStatus(step, OrderActor.Admin(admin), now).IsSuccess));
+            await db.SaveChangesAsync();
+            return (order.Id, Convert.ToHexString(order.RowVersion));
+        });
     }
 
     /// <summary>A code works once, so each use needs a later one.</summary>

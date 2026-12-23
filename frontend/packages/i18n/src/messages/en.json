@@ -368,6 +368,7 @@
         "blocked": "This account can’t sign in. Contact us and we’ll help.",
         "registrationExpired": "It has been too long since you confirmed your number. Ask for a new code.",
         "taken": "This number already has an account. Ask for a code to sign in.",
+        "orderOpen": "You still have an open order. You can delete your account once it is delivered or cancelled.",
         "failed": "We couldn’t complete your request. Check your connection and try again."
       }
     },
@@ -410,7 +411,64 @@
         "title": "Orders",
         "empty": "No orders yet",
         "emptyLead": "You’ll find every order here, with its status until it reaches you.",
-        "browse": "See what’s new"
+        "browse": "See what’s new",
+        "loading": "Loading your orders",
+        "failed": "We couldn’t load your orders. Check your connection and try again.",
+        "more": "Load more orders",
+        "moreFailed": "We couldn’t load more orders. Check your connection and try again.",
+        "pieces": "{count, plural, one {1 piece} other {{shown} pieces}}",
+        "placed": "Ordered on {date}",
+        "statuses": {
+          "Pending": "Pending",
+          "Confirmed": "Confirmed",
+          "Preparing": "Preparing",
+          "Shipped": "Out for delivery",
+          "Delivered": "Delivered",
+          "Cancelled": "Cancelled",
+          "Returned": "Returned"
+        },
+        "order": {
+          "title": "Order",
+          "loading": "Loading your order",
+          "failed": "We couldn’t load your order. Check your connection and try again.",
+          "progress": "Order status",
+          "delivery": "Delivery",
+          "note": "Your note",
+          "pieces": "Your pieces",
+          "returned": "Returned",
+          "totals": "Order summary",
+          "subtotal": "Subtotal",
+          "shipping": "Shipping",
+          "free": "Free",
+          "returnedPieces": "Returned pieces",
+          "afterReturn": "Total after the return",
+          "pay": "You pay {amount} in cash when it arrives.",
+          "nothingToPay": "There is nothing to pay for this order.",
+          "whatsApp": "Ask about it on WhatsApp",
+          "whatsAppText": "Hello, I’m asking about my order {number}",
+          "gone": "We couldn’t find this order",
+          "goneLead": "You’ll find all your orders in your account.",
+          "all": "My orders"
+        },
+        "cancel": {
+          "start": "Cancel order",
+          "title": "Cancel this order?",
+          "lead": "The whole order is cancelled, and you pay nothing.",
+          "reason": "Why are you cancelling?",
+          "choose": "Choose a reason",
+          "reasons": {
+            "ChangedMind": "I changed my mind",
+            "WrongItems": "I chose the wrong piece, size or colour",
+            "WrongAddress": "The address is wrong",
+            "TakesTooLong": "It takes too long",
+            "CustomerOther": "Another reason"
+          },
+          "confirm": "Cancel the order",
+          "keep": "Keep the order",
+          "done": "Your order is cancelled",
+          "tooLate": "This order can no longer be cancelled here. Its status is up to date now.",
+          "failed": "We couldn’t cancel the order. Check your connection and try again."
+        }
       },
       "favorites": {
         "title": "Favourites"
@@ -1485,6 +1543,17 @@
       "altHint": "Screen readers read it to shoppers who can’t see the picture.",
       "altNeeded": "Write a short description of what the picture shows.",
       "pictureSave": "Put the picture in the text"
+    },
+    "orders": {
+      "statuses": {
+        "Pending": "Pending",
+        "Confirmed": "Confirmed",
+        "Preparing": "Preparing",
+        "Shipped": "Out for delivery",
+        "Delivered": "Delivered",
+        "Cancelled": "Cancelled",
+        "Returned": "Returned"
+      }
     },
     "catalog": {
       "readOnly": {

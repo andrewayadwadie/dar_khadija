@@ -4,6 +4,7 @@ using DarKhadija.Application.Customers.Auth;
 using DarKhadija.Domain.Auth;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
 
 namespace DarKhadija.Application.Customers.Profile;
@@ -21,6 +22,13 @@ internal sealed class SendDeletionCodeHandler(IAppDbContext db, ICurrentCustomer
         if (customer is null)
         {
             return CustomerErrors.SessionEnded;
+        }
+
+        // Said before a code is on its way. The deletion itself checks again, under the lock.
+        if (await db.Orders.AnyAsync(
+            order => order.CustomerId == customer.Id && OrderPolicy.OpenStatuses.Contains(order.Status), cancellationToken))
+        {
+            return OrderErrors.Open;
         }
 
         return await sending.SendAsync(
