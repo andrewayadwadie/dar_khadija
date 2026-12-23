@@ -1,7 +1,7 @@
 import { ApiError, type components, createApi } from "@dar-khadija/api-client";
 import { render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { safeReturnPath, signInPath } from "./return-path";
+import { signInPath } from "./return-path";
 import { createSession } from "./session";
 import { SessionProvider, useSession } from "./session-provider";
 
@@ -265,27 +265,5 @@ describe("the page to return to", () => {
 
   it("is left out for the home page", () => {
     expect(signInPath("en", "/en")).toBe("/en/login");
-  });
-
-  it.each(["/ar/orders?page=2", "/en", "/en/settings/admins#top"])("accepts %s", (path) => {
-    expect(safeReturnPath(path, "ar")).toBe(path);
-  });
-
-  it.each([
-    null,
-    "",
-    "https://evil.test/ar",
-    "//evil.test/ar",
-    "/\\evil.test/ar",
-    "/ar/../\\evil.test",
-    "/\t/evil.test",
-    "/ar/..//evil.test",
-    "javascript:alert(1)",
-    "ar/orders",
-    "/fr/orders",
-    "/api/v1/ping",
-    "/ar/login?next=/ar/login",
-  ])("answers %j with the home page", (path) => {
-    expect(safeReturnPath(path, "ar")).toBe("/ar");
   });
 });

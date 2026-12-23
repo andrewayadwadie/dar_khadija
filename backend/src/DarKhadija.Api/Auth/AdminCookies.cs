@@ -28,25 +28,14 @@ internal static class AdminCookies
     }
 
     private static CookieOptions RefreshOptions(HttpContext context, DateTime? expires) =>
-        Options(context, RefreshPath, expires);
+        SessionCookies.Options(context, RefreshPath, expires);
 
     private static CookieOptions MarkerOptions(HttpContext context, DateTime? expires)
     {
-        var options = Options(context, "/", expires);
+        var options = SessionCookies.Options(context, "/", expires);
 
         // In production the API and the dashboard are two subdomains of this domain.
         options.Domain = context.RequestServices.GetRequiredService<IConfiguration>()["Auth:CookieDomain"];
         return options;
     }
-
-    private static CookieOptions Options(HttpContext context, string path, DateTime? expires) => new()
-    {
-        Path = path,
-        Expires = expires,
-        HttpOnly = true,
-        SameSite = SameSiteMode.Lax,
-
-        // Safari refuses secure cookies on http://localhost.
-        Secure = !context.RequestServices.GetRequiredService<IHostEnvironment>().IsDevelopment(),
-    };
 }

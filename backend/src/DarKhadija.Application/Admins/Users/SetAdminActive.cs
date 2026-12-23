@@ -1,6 +1,7 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Domain.Admins;
+using DarKhadija.Domain.Auth;
 using DarKhadija.Domain.Common;
 
 namespace DarKhadija.Application.Admins.Users;

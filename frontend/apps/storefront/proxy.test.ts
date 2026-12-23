@@ -64,6 +64,32 @@ describe("an address without a supported language", () => {
   });
 });
 
+describe("her account", () => {
+  it.each([
+    ["/ar/account", "/ar/login?returnTo=%2Far%2Faccount"],
+    [
+      "/en/account/addresses?from=bag",
+      "/en/login?returnTo=%2Fen%2Faccount%2Faddresses%3Ffrom%3Dbag",
+    ],
+  ])("%s asks a visitor to sign in first, and brings her back", (path, target) => {
+    const response = open(path, { cookie: "guest_id=1" });
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(`http://localhost:3000${target}`);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it.each(["/ar/account", "/en/account/orders"])("%s opens for a customer", (path) => {
+    const response = open(path, { cookie: "dk_session=1" });
+
+    expect(response.headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it.each(["/ar/accounts", "/ar/c/account", "/ar/login"])("%s is not part of it", (path) => {
+    expect(open(path).headers.get("x-middleware-next")).toBe("1");
+  });
+});
+
 describe("the addresses it looks at", () => {
   const matches = (path: string) => new RegExp(`^${config.matcher[0]}$`).test(path);
 

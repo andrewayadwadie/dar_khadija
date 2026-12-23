@@ -26,6 +26,8 @@ export interface HeaderProps {
   menuLinks?: (NavLink & { icon: IconProps["name"] })[];
   searchHref: string;
   accountHref: string;
+  /** In place of "My account", for a shopper who is not signed in. */
+  accountLabel?: string;
   wishHref: string;
   cartHref: string;
   cartCount?: number;
@@ -38,6 +40,8 @@ export interface HeaderProps {
   onSearch?: (field?: HTMLInputElement) => void;
   /** Opens the bag's drawer in place of its page. Without it, and before the page's code runs, it is a link. */
   onCart?: () => void;
+  /** Opens the account's page or the sign-in in place of the link, which cannot know the page's query. */
+  onAccount?: () => void;
   languageSwitch?: boolean;
   themeToggle?: boolean;
   locale?: Locale;
@@ -74,6 +78,7 @@ export function Header({
   menuLinks = [],
   searchHref,
   accountHref,
+  accountLabel,
   wishHref,
   cartHref,
   cartCount,
@@ -81,6 +86,7 @@ export function Header({
   searchPlaceholder,
   onSearch,
   onCart,
+  onAccount,
   languageSwitch = true,
   themeToggle = true,
   locale,
@@ -181,8 +187,9 @@ export function Header({
             {themeToggle && <ThemeToggle className="max-md:hidden" />}
             <IconButton
               icon="user"
-              label={t("account")}
+              label={accountLabel ?? t("account")}
               href={accountHref}
+              onLinkClick={instead(onAccount)}
               className="max-md:hidden"
             />
             <IconButton
@@ -213,7 +220,12 @@ export function Header({
         links={links}
         shortcuts={[
           { label: t("search"), href: searchHref, icon: "search", onClick: openSearch },
-          { label: t("account"), href: accountHref, icon: "user" },
+          {
+            label: accountLabel ?? t("account"),
+            href: accountHref,
+            icon: "user",
+            onClick: instead(onAccount),
+          },
           ...menuLinks,
           {
             label: wishCount ? `${t("wishlist")} ${num(wishCount)}` : t("wishlist"),

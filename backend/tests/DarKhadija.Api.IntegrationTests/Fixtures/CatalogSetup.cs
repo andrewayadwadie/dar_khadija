@@ -54,6 +54,28 @@ internal sealed class CatalogSetup(Browser owner, int categoryId, int productTyp
         }
     }
 
+    /// <summary>One more than a bag holds, 8 pieces of each.</summary>
+    public async Task<List<int>> ThirtyOneVariantsAsync()
+    {
+        var product = await CreateWithPictureAsync();
+        List<int> colors = [];
+        for (var index = 0; index < 7; index++)
+        {
+            colors.Add(await LookupAsync("colors", index));
+        }
+
+        List<int> sizes = [];
+        for (var index = 0; index < 5; index++)
+        {
+            sizes.Add(await LookupAsync("sizes", index));
+        }
+
+        var saved = (await owner.PutAsync($"/products/{Id(product)}/variants", new VariantsBody(Version(product), colors, sizes,
+            [.. colors.SelectMany(color => sizes.Select(size => new VariantRowBody(color, size, 8)))]))).Ok().Json;
+        (await owner.PostAsync($"/products/{Id(product)}/publish")).Ok();
+        return saved.GetProperty("variants").EnumerateArray().Select(Id).Take(31).ToList();
+    }
+
     /// <summary>
     /// A published product with one colour in three sizes: 8 pieces on sale, 8 pieces switched off, and 8 pieces
     /// taken out of the matrix.

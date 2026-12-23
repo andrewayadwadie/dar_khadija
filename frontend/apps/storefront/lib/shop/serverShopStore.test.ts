@@ -355,3 +355,28 @@ it("tells the server what she has seen before the bag is read again, and minds n
   expect(api.log()).toEqual(["POST /cart/seen", "POST /cart/seen", "GET /cart"]);
   expect(api.calls[0]?.body).toEqual({ lines });
 });
+
+it("adds to her account's bag although her access token has ended", async () => {
+  const api = fakeShopApi({ isCustomer: true, cart: { 8: 1 } });
+  const { shop } = open();
+  await waitFor(() => expect(shop.isCustomer()).toBe(true));
+
+  api.refuse("POST /cart/items", refusals.sessionEnded);
+  expect(await shop.cart.add(line(8, 2))).toBe("added");
+  expect(shop.cart.count()).toBe(3);
+  expect(api.log()).toEqual(["GET /shopper", "POST /cart/items", "POST /cart/items"]);
+});
+
+it("shows the guest's own lists once her sign-in is over", async () => {
+  const api = fakeShopApi({ isCustomer: true, favourites: [12, 7], cart: { 8: 4 } });
+  const { shop } = open();
+  await waitFor(() => expect(shop.isCustomer()).toBe(true));
+
+  api.refuse("PUT /favorites/3", refusals.sessionEnded);
+  api.refuse("POST /auth/refresh", refusals.sessionEnded);
+  api.answer("GET /shopper", { favorites: [3], cart: [], isCustomer: false });
+  expect(await shop.favourites.toggle(3)).toBe("done");
+  await waitFor(() => expect(shop.isCustomer()).toBe(false));
+  expect(shop.favourites.ids()).toEqual([3]);
+  expect(shop.cart.count()).toBe(0);
+});

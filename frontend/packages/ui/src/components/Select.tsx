@@ -1,4 +1,4 @@
-import { type SelectHTMLAttributes, useId } from "react";
+import { type Ref, type SelectHTMLAttributes, useId } from "react";
 import { cx } from "../cx";
 import { Field, fieldAria, fieldBox, type FieldProps } from "./Field";
 import { Icon } from "./Icon";
@@ -7,6 +7,7 @@ export interface SelectProps extends SelectHTMLAttributes<HTMLSelectElement>, Fi
   /** Shown until something is chosen. */
   placeholder?: string;
   options: (string | { value: string; label: string })[];
+  ref?: Ref<HTMLSelectElement>;
 }
 
 export function Select({

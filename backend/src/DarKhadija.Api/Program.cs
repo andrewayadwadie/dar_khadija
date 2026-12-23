@@ -30,13 +30,17 @@ if (builder.Environment.IsDevelopment())
 }
 
 builder.Services.AddAdminAuth();
-builder.Services.AddScoped<IShopper, GuestCookie>();
+builder.Services.AddCustomerAuth();
+builder.Services.AddScoped<GuestCookie>();
+builder.Services.AddScoped<IGuestCookie>(services => services.GetRequiredService<GuestCookie>());
+builder.Services.AddScoped<IShopper, RequestShopper>();
 builder.Services.AddApiOpenApi();
 builder.Services.AddRateLimiter(options =>
 {
     options.UseApiErrors();
     options.AddAdminPolicies();
     options.AddSearchPolicies();
+    options.AddCustomerPolicies();
 });
 builder.Services.AddResponseCompression();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>
@@ -67,7 +71,7 @@ if (args is ["admin", .. var command])
     return await AdminCommands.RunAsync(app.Services, command, AdminConsole.Create());
 }
 
-app.Services.CheckAuthKeys();
+app.Services.CheckSignInSettings();
 
 app.UseForwardedHeaders();
 app.UseCorrelationId();

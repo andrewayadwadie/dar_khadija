@@ -36,6 +36,7 @@ function show(path = "/en") {
               homeHref="/en"
               searchHref="/en/search"
               accountHref="/en/account"
+              signInLabel="Sign in"
               wishHref="/en/favorites"
               cartHref="/en/cart"
             />

@@ -47,7 +47,7 @@ public static class SettingsErrors
         "GOVERNORATE_NOT_FOUND", "There is no such governorate.", ErrorType.NotFound);
 
     public static readonly Error GovernorateNotServed = new(
-        "GOVERNORATE_NOT_SERVED", "There is no delivery to this governorate.", ErrorType.Validation);
+        "GOVERNORATE_NOT_SERVED", "There is no delivery to this governorate.", ErrorType.Conflict);
 
     /// <summary>An active governorate without a fee or delivery days. Names what is missing.</summary>
     public static Error GovernorateIncomplete(IEnumerable<string> fields) => new(

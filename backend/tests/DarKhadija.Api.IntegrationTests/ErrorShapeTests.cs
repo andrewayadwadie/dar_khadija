@@ -74,8 +74,10 @@ public sealed class ErrorShapeTests : IAsyncLifetime
     [InlineData(ErrorType.Forbidden, 403)]
     [InlineData(ErrorType.NotFound, 404)]
     [InlineData(ErrorType.Conflict, 409)]
+    [InlineData(ErrorType.Gone, 410)]
     [InlineData(ErrorType.RateLimited, 429)]
     [InlineData(ErrorType.Unexpected, 500)]
+    [InlineData(ErrorType.ProviderFailed, 502)]
     [InlineData(ErrorType.Unavailable, 503)]
     public async Task Failed_result_keeps_its_code(ErrorType type, int status)
     {

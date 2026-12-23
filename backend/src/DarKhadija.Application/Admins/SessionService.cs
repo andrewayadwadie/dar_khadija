@@ -1,8 +1,9 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Application.Admins.Profile;
+using DarKhadija.Application.Sessions;
 using DarKhadija.Domain.Admins;
-using Microsoft.EntityFrameworkCore;
+using DarKhadija.Domain.Auth;
 
 namespace DarKhadija.Application.Admins;
 
@@ -26,23 +27,14 @@ internal sealed class SessionService(IAppDbContext db, ITokenService tokens, ICl
     }
 
     public Task<int> EndAsync(int adminId, Guid sessionId, RevokeReason reason, CancellationToken cancellationToken) =>
-        EndAsync(db.RefreshTokens.Where(token => token.AdminUserId == adminId && token.FamilyId == sessionId),
-            reason, cancellationToken);
+        db.RefreshTokens.Where(token => token.AdminUserId == adminId && token.FamilyId == sessionId)
+            .EndAsync(reason, clock.UtcNow, cancellationToken);
 
     /// <param name="keep">A session that continues, such as the one making the request.</param>
     public Task<int> EndAllAsync(
         int adminId, RevokeReason reason, CancellationToken cancellationToken, Guid? keep = null) =>
-        EndAsync(db.RefreshTokens.Where(token => token.AdminUserId == adminId && token.FamilyId != keep),
-            reason, cancellationToken);
-
-    private Task<int> EndAsync(IQueryable<RefreshToken> sessions, RevokeReason reason, CancellationToken cancellationToken)
-    {
-        DateTime? now = clock.UtcNow;
-        RevokeReason? why = reason;
-        return sessions.Where(token => token.RevokedAt == null).ExecuteUpdateAsync(
-            set => set.SetProperty(token => token.RevokedAt, now).SetProperty(token => token.RevokeReason, why),
-            cancellationToken);
-    }
+        db.RefreshTokens.Where(token => token.AdminUserId == adminId && token.FamilyId != keep)
+            .EndAsync(reason, clock.UtcNow, cancellationToken);
 
     private Session Add(AdminUser admin, RawRefreshToken raw, RefreshToken token)
     {

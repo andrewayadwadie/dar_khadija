@@ -33,6 +33,27 @@ public sealed partial record PhoneNumber
             : new Error("PHONE_INVALID", "Phone number is not valid.", ErrorType.Validation);
     }
 
+    /// <summary>
+    /// For phones that get a code. Also takes 10… typed after a fixed +20, and 20… without a plus.
+    /// </summary>
+    public static Result<PhoneNumber> CreateEgyptianMobile(string? input)
+    {
+        var digits = Clean(input ?? string.Empty);
+        if (EgyptianMobile().IsMatch("0" + digits))
+        {
+            digits = "0" + digits;
+        }
+        else if (digits.StartsWith("20", StringComparison.Ordinal))
+        {
+            digits = "+" + digits;
+        }
+
+        var phone = Create(digits);
+        return phone is { IsSuccess: true, Value.IsEgyptianMobile: true }
+            ? phone
+            : new Error("PHONE_NOT_EGYPTIAN", "Not an Egyptian mobile number.", ErrorType.Validation);
+    }
+
     public override string ToString() => Value;
 
     /// <summary>Drops separators and turns Arabic digits into Latin ones, as typed on an Arabic keyboard.</summary>

@@ -1,12 +1,66 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { LocaleProvider } from "../locale/LocaleProvider";
+import { AccountNav } from "./AccountNav";
 import { Breadcrumbs } from "./Breadcrumbs";
 import { CategoryMenu } from "./CategoryMenu";
 import { Header } from "./Header";
 import { MobileMenu } from "./MobileMenu";
 import { Tabs } from "./Tabs";
+
+describe("AccountNav", () => {
+  const links = [
+    { label: "بياناتي", href: "/ar/account", icon: "user" as const },
+    { label: "طلباتي", href: "/ar/account/orders", icon: "bag" as const, active: true },
+  ];
+
+  it("lists her pages under its name, marks the current one and ends with what is no page", () => {
+    render(
+      <AccountNav label="حسابي" links={links}>
+        <button type="button">تسجيل الخروج</button>
+      </AccountNav>,
+    );
+    const nav = screen.getByRole("navigation", { name: "حسابي" });
+    const items = within(nav).getAllByRole("listitem");
+    expect(items.map((item) => item.textContent)).toEqual(["بياناتي", "طلباتي", "تسجيل الخروج"]);
+    expect(within(nav).getByRole("link", { current: "page" })).toHaveTextContent("طلباتي");
+    expect(within(nav).getByRole("link", { name: "بياناتي" })).toHaveAttribute(
+      "href",
+      "/ar/account",
+    );
+  });
+
+  it("moves its row, and never the page, to the current link, which may be at the far end on a phone", async () => {
+    const scrollBy = vi.fn();
+    const scrollIntoView = vi.fn();
+    Object.assign(Element.prototype, { scrollBy, scrollIntoView });
+    // The row shows 0 to 300. The current link is beyond its left end, the first one near its right end.
+    const box = vi.spyOn(Element.prototype, "getBoundingClientRect").mockImplementation(function (
+      this: Element,
+    ) {
+      if (this.tagName !== "A") return new DOMRect(0, 0, 300, 50);
+      return this.hasAttribute("aria-current")
+        ? new DOMRect(-80, 0, 100, 44)
+        : new DOMRect(250, 0, 100, 44);
+    });
+    const { rerender } = render(<AccountNav label="حسابي" links={links} />);
+    expect(scrollBy.mock.contexts).toEqual([screen.getByRole("list")]);
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: -180, behavior: "instant" });
+    rerender(<AccountNav label="حسابي" links={[...links]} />);
+    expect(scrollBy).toHaveBeenCalledOnce();
+
+    // And so it does for every other link that she reaches with Tab.
+    await userEvent.tab();
+    expect(screen.getByRole("link", { name: "بياناتي" })).toHaveFocus();
+    expect(scrollBy).toHaveBeenLastCalledWith({ left: 150, behavior: "instant" });
+    expect(scrollIntoView).not.toHaveBeenCalled();
+
+    box.mockRestore();
+    Reflect.deleteProperty(Element.prototype, "scrollBy");
+    Reflect.deleteProperty(Element.prototype, "scrollIntoView");
+  });
+});
 
 describe("Tabs", () => {
   const tabs = [

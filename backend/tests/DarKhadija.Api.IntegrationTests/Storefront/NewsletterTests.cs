@@ -92,7 +92,9 @@ public sealed class NewsletterTests(Backing backing) : IAsyncLifetime
         using var blocked = await JoinAsync(client, Local);
         Assert.Equal(HttpStatusCode.TooManyRequests, blocked.StatusCode);
         Assert.NotNull(blocked.Headers.RetryAfter);
-        Assert.Equal("RATE_LIMITED", (await blocked.Content.ReadFromJsonAsync<JsonElement>(Token)).GetProperty("code").GetString());
+        var problem = await blocked.Content.ReadFromJsonAsync<JsonElement>(Token);
+        Assert.Equal("RATE_LIMITED", problem.GetProperty("code").GetString());
+        Assert.InRange(problem.GetProperty("retryAfterSeconds").GetInt32(), 1, 60);
 
         using var other = _api.CreateShopperClient("10.1.1.2");
         await JoinedAsync(other, Local);

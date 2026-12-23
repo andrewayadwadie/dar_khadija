@@ -25,19 +25,25 @@ export function Field({
         </label>
       )}
       {children}
-      {(error || hint) && (
-        <p
-          id={messageId(id)}
-          className={cx(
-            "flex items-center gap-1 text-body-sm",
-            error ? "text-danger" : "text-ink-muted",
-          )}
-        >
-          {error && <Icon name="alert" size={16} />}
-          {error || hint}
-        </p>
-      )}
+      <FieldMessage id={id} hint={hint} error={error} />
     </div>
+  );
+}
+
+/** The line below a control, or below a group of them. */
+export function FieldMessage({ id, hint, error }: Omit<FieldProps, "label"> & { id: string }) {
+  if (!error && !hint) return null;
+  return (
+    <p
+      id={messageId(id)}
+      className={cx(
+        "flex items-center gap-1 text-body-sm",
+        error ? "text-danger" : "text-ink-muted",
+      )}
+    >
+      {error && <Icon name="alert" size={16} />}
+      {error || hint}
+    </p>
   );
 }
 

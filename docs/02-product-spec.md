@@ -89,9 +89,14 @@ Feature 007 delivers the localized, server-rendered page at `/{locale}/p/{slug}`
 
 ### 2.7 Customer accounts **[A]**
 Registration fields: **full name, phone number (verified by WhatsApp OTP), date of birth, gender (male/female), email (optional).**
-- Login with phone + WhatsApp OTP (passwordless). **[S]** No passwords at all, keeping one flow for register and login.
-- OTP: 6 digits, valid 5 minutes, max 5 attempts, resend after 60 s, max 5 sends per phone per hour; stored hashed in Redis.
-- Profile page: personal details (editable; changing phone needs new OTP), **my orders with live status**, order details, favourites, saved addresses **[S]**, my reviews **[S]**, logout.
+- Login with phone + WhatsApp OTP (passwordless). **[S]** No passwords at all, keeping one flow for register and login. Egyptian mobiles only at launch. She stays signed in for 30 days after her last visit, at most 1 year after signing in.
+- Registering needs a checkbox, unticked at first, by which she agrees to the terms and the privacy policy (whichever of the two pages are published). The time is stored. It is not consent to marketing messages. Minimum age 13.
+- OTP: 6 digits, valid 5 minutes, max 5 attempts, resend after 60 s, max 5 sends per phone and 30 per internet address per hour; stored hashed in Redis. The whole shop has an hourly cap too (300 by default), whose last third is kept for existing customers.
+- Signing in or registering merges the guest bag and favourites into the account, which then has them on every device. After logout she has a fresh, empty guest bag.
+- Profile page: personal details (editable), **my orders with live status**, order details, favourites, saved addresses **[S]**, my reviews **[S]**, logout.
+- Changing the phone needs a code sent to the new number. Her other devices are signed out and the old number gets a WhatsApp alert.
+- **[S]** Saved addresses: at most 10, one of them the default, in active governorates only. Fields: label, governorate, city, area, street, building, floor, apartment, landmark, extra phone.
+- **[S]** She can delete her account with a new code. It takes effect at once and is final: personal data, addresses, bag and favourites are erased, orders are kept for accounting, and the phone can register again as a new customer. Refused while an order is still open (011).
 
 ### 2.8 Checkout and orders **[A]**
 - Online ordering, **cash on delivery only**.

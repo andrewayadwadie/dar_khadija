@@ -16,7 +16,8 @@
       "accessories": "Accessories",
       "new": "New in",
       "sale": "Sale",
-      "orders": "My orders"
+      "orders": "My orders",
+      "signIn": "Sign in"
     },
     "footer": {
       "shop": "Shop",
@@ -312,6 +313,160 @@
         "title": "This product isn't here",
         "lead": "It may have a new name or be no longer available. Choose from our categories.",
         "categories": "Dar Khadija categories"
+      }
+    },
+    "login": {
+      "phone": {
+        "title": "Sign in",
+        "lead": "Enter your mobile number and we’ll send you a code on WhatsApp. If you don’t have an account, you create one after the code.",
+        "label": "Mobile number",
+        "send": "Send code"
+      },
+      "code": {
+        "title": "Enter the code",
+        "lead": "We sent a 6-digit code on WhatsApp to <phone></phone>",
+        "change": "Change number",
+        "label": "Verification code",
+        "checking": "Checking the code",
+        "countdown": "You can ask for another code in <time></time>",
+        "missing": "Didn’t get the code? Check that the number is right and has WhatsApp.",
+        "sendAgain": "Send a new code",
+        "expired": "The code has expired. Ask for a new one."
+      },
+      "profile": {
+        "title": "Complete your profile",
+        "lead": "One last step to create your account.",
+        "fullName": "Full name",
+        "fullNameError": "Enter your name, 2 to 100 characters",
+        "dateOfBirthError": "Choose the day, month and year you were born",
+        "tooYoung": "You must be at least 13",
+        "gender": "Gender",
+        "female": "Female",
+        "male": "Male",
+        "genderError": "Choose one",
+        "email": "Email (optional)",
+        "emailError": "Enter a valid email, such as name@example.com",
+        "agreement": "{pages, select, terms {I agree to the <terms>terms and conditions</terms>} privacy {I agree to the <privacy>privacy policy</privacy>} other {I agree to the <terms>terms and conditions</terms> and the <privacy>privacy policy</privacy>}}",
+        "agreementError": "You need to agree before you create the account",
+        "submit": "Create account"
+      },
+      "listsFull": {
+        "title": "You’re signed in",
+        "text": "Not everything you chose before signing in fitted in your bag or favourites. What your account already had has not changed.",
+        "continue": "Continue"
+      },
+      "errors": {
+        "phone": "Enter a valid Egyptian mobile number",
+        "wait": "Too many requests in a short time. Try again in {count, plural, one {1 minute} other {{shown} minutes}}.",
+        "busy": "Codes are paused for now. Try again in a little while.",
+        "provider": "We couldn’t send the code on WhatsApp. Try again.",
+        "wrongCode": "The code is wrong. You have {count, plural, one {1 try} other {{shown} tries}} left.",
+        "expired": "The code has expired. Ask for a new one.",
+        "locked": "The code is wrong and you have no tries left. Ask for a new one.",
+        "blocked": "This account can’t sign in. Contact us and we’ll help.",
+        "registrationExpired": "It has been too long since you confirmed your number. Ask for a new code.",
+        "taken": "This number already has an account. Ask for a code to sign in.",
+        "failed": "We couldn’t complete your request. Check your connection and try again."
+      }
+    },
+    "account": {
+      "label": "My account",
+      "logout": "Log out",
+      "logoutFailed": "We couldn’t log you out. Check your connection and try again.",
+      "failed": "We couldn’t load your details. Check your connection and try again.",
+      "retry": "Try again",
+      "cancel": "Cancel",
+      "profile": {
+        "title": "Profile",
+        "details": "Personal details",
+        "language": "Language of our messages to you",
+        "arabic": "العربية",
+        "english": "English",
+        "save": "Save changes",
+        "saved": "Your details are saved"
+      },
+      "phone": {
+        "title": "Mobile number",
+        "change": "Change number",
+        "lead": "We send a code on WhatsApp to the new number. Once you confirm it you sign in with it, and your other devices are signed out.",
+        "label": "New mobile number",
+        "send": "Send code",
+        "same": "This is already your number",
+        "taken": "Another account uses this number. Enter a different one.",
+        "changed": "Your number is changed, and your other devices are signed out."
+      },
+      "deletion": {
+        "title": "Delete account",
+        "lead": "You can delete your account for good. We send you a code to confirm it first.",
+        "start": "Delete account",
+        "warningTitle": "This is final",
+        "warning": "We erase your details, addresses, bag and favourites at once, and they can’t be brought back. All your devices are signed out.",
+        "send": "Send the code",
+        "confirm": "Delete my account for good"
+      },
+      "orders": {
+        "title": "Orders",
+        "empty": "No orders yet",
+        "emptyLead": "You’ll find every order here, with its status until it reaches you.",
+        "browse": "See what’s new"
+      },
+      "favorites": {
+        "title": "Favourites"
+      },
+      "addresses": {
+        "title": "Addresses",
+        "add": "Add address",
+        "failed": "We couldn’t load your addresses. Check your connection and try again.",
+        "empty": "No saved addresses",
+        "emptyLead": "Save your address now and order faster later.",
+        "default": "Default address",
+        "makeDefault": "Make default",
+        "makeDefaultNamed": "Make default: {name}",
+        "edit": "Edit",
+        "editNamed": "Edit {name}",
+        "delete": "Delete",
+        "deleteNamed": "Delete {name}",
+        "separator": ", ",
+        "building": "Building {value}",
+        "floor": "Floor {value}",
+        "apartment": "Apartment {value}",
+        "notDeliverable": "We don’t deliver to {governorate} for now. The address stays saved until we do again.",
+        "notServing": "We don’t deliver anywhere for now, so you can’t add an address yet.",
+        "limit": "You have {count} addresses, which is the most. Delete one to add another.",
+        "gone": "This address no longer exists.",
+        "saved": "The address is saved",
+        "deleted": "The address is deleted",
+        "defaultChanged": "Your default address is changed",
+        "deletion": {
+          "title": "Delete address",
+          "question": "Do you want to delete {name}? You can’t bring it back.",
+          "confirm": "Delete address"
+        },
+        "form": {
+          "new": "New address",
+          "edit": "Edit address",
+          "governorate": "Governorate",
+          "governorateError": "Choose the governorate",
+          "notServed": "We don’t deliver there for now. Choose another",
+          "notServedNamed": "We don’t deliver to {governorate} for now. Choose another",
+          "city": "City",
+          "cityError": "Enter the city",
+          "area": "Area (optional)",
+          "street": "Street",
+          "streetError": "Enter the street",
+          "building": "Building or villa number",
+          "buildingError": "Enter the building or villa number",
+          "floor": "Floor (optional)",
+          "apartment": "Apartment (optional)",
+          "landmark": "Landmark (optional)",
+          "label": "Address name (optional)",
+          "labelHint": "Such as Home or Work",
+          "extraPhone": "Another mobile number (optional)",
+          "extraPhoneHint": "We call it if we can’t reach you",
+          "extraPhoneError": "Enter a valid Egyptian mobile number",
+          "fieldError": "Check what you wrote here",
+          "save": "Save address"
+        }
       }
     }
   },

@@ -16,11 +16,16 @@ const paths = {
   "chevron-start": ["M15 6l-6 6 6 6"],
   "chevron-end": ["M9 6l6 6-6 6"],
   "arrow-end": ["M5 12h14", "M13 6l6 6-6 6"],
+  logout: ["M10 5H6v14h4", "M10 12h9", "M15.5 8.5L19 12l-3.5 3.5"],
   truck: [
     "M3 6h11v10H3z",
     "M14 10h4l3 3v3h-7",
     "M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
     "M17 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4z",
+  ],
+  pin: [
+    "M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z",
+    "M12 12.5a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5z",
   ],
   trash: ["M5 7h14", "M10 7V5h4v2", "M7 7l1 13h8l1-13"],
   info: ["M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z", "M12 11v5", "M12 8h.01"],
@@ -79,7 +84,12 @@ const paths = {
 export type IconName = keyof typeof paths;
 export const iconNames = Object.keys(paths) as IconName[];
 
-const mirrored: ReadonlySet<IconName> = new Set(["chevron-start", "chevron-end", "arrow-end"]);
+const mirrored: ReadonlySet<IconName> = new Set([
+  "chevron-start",
+  "chevron-end",
+  "arrow-end",
+  "logout",
+]);
 
 export interface IconProps {
   /** One of the brand's own icons, or any Lucide icon when the brand has none. */

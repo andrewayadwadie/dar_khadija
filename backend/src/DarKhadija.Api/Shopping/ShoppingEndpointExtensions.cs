@@ -11,6 +11,12 @@ internal static class ShoppingEndpointExtensions
         return next(context);
     });
 
+    /// <summary>A customer's or a guest's own lists. Comes before <see cref="StartsGuests"/>, which asks who she is.</summary>
+    public static RouteHandlerBuilder ForShopper(this RouteHandlerBuilder endpoint) => endpoint
+        .NoStore()
+        .AddEndpointFilter<CustomerOrGuestFilter>()
+        .Produces<Problem>(StatusCodes.Status401Unauthorized, "application/problem+json");
+
     /// <summary>A write that may start a guest.</summary>
     public static RouteHandlerBuilder StartsGuests(this RouteHandlerBuilder endpoint) => endpoint
         .AddEndpointFilter<GuestWriteFilter>()

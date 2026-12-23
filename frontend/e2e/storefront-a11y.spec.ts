@@ -2,7 +2,9 @@ import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, type Locator, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { addProductPicture, api, makeCategory, makeProduct, read } from "./support/catalog";
+import { CODE, newPhone, NEXT_CODE, registerCustomer } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { deliverToTwo } from "./support/shipping";
 import { inStore } from "./support/storefront";
 
 const storefront = process.env.A11Y_STOREFRONT_URL ?? "http://localhost:3000";
@@ -288,12 +290,19 @@ const focusState = (page: Page) =>
     };
   });
 
-async function checkKeyboard(page: Page, productCount: number) {
-  await page.keyboard.press("Tab");
-  await expect(page.locator('a[href="#content"]')).toBeFocused();
+/** `titleHasFocus`: a step of the sign-in puts the focus on its title, which is past the skip link. */
+async function checkKeyboard(page: Page, productCount: number, titleHasFocus = false) {
+  const skip = page.locator('a[href="#content"]');
+  if (titleHasFocus) await skip.focus();
+  else await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("main")).toBeFocused();
+  await walkToFooter(page, productCount);
+}
 
+/** Every stop from here to the footer. */
+async function walkToFooter(page: Page, productCount: number) {
   // Native focus scrolling must bring each control into view after skipping the header.
   const visited = new Set<string>();
   let reachedFooter = false;
@@ -1087,9 +1096,9 @@ async function withNotices(page: Page) {
 }
 
 /** The whole page: every control in reach, nothing sideways, axe on all of it. */
-async function checkWholePage(page: Page, productCount: number) {
+async function checkWholePage(page: Page, productCount: number, titleHasFocus = false) {
   await noSidewaysScroll(page);
-  await checkKeyboard(page, productCount);
+  await checkKeyboard(page, productCount, titleHasFocus);
   await page.getByRole("contentinfo").scrollIntoViewIfNeeded();
   await expect(
     page.locator("[data-reveal]").filter({ has: page.getByRole("contentinfo") }),
@@ -1182,3 +1191,436 @@ for (const [locale, colorScheme] of [
     });
   });
 }
+
+const loginText = {
+  ar: {
+    title: "تسجيل الدخول",
+    phone: "رقم الموبايل",
+    phoneError: "اكتبي رقم موبايل مصري صحيح",
+    codeTitle: "اكتبي رمز التحقق",
+    code: "رمز التحقق",
+    wrong: "الرمز غير صحيح",
+    missing: /^لم يصلكِ الرمز/,
+    expired: "انتهت صلاحية الرمز",
+    again: "أرسلي رمزاً جديداً",
+    profileTitle: "أكملي بياناتكِ",
+    name: "الاسم الكامل",
+    nameError: "اكتبي اسمكِ، من حرفين إلى ١٠٠ حرف",
+    day: "اليوم",
+    month: "الشهر",
+    year: "السنة",
+    female: "أنثى",
+    agreement: /^أوافق على/,
+    agreementError: "يلزم أن توافقي قبل إنشاء الحساب",
+    submit: "أنشئي حسابكِ",
+    privacy: "سياسة الخصوصية",
+  },
+  en: {
+    title: "Sign in",
+    phone: "Mobile number",
+    phoneError: "Enter a valid Egyptian mobile number",
+    codeTitle: "Enter the code",
+    code: "Verification code",
+    wrong: "The code is wrong",
+    missing: /^Didn’t get the code/,
+    expired: "The code has expired",
+    again: "Send a new code",
+    profileTitle: "Complete your profile",
+    name: "Full name",
+    nameError: "Enter your name, 2 to 100 characters",
+    day: "Day",
+    month: "Month",
+    year: "Year",
+    female: "Female",
+    agreement: /^I agree to/,
+    agreementError: "You need to agree before you create the account",
+    submit: "Create account",
+    privacy: "Privacy policy",
+  },
+} as const;
+
+/** While neither page of the shop is published, registering has no agreement to tick. */
+async function publishPrivacy(page: Page) {
+  const path = "/pages/privacy";
+  type Details = components["schemas"]["PageDetails"];
+  const { draft, publishedAt, version } = await read<Details>(page, path);
+  if (publishedAt) return;
+  const saved = await api(page, "PUT", `${path}/draft`, {
+    ...draft,
+    titleAr: "سياسة الخصوصية",
+    titleEn: "Privacy policy",
+    bodyHtmlAr: "<p>نحفظ بياناتكِ لتنفيذ طلباتكِ فقط.</p>",
+    bodyHtmlEn: "<p>We keep your details only to carry out your orders.</p>",
+    version,
+  });
+  expect(saved.ok(), await saved.text()).toBe(true);
+  const published = await api(page, "POST", `${path}/publish`, {
+    version: (await read<Details>(page, path)).version,
+  });
+  expect(published.ok(), await published.text()).toBe(true);
+}
+
+/** All of the sign-in from the keyboard, with every way a step can look (010, T048). */
+async function checkLogin(page: Page, locale: "ar" | "en") {
+  const text = loginText[locale];
+  const main = page.getByRole("main");
+  const field = (name: string) => page.getByRole("textbox", { name });
+  const isAt = (title: string) =>
+    expect(page.getByRole("heading", { level: 1, name: title })).toBeFocused();
+  /** What the step keeps for a reload, with other times. */
+  const reloadWith = async (times: { resendAt?: number; expiresAt?: number }) => {
+    await page.evaluate((times) => {
+      const kept = JSON.parse(sessionStorage.getItem("dk-sign-in") ?? "null") as object;
+      sessionStorage.setItem("dk-sign-in", JSON.stringify({ ...kept, ...times }));
+    }, times);
+    await page.reload();
+    await isAt(text.codeTitle);
+  };
+
+  await test.step("the phone", async () => {
+    await page.goto(`${storefront}/${locale}/login`);
+    await isAt(text.title);
+    await checkWholePage(page, 0, true);
+    await field(text.phone).focus();
+    await page.keyboard.press("Enter");
+    await expect(field(text.phone)).toHaveAccessibleDescription(text.phoneError);
+    await expect(field(text.phone)).toBeFocused();
+    expect(await violations(page, "main")).toEqual([]);
+    await page.keyboard.type(newPhone());
+    await page.keyboard.press("Enter");
+    await isAt(text.codeTitle);
+  });
+
+  await test.step("the code", async () => {
+    await checkWholePage(page, 0, true);
+    await field(text.code).focus();
+    await page.keyboard.type("000001");
+    await expect(main.getByRole("alert").filter({ hasText: text.wrong })).toBeVisible();
+    await expect(field(text.code)).toBeFocused();
+    expect(await violations(page, "main")).toEqual([]);
+
+    const now = Date.now();
+    await reloadWith({ resendAt: now });
+    await expect(main.getByText(text.missing)).toBeVisible();
+    await expect(main.getByRole("button", { name: text.again })).toBeVisible();
+    await noSidewaysScroll(page);
+    expect(await violations(page, "main")).toEqual([]);
+
+    await reloadWith({ expiresAt: now });
+    await expect(main.getByText(text.expired)).toBeVisible();
+    await expect(field(text.code)).toBeDisabled();
+    expect(await violations(page, "main")).toEqual([]);
+
+    await reloadWith({ expiresAt: now + 60_000 });
+    await field(text.code).focus();
+    await page.keyboard.type(CODE);
+    await isAt(text.profileTitle);
+  });
+
+  await test.step("her details", async () => {
+    await checkWholePage(page, 0, true);
+    const submit = main.getByRole("button", { name: text.submit });
+    const agreement = main.getByRole("checkbox", { name: text.agreement });
+    await submit.focus();
+    await page.keyboard.press("Enter");
+    await expect(field(text.name)).toBeFocused();
+    await expect(field(text.name)).toHaveAccessibleDescription(text.nameError);
+    await expect(agreement).toHaveAccessibleDescription(text.agreementError);
+    await noSidewaysScroll(page);
+    expect(await violations(page, "main")).toEqual([]);
+
+    await page.keyboard.type("Mariam Ahmed");
+    // The system draws an open list, so choosing in it is not ours to check.
+    for (const [name, index] of [
+      [text.day, 14],
+      [text.month, 2],
+      [text.year, 26],
+    ] as const)
+      await main.getByRole("combobox", { name }).selectOption({ index });
+    await main.getByRole("radio", { name: text.female, exact: true }).focus();
+    await page.keyboard.press("Space");
+    await agreement.focus();
+    await page.keyboard.press("Space");
+    await submit.focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(`${storefront}/${locale}`);
+  });
+}
+
+const accountText = {
+  ar: {
+    name: "الاسم الكامل",
+    nameError: "اكتبي اسمكِ، من حرفين إلى ١٠٠ حرف",
+    phone: "رقم الموبايل",
+    change: "غيّري الرقم",
+    newPhone: "رقم الموبايل الجديد",
+    phoneError: "اكتبي رقم موبايل مصري صحيح",
+    code: "رمز التحقق",
+    cancel: "إلغاء",
+    deletion: "حذف الحساب",
+    start: "احذفي الحساب",
+    final: "الحذف نهائي",
+    send: "أرسلي رمز التأكيد",
+    confirm: "احذفي حسابي نهائياً",
+    orders: "لا توجد طلبات بعد",
+    noFavourites: "مفضلتكِ فارغة",
+    noAddresses: "لا توجد عناوين محفوظة",
+    add: "أضيفي عنواناً",
+    form: "عنوان جديد",
+    governorate: "المحافظة",
+    governorateError: "اختاري المحافظة",
+    save: "احفظي العنوان",
+    notDeliverable: /^لا نوصّل إلى/,
+    erase: "احذفي المنزل",
+    erasing: "حذف العنوان",
+    eraseNow: "احذفي العنوان",
+    makeDefault: "اجعليه الأساسي: المنزل",
+  },
+  en: {
+    name: "Full name",
+    nameError: "Enter your name, 2 to 100 characters",
+    phone: "Mobile number",
+    change: "Change number",
+    newPhone: "New mobile number",
+    phoneError: "Enter a valid Egyptian mobile number",
+    code: "Verification code",
+    cancel: "Cancel",
+    deletion: "Delete account",
+    start: "Delete account",
+    final: "This is final",
+    send: "Send the code",
+    confirm: "Delete my account for good",
+    orders: "No orders yet",
+    noFavourites: "Your favourites are empty",
+    noAddresses: "No saved addresses",
+    add: "Add address",
+    form: "New address",
+    governorate: "Governorate",
+    governorateError: "Choose the governorate",
+    save: "Save address",
+    notDeliverable: /^We don’t deliver to/,
+    erase: "Delete المنزل",
+    erasing: "Delete address",
+    eraseNow: "Delete address",
+    makeDefault: "Make default: المنزل",
+  },
+} as const;
+
+const inMain = (page: Page, locale: "ar" | "en") => {
+  const main = page.getByRole("main");
+  const text = accountText[locale];
+  return {
+    main,
+    text,
+    field: (name: string) => main.getByRole("textbox", { name, exact: true }),
+    heading: (name: string) => main.getByRole("heading", { level: 2, name, exact: true }),
+    async press(name: string) {
+      await main.getByRole("button", { name, exact: true }).focus();
+      await page.keyboard.press("Enter");
+    },
+  };
+};
+
+/** Her details, a new number and the way to delete the account, each part from the keyboard. */
+async function checkProfile(page: Page, locale: "ar" | "en") {
+  const { main, text, field, heading, press } = inMain(page, locale);
+  await page.goto(`${storefront}/${locale}/account`);
+  await expect(field(text.name)).toHaveValue("مريم أحمد");
+  await checkWholePage(page, 0);
+
+  await field(text.name).fill("");
+  await page.keyboard.press("Enter");
+  await expect(field(text.name)).toHaveAccessibleDescription(text.nameError);
+  await expect(field(text.name)).toBeFocused();
+  expect(await violations(page, "main")).toEqual([]);
+
+  await press(text.change);
+  await expect(heading(text.phone)).toBeFocused();
+  await page.keyboard.press("Tab");
+  await expect(field(text.newPhone)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(field(text.newPhone)).toHaveAccessibleDescription(text.phoneError);
+  await noSidewaysScroll(page);
+  expect(await violations(page, "main")).toEqual([]);
+  await page.keyboard.type(newPhone());
+  await page.keyboard.press("Enter");
+  await expect(field(text.code)).toBeVisible();
+  await expect(heading(text.phone)).toBeFocused();
+  await noSidewaysScroll(page);
+  expect(await violations(page, "main")).toEqual([]);
+  await press(text.change);
+  await press(text.cancel);
+  await expect(heading(text.phone)).toBeFocused();
+
+  await press(text.start);
+  await expect(heading(text.deletion)).toBeFocused();
+  await expect(main.getByRole("alert").filter({ hasText: text.final })).toBeVisible();
+  await noSidewaysScroll(page);
+  expect(await violations(page, "main")).toEqual([]);
+  await press(text.cancel);
+  await expect(heading(text.deletion)).toBeFocused();
+}
+
+/** Two addresses, of which one is where the shop no longer delivers, the form and the question before deleting. */
+async function checkAddresses(page: Page, locale: "ar" | "en") {
+  const { main, text, heading, press } = inMain(page, locale);
+  await page.goto(`${storefront}/${locale}/account/addresses`);
+  await expect(main.getByText(text.notDeliverable)).toBeVisible();
+  await checkWholePage(page, 0);
+
+  await press(text.add);
+  await expect(heading(text.form)).toBeFocused();
+  await walkToFooter(page, 0);
+  await press(text.save);
+  const governorate = main.getByRole("combobox", { name: text.governorate });
+  await expect(governorate).toBeFocused();
+  await expect(governorate).toHaveAccessibleDescription(text.governorateError);
+  await noSidewaysScroll(page);
+  expect(await violations(page, "main")).toEqual([]);
+  await press(text.cancel);
+  await expect(main.getByRole("button", { name: text.add })).toBeFocused();
+
+  await press(text.erase);
+  const dialog = page.getByRole("dialog", { name: text.erasing });
+  await expect(dialog).toBeVisible();
+  expect(await violations(page, "dialog[open]")).toEqual([]);
+  await checkTrap(page, dialog, 4);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(main.getByRole("button", { name: text.erase })).toBeFocused();
+}
+
+/** What is left once she has emptied everything, and the last step of deleting the account. */
+async function checkEmptyAccount(page: Page, locale: "ar" | "en") {
+  const { main, text, field, heading, press } = inMain(page, locale);
+  const show = async (path: string, title: string) => {
+    await page.goto(`${storefront}/${locale}/account${path}`);
+    await expect(main.getByRole("heading", { name: title })).toBeVisible();
+    await noSidewaysScroll(page);
+    expect(await violations(page, "main")).toEqual([]);
+  };
+  await page.goto(`${storefront}/${locale}/account/addresses`);
+  // Removing the default leaves the focus on the address that is now the default.
+  await press(text.makeDefault);
+  await expect(heading("المنزل")).toBeFocused();
+  await press(text.erase);
+  await page.getByRole("dialog").getByRole("button", { name: text.eraseNow }).focus();
+  await page.keyboard.press("Enter");
+  await expect(heading("العمل")).toBeFocused();
+  for (const { id } of (await (
+    await page.request.get(`${storefront}/api/v1/me/addresses?lang=${locale}`)
+  ).json()) as components["schemas"]["AddressView"][])
+    expect((await page.request.delete(`${storefront}/api/v1/me/addresses/${id}`)).ok()).toBe(true);
+  for (const { id } of pieces)
+    expect((await page.request.delete(`${storefront}/api/v1/favorites/${id}`)).ok()).toBe(true);
+
+  for (const width of [320, 1280]) {
+    await page.setViewportSize({ width, height: 844 });
+    await show("/addresses", text.noAddresses);
+    await show("/favorites", text.noFavourites);
+  }
+
+  await page.setViewportSize({ width: 320, height: 844 });
+  await page.goto(`${storefront}/${locale}/account`);
+  await press(text.start);
+  await expect(async () => {
+    if (!(await field(text.code).isVisible())) await press(text.send);
+    await expect(field(text.code)).toBeVisible({ timeout: 2000 });
+  }).toPass(NEXT_CODE);
+  await expect(heading(text.deletion)).toBeFocused();
+  await noSidewaysScroll(page);
+  expect(await violations(page, "main")).toEqual([]);
+  await field(text.code).focus();
+  await page.keyboard.type(CODE);
+  await press(text.confirm);
+  await expect(page).toHaveURL(`${storefront}/${locale}`);
+}
+
+test.describe("signing in and her account", () => {
+  let shop: Awaited<ReturnType<typeof deliverToTwo>>;
+
+  test.beforeAll(async ({ browser }) => {
+    const page = await browser.newPage({ baseURL: dashboardUrl });
+    await signIn(page);
+    await publishPrivacy(page);
+    await page.close();
+    shop = await deliverToTwo(browser);
+  });
+
+  test.afterAll(() => shop.restore());
+
+  for (const [locale, colorScheme] of [
+    ["ar", "light"],
+    ["en", "light"],
+    ["ar", "dark"],
+    ["en", "dark"],
+  ] as const) {
+    test(`${locale} ${colorScheme}: every step of the sign-in works from the keyboard at every width`, async ({
+      page,
+    }) => {
+      test.setTimeout(180_000);
+      await page.emulateMedia({ colorScheme });
+      await inStore(page, `${storefront}/${locale}/login`, async () => {
+        await expect(
+          page.getByRole("contentinfo").getByRole("link", { name: loginText[locale].privacy }),
+        ).toHaveCount(1, { timeout: 2000 });
+      });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+      for (const width of widths)
+        await test.step(`at ${width}px`, async () => {
+          await page.setViewportSize({ width, height: 844 });
+          await checkLogin(page, locale);
+          await page.context().clearCookies();
+        });
+    });
+
+    test(`${locale} ${colorScheme}: her account works from the keyboard at every width`, async ({
+      page,
+    }) => {
+      test.setTimeout(240_000);
+      await page.emulateMedia({ colorScheme });
+      await registerCustomer(page.context(), newPhone(), "مريم أحمد");
+      for (const { id } of pieces)
+        expect((await page.request.put(`${storefront}/api/v1/favorites/${id}`)).ok()).toBe(true);
+      const governorates = (await (
+        await page.request.get(`${storefront}/api/v1/governorates?lang=${locale}`)
+      ).json()) as { id: number }[];
+      // The default comes first, so the other one is where the shop stops delivering.
+      for (const [index, label] of ["العمل", "المنزل"].entries()) {
+        const saved = await page.request.post(`${storefront}/api/v1/me/addresses`, {
+          data: {
+            governorateId: governorates.at(-1 - index)?.id,
+            city: "مدينة نصر",
+            street: "شارع الطيران",
+            building: "12",
+            label,
+            extraPhone: "01198765432",
+          },
+        });
+        expect(saved.ok(), await saved.text()).toBe(true);
+      }
+      await shop.stopCairo();
+      try {
+        for (const width of widths)
+          await test.step(`at ${width}px`, async () => {
+            await page.setViewportSize({ width, height: 844 });
+            await test.step("her details", () => checkProfile(page, locale));
+            await test.step("orders", async () => {
+              await page.goto(`${storefront}/${locale}/account/orders`);
+              await expect(page.getByText(accountText[locale].orders)).toBeVisible();
+              await checkWholePage(page, 0);
+            });
+            await test.step("favourites", async () => {
+              await page.goto(`${storefront}/${locale}/account/favorites`);
+              await expect(page.getByRole("main").getByRole("article")).toHaveCount(3);
+              await checkWholePage(page, 3);
+            });
+            await test.step("addresses", () => checkAddresses(page, locale));
+          });
+        await test.step("the empty account", () => checkEmptyAccount(page, locale));
+      } finally {
+        await shop.startCairo();
+      }
+    });
+  }
+});

@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import {
+  AccountNav,
   Breadcrumbs,
   Button,
   Checkbox,
@@ -9,8 +10,11 @@ import {
   ChipLink,
   CodeInput,
   ColorSwatches,
+  DateOfBirthField,
   Menu,
+  PhoneField,
   QuantityStepper,
+  SegmentedControl,
   Select,
   SizePicker,
   Switch,
@@ -38,6 +42,18 @@ export function Forms() {
         <TextField label={text.searchLabel} placeholder={text.seeNew} iconStart="search" />
         <TextField label={text.disabled} disabled />
       </Example>
+      <Example name="PhoneField" className={fields}>
+        <SamplePhone label={text.phone} />
+        <SamplePhone label={text.phone} error={text.phoneError} />
+      </Example>
+      <Example name="DateOfBirthField" className={fields}>
+        <SampleBirth value="2000-02-29" />
+        <SampleBirth value="" error={text.birthError} />
+      </Example>
+      <Example name="SegmentedControl" className={fields}>
+        <SampleGender label={text.gender} options={text.genders} value="0" />
+        <SampleGender label={text.gender} options={text.genders} error={text.genderError} />
+      </Example>
       <Example name="Select" className={fields}>
         <Select
           label={text.governorate}
@@ -53,6 +69,7 @@ export function Forms() {
       <Example name="Checkbox" className="grid justify-items-start gap-3">
         <Checkbox label={text.saveAddress} description={text.saveAddressHint} defaultChecked />
         <Checkbox label={text.seeNew} />
+        <Checkbox label={text.saveAddress} error={text.saveAddressError} />
         <Checkbox label={text.disabled} disabled />
       </Example>
       <Example name="Switch" className="grid gap-4">
@@ -104,6 +121,37 @@ function SampleCode({ label }: { label: string }) {
   return <CodeInput label={label} value={code} onChange={setCode} autoComplete="off" />;
 }
 
+function SamplePhone(props: { label: string; error?: string }) {
+  const [phone, setPhone] = useState("");
+  return <PhoneField {...props} value={phone} onChange={setPhone} autoComplete="off" />;
+}
+
+function SampleBirth({ value, error }: { value: string; error?: string }) {
+  const [date, setDate] = useState(value);
+  return <DateOfBirthField value={date} onChange={setDate} error={error} />;
+}
+
+function SampleGender({
+  options,
+  value = "",
+  ...props
+}: {
+  label: string;
+  options: string[];
+  value?: string;
+  error?: string;
+}) {
+  const [gender, setGender] = useState(value);
+  return (
+    <SegmentedControl
+      {...props}
+      options={options.map((label, index) => ({ value: String(index), label }))}
+      value={gender}
+      onChange={setGender}
+    />
+  );
+}
+
 function ToggleChip({ label }: { label: string }) {
   const [on, setOn] = useState(false);
   return (
@@ -125,6 +173,20 @@ export function Navigation() {
     <Group title={text.groups.navigation}>
       <Example name="Tabs">
         <Tabs tabs={text.tabs} />
+      </Example>
+      <Example name="AccountNav">
+        <AccountNav
+          label={text.account.label}
+          links={[
+            { label: text.account.profile, href: "#profile", icon: "user", active: true },
+            { label: text.account.orders, href: "#orders", icon: "bag" },
+            { label: text.account.favourites, href: "#favourites", icon: "heart" },
+          ]}
+        >
+          <Button variant="ghost" iconStart="logout">
+            {text.account.logout}
+          </Button>
+        </AccountNav>
       </Example>
       <Example name="Menu">
         <Menu

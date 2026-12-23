@@ -1,12 +1,13 @@
 "use client";
 
 import type { Locale } from "@dar-khadija/i18n";
-import { Button, cx, Icon, Toast, useLocale } from "@dar-khadija/ui";
+import { Button, cx, Toast, useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { CartLine, CartProblem } from "@/lib/shop/shopStore";
 import { useCart } from "@/lib/shop/useCart";
 import { MAX_PER_LINE } from "@/lib/variants";
+import { EmptyState } from "../EmptyState";
 import { CartLineRow } from "./CartLineRow";
 import { CartSkeleton } from "./CartSkeleton";
 import { CartTotals } from "./CartTotals";
@@ -92,15 +93,9 @@ export function CartView({ locale, layout, open = true, action }: CartViewProps)
     );
   } else if (cart.lines.length === 0) {
     content = (
-      <section
-        data-cart-empty
-        className="grid justify-items-center gap-4 rounded-xl bg-surface-sunken px-6 py-16 text-center"
-      >
-        <Icon name="bag" size={40} className="text-ink-muted" />
-        <h2 className="font-display text-heading-2 text-ink-heading">{t("empty")}</h2>
-        <p className="max-w-115">{t("emptyLead")}</p>
+      <EmptyState data-cart-empty icon="bag" title={t("empty")} lead={t("emptyLead")}>
         <Button href={`/${locale}/new`}>{t("browse")}</Button>
-      </section>
+      </EmptyState>
     );
   } else {
     content = (

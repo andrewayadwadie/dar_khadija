@@ -17,7 +17,7 @@ internal sealed class FavoritesEndpoints : IEndpointGroup
                     HttpContext context, IDispatcher dispatcher, CancellationToken token,
                     int page = 1, [Description("From 1 to 48 products.")] int pageSize = 24) =>
                 (await dispatcher.QueryAsync(new ListFavorites(context.Language(), page, pageSize), token)).ToHttpResult())
-            .NoStore()
+            .ForShopper()
             .WithName("listFavorites")
             .WithTags("Storefront")
             .WithSummary("One page of the shopper's visible favourites, newest first")
@@ -28,7 +28,7 @@ internal sealed class FavoritesEndpoints : IEndpointGroup
 
         api.MapPut("/favorites/{productId:int}", async (int productId, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(new SaveFavorite(productId), token)).ToHttpResult())
-            .NoStore()
+            .ForShopper()
             .StartsGuests()
             .WithName("saveFavorite")
             .WithTags("Storefront")
@@ -41,7 +41,7 @@ internal sealed class FavoritesEndpoints : IEndpointGroup
 
         api.MapDelete("/favorites/{productId:int}", async (int productId, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(new RemoveFavorite(productId), token)).ToHttpResult())
-            .NoStore()
+            .ForShopper()
             .WithName("removeFavorite")
             .WithTags("Storefront")
             .WithSummary("Removes a product from the favourites; one that is not there is fine")

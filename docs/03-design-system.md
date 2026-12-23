@@ -69,7 +69,7 @@ Rules: one `primary` per view; status colour always paired with a word; sage nev
 LocaleProvider, LanguageSwitch, ThemeToggle, Icon, Button (primary/secondary/outline/ghost/link; sm 36 / md 46 / lg 54), IconButton, Badge (new, sale, hot, brand, success, warning, danger, neutral), Price, Rating, TextField, Select, Checkbox, QuantityStepper, SizePicker (a size without stock stays in place, dashed and struck through, and its name says it is unavailable), ColorSwatches (a sold-out colour stays in place, faded with a slash, and its name says sold out through `disabledLabel`), Chip (ChipLink: the same chip as a link, `aria-current` drawn as selected; sub-category chips), Tabs, Breadcrumbs, Alert (also toast), AnnouncementBar, Header, Footer, ProductCard, ProductGallery, ProductLightbox, StickyActionBar, SuggestionsList, PriceRange, CartItem, OrderSummary, FreeShippingProgress.
 Rebuild them as typed React components in the storefront (`packages/ui`) using `design-tokens.css`, matching the props in `design-system-components.d.ts`.
 
-Icons: custom set on a 24px grid, 1.75 stroke, round caps (bag, heart, search, user, menu, close, plus, minus, check, chevron-down, chevron-end, arrow-end, truck, trash, info, alert, hanger, filter, star, sun, moon, globe). Extra icons: Lucide at stroke-width 1.75. `chevron-end`/`arrow-end` mirror in RTL.
+Icons: custom set on a 24px grid, 1.75 stroke, round caps (bag, heart, search, user, menu, close, plus, minus, check, chevron-down, chevron-end, arrow-end, logout, truck, trash, info, alert, hanger, filter, star, sun, moon, globe). Extra icons: Lucide at stroke-width 1.75. `chevron-end`/`arrow-end` mirror in RTL.
 
 **Product details.** Use Tabs from the medium breakpoint and Accordion below it, with the same content and empty sections omitted. Accordion headers are buttons with a visible plus or minus and an expanded state. Enter and Space toggle the section. The size-guide action next to SizePicker opens the inline-end Drawer with measurements and notes. SizeGuideTable scrolls horizontally within its own focusable area, keeps the first column at inline-start, and uses column and row headers. Read-only Chip labels have no tab stop or interactive state. See the storefront component gallery for the accordion and drawer.
 
@@ -147,3 +147,18 @@ Rules: never animate layout-shifting properties on scroll (use transform/opacity
 - **Checkout:** container-narrow single column, TextField/Select groups (contact, address, governorate), payment = cash on delivery, compact OrderSummary, one primary "تأكيد الطلب".
 - **Account (to design):** profile, orders list with status chips, order detail timeline, favourites grid, addresses.
 - **Dashboard (to design):** same tokens, denser: sidebar nav on `surface-raised`, data tables with `line` borders, status badges, drag handles for ordering.
+
+### Customer registration fields
+
+- `PhoneField`: an Egyptian mobile number, left to right in both languages, after a fixed "+20" in `ink-muted`. It takes Arabic and Persian digits, and drops the zero or the country code of a number that is typed or pasted whole.
+- `DateOfBirthField`: day, month and year as three labelled Selects in one group; on phones the year has a row of its own. Months go by name, digits follow the language, and the days follow the month and the year. One message for the group.
+- `SegmentedControl`: two to four short options side by side, all in view, on inputs' height. They are radio buttons: the chosen one is `surface-brand` with a `secondary` border and semibold text, and the arrow keys move the way they point, also from right to left.
+- `Checkbox` takes an `error`, which replaces its description and draws the box in `danger`.
+
+### Account area (010)
+
+- `AccountNav`: links to the pages of her account, each with an icon, and last what is no page, such as "تسجيل الخروج" as a ghost Button. On phones it is one row of pills that scrolls sideways and brings the current page into view; from `lg` it is a column beside the page, with a `line` above the last entry. The current page is `surface-brand` with semibold `ink-heading` text, and on phones a `secondary` border.
+- Each page of the account is a column beside it, no wider than `container-narrow`: a heading-1, then cards (`surface-raised`, `radius-lg`, `shadow-sm`). The one primary button saves the page's own form; other steps, such as a new phone number, use secondary and outline buttons.
+- Addresses: a card each, with its name (or its city) and a `brand` Badge on the default; every typed part keeps its own direction. One the shop does not deliver to stays, with a `warning` panel. "أضيفي عنواناً" below the list is the page's primary button; the form takes the place of the list, and its save button becomes the primary one. Deleting asks in a Modal with a secondary button. After a change the focus goes to the address it was about.
+- Favourites use the listing's cards, three beside the links on wide screens. An empty list is the same `surface-sunken` panel everywhere (bag, favourites, orders, addresses): an icon, a heading-2, an optional line and one primary button.
+- Deleting the account: an outline button opens a danger Alert that says what is erased and that it is final, before the code is sent. The code does not send itself here: she presses a secondary button that names what happens.

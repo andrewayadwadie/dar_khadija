@@ -1,11 +1,11 @@
 # Dar Khadija — API Contract (REST, `/api/v1`)
 
-> Updated 22 Dec 2026 for favourites and cart (009). Detailed request/response shapes per feature are in `specs/NNN-*/plan.md` → Contracts.
+> Updated 23 Dec 2026 for customer accounts (010). Detailed request/response shapes per feature are in `specs/NNN-*/plan.md` → Contracts.
 
 - JSON, camelCase. Localised fields are returned for the request locale (`Accept-Language: ar|en` or `?lang=`); admin endpoints return both `nameAr` and `nameEn`.
 - Errors: RFC 7807 ProblemDetails + `code` (e.g. `OTP_INVALID`, `OUT_OF_STOCK`, `PRICE_CHANGED`).
 - Paging: `?page=1&pageSize=24` → `{ items, page, pageSize, total }`. Exception (003): governorates, content pages, phones, social links and home sections are short, bounded lists and are returned whole.
-- Auth: `Authorization: Bearer <access>`; refresh via HttpOnly cookie. Guests identified by `guest_id` cookie.
+- Auth: admins send `Authorization: Bearer <access>` and refresh with an HttpOnly cookie. Customers (010) have both tokens in HttpOnly cookies and send no header. Guests are identified by the `guest_id` cookie.
 - OpenAPI at `/openapi/v1.json`; TypeScript client generated into `frontend/packages/api-client`.
 
 ## Public storefront
@@ -17,7 +17,7 @@
 | GET | /home | dashboard-ordered visible sections with localised banners, category tiles, category rows using each category's limit, best sellers and new arrivals. Empty lists are omitted. Reviews await 013. |
 | GET | /home-sections | visible home sections in order, without catalogue data |
 | GET | /pages/{key} | published about or policy page (about, returns, delivery, privacy, terms); 404 if never published |
-| GET | /governorates | active governorates in order, with fee and delivery days, for checkout |
+| GET | /governorates?lang= | (003) active governorates in display order: `{ id, name, shippingFee, deliveryDaysMin, deliveryDaysMax }`. Addresses (010) and checkout (011) choose from them |
 | POST | /newsletter | `{ phone, locale }` → 204 for first and repeated joins. Egyptian mobiles only (400 `PHONE_INVALID`). At most five parsed requests per address per minute (429 `RATE_LIMITED` with `Retry-After`). Request bodies over 4 KiB receive 413. |
 | POST | /contact | `{ name, phone, message, captchaToken }` → saves + emails brand email; rate-limited |
 
@@ -48,11 +48,11 @@ Product detail (007) includes names and descriptions, category and breadcrumbs, 
 The `by-slug` detail route resolves legacy `best-sellers` and `cards` product slugs and aliases. The two literal collection paths serve their respective lists. The storefront uses a permanent redirect to the current localized product URL when the detail response supplies `redirectTo`.
 
 ### Favourites and cart (guest in 009, customer from 010)
-Every answer is `no-store`. Without a `guest_id` cookie, reads answer with empty lists and create nothing. The cookie is set or renewed by a successful write and by `GET /shopper`.
+Every answer is `no-store`. A signed-in customer's lists are her account's. With `dk_session` but no valid access token, every call here answers 401 `SESSION_ENDED` and never falls back to a guest (010). Without a `guest_id` cookie, reads answer with empty lists and create nothing. The cookie is set or renewed by a successful write and by `GET /shopper`.
 
 | Method | Path | Notes |
 |---|---|---|
-| GET | /shopper | `getShopper` → `{ favorites: number[], cart: [{ variantId, quantity }] }`, both newest first: what the header and the hearts need. Hidden products are left out of `favorites`. Extends the 30 days |
+| GET | /shopper | `getShopper` → `{ favorites: number[], cart: [{ variantId, quantity }], isCustomer }`, both lists newest first: what the header and the hearts need. `isCustomer` says that she is signed in (010), so the header leads to her account and not to the sign-in. Hidden products are left out of `favorites`. Extends the 30 days |
 | POST | /shopper/import | `importShopperLists`: `{ favorites, cart: [{ variantId, quantity }] }`, the browser copy of 006 with its favourites oldest first → the same answer as `GET /shopper`. The larger of the two quantities wins, so repeating it changes nothing. Lines are capped by stock and the limits; unknown, hidden and sold-out ones are dropped without a message. Ids and quantities that are not positive → 400; over 16 KB → 413 |
 | GET | /cart?lang= | `{ lines: [{ variantId, productId, slug, name, image, color?, size?, unitPrice, previousUnitPrice?, quantity, previousQuantity?, maxQuantity, lineTotal, available, warnings[] }], itemsCount, subtotal, shipping: { from?, isFree }?, freeShipping: { threshold, remaining }? }`, newest line first. No total before checkout. Reading never writes the lines |
 | POST | /cart/items | `addToCart`: `{ variantId, quantity }` adds that many → `{ variantId, quantity, itemsCount }` with the line's new total |
@@ -65,20 +65,30 @@ Every answer is `no-store`. Without a `guest_id` cookie, reads answer with empty
 | POST | /cart/coupon | `{ code }` → cart with `coupon { code, discount, shippingDiscount, pendingCustomerChecks }`; rate-limited (10 failures / 10 min) |
 | DELETE | /cart/coupon | remove applied coupon |
 
-### Customer auth
+### Customer auth (010)
+Every answer is `no-store`. Signed in means the cookies `dk_access`, `dk_refresh` and `dk_session` are set; no token is in a body.
+
 | Method | Path | Notes |
 |---|---|---|
-| POST | /auth/otp/send | `{ phone }` → sends WhatsApp OTP; returns `{ isNewCustomer, resendAfterSeconds }` |
-| POST | /auth/otp/verify | `{ phone, code }` → existing customer: tokens; new: `registrationToken` |
-| POST | /auth/register | `{ registrationToken, fullName, dateOfBirth, gender, email? }` → tokens; merges guest cart & favourites |
-| POST | /auth/refresh | rotates refresh cookie |
-| POST | /auth/logout | revokes refresh token |
+| POST | /auth/otp/send | `{ phone, locale }` → `{ challengeId, resendAfterSeconds, expiresInSeconds }`; the same whether or not the phone has an account, except `OTP_BUSY` |
+| POST | /auth/otp/verify | `{ challengeId, code }` → `{ status: "signedIn", listsFull }` with cookies, or `{ status: "registrationRequired", registrationToken }`. Signing in merges the guest's bag and favourites; `listsFull` says that some did not fit |
+| POST | /auth/register | `{ registrationToken, fullName, dateOfBirth, gender, email?, locale, agreedToTerms }` → the signedIn answer, merged too |
+| POST | /auth/refresh | cookie → 204 with new cookies; 401 `SESSION_ENDED` clears them |
+| POST | /auth/logout | ends the session and clears the cookies → 204, also without a session |
 
 ### Customer account (auth)
+Every answer is `no-store`.
+
 | Method | Path | Notes |
 |---|---|---|
-| GET/PUT | /me | profile (phone change requires new OTP flow) |
-| GET/POST/PUT/DELETE | /me/addresses[/{id}] | saved addresses |
+| GET/PUT | /me | (010) `{ fullName, phone, dateOfBirth, gender, email?, preferredLocale }`; PUT leaves the phone out |
+| POST | /me/phone/code | (010) `{ newPhone }` → the answer of `/auth/otp/send`; the code goes to the new number |
+| POST | /me/phone | (010) `{ challengeId, code }` → profile. Ends her other sessions and alerts the old number |
+| POST | /me/deletion/code | (010) sends a code to her own phone → the answer of `/auth/otp/send` |
+| POST | /me/deletion | (010) `{ challengeId, code }` → 204, cookies cleared. Final |
+| GET/POST | /me/addresses?lang= | (010) at most 10; the default first, then the newest; each has `governorate`, its name in one language, and `deliverable`, false once it is switched off. POST and every call below answer with the whole list, because a change can move the default |
+| PUT/DELETE | /me/addresses/{id} | (010) PUT replaces the whole address and needs an active governorate, also when it stays the same; deleting the default makes the newest other one the default |
+| POST | /me/addresses/{id}/default | (010) make it the default |
 | GET | /me/orders | list with status |
 | GET | /me/orders/{orderNumber} | detail + status timeline |
 | POST | /me/orders/{orderNumber}/cancel | only while Pending |
@@ -125,6 +135,9 @@ Product saves (007) reserve `best-sellers` and `cards` for future slug assignmen
 - `AUTH_LOCKED` (429) has `lockoutEndsAt` (UTC, whole seconds) next to `code`, from sign-in, the 2FA step and the signed-in 2FA endpoints. It is the same for known and unknown emails, and later tries do not move it. No other error has it.
 - `GET /admin/audit-log` filters: `adminId`, `category=(Change|Security|SignIn)`, `entityType`, `from`, `to` (whole days in Cairo), `page`, `pageSize`.
 
+## Customer account error codes (010)
+`PHONE_INVALID` 400, `PHONE_NOT_EGYPTIAN` 400, `OTP_COOLDOWN` 429 and `OTP_RATE_LIMITED` 429 (both with `retryAfterSeconds` and `Retry-After`, as every 429 `RATE_LIMITED` has), `OTP_BUSY` 503 (the shop-wide cap, or its part kept for customers), `OTP_INVALID` 400 (+ `attemptsLeft`), `OTP_EXPIRED` 410 (also an unknown challenge), `OTP_LOCKED` 410, `OTP_PROVIDER_FAILED` 502, `REGISTRATION_EXPIRED` 410, `AGE_TOO_YOUNG` 400, `TERMS_REQUIRED` 400, `PHONE_TAKEN` 409, `CUSTOMER_BLOCKED` 403 (only after a correct code), `SESSION_ENDED` 401, `ADDRESS_LIMIT` 409, `ADDRESS_NOT_FOUND` 404 (also another customer's), `GOVERNORATE_NOT_SERVED` 409. Verify and register also answer `RATE_LIMITED` 429 after 100 calls per address per 10 minutes.
+
 ## Coupon error codes (012)
 Storefront: `COUPON_INVALID`, `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USAGE_LIMIT_REACHED`, `COUPON_NOT_APPLICABLE`, `COUPON_MIN_SUBTOTAL` (+`remaining`), `COUPON_MIN_ITEMS` (+`remaining`), `COUPON_NOT_ELIGIBLE`, `COUPON_FIRST_ORDER_ONLY`, `COUPON_CUSTOMER_LIMIT_REACHED`, `COUPON_RATE_LIMITED`.
 Admin: `COUPON_CODE_TAKEN`, `COUPON_FIELD_LOCKED`, `COUPON_INVALID_VALUE`, `COUPON_INVALID_DATES`, `COUPON_SCOPE_EMPTY`.
@@ -137,5 +150,5 @@ Errors: `OUT_OF_STOCK` 409 (an unsellable variant or a total above the stock; ne
 `SLUG_TAKEN`, `SLUG_INVALID`, `CATEGORY_NOT_FOUND`, `CATEGORY_DEPTH_EXCEEDED`, `CATEGORY_HAS_PRODUCTS`, `PRODUCT_NOT_FOUND`, `PRODUCT_NOT_PUBLISHABLE` (+`missing[]`), `COMPARE_PRICE_INVALID`, `SKU_TAKEN`, `VARIANT_NOT_FOUND`, `STOCK_NEGATIVE`, `IMAGE_INVALID`, `IMAGE_NOT_FOUND`, `LOOKUP_KIND_NOT_FOUND`, `LOOKUP_NOT_FOUND`, `LOOKUP_IN_USE`, `SIZE_TAKEN`, `SIZE_GUIDE_NOT_FOUND`, `SIZE_GUIDE_TAKEN`, `ORDER_OUT_OF_DATE`, `CONCURRENCY_CONFLICT`.
 
 ## Other endpoints added by the plans
-- `GET /pages/{key}` (about, returns, delivery, privacy, terms) · `GET /products/{id}/stock` · `GET /reviews` · `GET /me/reviews` · `POST /me/phone/confirm` · `DELETE /me`
+- `GET /pages/{key}` (about, returns, delivery, privacy, terms) · `GET /products/{id}/stock` · `GET /reviews` · `GET /me/reviews`
 - Admin: `/admin/auth/me` (GET, PUT; see "Admin sign-in"), `/admin/auth/2fa/*` (`setup`, `confirm`, `disable`, `recovery-codes`), `/admin/auth/password`, `/admin/auth/password/first`, `/admin/auth/logout-all`, `/admin/users/*` (incl. `DELETE /admin/users/{id}/2fa`), `/admin/security-settings`, `/admin/audit-log`, `/admin/pages/{key}`, `/admin/uploads/images`, `/admin/lookups/{kind}`, `/admin/orders/events` (SSE), `/admin/orders/{id}/invoice.pdf`, `/admin/orders/{id}/packing-slip.pdf`, `/admin/reviews/bulk`, `/admin/customers/{id}/block|unblock`, `/admin/reports/*`.

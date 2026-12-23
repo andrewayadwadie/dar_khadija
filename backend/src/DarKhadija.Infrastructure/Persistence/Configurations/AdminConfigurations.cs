@@ -1,6 +1,7 @@
 using DarKhadija.Application.Admins;
 using DarKhadija.Domain.Admins;
 using DarKhadija.Domain.Auditing;
+using DarKhadija.Domain.Auth;
 using DarKhadija.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -25,17 +26,9 @@ internal sealed class AdminUserConfiguration : IEntityTypeConfiguration<AdminUse
 
 internal sealed class RefreshTokenConfiguration : IEntityTypeConfiguration<RefreshToken>
 {
-    private const int HashLength = 64;
-
     public void Configure(EntityTypeBuilder<RefreshToken> builder)
     {
-        builder.Property(token => token.TokenHash).HasMaxLength(HashLength).IsFixedLength().IsUnicode(false);
-        builder.HasIndex(token => token.TokenHash).IsUnique();
-        builder.Property(token => token.ReplacedByTokenHash).HasMaxLength(HashLength).IsFixedLength().IsUnicode(false);
-        builder.HasIndex(token => token.FamilyId);
-        builder.HasIndex(token => token.SessionExpiresAt);
-        builder.Property(token => token.CreatedByIp).HasMaxLength(ColumnLengths.Ip).IsUnicode(false);
-        builder.Property(token => token.UserAgent).HasMaxLength(RefreshToken.MaxUserAgentLength);
+        builder.ConfigureSessionColumns();
         builder.HasOne<AdminUser>().WithMany().HasForeignKey(token => token.AdminUserId).OnDelete(DeleteBehavior.Restrict);
     }
 }
@@ -60,6 +53,24 @@ internal sealed class SecuritySettingsConfiguration : IEntityTypeConfiguration<S
 {
     public void Configure(EntityTypeBuilder<SecuritySettings> builder) =>
         builder.Property(settings => settings.Id).ValueGeneratedNever();
+}
+
+/// <summary>The columns that admins' and customers' tokens share.</summary>
+internal static class SessionTokenColumns
+{
+    private const int HashLength = 64;
+
+    public static void ConfigureSessionColumns<T>(this EntityTypeBuilder<T> builder)
+        where T : SessionToken
+    {
+        builder.Property(token => token.TokenHash).HasMaxLength(HashLength).IsFixedLength().IsUnicode(false);
+        builder.HasIndex(token => token.TokenHash).IsUnique();
+        builder.Property(token => token.ReplacedByTokenHash).HasMaxLength(HashLength).IsFixedLength().IsUnicode(false);
+        builder.HasIndex(token => token.FamilyId);
+        builder.HasIndex(token => token.SessionExpiresAt);
+        builder.Property(token => token.CreatedByIp).HasMaxLength(ColumnLengths.Ip).IsUnicode(false);
+        builder.Property(token => token.UserAgent).HasMaxLength(SessionToken.MaxUserAgentLength);
+    }
 }
 
 internal static class ColumnLengths

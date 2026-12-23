@@ -1,6 +1,7 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Domain.Admins;
+using DarKhadija.Domain.Auth;
 using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
 using FluentValidation;

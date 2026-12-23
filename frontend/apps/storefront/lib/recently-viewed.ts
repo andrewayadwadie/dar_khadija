@@ -77,3 +77,13 @@ export function recordRecentlyViewed(id: number, storage = browserStorage()): nu
   for (const listener of listeners) listener();
   return saved.filter((other) => other !== id);
 }
+
+/** Forgets them, when she leaves her account on this device. */
+export function clearRecentlyViewed(storage = browserStorage()) {
+  try {
+    storage?.removeItem(RECENTLY_VIEWED_KEY);
+  } catch {
+    // Storage that cannot be written holds nothing either.
+  }
+  for (const listener of listeners) listener();
+}

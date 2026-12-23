@@ -3,6 +3,9 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins;
 using DarKhadija.Application.Admins.Auth;
 using DarKhadija.Application.Behaviors;
+using DarKhadija.Application.Customers.Addresses;
+using DarKhadija.Application.Customers.Auth;
+using DarKhadija.Application.Storefront.Shopping;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -39,6 +42,11 @@ public static class DependencyInjection
         services.AddScoped<AccountRecovery>();
         services.AddScoped<SignInFlow>();
         services.AddScoped<SessionCheck>();
+        services.AddScoped<CodeSending>();
+        services.AddScoped<CustomerSessions>();
+        services.AddScoped<CustomerSessionCheck>();
+        services.AddScoped<GuestMerge>();
+        services.AddScoped<AddressBook>();
 
         return services;
     }

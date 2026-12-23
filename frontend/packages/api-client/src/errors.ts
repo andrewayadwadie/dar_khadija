@@ -19,12 +19,19 @@ export class ApiError extends Error implements Problem {
   /** Only with LOOKUP_IN_USE: how many products hold the item. */
   readonly productCount?: Problem["productCount"];
 
+  /** Only with OTP_INVALID. */
+  readonly attemptsLeft?: Problem["attemptsLeft"];
+  /** With every 429 that ends by itself. */
+  readonly retryAfterSeconds?: Problem["retryAfterSeconds"];
+
   constructor(problem: Problem, options?: ErrorOptions) {
     super(`${problem.code} (${problem.status})`, options);
     this.title = problem.title;
     this.status = problem.status;
     this.code = problem.code;
     this.traceId = problem.traceId;
+    this.attemptsLeft = problem.attemptsLeft;
+    this.retryAfterSeconds = problem.retryAfterSeconds;
     this.errors = problem.errors;
     this.lockoutEndsAt = problem.lockoutEndsAt;
     this.missing = problem.missing;

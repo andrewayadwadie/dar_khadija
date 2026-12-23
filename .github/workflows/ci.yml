@@ -131,15 +131,21 @@ jobs:
       matrix:
         include:
           - part: shop-a11y-1
-            tests: --project=dashboard-api storefront-a11y --shard=1/2
+            tests: --project=dashboard-api storefront-a11y --grep-invert "her account" --shard=1/2
           - part: shop-a11y-2
-            tests: --project=dashboard-api storefront-a11y --shard=2/2
+            tests: --project=dashboard-api storefront-a11y --grep-invert "her account" --shard=2/2
+          - part: account-a11y-light
+            tests: --project=dashboard-api storefront-a11y --grep "her account (ar|en) light"
+          - part: account-a11y-dark
+            tests: --project=dashboard-api storefront-a11y --grep "her account (ar|en) dark"
+          - part: shopper-login
+            tests: --project=dashboard-api storefront-login storefront-account
           - part: catalog
             tests: --project=dashboard-api catalog-
           - part: dashboard
             tests: --project=dashboard-api dashboard- settings-
           - part: rest
-            tests: --grep-invert "^dashboard-api (storefront-a11y|catalog-|dashboard-|settings-)"
+            tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|catalog-|dashboard-|settings-)"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -162,6 +168,11 @@ jobs:
             echo "Seed__OwnerPassword=$owner_password"
             # Every test signs in from the same address.
             echo "Auth__AttemptsPerMinute=1000"
+            echo "Otp__SendsPerAddress=1000"
+            echo "Otp__SendsPerHour=10000"
+            echo "Otp__AttemptsPer10Minutes=1000"
+            # No message is sent in development, so the tests know the code beforehand.
+            echo "Otp__FixedCode=482913"
             echo "Shopping__NewGuestsPer10Minutes=100000"
             echo "API_PROXY_TARGET=https://localhost:7001"
             # The storefront reads its settings here. Playwright gives it the same secret.
