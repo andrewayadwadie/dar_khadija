@@ -17,7 +17,12 @@ export function AccountFrame({ locale, children }: { locale: Locale; children: R
   const pathname = usePathname();
   const [send] = useState(() => sendWithRenewal(() => askToSignIn(locale)));
   const home = `/${locale}/account`;
-  const links = [{ label: t("profile.title"), href: home, icon: "user" as const }];
+  const links = [
+    { label: t("profile.title"), href: home, icon: "user" as const },
+    { label: t("orders.title"), href: `${home}/orders`, icon: "bag" as const },
+    { label: t("favorites.title"), href: `${home}/favorites`, icon: "heart" as const },
+    { label: t("addresses.title"), href: `${home}/addresses`, icon: "pin" as const },
+  ];
 
   useSignedOutElsewhere(locale);
 

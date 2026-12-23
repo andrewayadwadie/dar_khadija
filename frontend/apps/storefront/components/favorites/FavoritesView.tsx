@@ -2,7 +2,7 @@
 
 import type { Locale } from "@dar-khadija/i18n";
 import { Stagger, StaggerItem } from "@dar-khadija/motion";
-import { Button, Icon } from "@dar-khadija/ui";
+import { Button } from "@dar-khadija/ui";
 import { type InfiniteData, useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useLayoutEffect, useRef, useState } from "react";
@@ -11,12 +11,20 @@ import type { FavoritesPage } from "@/lib/shop/shopStore";
 import { FavoriteButton } from "../card/FavoriteButton";
 import { cellClass, gridClass } from "../listing/grid";
 import { SkeletonCard } from "../listing/SkeletonCard";
+import { EmptyState } from "../EmptyState";
 import { StoreProductCard } from "../StoreProductCard";
 import { MoveToBag } from "./MoveToBag";
 
 type Product = FavoritesPage["items"][number];
 
-export function FavoritesView({ locale }: { locale: Locale }) {
+export function FavoritesView({
+  locale,
+  grid = gridClass,
+}: {
+  locale: Locale;
+  /** The columns of the page around it. */
+  grid?: string;
+}) {
   const t = useTranslations("storefront.favorites");
   const listing = useTranslations("storefront.listing");
   const saved = useSavedProducts();
@@ -127,7 +135,7 @@ export function FavoritesView({ locale }: { locale: Locale }) {
           <p role="status" className="sr-only">
             {t("loading")}
           </p>
-          <ul className={gridClass} aria-hidden>
+          <ul className={grid} aria-hidden>
             {Array.from({ length: 4 }, (_, index) => (
               <SkeletonCard key={index} />
             ))}
@@ -143,17 +151,12 @@ export function FavoritesView({ locale }: { locale: Locale }) {
         </div>
       )}
       {list.data && items.length === 0 && !list.hasNextPage && (
-        <section
-          data-favorites-empty
-          className="grid justify-items-center gap-4 rounded-xl bg-surface-sunken px-6 py-16 text-center"
-        >
-          <Icon name="heart" size={40} className="text-ink-muted" />
-          <h2 className="font-display text-heading-2 text-ink-heading">{t("empty")}</h2>
+        <EmptyState data-favorites-empty icon="heart" title={t("empty")}>
           <Button href={`/${locale}/new`}>{t("browse")}</Button>
-        </section>
+        </EmptyState>
       )}
       {items.length > 0 && (
-        <Stagger as="ul" className={gridClass} aria-label={t("title")}>
+        <Stagger as="ul" className={grid} aria-label={t("title")}>
           {items.map((product, index) => (
             <StaggerItem as="li" key={product.id} className={cellClass}>
               <div data-favorite={product.id}>

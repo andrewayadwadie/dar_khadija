@@ -141,7 +141,12 @@ public sealed class CustomerSessionTests(Backing backing) : IAsyncLifetime
     [Fact]
     public async Task Logging_out_works_with_an_old_token_and_without_a_session()
     {
-        AssertCleared(await new Shopper(_api).LogOutAsync());
+        // Another site can send this without her cookies. The answer must not take them away.
+        var elsewhere = await new Shopper(_api).LogOutAsync();
+        Assert.Equal((HttpStatusCode.NoContent, 0), (elsewhere.Status, elsewhere.SetCookies.Count));
+        var renewal = await new Shopper(_api).RenewAsync();
+        renewal.Refused(HttpStatusCode.Unauthorized, "SESSION_ENDED");
+        Assert.Empty(renewal.SetCookies);
 
         var stranger = new Shopper(_api) { SessionCookies = { ["dk_refresh"] = "unknown", ["dk_session"] = "1" } };
         AssertCleared(await stranger.LogOutAsync(), stranger);

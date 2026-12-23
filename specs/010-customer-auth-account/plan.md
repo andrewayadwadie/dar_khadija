@@ -31,7 +31,7 @@ I (code, age, session and merge rules are Domain code) ✓ · II (OpenAPI, gener
 ```text
 backend/src/
 ├── Domain/Auth/ SessionToken (rotation rule taken out of RefreshToken), OtpPolicy, OtpPurpose
-├── Domain/Customers/ Customer, CustomerAddress, CustomerRefreshToken, Gender, CustomerErrors
+├── Domain/Customers/ Customer, CustomerAddress, AddressDetails, CustomerRefreshToken, Gender, CustomerErrors
 ├── Domain/Shopping/ ShopperId (gains the customer kind), Cart, CartItem, Favorite, ListMerge
 ├── Application/Abstractions/Auth/ IOtpStore, IOtpSender, IOtpLimits, IRegistrationStore, ICurrentCustomer, ICustomerLocks
 ├── Application/Customers/Auth/ SendCode, VerifyCode, Register, RefreshCustomerSession, LogoutCustomer, CustomerSessions, CustomerSessionCheck
@@ -40,12 +40,12 @@ backend/src/
 ├── Application/Storefront/Shopping/ GuestMerge
 ├── Infrastructure/Customers/ OtpStore, OtpLimits, RegistrationStore, CustomerLocks, WhatsAppSender, ConsoleOtpSender
 ├── Infrastructure/Shopping/ SqlCartStore, SqlFavoritesStore, ShopperCartStore and ShopperFavoritesStore (pick Redis or SQL)
-└── Api/Auth/ CustomerAuth, CustomerCookies, CustomerRateLimits; Api/Shopping/ RequestShopper; Api/Endpoints/Storefront/ CustomerAuthEndpoints, ProfileEndpoints, AddressEndpoints, GovernorateEndpoints
+└── Api/Auth/ CustomerAuth, CustomerCookies, CustomerRateLimits; Api/Shopping/ RequestShopper; Api/Endpoints/Storefront/ CustomerAuthEndpoints, ProfileEndpoints, AddressEndpoints
 frontend/packages/ui/src/components/ PhoneField, DateOfBirthField, SegmentedControl, AccountNav (new)
 frontend/apps/storefront/
 ├── lib/auth/ renewSession.ts, returnPath.ts, useProfile.ts, signInSteps.ts
 ├── components/login/ LoginSteps, PhoneStep, CodeStep, ProfileStep
-├── components/account/ ProfileForm, PhoneChange, DeleteAccount, LogoutButton, AddressList, AddressForm, OrdersEmpty
+├── components/account/ ProfileForm, PhoneChange, DeleteAccount, LogoutButton, AddressList, AddressCard, AddressForm, OrdersEmpty
 ├── app/[locale]/(shop)/login/page.tsx
 └── app/[locale]/(shop)/account/ layout, page (profile), orders/, favorites/, addresses/
 ```
@@ -85,10 +85,10 @@ Every answer is `no-store`. Paths are under `/api/v1`.
 | POST | /me/phone | `{ challengeId, code }` → profile |
 | POST | /me/deletion/code | → send answer |
 | POST | /me/deletion | `{ challengeId, code }` → 204, cookies cleared |
-| GET · POST | /me/addresses | the default first, then the newest; each has `deliverable` |
+| GET · POST | /me/addresses | the default first, then the newest; each has `governorate` (its name, `lang`) and `deliverable`. Every change answers with the whole list, because it can move the default |
 | PUT · DELETE | /me/addresses/{id} | |
 | POST | /me/addresses/{id}/default | |
-| GET | /governorates | active ones: `{ id, name }` in display order (`lang`) |
+| GET | /governorates | exists since 003 (`listPublicGovernorates`): the active ones in display order, with fee and delivery days (`lang`); nothing to add |
 
 Errors: `PHONE_INVALID` 400, `PHONE_NOT_EGYPTIAN` 400, `OTP_COOLDOWN` 429 and `OTP_RATE_LIMITED` 429 (both with `retryAfterSeconds` and `Retry-After`), `OTP_BUSY` 503 (shop-wide cap, or its reserved part), `OTP_INVALID` 400 (+ `attemptsLeft`), `OTP_EXPIRED` 410 (also unknown), `OTP_LOCKED` 410, `OTP_PROVIDER_FAILED` 502, `REGISTRATION_EXPIRED` 410, `AGE_TOO_YOUNG` 400, `TERMS_REQUIRED` 400, `PHONE_TAKEN` 409, `CUSTOMER_BLOCKED` 403, `SESSION_ENDED` 401, `ADDRESS_LIMIT` 409, `ADDRESS_NOT_FOUND` 404, `GOVERNORATE_NOT_SERVED` 409.
 

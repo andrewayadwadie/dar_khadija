@@ -6,14 +6,17 @@ import { type ReactNode, useEffect, useRef } from "react";
 export function AccountCard({
   title,
   step,
+  replacesPage = false,
   children,
 }: {
   title: string;
   step?: string;
+  /** It came in place of what she pressed, so its title takes the focus at once. */
+  replacesPage?: boolean;
   children: ReactNode;
 }) {
   const heading = useRef<HTMLHeadingElement>(null);
-  const shown = useRef(step);
+  const shown = useRef(replacesPage ? null : step);
 
   useEffect(() => {
     if (shown.current === step) return;

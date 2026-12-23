@@ -9,6 +9,7 @@ import {
   signInCustomer,
   storefront,
 } from "./support/customer";
+import { deliverToTwo } from "./support/shipping";
 
 const mobile = async (browser: Browser) =>
   browser.newContext({ ...devices["Pixel 7"], colorScheme: "light", baseURL: storefront });
@@ -127,3 +128,152 @@ test("she deletes her account, and the same number starts anew", async ({ browse
   await context.close();
   await other.close();
 });
+
+test("she saves her addresses and chooses the default", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const shop = await deliverToTwo(browser);
+  const context = await mobile(browser);
+  try {
+    await registerCustomer(context, newPhone(), "هدى سمير");
+    const page = await context.newPage();
+    const saved = () =>
+      page
+        .getByRole("main")
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("heading") });
+    const address = (name: string) => page.getByRole("listitem", { name, exact: true });
+    const names = (...expected: string[]) =>
+      expect(saved().getByRole("heading")).toHaveText(expected);
+    const field = (name: string) => page.getByRole("textbox", { name, exact: true });
+    /** What she pressed is gone after a change, so the focus goes to the address it was about. */
+    const isAt = (name: string) => expect(address(name).getByRole("heading")).toBeFocused();
+
+    await test.step("her account leads to an empty list", async () => {
+      await page.goto("/ar/account");
+      await page.getByRole("link", { name: "عناويني" }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "عناويني" })).toBeVisible();
+      await expect(page.getByText("لا توجد عناوين محفوظة")).toBeVisible();
+    });
+
+    await test.step("what is missing is said at its field", async () => {
+      await press(page, "أضيفي عنواناً");
+      await press(page, "احفظي العنوان");
+      const governorate = page.getByRole("combobox", { name: "المحافظة" });
+      await expect(governorate).toBeFocused();
+      await expect(governorate.getByRole("option")).toHaveText([
+        "اختاري المحافظة",
+        "القاهرة",
+        "الجيزة",
+      ]);
+      await expect(page.getByText("اكتبي المدينة")).toBeVisible();
+    });
+
+    await test.step("the first address is the default", async () => {
+      await page.getByRole("combobox", { name: "المحافظة" }).selectOption("القاهرة");
+      await field("المدينة").fill("مدينة نصر");
+      await field("الشارع").fill("شارع الطيران");
+      await field("رقم العمارة أو الفيلا").fill("١٢");
+      await field("اسم العنوان (اختياري)").fill("المنزل");
+      await field("رقم موبايل آخر (اختياري)").fill("01198765432");
+      await press(page, "احفظي العنوان");
+      await expect(page.getByText("تم حفظ العنوان")).toBeVisible();
+      await expect(address("المنزل").getByText("العنوان الأساسي")).toBeVisible();
+      await expect(address("المنزل").getByText("+20 11 9876 5432")).toBeVisible();
+    });
+
+    await test.step("she makes the second one the default", async () => {
+      await press(page, "أضيفي عنواناً");
+      await page.getByRole("combobox", { name: "المحافظة" }).selectOption("الجيزة");
+      await field("المدينة").fill("الدقي");
+      await field("الشارع").fill("شارع التحرير");
+      await field("رقم العمارة أو الفيلا").fill("7");
+      await field("اسم العنوان (اختياري)").fill("العمل");
+      await press(page, "احفظي العنوان");
+      await names("المنزل", "العمل");
+      await isAt("العمل");
+      await press(page, "اجعليه الأساسي: العمل");
+      await names("العمل", "المنزل");
+      await isAt("العمل");
+      await page.reload();
+      await names("العمل", "المنزل");
+      await expect(address("العمل").getByText("العنوان الأساسي")).toBeVisible();
+    });
+
+    await test.step("she changes one", async () => {
+      await press(page, "عدّلي العمل");
+      await expect(field("الشارع")).toHaveValue("شارع التحرير");
+      await field("الدور (اختياري)").fill("3");
+      await press(page, "احفظي العنوان");
+      await expect(address("العمل").getByText("الدور 3")).toBeVisible();
+    });
+
+    await test.step("an address stays when the shop stops delivering there", async () => {
+      await shop.stopCairo();
+      await page.reload();
+      await expect(address("المنزل").getByText(/لا نوصّل إلى القاهرة حالياً/)).toBeVisible();
+      await expect(address("العمل").getByText(/لا نوصّل/)).toHaveCount(0);
+    });
+
+    await test.step("nothing is deleted before she confirms", async () => {
+      await press(page, "احذفي العمل");
+      await page.getByRole("dialog").getByRole("button", { name: "إلغاء" }).click();
+      await expect(page.getByRole("button", { name: "احذفي العمل" })).toBeFocused();
+      await names("العمل", "المنزل");
+    });
+
+    await test.step("without the default, the first is the default again", async () => {
+      await press(page, "احذفي العمل");
+      await page
+        .getByRole("dialog", { name: "حذف العنوان" })
+        .getByRole("button", { name: "احذفي العنوان" })
+        .click();
+      await expect(page.getByText("تم حذف العنوان")).toBeVisible();
+      await names("المنزل");
+      await isAt("المنزل");
+      await expect(address("المنزل").getByText("العنوان الأساسي")).toBeVisible();
+    });
+  } finally {
+    await context.close();
+    await shop.restore();
+  }
+});
+
+for (const [locale, entries] of [
+  ["ar", ["بياناتي", "طلباتي", "مفضلتي", "عناويني"]],
+  ["en", ["Profile", "Orders", "Favourites", "Addresses"]],
+] as const) {
+  test(`every entry of her account opens its page (${locale})`, async ({ browser }) => {
+    const context = await mobile(browser);
+    await registerCustomer(context, newPhone(), "نور خالد");
+    const page = await context.newPage();
+    const nav = page.getByRole("navigation", { name: { ar: "حسابي", en: "My account" }[locale] });
+
+    await page.goto(`/${locale}/account`);
+    await expect(nav.getByRole("link")).toHaveText([...entries]); // Reviews join with 013.
+    for (const entry of entries) {
+      await nav.getByRole("link", { name: entry }).click();
+      await expect(page.getByRole("heading", { level: 1, name: entry })).toBeVisible();
+      await expect(nav.getByRole("link", { name: entry })).toHaveAttribute("aria-current", "page");
+    }
+
+    await test.step("the menu and the footer lead to her orders", async () => {
+      const orders = page.getByRole("heading", { level: 1, name: entries[1] });
+      await page.goto(`/${locale}`);
+      await page.getByRole("button", { name: { ar: "القائمة", en: "Menu" }[locale] }).click();
+      await page
+        .getByRole("dialog")
+        .getByRole("link", { name: { ar: "طلباتي", en: "My orders" }[locale] })
+        .click();
+      await expect(orders).toBeVisible();
+      await page.goto(`/${locale}`);
+      const footer = page.getByRole("contentinfo");
+      // On a phone the links are folded away.
+      await footer.locator("summary", { hasText: { ar: "المساعدة", en: "Help" }[locale] }).click();
+      await footer
+        .getByRole("link", { name: { ar: "تتبّعي طلبك", en: "Track your order" }[locale] })
+        .click();
+      await expect(orders).toBeVisible();
+    });
+    await context.close();
+  });
+}

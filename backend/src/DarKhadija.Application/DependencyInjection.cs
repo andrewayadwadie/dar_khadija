@@ -3,6 +3,7 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins;
 using DarKhadija.Application.Admins.Auth;
 using DarKhadija.Application.Behaviors;
+using DarKhadija.Application.Customers.Addresses;
 using DarKhadija.Application.Customers.Auth;
 using DarKhadija.Application.Storefront.Shopping;
 using FluentValidation;
@@ -45,6 +46,7 @@ public static class DependencyInjection
         services.AddScoped<CustomerSessions>();
         services.AddScoped<CustomerSessionCheck>();
         services.AddScoped<GuestMerge>();
+        services.AddScoped<AddressBook>();
 
         return services;
     }

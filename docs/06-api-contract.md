@@ -17,7 +17,7 @@
 | GET | /home | dashboard-ordered visible sections with localised banners, category tiles, category rows using each category's limit, best sellers and new arrivals. Empty lists are omitted. Reviews await 013. |
 | GET | /home-sections | visible home sections in order, without catalogue data |
 | GET | /pages/{key} | published about or policy page (about, returns, delivery, privacy, terms); 404 if never published |
-| GET | /governorates?lang= | (010) active governorates in display order: `{ id, name }`. Checkout (011) adds fee and delivery days |
+| GET | /governorates?lang= | (003) active governorates in display order: `{ id, name, shippingFee, deliveryDaysMin, deliveryDaysMax }`. Addresses (010) and checkout (011) choose from them |
 | POST | /newsletter | `{ phone, locale }` → 204 for first and repeated joins. Egyptian mobiles only (400 `PHONE_INVALID`). At most five parsed requests per address per minute (429 `RATE_LIMITED` with `Retry-After`). Request bodies over 4 KiB receive 413. |
 | POST | /contact | `{ name, phone, message, captchaToken }` → saves + emails brand email; rate-limited |
 
@@ -86,8 +86,8 @@ Every answer is `no-store`.
 | POST | /me/phone | (010) `{ challengeId, code }` → profile. Ends her other sessions and alerts the old number |
 | POST | /me/deletion/code | (010) sends a code to her own phone → the answer of `/auth/otp/send` |
 | POST | /me/deletion | (010) `{ challengeId, code }` → 204, cookies cleared. Final |
-| GET/POST | /me/addresses | (010) at most 10; the default first, then the newest; each has `deliverable`, false once its governorate is switched off |
-| PUT/DELETE | /me/addresses/{id} | (010) deleting the default makes the newest other one the default |
+| GET/POST | /me/addresses?lang= | (010) at most 10; the default first, then the newest; each has `governorate`, its name in one language, and `deliverable`, false once it is switched off. POST and every call below answer with the whole list, because a change can move the default |
+| PUT/DELETE | /me/addresses/{id} | (010) PUT replaces the whole address and needs an active governorate, also when it stays the same; deleting the default makes the newest other one the default |
 | POST | /me/addresses/{id}/default | (010) make it the default |
 | GET | /me/orders | list with status |
 | GET | /me/orders/{orderNumber} | detail + status timeline |

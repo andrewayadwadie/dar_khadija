@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import type { ReactNode } from "react";
@@ -43,6 +43,20 @@ it("shows where she is among the pages of her account", () => {
   expect(screen.getByRole("navigation", { name: "My account" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByText("Her page")).toBeInTheDocument();
+});
+
+it("offers every page of her account, and no reviews before they exist", () => {
+  fakeShopApi({ isCustomer: true });
+  open();
+  const nav = within(screen.getByRole("navigation", { name: "My account" }));
+  expect(
+    nav.getAllByRole("link").map((link) => [link.textContent, link.getAttribute("href")]),
+  ).toEqual([
+    ["Profile", "/en/account"],
+    ["Orders", "/en/account/orders"],
+    ["Favourites", "/en/account/favorites"],
+    ["Addresses", "/en/account/addresses"],
+  ]);
 });
 
 it("logs her out and leaves nothing of hers on the device", async () => {

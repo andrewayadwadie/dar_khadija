@@ -31,13 +31,17 @@ describe("AccountNav", () => {
     );
   });
 
-  it("brings the current page into view, which may be at the far end on a phone", () => {
+  it("brings the current page into view, which may be at the far end on a phone", async () => {
     const scrollIntoView = vi.fn();
     Element.prototype.scrollIntoView = scrollIntoView;
     const { rerender } = render(<AccountNav label="حسابي" links={links} />);
     expect(scrollIntoView.mock.contexts).toEqual([screen.getByRole("link", { name: "طلباتي" })]);
     rerender(<AccountNav label="حسابي" links={[...links]} />);
     expect(scrollIntoView).toHaveBeenCalledOnce();
+
+    // And so is every other link that she reaches with Tab.
+    await userEvent.tab();
+    expect(scrollIntoView.mock.contexts.at(-1)).toBe(screen.getByRole("link", { name: "بياناتي" }));
     Reflect.deleteProperty(Element.prototype, "scrollIntoView");
   });
 });

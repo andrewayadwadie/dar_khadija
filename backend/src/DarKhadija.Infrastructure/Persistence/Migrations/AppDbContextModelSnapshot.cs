@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223023308_CustomerLists";
+    public override string LastMigrationId => "20261223083101_CustomerAddresses";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1420,6 +1420,83 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     });
             });
 
+        modelBuilder.Entity("DarKhadija.Domain.Customers.CustomerAddress", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Apartment")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<string>("Area")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Building")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<string>("City")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("CustomerId")
+                    .HasColumnType("int");
+
+                b.Property<string>("ExtraPhone")
+                    .HasMaxLength(16)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(16)")
+                    .HasColumnName("ExtraPhoneE164");
+
+                b.Property<string>("Floor")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<int>("GovernorateId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("IsDefault")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Label")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<string>("Landmark")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Street")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CustomerId");
+
+                b.HasIndex("GovernorateId");
+
+                b.HasIndex(new[] { "CustomerId" }, "IX_CustomerAddresses_Default")
+                    .IsUnique()
+                    .HasFilter("[IsDefault] = 1");
+
+                b.ToTable("CustomerAddresses");
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Customers.CustomerRefreshToken", b =>
             {
                 var id = b.Property<long>("Id")
@@ -2425,6 +2502,21 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("DarKhadija.Domain.Catalog.ProductVariant", null)
                     .WithMany("Movements")
                     .HasForeignKey("VariantId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Customers.CustomerAddress", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Customers.Customer", null)
+                    .WithMany()
+                    .HasForeignKey("CustomerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Settings.Governorate", null)
+                    .WithMany()
+                    .HasForeignKey("GovernorateId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

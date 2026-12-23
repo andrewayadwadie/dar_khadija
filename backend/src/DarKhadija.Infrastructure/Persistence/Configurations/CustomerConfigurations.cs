@@ -1,4 +1,5 @@
 using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Settings;
 using DarKhadija.Infrastructure.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -28,5 +29,26 @@ internal sealed class CustomerRefreshTokenConfiguration : IEntityTypeConfigurati
     {
         builder.ConfigureSessionColumns();
         builder.HasOne<Customer>().WithMany().HasForeignKey(token => token.CustomerId).OnDelete(DeleteBehavior.Restrict);
+    }
+}
+
+internal sealed class CustomerAddressConfiguration : IEntityTypeConfiguration<CustomerAddress>
+{
+    public void Configure(EntityTypeBuilder<CustomerAddress> builder)
+    {
+        builder.Property(address => address.Label).HasMaxLength(AddressDetails.MaxLabelLength);
+        builder.Property(address => address.City).HasMaxLength(AddressDetails.MaxPlaceLength);
+        builder.Property(address => address.Area).HasMaxLength(AddressDetails.MaxPlaceLength);
+        builder.Property(address => address.Street).HasMaxLength(AddressDetails.MaxPlaceLength);
+        builder.Property(address => address.Building).HasMaxLength(AddressDetails.MaxNumberLength);
+        builder.Property(address => address.Floor).HasMaxLength(AddressDetails.MaxNumberLength);
+        builder.Property(address => address.Apartment).HasMaxLength(AddressDetails.MaxNumberLength);
+        builder.Property(address => address.Landmark).HasMaxLength(AddressDetails.MaxLandmarkLength);
+        builder.Property(address => address.ExtraPhone).HasColumnName("ExtraPhoneE164");
+
+        builder.HasOne<Customer>().WithMany().HasForeignKey(address => address.CustomerId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Governorate>().WithMany().HasForeignKey(address => address.GovernorateId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasIndex(address => address.CustomerId);
+        builder.HasIndex(address => address.CustomerId, "IX_CustomerAddresses_Default").IsUnique().HasFilter("[IsDefault] = 1");
     }
 }

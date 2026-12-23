@@ -30,7 +30,11 @@ internal sealed class SqlCartStore(AppDbContext db, ICustomerLocks locks, IClock
         var customerId = IdOf(shopper);
         var save = await db.ExecuteInTransactionAsync<CartSave>(async token =>
         {
-            await locks.LockAsync(customerId, token);
+            if (await locks.LockAsync(customerId, token) is not { MaySignIn: true })
+            {
+                return new CartSave(CartSaveOutcome.Changed, 0); // She deleted the account a moment ago: nothing of her may come back.
+            }
+
             var items = await ItemsOf(customerId).ToListAsync(token);
             var item = items.Find(held => held.VariantId == line.VariantId);
             if ((item?.Quantity ?? 0) != expectedQuantity)

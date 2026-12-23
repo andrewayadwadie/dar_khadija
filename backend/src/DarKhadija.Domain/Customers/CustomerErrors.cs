@@ -41,6 +41,12 @@ public static class CustomerErrors
     public static readonly Error SessionEnded = new(
         "SESSION_ENDED", "The session has ended. Sign in again.", ErrorType.Unauthorized);
 
+    public static readonly Error AddressLimit = new(
+        "ADDRESS_LIMIT", $"At most {CustomerAddress.MaxCount} addresses.", ErrorType.Conflict);
+
+    /// <summary>Also for an address of another customer.</summary>
+    public static readonly Error AddressNotFound = new("ADDRESS_NOT_FOUND", "There is no such address.", ErrorType.NotFound);
+
     public static Error OtpCooldown(TimeSpan wait) => new(
         "OTP_COOLDOWN", "A code was sent a moment ago.", ErrorType.RateLimited) { RetryAfter = wait };
 

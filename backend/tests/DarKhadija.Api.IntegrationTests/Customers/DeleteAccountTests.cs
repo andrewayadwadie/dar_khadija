@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Net;
 using DarKhadija.Api.IntegrationTests.Fixtures;
+using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Shopping;
@@ -18,12 +19,16 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
 
     private CatalogSetup _catalog = null!;
 
+    private int _cairo;
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync()
     {
         _api = await AdminApi.StartAsync(backing, services: services => services.AddSingleton<IOtpSender>(_messages));
-        _catalog = await CatalogSetup.StartAsync(await _api.SignInAsOwnerAsync());
+        var owner = await _api.SignInAsOwnerAsync();
+        _catalog = await CatalogSetup.StartAsync(owner);
+        _cairo = (await owner.DeliverToAsync(0))[0];
     }
 
     public ValueTask DisposeAsync() => _api.DisposeAsync();
@@ -35,11 +40,13 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         var neighbour = await SignedInAsync("01234567890");
         (await neighbour.AddAsync(variant)).Ok();
         (await neighbour.SaveFavoriteAsync(product)).Ok();
+        (await SaveAddressAsync(neighbour, "01234567890")).Ok();
         var shopper = await SignedInAsync();
         var other = await SignedInAsync();
         (await shopper.AddAsync(variant, 2)).Ok();
         (await shopper.SaveFavoriteAsync(product)).Ok();
-        Assert.NotEmpty(await PersonalColumnsAsync());
+        (await SaveAddressAsync(shopper, CustomerSignIn.Mobile)).Ok();
+        Assert.Contains("[dbo].[CustomerAddresses].[ExtraPhoneE164]", await PersonalColumnsAsync());
 
         var challenge = await SendAsync(shopper);
         Assert.Equal("+201012345678", _messages.Phone);
@@ -54,12 +61,32 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         Assert.Empty(await PersonalColumnsAsync());
         var gone = await _api.WithDbAsync(db => db.Customers.AsNoTracking().SingleAsync(customer => customer.DeletedAt != null, Token));
         Assert.Equal((_api.Clock.UtcNow, null, null, null), (gone.DeletedAt, gone.DateOfBirth, gone.Gender, gone.Email));
-        Assert.Equal((0, 0, 0), await RowsOfAsync(gone.Id));
+        Assert.Equal((0, 0, 0, 0), await RowsOfAsync(gone.Id));
 
         // Nobody else lost anything.
         (await neighbour.ProfileAsync()).Ok();
         Assert.Equal([(variant, 1)], await neighbour.CartAsync());
         Assert.Equal([product], await neighbour.FavoritesAsync());
+        Assert.Equal(1, (await neighbour.SendAsync(HttpMethod.Get, "/me/addresses")).Ok().Json.GetArrayLength());
+    }
+
+    [Fact]
+    public async Task What_was_on_its_way_while_she_deleted_the_account_is_not_kept()
+    {
+        var (product, variant) = await _catalog.StockedAsync(8);
+        var shopper = await SignedInAsync();
+        (await ConfirmAsync(shopper, await SendAsync(shopper))).Ok();
+        var id = await _api.WithDbAsync(db => db.Customers.Select(customer => customer.Id).SingleAsync(Token));
+
+        // The session was still good when these calls came in, and then they waited for the deletion.
+        await using var scope = _api.Services.CreateAsyncScope();
+        var her = ShopperId.Customer(id);
+        var saved = await scope.ServiceProvider.GetRequiredService<ICartStore>()
+            .SaveAsync(her, new CartLine(variant, 1, 100, _api.Clock.UtcNow), 0, Token);
+        await scope.ServiceProvider.GetRequiredService<IFavoritesStore>().SaveAsync(her, [product], _api.Clock.UtcNow, Token);
+
+        Assert.NotEqual(CartSaveOutcome.Saved, saved.Outcome);
+        Assert.Equal((0, 0, 0, 0), await RowsOfAsync(id));
     }
 
     [Fact]
@@ -69,6 +96,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         var shopper = await SignedInAsync();
         (await shopper.AddAsync(variant, 2)).Ok();
         (await shopper.SaveFavoriteAsync(product)).Ok();
+        (await SaveAddressAsync(shopper, CustomerSignIn.Mobile)).Ok();
         (await ConfirmAsync(shopper, await SendAsync(shopper))).Ok();
         Assert.Empty(await shopper.CartAsync()); // She browses on as a new guest.
 
@@ -80,6 +108,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         Assert.Equal("Somebody new", (await shopper.ProfileAsync()).Ok().Text("fullName"));
         Assert.Empty(await shopper.CartAsync());
         Assert.Empty(await shopper.FavoritesAsync());
+        Assert.Equal(0, (await shopper.SendAsync(HttpMethod.Get, "/me/addresses")).Ok().Json.GetArrayLength());
         Assert.Equal(2, await _api.WithDbAsync(db => db.Customers.CountAsync(Token)));
     }
 
@@ -130,10 +159,14 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
     private Task<Answer> ConfirmAsync(Shopper shopper, string? challengeId, string? code = null) =>
         shopper.SendAsync(HttpMethod.Post, "/me/deletion", new { challengeId, code = code ?? _messages.Code });
 
-    private Task<(int Sessions, int Bags, int Favourites)> RowsOfAsync(int customerId) => _api.WithDbAsync(async db => (
+    private Task<Answer> SaveAddressAsync(Shopper shopper, string extraPhone) => shopper.SendAsync(
+        HttpMethod.Post, "/me/addresses", new { governorateId = _cairo, city = "Nasr City", street = "Tayaran", building = "12", extraPhone });
+
+    private Task<(int Sessions, int Bags, int Favourites, int Addresses)> RowsOfAsync(int customerId) => _api.WithDbAsync(async db => (
         await db.CustomerRefreshTokens.CountAsync(row => row.CustomerId == customerId, Token),
         await db.Set<Cart>().CountAsync(row => row.CustomerId == customerId, Token),
-        await db.Set<Favorite>().CountAsync(row => row.CustomerId == customerId, Token)));
+        await db.Set<Favorite>().CountAsync(row => row.CustomerId == customerId, Token),
+        await db.CustomerAddresses.CountAsync(row => row.CustomerId == customerId, Token)));
 
     /// <summary>Every text column of the whole database that still holds her phone.</summary>
     private Task<List<string>> PersonalColumnsAsync() => _api.WithDbAsync(async db =>

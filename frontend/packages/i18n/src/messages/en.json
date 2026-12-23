@@ -403,6 +403,70 @@
         "warning": "We erase your details, addresses, bag and favourites at once, and they can’t be brought back. All your devices are signed out.",
         "send": "Send the code",
         "confirm": "Delete my account for good"
+      },
+      "orders": {
+        "title": "Orders",
+        "empty": "No orders yet",
+        "emptyLead": "You’ll find every order here, with its status until it reaches you.",
+        "browse": "See what’s new"
+      },
+      "favorites": {
+        "title": "Favourites"
+      },
+      "addresses": {
+        "title": "Addresses",
+        "add": "Add address",
+        "failed": "We couldn’t load your addresses. Check your connection and try again.",
+        "empty": "No saved addresses",
+        "emptyLead": "Save your address now and order faster later.",
+        "default": "Default address",
+        "makeDefault": "Make default",
+        "makeDefaultNamed": "Make default: {name}",
+        "edit": "Edit",
+        "editNamed": "Edit {name}",
+        "delete": "Delete",
+        "deleteNamed": "Delete {name}",
+        "separator": ", ",
+        "building": "Building {value}",
+        "floor": "Floor {value}",
+        "apartment": "Apartment {value}",
+        "notDeliverable": "We don’t deliver to {governorate} for now. The address stays saved until we do again.",
+        "notServing": "We don’t deliver anywhere for now, so you can’t add an address yet.",
+        "limit": "You have {count} addresses, which is the most. Delete one to add another.",
+        "gone": "This address no longer exists.",
+        "saved": "The address is saved",
+        "deleted": "The address is deleted",
+        "defaultChanged": "Your default address is changed",
+        "deletion": {
+          "title": "Delete address",
+          "question": "Do you want to delete {name}? You can’t bring it back.",
+          "confirm": "Delete address"
+        },
+        "form": {
+          "new": "New address",
+          "edit": "Edit address",
+          "governorate": "Governorate",
+          "governorateError": "Choose the governorate",
+          "notServed": "We don’t deliver there for now. Choose another",
+          "notServedNamed": "We don’t deliver to {governorate} for now. Choose another",
+          "city": "City",
+          "cityError": "Enter the city",
+          "area": "Area (optional)",
+          "street": "Street",
+          "streetError": "Enter the street",
+          "building": "Building or villa number",
+          "buildingError": "Enter the building or villa number",
+          "floor": "Floor (optional)",
+          "apartment": "Apartment (optional)",
+          "landmark": "Landmark (optional)",
+          "label": "Address name (optional)",
+          "labelHint": "Such as Home or Work",
+          "extraPhone": "Another mobile number (optional)",
+          "extraPhoneHint": "We call it if we can’t reach you",
+          "extraPhoneError": "Enter a valid Egyptian mobile number",
+          "fieldError": "Check what you wrote here",
+          "save": "Save address"
+        }
       }
     }
   },

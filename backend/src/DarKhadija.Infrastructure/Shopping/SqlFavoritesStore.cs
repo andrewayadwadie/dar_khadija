@@ -21,7 +21,11 @@ internal sealed class SqlFavoritesStore(AppDbContext db, ICustomerLocks locks) :
         var customerId = IdOf(shopper);
         var allFit = await db.ExecuteInTransactionAsync<bool>(async token =>
         {
-            await locks.LockAsync(customerId, token);
+            if (await locks.LockAsync(customerId, token) is not { MaySignIn: true })
+            {
+                return true; // She deleted the account a moment ago: nothing of her may come back.
+            }
+
             var held = await ReadAsync(shopper, token);
             var merged = ListMerge.Favorites(held, newestFirst);
 

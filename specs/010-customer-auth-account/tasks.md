@@ -157,13 +157,13 @@
 
 ### Tests
 
-- [ ] T041 [P] [US3] Write failing unit tests in `D_TESTS/Customers/CustomerAddressTests.cs` (required fields, lengths, extra phone, default rules, limit of 10) and integration tests in `API_TESTS/Customers/AddressTests.cs` (every route and error, another customer's address is 404, a governorate switched off later, two defaults at once, the public governorate list has active ones only, deleting the account deletes its addresses)
-- [ ] T042 [P] [US3] Write failing tests in `STORE/components/account/AddressList.test.tsx` and `AddressForm.test.tsx`: order, default badge, not-deliverable note, errors at their field, delete confirmation, empty state
+- [X] T041 [P] [US3] Write failing unit tests in `D_TESTS/Customers/CustomerAddressTests.cs` (required fields, lengths, extra phone, default rules, limit of 10) and integration tests in `API_TESTS/Customers/AddressTests.cs` (every route and error, another customer's address is 404, a governorate switched off later, two defaults at once, the public governorate list has active ones only, deleting the account deletes its addresses)
+- [X] T042 [P] [US3] Write failing tests in `STORE/components/account/AddressList.test.tsx` and `AddressForm.test.tsx`: order, default badge, not-deliverable note, errors at their field, delete confirmation, empty state
 
 ### Implementation
 
-- [ ] T043 [US3] Implement `D/Customers/CustomerAddress.cs`, its configuration and the migration `CustomerAddresses`; the use cases in `APP/Customers/Addresses/`; `AddressEndpoints.cs` and `GovernorateEndpoints.cs` in `API/Endpoints/Storefront/`; clear addresses in `DeleteAccount`; run `gen:api` (T041)
-- [ ] T044 [US3] Build `SHOP/account/addresses/page.tsx`, `AddressList.tsx` and `AddressForm.tsx` in `STORE/components/account/`, and add the addresses to `frontend/e2e/storefront-account.spec.ts` (T042, after T043)
+- [X] T043 [US3] Implement `D/Customers/CustomerAddress.cs`, its configuration and the migration `CustomerAddresses`; the use cases in `APP/Customers/Addresses/`; `AddressEndpoints.cs` in `API/Endpoints/Storefront/` (the public governorate list exists since 003); clear addresses in `DeleteAccount`; run `gen:api` (T041)
+- [X] T044 [US3] Build `SHOP/account/addresses/page.tsx`, `AddressList.tsx` and `AddressForm.tsx` in `STORE/components/account/`, and add the addresses to `frontend/e2e/storefront-account.spec.ts` (T042, after T043)
 
 **Checkpoint**: US3 is complete.
 
@@ -175,19 +175,19 @@
 
 **Independent Test**: open each entry of the account area in both languages; the header menu's and footer's order links lead to a page.
 
-- [ ] T045 [P] [US4] Write failing tests in `STORE/components/account/OrdersEmpty.test.tsx` and add the four account entries, without reviews, to `frontend/e2e/storefront-account.spec.ts`
-- [ ] T046 [US4] Build `SHOP/account/orders/page.tsx` with `OrdersEmpty.tsx`, and `SHOP/account/favorites/page.tsx` with 009's `FavoritesView` (after T045)
+- [X] T045 [P] [US4] Write failing tests in `STORE/components/account/OrdersEmpty.test.tsx` and add the four account entries, without reviews, to `frontend/e2e/storefront-account.spec.ts`
+- [X] T046 [US4] Build `SHOP/account/orders/page.tsx` with `OrdersEmpty.tsx`, and `SHOP/account/favorites/page.tsx` with 009's `FavoritesView` (after T045)
 
 ---
 
 ## Phase 9: Polish & Cross-Cutting
 
-- [ ] T047 [P] Measure SC-002a and the SQL add with an opt-in test in `API_TESTS/Customers/CustomerSpeedTests.cs` (skipped unless `CUSTOMER_SPEED=1`): merge of 30 lines under 300 ms, add p95 under 150 ms
-- [ ] T048 [P] Add `/login` (each step) and every account page to `frontend/e2e/storefront-a11y.spec.ts`: Arabic and English, light and dark, keyboard only; check steps, dialogs, reduced motion and layout shift in `frontend/e2e/storefront-motion.spec.ts`
-- [ ] T049 Weigh the pages against 265 KB gz and write `specs/010-customer-auth-account/quickstart.md`: how to try each story, the settings, the launch requirements of plan.md, how to measure SC-001 and SC-002 by hand, the results of T047 and the weights
-- [ ] T050 [P] Add the 010 rules to `CLAUDE.md` (who is shopping, no guest fallback, personal data in logs and keys, sessions, the merge) and re-check that `docs/02`, `docs/04`, `docs/05` and `docs/06` match what was built
-- [ ] T051 Run a security review of the branch, then every check once: `dotnet build backend`, `dotnet test backend`, `pnpm -C frontend lint`, `typecheck`, `test`, `build`, `e2e`; fix what fails
-- [ ] T052 Show Andrew screenshots of the three login steps, profile, phone change, addresses, orders and favourites (Arabic, light, mobile and desktop, scale 0.5) and apply the changes Andrew asks for (constitution V). 010 is not finished without this approval
+- [X] T047 [P] Measure SC-002a and the SQL add with an opt-in test in `API_TESTS/Customers/CustomerSpeedTests.cs` (skipped unless `CUSTOMER_SPEED=1`): merge of 30 lines under 300 ms, add p95 under 150 ms
+- [X] T048 [P] Add `/login` (each step) and every account page to `frontend/e2e/storefront-a11y.spec.ts`: Arabic and English, light and dark, keyboard only; check steps, dialogs, reduced motion and layout shift in `frontend/e2e/storefront-motion.spec.ts`
+- [X] T049 Weigh the pages against 265 KB gz and write `specs/010-customer-auth-account/quickstart.md`: how to try each story, the settings, the launch requirements of plan.md, how to measure SC-001 and SC-002 by hand, the results of T047 and the weights
+- [X] T050 [P] Add the 010 rules to `CLAUDE.md` (who is shopping, no guest fallback, personal data in logs and keys, sessions, the merge) and re-check that `docs/02`, `docs/04`, `docs/05` and `docs/06` match what was built
+- [X] T051 Run a security review of the branch, then every check once: `dotnet build backend`, `dotnet test backend`, `pnpm -C frontend lint`, `typecheck`, `test`, `build`, `e2e`; fix what fails
+- [X] T052 Show Andrew screenshots of the three login steps, profile, phone change, addresses, orders and favourites (Arabic, light, mobile and desktop, scale 0.5) and apply the changes Andrew asks for (constitution V). 010 is not finished without this approval. *All approved by Andrew on 2026-12-23*
 
 ---
 

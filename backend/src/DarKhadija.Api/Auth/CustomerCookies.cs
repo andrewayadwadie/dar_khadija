@@ -36,8 +36,17 @@ internal static class CustomerCookies
         }
     }
 
+    /// <summary>
+    /// Only when the request brought one. Lax keeps the cookies out of a form that another site sends here, but her
+    /// browser would still obey the answer, and that site could sign her out.
+    /// </summary>
     public static void ClearCustomerSession(this HttpContext context)
     {
+        if (!All.Any(cookie => context.Request.Cookies.ContainsKey(cookie.Name)))
+        {
+            return;
+        }
+
         foreach (var (name, path) in All)
         {
             context.Response.Cookies.Delete(name, SessionCookies.Options(context, path, null));

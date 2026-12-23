@@ -1,7 +1,9 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { api, makeCategory, makeProduct, read } from "./support/catalog";
+import { CODE, newPhone, registerCustomer } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { deliverToTwo } from "./support/shipping";
 import { inStore } from "./support/storefront";
 
 /**
@@ -552,5 +554,130 @@ test("the bag slides in, only fades on request, and shifts nothing", async ({ pa
     for (const id of products)
       expect((await api(page, "DELETE", `/products/${id}`)).ok()).toBe(true);
     expect((await api(page, "DELETE", `/categories/${category}`)).ok()).toBe(true);
+  }
+});
+
+test("the sign-in and her account shift nothing, and only fade on request", async ({ browser }) => {
+  test.slow();
+  const shop = await deliverToTwo(browser);
+  const origin = new URL(home).origin;
+  /** The shop's layout also holds some that are hidden until she goes to another page. */
+  const placeholders = (page: Page) =>
+    page.getByRole("main").locator("span[aria-hidden].bg-surface-sunken").filter({ visible: true });
+  /** What this page has shifted since the last time it was asked. */
+  const expectNoShifts = async (page: Page, where: string) => {
+    await page.waitForTimeout(700);
+    const shifts = await page.evaluate(() => window.shifts.splice(0));
+    expect.soft(shifts, `${where}: ${JSON.stringify(shifts)}`).toEqual([]);
+  };
+  const title = (page: Page, name: string) =>
+    page.getByRole("heading", { level: 1, name, exact: true });
+  /** A new customer with two addresses. */
+  const customer = async (options: Parameters<typeof browser.newContext>[0]) => {
+    const context = await browser.newContext({ locale: "ar-EG", baseURL: origin, ...options });
+    await registerCustomer(context, newPhone(), "مريم أحمد");
+    const governorates = await context.request.get("/api/v1/governorates?lang=ar");
+    const [governorate] = (await governorates.json()) as { id: number }[];
+    for (const label of ["المنزل", "العمل"]) {
+      const saved = await context.request.post("/api/v1/me/addresses", {
+        data: {
+          governorateId: governorate?.id,
+          city: "مدينة نصر",
+          street: "شارع الطيران",
+          building: "12",
+          label,
+        },
+      });
+      expect(saved.ok(), await saved.text()).toBe(true);
+    }
+    return context;
+  };
+
+  try {
+    for (const width of [390, 1440]) {
+      await test.step(`each step of the sign-in at ${width}px`, async () => {
+        const context = await browser.newContext({
+          locale: "ar-EG",
+          viewport: { width, height: 844 },
+        });
+        const page = await context.newPage();
+        await watchShifts(page);
+        await page.goto(`${home}/login`);
+        await expect(title(page, "تسجيل الدخول")).toBeFocused();
+        await expectNoShifts(page, "the phone");
+        expect(await movement(page)).toEqual({ moved: [], loops: [] });
+        await page.getByRole("textbox", { name: "رقم الموبايل" }).fill(newPhone());
+        await page.keyboard.press("Enter");
+        await expect(title(page, "اكتبي رمز التحقق")).toBeFocused();
+        // The steps differ in height, so each is measured from the reload that a phone does by itself.
+        await page.reload();
+        await expect(title(page, "اكتبي رمز التحقق")).toBeFocused();
+        await expectNoShifts(page, "the code");
+        await page.getByRole("textbox", { name: "رمز التحقق" }).fill(CODE);
+        await expect(title(page, "أكملي بياناتكِ")).toBeFocused();
+        await page.reload();
+        await expect(title(page, "أكملي بياناتكِ")).toBeFocused();
+        await expectNoShifts(page, "her details");
+        await context.close();
+      });
+
+      await test.step(`the pages of her account at ${width}px`, async () => {
+        const context = await customer({ viewport: { width, height: 844 } });
+        const page = await context.newPage();
+        await watchShifts(page);
+        // Slow enough for the placeholders to be drawn first.
+        await page.route(/\/api\/v1\/(me|favorites|governorates)\b/, async (route) => {
+          await new Promise((done) => setTimeout(done, 1200));
+          await route.continue();
+        });
+        const main = page.getByRole("main");
+        for (const [path, loaded] of [
+          ["account", main.getByRole("textbox", { name: "الاسم الكامل" })],
+          ["account/favorites", main.locator("[data-favorites-empty]")],
+          ["account/addresses", main.getByRole("heading", { name: "العمل" })],
+        ] as const) {
+          await page.goto(`${home}/${path}`);
+          await expect(placeholders(page).first()).toBeVisible();
+          await expect(loaded).toBeVisible();
+          await expectNoShifts(page, path);
+        }
+        await page.goto(`${home}/account/orders`);
+        await expect(main.getByText("لا توجد طلبات بعد")).toBeVisible();
+        await expectNoShifts(page, "account/orders");
+        await context.close();
+      });
+    }
+
+    for (const reducedMotion of ["no-preference", "reduce"] as const) {
+      await test.step(`the question before deleting an address with ${reducedMotion}`, async () => {
+        const context = await customer({ viewport: { width: 390, height: 844 }, reducedMotion });
+        const page = await context.newPage();
+        await page.goto(`${home}/account/addresses`);
+        const erase = page.getByRole("button", { name: "احذفي العمل" });
+        await expect(erase).toBeVisible();
+        await watchMoves(page);
+        await erase.click();
+        const dialog = page.getByRole("dialog", { name: "حذف العنوان" });
+        await expect(dialog).toHaveCSS("opacity", "1");
+        const moves = await movesOf(page);
+        expect(moves).toContain("panel: opacity");
+        if (reducedMotion === "reduce")
+          expect(moves.filter((move) => /translate|transform|scale/.test(move))).toEqual([]);
+        await dialog.getByRole("button", { name: "إلغاء" }).click();
+        await expect(dialog).toBeHidden();
+
+        // Once everything is there, nothing on these pages keeps moving.
+        for (const path of ["account/addresses", "account", "account/orders"]) {
+          await page.goto(`${home}/${path}`);
+          await expect(page.getByRole("main").getByRole("heading", { level: 1 })).toBeVisible();
+          await expect(placeholders(page)).toHaveCount(0);
+          await page.waitForTimeout(700);
+          expect(await movement(page), path).toEqual({ moved: [], loops: [] });
+        }
+        await context.close();
+      });
+    }
+  } finally {
+    await shop.restore();
   }
 });
