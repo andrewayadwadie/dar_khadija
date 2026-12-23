@@ -272,6 +272,7 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
         <CartItem {...dress} price={1295} variant={text.variant} quantity={2} busy />
         <CartItem {...dress} price={1100} variant={text.variant} note={text.cartChanged} />
         <CartItem {...bag} price={890} image={pattern} unavailable note={text.cartGone} />
+        <CartItem {...dress} price={1295} variant={text.variant} quantity={2} readOnly />
       </Example>
       <Example name="OrderSummary" className="grid gap-6 md:grid-cols-2">
         <div className="max-w-drawer">

@@ -13,7 +13,8 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace DarKhadija.Infrastructure.Auth;
 
 /// <summary>
-/// Writes an audit entry for every change to an <see cref="IAudited"/> entity, in the same transaction.
+/// Writes an audit entry for every change to an <see cref="IAudited"/> entity, in the same transaction. A change to
+/// an <see cref="IAuditedForAdmins"/> entity counts only while an admin is signed in.
 /// Must run after the interceptors that set times and turn deletes into updates.
 /// </summary>
 /// <remarks>
@@ -86,7 +87,7 @@ internal sealed class AuditLogInterceptor(ICurrentAdmin current, IClock clock) :
             throw new InvalidOperationException("Audit entries are never changed or deleted.");
         }
 
-        foreach (var entry in entries.Where(entry => entry.Entity is IAudited))
+        foreach (var entry in entries.Where(entry => IsRecorded(entry.Entity)))
         {
             switch (entry.State)
             {
@@ -159,12 +160,13 @@ internal sealed class AuditLogInterceptor(ICurrentAdmin current, IClock clock) :
                 }
 
                 var change = new Dictionary<string, object?>();
-                if (hasOld)
+                var isNamedOnly = Has<AuditedWithoutValueAttribute>(property.Metadata.PropertyInfo);
+                if (hasOld && !isNamedOnly)
                 {
                     change["old"] = old;
                 }
 
-                if (hasNew)
+                if (hasNew && !isNamedOnly)
                 {
                     change["new"] = @new;
                 }
@@ -179,8 +181,12 @@ internal sealed class AuditLogInterceptor(ICurrentAdmin current, IClock clock) :
         }
     }
 
-    private static bool IsRecorded(PropertyInfo? property) =>
-        property?.IsDefined(typeof(NotAuditedAttribute), inherit: true) is not true;
+    private bool IsRecorded(object entity) => entity is IAudited && (entity is not IAuditedForAdmins || current.Id is not null);
+
+    private static bool IsRecorded(PropertyInfo? property) => !Has<NotAuditedAttribute>(property);
+
+    private static bool Has<TAttribute>(PropertyInfo? property) where TAttribute : Attribute =>
+        property?.IsDefined(typeof(TAttribute), inherit: true) is true;
 
     /// <summary>Enums by name, value objects as they are stored, lists as JSON so that they can be compared.</summary>
     private static object? Readable(PropertyEntry property, object? value) => value switch

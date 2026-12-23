@@ -2,6 +2,7 @@ import { crc32, deflateSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible, expectToFitEveryWidth } from "./support/admins";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { tabStops } from "./support/keyboard";
 
 /**
  * 004 T064 and 008 T055, on the real API: every catalogue screen and the search page in Arabic and English, light and dark, on a desktop and a
@@ -300,35 +301,6 @@ for (const [locale, colorScheme] of [
       await test.step(`${screen} at 390`, () => expectAccessible(page));
     }
   });
-}
-
-/** The names of the controls Tab reaches, each visible and with a focus ring. */
-async function tabStops(page: Page, count: number) {
-  const names: string[] = [];
-  for (let step = 0; step < count; step++) {
-    await page.keyboard.press("Tab");
-    const stop = await page.evaluate(() => {
-      const element = document.activeElement as HTMLInputElement | null;
-      if (!element || element === document.body) return null;
-      const box = element.getBoundingClientRect();
-      const ringed = [element, element.parentElement, element.parentElement?.parentElement].some(
-        (each) => each && getComputedStyle(each).outlineStyle !== "none",
-      );
-      return {
-        name:
-          element.getAttribute("aria-label") ??
-          (element.labels?.[0]?.textContent || element.textContent || "").trim(),
-        visible: box.width > 0 && box.height > 0,
-        ring: ringed,
-      };
-    });
-    if (!stop) break;
-    expect(stop.name, `stop ${step} has a name`).not.toBe("");
-    expect(stop.visible, `stop ${step} (${stop.name}) is visible`).toBe(true);
-    expect(stop.ring, `stop ${step} (${stop.name}) shows focus`).toBe(true);
-    names.push(stop.name);
-  }
-  return names;
 }
 
 test("the keyboard goes through the product editor with a visible focus", async ({ page }) => {

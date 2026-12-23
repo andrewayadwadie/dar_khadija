@@ -2,13 +2,13 @@
 
 import { ApiError, type components, useApi } from "@dar-khadija/api-client";
 import { formatNumber, type Locale } from "@dar-khadija/i18n";
-import { Alert, Button, PhoneField, Select, TextField } from "@dar-khadija/ui";
+import { Alert, Button, Checkbox, PhoneField, Select, TextField } from "@dar-khadija/ui";
 import { useMutation } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
+import { type Ref, useState } from "react";
 import { Controller, useController, useForm } from "react-hook-form";
 import { type Address, type Governorate, inLanguage } from "@/lib/auth/useAddresses";
 import { isRefusal, useRefusalText } from "../login/useRefusalText";
-import { AccountCard } from "./AccountCard";
 
 type Input = components["schemas"]["AddressInput"];
 type Typed = Record<keyof Input, string>;
@@ -39,7 +39,7 @@ const errorKeys = {
   extraPhone: "extraPhoneError",
 } as const satisfies Partial<Typed>;
 
-const typedOf = (address?: Address): Typed => ({
+const typedOf = (address?: Input): Typed => ({
   governorateId: address ? String(address.governorateId) : "",
   city: address?.city ?? "",
   area: address?.area ?? "",
@@ -74,10 +74,23 @@ const refusedFields = (refusal: unknown) =>
     ? fields.filter((name) => refusal.errors?.[name])
     : [];
 
+/** What the checkout (011) adds: an address can also be for one order only, and then it is not saved. */
+export interface AddressForOrder {
+  /** What she typed for this order before, to change it. */
+  draft?: Input;
+  /** False when she has as many addresses as an account can hold. */
+  canSave: boolean;
+  onUse: (address: Input) => void;
+  labels: { save: string; use: string };
+  /** For the button that places the order: it sends this form first when it is still open. */
+  form: Ref<HTMLFormElement>;
+}
+
 /** A new address, or a change of one that is saved. */
 export function AddressForm({
   locale,
   address,
+  order,
   governorates,
   onSaved,
   onCancel,
@@ -85,21 +98,25 @@ export function AddressForm({
 }: {
   locale: Locale;
   address?: Address;
+  order?: AddressForOrder;
   /** The ones she can choose. Hers may be missing: the shop can stop delivering there. */
   governorates: Governorate[];
   /** Gets all her addresses as they are now. */
   onSaved: (addresses: Address[]) => void;
-  onCancel: () => void;
+  /** Without it there is nothing to go back to. */
+  onCancel?: () => void;
   /** A refusal showed that her addresses or the governorates have changed meanwhile. */
   onOutdated: () => void;
 }) {
   const t = useTranslations("storefront.account.addresses");
   const cancel = useTranslations("storefront.account")("cancel");
   const refusalText = useRefusalText(locale);
+  const start = address ?? order?.draft;
   const { control, register, handleSubmit, setError, setValue, formState } = useForm<Typed>({
-    defaultValues: typedOf(address),
+    defaultValues: typedOf(start),
   });
   const { errors } = formState;
+  const [isKept, setKept] = useState(!order?.draft);
 
   const isServed = (id: string) => governorates.some((one) => String(one.id) === id);
   // Registered before the other fields, so it is also the first to take the focus.
@@ -121,6 +138,12 @@ export function AddressForm({
   });
   const isAtField =
     isRefusal(save.error, "GOVERNORATE_NOT_SERVED") || refusedFields(save.error).length > 0;
+
+  function submit(typed: Typed) {
+    if (save.isPending) return;
+    if (order && !(order.canSave && isKept)) order.onUse(inputOf(typed));
+    else save.mutate(inputOf(typed));
+  }
 
   function explain(refusal: Error) {
     if (isRefusal(refusal, "GOVERNORATE_NOT_SERVED", "ADDRESS_LIMIT", "ADDRESS_NOT_FOUND"))
@@ -149,7 +172,7 @@ export function AddressForm({
   });
 
   return (
-    <AccountCard title={t(address ? "form.edit" : "form.new")} step="form" replacesPage>
+    <>
       {save.error && !isAtField && (
         <Alert tone="danger">
           {isRefusal(save.error, "ADDRESS_LIMIT")
@@ -160,9 +183,10 @@ export function AddressForm({
         </Alert>
       )}
       <form
+        ref={order?.form}
         method="post" // Without JavaScript her address must not end up in the address bar.
         noValidate
-        onSubmit={handleSubmit((typed) => save.mutate(inputOf(typed)))}
+        onSubmit={handleSubmit(submit)}
         className="grid gap-5"
       >
         <Select
@@ -172,8 +196,10 @@ export function AddressForm({
           placeholder={t("form.governorateError")}
           options={governorates.map(({ id, name }) => ({ value: String(id), label: name }))}
           hint={
-            address && !isServed(String(address.governorateId)) && !isServed(governorate.value)
-              ? t("form.notServedNamed", { governorate: address.governorate })
+            start && !isServed(String(start.governorateId)) && !isServed(governorate.value)
+              ? address
+                ? t("form.notServedNamed", { governorate: address.governorate })
+                : t("form.notServed")
               : undefined
           }
           error={errors.governorateId?.message}
@@ -206,15 +232,29 @@ export function AddressForm({
             />
           )}
         />
+        {order?.canSave && (
+          <Checkbox
+            label={order.labels.save}
+            checked={isKept}
+            onChange={({ target }) => setKept(target.checked)}
+          />
+        )}
         <div className="flex flex-wrap gap-3">
-          <Button type="submit" size="lg" loading={save.isPending}>
-            {t("form.save")}
+          <Button
+            type="submit"
+            size="lg"
+            variant={order ? "secondary" : "primary"}
+            loading={save.isPending}
+          >
+            {order ? order.labels.use : t("form.save")}
           </Button>
-          <Button variant="ghost" size="lg" onClick={onCancel}>
-            {cancel}
-          </Button>
+          {onCancel && (
+            <Button variant="ghost" size="lg" onClick={onCancel}>
+              {cancel}
+            </Button>
+          )}
         </div>
       </form>
-    </AccountCard>
+    </>
   );
 }

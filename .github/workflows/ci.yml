@@ -139,13 +139,13 @@ jobs:
           - part: account-a11y-dark
             tests: --project=dashboard-api storefront-a11y --grep "her account (ar|en) dark"
           - part: shopper-login
-            tests: --project=dashboard-api storefront-login storefront-account
+            tests: --project=dashboard-api storefront-login storefront-account storefront-checkout
           - part: catalog
             tests: --project=dashboard-api catalog-
           - part: dashboard
             tests: --project=dashboard-api dashboard- settings-
           - part: rest
-            tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|catalog-|dashboard-|settings-)"
+            tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|storefront-checkout|catalog-|dashboard-|settings-)"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

@@ -1,5 +1,8 @@
 using System.Net;
+using DarKhadija.Api.IntegrationTests.Customers;
 using DarKhadija.Api.IntegrationTests.Fixtures;
+using DarKhadija.Application.Abstractions.Auth;
+using Microsoft.Extensions.DependencyInjection;
 using static DarKhadija.Api.IntegrationTests.Fixtures.CatalogSetup;
 
 namespace DarKhadija.Api.IntegrationTests.Shopping;
@@ -7,6 +10,7 @@ namespace DarKhadija.Api.IntegrationTests.Shopping;
 /// <summary>T004: adding to the bag, checked by the server as it is saved (009, FR-003, FR-009).</summary>
 public sealed class CartWriteTests(Backing backing) : IAsyncLifetime
 {
+    private readonly FakeOtpSender _messages = new();
     private AdminApi _api = null!;
     private Browser _owner = null!;
     private CatalogSetup _catalog = null!;
@@ -14,7 +18,7 @@ public sealed class CartWriteTests(Backing backing) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _api = await AdminApi.StartAsync(backing);
+        _api = await AdminApi.StartAsync(backing, services: services => services.AddSingleton<IOtpSender>(_messages));
         _owner = await _api.SignInAsOwnerAsync();
         _catalog = await CatalogSetup.StartAsync(_owner);
         _shopper = new Shopper(_api);
@@ -65,6 +69,48 @@ public sealed class CartWriteTests(Backing backing) : IAsyncLifetime
 
         Assert.Equal([(plenty, 9)], await _shopper.CartAsync());
         Assert.Equal((plenty, 10, 10), Line((await _shopper.AddAsync(plenty)).Ok()));
+    }
+
+    /// <summary>T016 (011, FR-012): "Buy now", back, and "Buy now" again must not buy two.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task At_least_fills_the_line_and_never_adds_to_one_that_has_enough(bool signedIn)
+    {
+        if (signedIn)
+        {
+            await _shopper.SignInAsync(_api, _messages);
+        }
+
+        var (product, variant) = await _catalog.StockedAsync(8);
+        Assert.Equal((variant, 1, 1), Line((await _shopper.AddAtLeastAsync(variant)).Ok()));
+        Assert.Equal((variant, 1, 1), Line((await _shopper.AddAtLeastAsync(variant)).Ok()));
+        Assert.Equal((variant, 3, 3), Line((await _shopper.AddAtLeastAsync(variant, 3)).Ok()));
+        Assert.Equal((variant, 3, 3), Line((await _shopper.AddAtLeastAsync(variant, 2)).Ok()));
+        Assert.Equal((variant, 4, 4), Line((await _shopper.AddAsync(variant)).Ok()));
+
+        (await _shopper.AddAtLeastAsync(variant, 9)).Refused(HttpStatusCode.Conflict, "OUT_OF_STOCK");
+        (await _shopper.AddAtLeastAsync(variant, 11)).Refused(HttpStatusCode.Conflict, "CART_LIMIT_QUANTITY");
+        (await _shopper.AddAtLeastAsync(variant, 0)).Refused(HttpStatusCode.BadRequest, "VALIDATION_FAILED");
+
+        // Two of her four are left. One piece can still be bought, so the bag says what changed, not this button.
+        await _catalog.AdjustStockAsync(variant, -6);
+        Assert.Equal((variant, 4, 4), Line((await _shopper.AddAtLeastAsync(variant)).Ok()));
+        await _catalog.AdjustStockAsync(variant, -2);
+        (await _shopper.AddAtLeastAsync(variant)).Refused(HttpStatusCode.Conflict, "OUT_OF_STOCK");
+        (await _owner.PostAsync($"/products/{product}/archive")).Ok();
+        (await _shopper.AddAtLeastAsync(variant)).Refused(HttpStatusCode.NotFound, "PRODUCT_NOT_FOUND");
+        Assert.Equal([(variant, 4)], await _shopper.CartAsync());
+    }
+
+    [Fact]
+    public async Task At_least_cannot_make_a_31st_line()
+    {
+        var variants = await _catalog.ThirtyOneVariantsAsync();
+        await _shopper.ImportAsync([], [.. variants[..30].Select(variant => (variant, 1))]);
+
+        (await _shopper.AddAtLeastAsync(variants[30])).Refused(HttpStatusCode.Conflict, "CART_LIMIT_LINES");
+        (await _shopper.AddAtLeastAsync(variants[0])).Ok();
     }
 
     [Fact]

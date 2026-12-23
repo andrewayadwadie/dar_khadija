@@ -226,7 +226,7 @@ public sealed class SearchSpeedTests(Backing backing, ITestOutputHelper output)
             .Select(row => new Named(Id(row), row.GetProperty("code").GetString()!)).DistinctBy(size => size.Slug).Take(6).ToList();
         Assert.True(sizes.Count >= 4);
 
-        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(api.ConnectionString).Options;
+        var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(api.ConnectionString, sql => sql.EnableRetryOnFailure()).Options;
         const int Batch = 500;
         await Parallel.ForEachAsync(Enumerable.Range(0, Products / Batch).Select(batch => batch * Batch), AFewAtATime, async (from, token) =>
         {

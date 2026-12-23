@@ -50,7 +50,7 @@ public sealed record ReorderImagesBody(string? RowVersion, IReadOnlyList<int>? I
     public ReorderProductImages ToCommand(int productId) => new(productId, RowVersion ?? "", Ids);
 }
 
-/// <summary>Takes a picture off now; its stored files are deleted in the background.</summary>
+/// <summary>Takes a picture off now; its stored files are deleted in the background, unless an order shows them.</summary>
 public sealed record DeleteProductImage(int ProductId, int ImageId) : ICommand<ProductView>, IPublicChange
 {
     IReadOnlyCollection<string> IPublicChange.ChangedTags => ProductTags.Of(ProductId);
@@ -192,7 +192,14 @@ internal sealed class DeleteProductImageHandler(IAppDbContext db, IImageCleanup 
         }
 
         await db.SaveChangesAsync(cancellationToken);
-        cleanup.Queue([.. removed.Value.StoredWidths.Select(width => ProductImagePaths.Of(removed.Value.StorageKey, width))]);
+
+        // An order shows the picture she ordered by, for as long as there is the order (011).
+        var url = removed.Value.Url;
+        if (!await db.OrderItems.AnyAsync(item => item.ProductId == product.Id && item.ImageUrl == url, cancellationToken))
+        {
+            cleanup.Queue([.. removed.Value.StoredWidths.Select(width => ProductImagePaths.Of(removed.Value.StorageKey, width))]);
+        }
+
         return ProductView.Of(product, showCost: true);
     }
 }

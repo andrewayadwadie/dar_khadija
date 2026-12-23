@@ -74,6 +74,15 @@ const ar = {
   gender: "النوع",
   genders: ["أنثى", "ذكر"],
   genderError: "اختاري النوع",
+  choices: {
+    label: "عنوان التوصيل",
+    badge: "العنوان الأساسي",
+    options: [
+      { name: "المنزل", about: "شارع الطيران، مدينة نصر، القاهرة" },
+      { name: "العمل", about: "شارع التحرير، الدقي، الجيزة" },
+      { name: "بيت العائلة", about: "سموحة، الإسكندرية", off: "لا نوصّل إلى الإسكندرية حالياً." },
+    ],
+  },
   size: "المقاس",
   sizeGuide: "دليل المقاسات",
   color: "اللون",
@@ -98,6 +107,20 @@ const ar = {
     { id: "size", label: "المقاس والقصة", content: "قصة واسعة، ومتاح من S إلى XL." },
     { id: "delivery", label: "التوصيل والاسترجاع", content: "بيوصل في خلال ٣ أيام." },
   ],
+  timeline: {
+    label: "حالة الطلب",
+    steps: [
+      { id: "pending", label: "بانتظار التأكيد", time: "٢٣ ديسمبر، ١٠:٠٠ ص" },
+      { id: "confirmed", label: "تم التأكيد", time: "٢٣ ديسمبر، ١٢:٣٠ م" },
+      { id: "shipped", label: "خرج للتوصيل" },
+      { id: "delivered", label: "تم التوصيل" },
+    ],
+    stoppedLabel: "حالة طلب ملغي",
+    stopped: [
+      { id: "pending", label: "بانتظار التأكيد", time: "٢٣ ديسمبر، ١٠:٠٠ ص" },
+      { id: "cancelled", label: "ملغي", time: "٢٣ ديسمبر، ١٠:٢٠ ص" },
+    ],
+  },
   alert: {
     info: "الشحن مجاني للطلبات فوق ١٬٥٠٠ ج.م",
     success: "اتحفظ العنوان",
@@ -230,6 +253,19 @@ const en: Sample = {
   gender: "Gender",
   genders: ["Female", "Male"],
   genderError: "Choose one",
+  choices: {
+    label: "Delivery address",
+    badge: "Default address",
+    options: [
+      { name: "Home", about: "Tayaran Street, Nasr City, Cairo" },
+      { name: "Work", about: "Tahrir Street, Dokki, Giza" },
+      {
+        name: "Family home",
+        about: "Smouha, Alexandria",
+        off: "We don’t deliver to Alexandria for now.",
+      },
+    ],
+  },
   size: "Size",
   sizeGuide: "Size guide",
   color: "Colour",
@@ -254,6 +290,20 @@ const en: Sample = {
     { id: "size", label: "Size and fit", content: "Loose fit, from S to XL." },
     { id: "delivery", label: "Delivery and returns", content: "Arrives within 3 days." },
   ],
+  timeline: {
+    label: "Order status",
+    steps: [
+      { id: "pending", label: "Pending", time: "23 December, 10:00 am" },
+      { id: "confirmed", label: "Confirmed", time: "23 December, 12:30 pm" },
+      { id: "shipped", label: "Out for delivery" },
+      { id: "delivered", label: "Delivered" },
+    ],
+    stoppedLabel: "Status of a cancelled order",
+    stopped: [
+      { id: "pending", label: "Pending", time: "23 December, 10:00 am" },
+      { id: "cancelled", label: "Cancelled", time: "23 December, 10:20 am" },
+    ],
+  },
   alert: {
     info: "Free delivery on orders over 1,500 EGP",
     success: "Address saved",

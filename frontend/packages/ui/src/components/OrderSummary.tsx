@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { type ReactNode, useId } from "react";
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
 import { Button } from "./Button";
@@ -43,15 +43,19 @@ export function OrderSummary({
   children,
 }: OrderSummaryProps) {
   const { t, money } = useLocale(locale);
+  const id = useId();
   const show = (value: number | string) =>
     typeof value === "string" ? value : (value < 0 ? "−" : "") + money(Math.abs(value), currency);
 
   return (
     <section
+      aria-labelledby={id}
       aria-busy={busy}
       className="group/summary grid grid-cols-1 gap-4 rounded-lg bg-surface-sunken p-6"
     >
-      <h3 className="font-display text-heading-3 text-ink-heading">{title ?? t("orderSummary")}</h3>
+      <h3 id={id} className="font-display text-heading-3 text-ink-heading">
+        {title ?? t("orderSummary")}
+      </h3>
       <dl className="grid gap-2">
         {lines.map(({ label, value, tone }) => (
           <div key={label} className="flex justify-between gap-4">

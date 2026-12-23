@@ -72,6 +72,10 @@ public sealed class CustomerAddress : AuditableEntity<int>
         ExtraPhone = details.ExtraPhone;
     }
 
+    /// <summary>For an order (011), which keeps its own copy. It was checked when she saved it.</summary>
+    public AddressDetails ToDetails() => AddressDetails.Create(
+        Label, GovernorateId, City, Area, Street, Building, Floor, Apartment, Landmark, ExtraPhone?.Value).Value;
+
     /// <param name="all">Every address she has now; the mark is taken from the one that has it.</param>
     public void MakeDefault(IEnumerable<CustomerAddress> all)
     {

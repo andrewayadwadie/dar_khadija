@@ -132,7 +132,7 @@ public class ShippingTests
     {
         var settings = new SiteSettings();
 
-        Assert.True(settings.UpdateShipping(settings.ShippingVersion, null, (byte)threshold, 7, Now).IsSuccess);
+        Assert.True(settings.UpdateShipping(settings.ShippingVersion, null, (byte)threshold, null, 3, 7, Now).IsSuccess);
 
         Assert.Equal(threshold, settings.LowStockThreshold);
     }
@@ -144,7 +144,7 @@ public class ShippingTests
     {
         var settings = new SiteSettings();
 
-        var result = settings.UpdateShipping(settings.ShippingVersion, null, (byte)threshold, 7, Now);
+        var result = settings.UpdateShipping(settings.ShippingVersion, null, (byte)threshold, null, 3, 7, Now);
 
         Assert.Equal("VALIDATION_FAILED", result.Error.Code);
         Assert.Equal(["lowStockThreshold"], result.Error.Fields!.Keys);
@@ -156,7 +156,7 @@ public class ShippingTests
     {
         var settings = new SiteSettings();
 
-        var result = settings.UpdateShipping(settings.ShippingVersion, Egp(0), 5, 7, Now);
+        var result = settings.UpdateShipping(settings.ShippingVersion, Egp(0), 5, null, 3, 7, Now);
 
         Assert.Equal(["freeShippingThreshold"], result.Error.Fields!.Keys);
     }
@@ -167,12 +167,48 @@ public class ShippingTests
         var settings = new SiteSettings();
         var (contact, shipping) = (settings.ContactVersion, settings.ShippingVersion);
 
-        Assert.True(settings.UpdateShipping(shipping, Egp(1500), 8, savedById: 7, Now).IsSuccess);
-        Assert.Equal("CONCURRENCY_CONFLICT", settings.UpdateShipping(shipping, null, 9, savedById: 8, Now).Error.Code);
+        Assert.True(settings.UpdateShipping(shipping, Egp(1500), 8, Egp(9000), 2, savedById: 7, Now).IsSuccess);
+        Assert.Equal("CONCURRENCY_CONFLICT", settings.UpdateShipping(shipping, null, 9, null, 5, savedById: 8, Now).Error.Code);
 
         Assert.Equal(1500m, settings.FreeShippingThreshold!.Amount);
         Assert.Equal(8, settings.LowStockThreshold);
+        Assert.Equal((9000m, 2), (settings.MaxOrderTotal!.Amount, settings.MaxOpenOrders));
         Assert.Equal((contact, shipping + 1), (settings.ContactVersion, settings.ShippingVersion));
         Assert.Equal((7, Now), (settings.ShippingSavedById, settings.ShippingSavedAt));
+    }
+
+    /// <summary>T006 of 011: the limits of FR-011 and FR-011a.</summary>
+    [Fact]
+    public void An_order_may_cost_20000_and_three_may_be_open_until_she_changes_it()
+    {
+        var settings = new SiteSettings();
+
+        Assert.Equal((20_000m, 3), (settings.MaxOrderTotal!.Amount, settings.MaxOpenOrders));
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(20)]
+    public void One_to_twenty_orders_may_be_open(byte most)
+    {
+        var settings = new SiteSettings();
+
+        Assert.True(settings.UpdateShipping(settings.ShippingVersion, null, 5, null, most, 7, Now).IsSuccess);
+
+        Assert.Equal((null, most), (settings.MaxOrderTotal, settings.MaxOpenOrders));
+    }
+
+    [Theory]
+    [InlineData(0, 3, "maxOrderTotal")]
+    [InlineData(100, 0, "maxOpenOrders")]
+    [InlineData(100, 21, "maxOpenOrders")]
+    public void Limits_that_would_stop_every_order_or_none_are_refused(int maxTotal, byte maxOpen, string field)
+    {
+        var settings = new SiteSettings();
+
+        var result = settings.UpdateShipping(settings.ShippingVersion, null, 5, Egp(maxTotal), maxOpen, 7, Now);
+
+        Assert.Equal([field], result.Error.Fields!.Keys);
+        Assert.Equal((20_000m, 3, 1), (settings.MaxOrderTotal!.Amount, settings.MaxOpenOrders, settings.ShippingVersion));
     }
 }

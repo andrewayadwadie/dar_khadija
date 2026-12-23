@@ -11,8 +11,9 @@ export interface WhatsAppButtonProps {
   className?: string;
 }
 
-/** Opens a chat with an international number. */
-export const whatsAppLink = (phone: string) => `https://wa.me/${phone.replace(/\D/g, "")}`;
+/** Opens a chat with an international number, with `text` ready to be sent. Never put a name or a phone in it. */
+export const whatsAppLink = (phone: string, text?: string) =>
+  `https://wa.me/${phone.replace(/\D/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
 /**
  * Floats over the page at the inline end. On a phone only its icon shows. The storefront keeps

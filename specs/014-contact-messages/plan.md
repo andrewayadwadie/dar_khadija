@@ -1,5 +1,7 @@
 # Implementation Plan: Contact us, WhatsApp and messages inbox
 
+> Note from the 011 plan (revised 2026-12-23): 011 has no outbox, because nothing there needed one. This feature sends the first message, so it builds `OutboxMessage` and its processor.
+
 **Branch**: `014-contact-messages` | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
 
 ## Summary

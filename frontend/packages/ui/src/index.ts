@@ -8,6 +8,7 @@ export { Button, type ButtonProps } from "./components/Button";
 export { CartItem, type CartItemProps } from "./components/CartItem";
 export { Checkbox, type CheckboxProps } from "./components/Checkbox";
 export { Chip, ChipLink, type ChipLinkProps, type ChipProps } from "./components/Chip";
+export { ChoiceCard, type ChoiceCardProps } from "./components/ChoiceCard";
 export { CodeInput, type CodeInputProps } from "./components/CodeInput";
 export {
   ColorSwatches,
@@ -62,6 +63,8 @@ export {
   socialPlatforms,
   useSocialName,
 } from "./components/SocialIcon";
+export { SuccessMark } from "./components/SuccessMark";
+export { Timeline, type TimelineProps, type TimelineStep } from "./components/Timeline";
 export { Switch, type SwitchProps } from "./components/Switch";
 export {
   STICKY_BAR_SPACE,

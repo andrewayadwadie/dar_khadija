@@ -67,7 +67,7 @@ it("asks the server and adds the default variant without opening a picker", asyn
   await userEvent.click(screen.getByRole("button", { name: "Add to bag" }));
   await waitFor(() => expect(screen.getByLabelText("Bag count")).toHaveTextContent("1"));
   expect(shop.log()).toEqual(["GET /shopper", "POST /cart/items"]);
-  expect(shop.calls[1]?.body).toEqual({ variantId: 11, quantity: 1 });
+  expect(shop.calls[1]?.body).toEqual({ variantId: 11, quantity: 1, atLeast: false });
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.querySelector("[data-cart-flight]")).toBeNull();
 });

@@ -10,6 +10,7 @@ type T = ReturnType<typeof useTranslations<"dashboard.store">>;
 /** As in the API (Governorate, SiteSettings). */
 export const LIMITS = {
   lowStock: { min: 1, max: 50 },
+  openOrders: { min: 1, max: 20 },
   days: { min: 1, max: 30 },
   returnSummary: 300,
 } as const;
@@ -31,6 +32,9 @@ export interface GovernorateRow {
 export interface ShippingValues {
   freeShippingThreshold: string;
   lowStockThreshold: string;
+  /** Empty is no maximum. */
+  maxOrderTotal: string;
+  maxOpenOrders: string;
   returnSummaryAr: string;
   returnSummaryEn: string;
   governorates: GovernorateRow[];
@@ -110,27 +114,29 @@ export function shippingSchema(t: T, num: (value: number) => string) {
     )
     .refine((text) => !text.includes("<"), t("shipping.returnSummaryPlainText"));
 
+  const optionalAmount = z
+    .string()
+    .refine(
+      (typed) => !latin(typed) || (isAmount(typed) && Number(latin(typed)) > 0),
+      t("shipping.thresholdInvalid"),
+    );
+
+  const wholeWithin = ({ min, max }: { min: number; max: number }) =>
+    z.string().refine(
+      (typed) => {
+        const value = amount(typed);
+        return isWhole(typed) && value !== null && value >= min && value <= max;
+      },
+      t("shipping.wholeRange", { min: num(min), max: num(max) }),
+    );
+
   return z.object({
     returnSummaryAr: summary,
     returnSummaryEn: summary,
-    freeShippingThreshold: z
-      .string()
-      .refine(
-        (typed) => !latin(typed) || (isAmount(typed) && Number(latin(typed)) > 0),
-        t("shipping.thresholdInvalid"),
-      ),
-    lowStockThreshold: z.string().refine(
-      (typed) => {
-        const value = amount(typed);
-        return (
-          isWhole(typed) &&
-          value !== null &&
-          value >= LIMITS.lowStock.min &&
-          value <= LIMITS.lowStock.max
-        );
-      },
-      t("shipping.lowStockRange", { min: num(LIMITS.lowStock.min), max: num(LIMITS.lowStock.max) }),
-    ),
+    freeShippingThreshold: optionalAmount,
+    lowStockThreshold: wholeWithin(LIMITS.lowStock),
+    maxOrderTotal: optionalAmount,
+    maxOpenOrders: wholeWithin(LIMITS.openOrders),
     governorates: z.array(row),
   });
 }
@@ -138,6 +144,8 @@ export function shippingSchema(t: T, num: (value: number) => string) {
 export const toValues = ({ shipping }: AdminSettings, lang: string): ShippingValues => ({
   freeShippingThreshold: shown(shipping.freeShippingThreshold, lang),
   lowStockThreshold: shown(shipping.lowStockThreshold, lang),
+  maxOrderTotal: shown(shipping.maxOrderTotal, lang),
+  maxOpenOrders: shown(shipping.maxOpenOrders, lang),
   returnSummaryAr: shipping.returnSummaryAr ?? "",
   returnSummaryEn: shipping.returnSummaryEn ?? "",
   governorates: shipping.governorates.map((governorate) => ({
@@ -155,6 +163,8 @@ export const toValues = ({ shipping }: AdminSettings, lang: string): ShippingVal
 export const toRequest = (values: ShippingValues, version: number): Schemas["UpdateShipping"] => ({
   freeShippingThreshold: amount(values.freeShippingThreshold),
   lowStockThreshold: Number(latin(values.lowStockThreshold)),
+  maxOrderTotal: amount(values.maxOrderTotal),
+  maxOpenOrders: Number(latin(values.maxOpenOrders)),
   returnSummaryAr: values.returnSummaryAr.trim() || null,
   returnSummaryEn: values.returnSummaryEn.trim() || null,
   governorates: values.governorates.map((governorate) => ({

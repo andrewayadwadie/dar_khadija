@@ -4,6 +4,8 @@ import type { components } from "../packages/api-client/src/schema";
 import { addProductPicture, api, makeCategory, makeProduct, read } from "./support/catalog";
 import { CODE, newPhone, NEXT_CODE, registerCustomer } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { checkTrap } from "./support/keyboard";
+import { fillBag, openShop, type Piece, saveAddress } from "./support/orders";
 import { deliverToTwo } from "./support/shipping";
 import { inStore } from "./support/storefront";
 
@@ -273,8 +275,13 @@ const focusState = (page: Page) =>
       row: row ? [row.left, row.right] : null,
       header: header?.getBoundingClientRect().bottom,
       bar: barTop,
-      // A text field draws its ring on the frame around it.
-      outline: [element, element.parentElement, element.parentElement?.parentElement]
+      // A text field draws its ring on the frame around it, and a card that is one link on the card.
+      outline: [
+        element,
+        element.parentElement,
+        element.parentElement?.parentElement,
+        element.closest(".has-focus-visible\\:outline-2"),
+      ]
         .map((each) => (each ? getComputedStyle(each).outlineStyle : "none"))
         .find((style) => style !== "none"),
       covered:
@@ -550,48 +557,20 @@ async function startOver(page: Page) {
   await page.evaluate(() => localStorage.clear());
 }
 
-/** Tab and Shift+Tab stay in the open layer, and every stop shows its focus. */
-async function checkTrap(page: Page, layer: Locator, presses: number) {
-  await expect
-    .poll(() => layer.evaluate((element) => element.contains(document.activeElement)))
-    .toBe(true);
-  for (const key of ["Tab", "Shift+Tab"])
-    for (let index = 0; index < presses; index++) {
-      await page.keyboard.press(key);
-      const stop = await layer.evaluate((element) => {
-        const active = document.activeElement;
-        return {
-          // A modal layer may hand Tab to the browser's own controls, never to the page behind.
-          inside: element.contains(active) || active === document.body,
-          at: active?.outerHTML.slice(0, 120),
-          outline:
-            !active || active === document.body
-              ? "browser"
-              : // A price thumb's ring cannot be read from outside; the gallery's pictures show it.
-                active.matches("input[type=range]")
-                ? "thumb"
-                : // A text field draws its ring on the frame around it.
-                  [active, active.parentElement]
-                    .map((each) => (each ? getComputedStyle(each).outlineStyle : "none"))
-                    .find((style) => style !== "none"),
-        };
-      });
-      expect(stop.inside, `${key} ${index + 1} left the layer: ${stop.at}`).toBe(true);
-      expect(stop.outline, `${key} ${index + 1} has no visible focus: ${stop.at}`).toBeTruthy();
-    }
-}
-
 /** Every part of the product page from the keyboard, with axe on each state (007, T055). */
 async function checkProductPage(page: Page, locale: "ar" | "en", width: number) {
   const text = productText[locale];
   const main = page.getByRole("main");
   const colorName = (index: number) => full.colors[index]?.[locale === "ar" ? "nameAr" : "nameEn"];
   const axe = async (scope?: string) => {
-    // Colours are measured once everything on screen has finished appearing.
+    // Colours are measured once everything on screen has finished appearing. A part appears when a fifth of it is in
+    // view, or when it fills a fifth of the screen (use-reveal.ts); one that only just looks in waits for its turn.
     await page.waitForFunction(() =>
       [...document.querySelectorAll("[data-reveal]")].every((element) => {
-        const { top, bottom } = element.getBoundingClientRect();
-        return bottom <= 0 || top >= innerHeight || getComputedStyle(element).opacity === "1";
+        const { top, bottom, height } = element.getBoundingClientRect();
+        const seen = Math.min(bottom, innerHeight) - Math.max(top, 0);
+        const isDue = seen > 0.2 * Math.min(height, innerHeight);
+        return !isDue || getComputedStyle(element).opacity === "1";
       }),
     );
     const builder = new AxeBuilder({ page });
@@ -1623,4 +1602,217 @@ test.describe("signing in and her account", () => {
       }
     });
   }
+});
+
+const orderText = {
+  ar: {
+    other: "عنوان آخر",
+    leftOut: "لن تكون في هذا الطلب",
+    someoneElse: "التوصيل إلى شخص آخر",
+    recipient: "اسم من يستلم الطلب",
+    recipientError: "اكتبي الاسم، من حرفين إلى ١٠٠ حرف",
+    place: "تأكيد الطلب",
+    placed: "شكراً لكِ، وصلنا طلبكِ",
+    copy: "انسخي رقم الطلب",
+    copied: "تم نسخ رقم الطلب",
+    overLimit: /^أقصى إجمالي للطلب الواحد/,
+    tooMany: "لديكِ طلبات لم تصل بعد",
+    progress: "حالة الطلب",
+    cancel: "ألغي الطلب",
+    cancelling: "هل تريدين إلغاء هذا الطلب؟",
+    reason: "ما سبب الإلغاء؟",
+    choose: "اختاري السبب",
+    cancelNow: "تأكيد الإلغاء",
+    cancelled: "تم إلغاء طلبكِ",
+  },
+  en: {
+    other: "Another address",
+    leftOut: "Not in this order",
+    someoneElse: "Deliver to someone else",
+    recipient: "Recipient’s name",
+    recipientError: "Enter the name, 2 to 100 characters",
+    place: "Place order",
+    placed: "Thank you, we have your order",
+    copy: "Copy the order number",
+    copied: "Order number copied",
+    overLimit: /^The most one order can come to is/,
+    tooMany: "You have orders that haven’t arrived yet",
+    progress: "Order status",
+    cancel: "Cancel order",
+    cancelling: "Cancel this order?",
+    reason: "Why are you cancelling?",
+    choose: "Choose a reason",
+    cancelNow: "Cancel the order",
+    cancelled: "Your order is cancelled",
+  },
+} as const;
+
+type Quote = components["schemas"]["CheckoutView"];
+const quotes = /\/api\/v1\/checkout\?/;
+
+/** Something in the way of her order. The server's own refusals are tested with it; here only how they look and read. */
+async function withQuote(page: Page, change: (quote: Quote) => Partial<Quote>) {
+  await page.unroute(quotes);
+  await page.route(quotes, async (route) => {
+    const answer = await route.fetch();
+    const quote = (await answer.json()) as Quote;
+    await route.fulfill({ response: answer, json: { ...quote, ...change(quote) } });
+  });
+}
+
+/** The page as it opens, with a piece that is left out, then each part that opens or refuses something. */
+async function checkCheckout(page: Page, locale: "ar" | "en") {
+  const { main, field, press } = inMain(page, locale);
+  const text = orderText[locale];
+  const radio = (name: string) => main.getByRole("radio", { name });
+  const place = main.getByRole("button", { name: text.place, exact: true });
+  await page.goto(`${storefront}/${locale}/checkout`);
+  await expect(radio("المنزل")).toBeChecked();
+  await expect(main.getByRole("heading", { level: 3, name: text.leftOut })).toBeVisible();
+  await checkWholePage(page, 0);
+
+  // The arrows choose another address. Its form opens below, and the focus stays where she is.
+  await radio("المنزل").focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(radio(text.other)).toBeChecked();
+  await expect(radio(text.other)).toBeFocused();
+  await walkToFooter(page, 0);
+  await expect(place).not.toHaveAttribute("aria-busy");
+  await press(text.place);
+  const governorate = main.getByRole("combobox", { name: accountText[locale].governorate });
+  await expect(governorate).toBeFocused();
+  await expect(governorate).toHaveAccessibleDescription(accountText[locale].governorateError);
+  await noSidewaysScroll(page);
+  expect(await violations(page, "main")).toEqual([]);
+
+  await radio(text.other).focus();
+  await page.keyboard.press("ArrowUp");
+  await expect(radio("المنزل")).toBeChecked();
+  await main.getByRole("checkbox", { name: text.someoneElse }).focus();
+  await page.keyboard.press("Space");
+  await expect(field(text.recipient)).toBeVisible();
+  await expect(place).not.toHaveAttribute("aria-busy");
+  await press(text.place);
+  await expect(field(text.recipient)).toBeFocused();
+  await expect(field(text.recipient)).toHaveAccessibleDescription(text.recipientError);
+  await noSidewaysScroll(page);
+  expect(await violations(page, "main")).toEqual([]);
+}
+
+/** Her orders, one of them, and the question before cancelling it. */
+async function checkOrders(page: Page, locale: "ar" | "en", number: string) {
+  const { main, press } = inMain(page, locale);
+  const text = orderText[locale];
+  await page.goto(`${storefront}/${locale}/account/orders`);
+  await expect(main.getByText(number, { exact: true })).toBeVisible();
+  await checkWholePage(page, 0);
+
+  await page.goto(`${storefront}/${locale}/account/orders/${number}`);
+  await expect(main.getByRole("heading", { level: 2, name: text.progress })).toBeVisible();
+  await checkWholePage(page, 0);
+  await press(text.cancel);
+  const dialog = page.getByRole("dialog", { name: text.cancelling });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole("button", { name: text.cancelNow, exact: true }).focus();
+  await page.keyboard.press("Enter");
+  const reason = dialog.getByRole("combobox", { name: text.reason });
+  await expect(reason).toBeFocused();
+  await expect(reason).toHaveAccessibleDescription(text.choose);
+  expect(await violations(page, "dialog[open]")).toEqual([]);
+  await checkTrap(page, dialog, 5);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(main.getByRole("button", { name: text.cancel, exact: true })).toBeFocused();
+}
+
+test.describe("the checkout and her orders", () => {
+  let shop: Awaited<ReturnType<typeof openShop>>;
+  let bag: [Piece, number][];
+
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(120_000);
+    shop = await openShop(browser, { "فستان سهرة من الساتان": 1200, "وشاح حرير": 300 });
+    bag = [
+      [shop.piece("فستان سهرة من الساتان"), 1],
+      [shop.piece("وشاح حرير"), 2],
+    ];
+  });
+
+  test.afterAll(() => shop.close());
+
+  for (const [locale, colorScheme] of [
+    ["ar", "light"],
+    ["en", "light"],
+    ["ar", "dark"],
+    ["en", "dark"],
+  ] as const)
+    test(`${locale} ${colorScheme}: ordering and following the order work from the keyboard at every width`, async ({
+      page,
+      context,
+    }) => {
+      test.setTimeout(240_000);
+      const { main, press } = inMain(page, locale);
+      const text = orderText[locale];
+      await page.emulateMedia({ colorScheme });
+      await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: storefront });
+      await registerCustomer(context, newPhone(), "مريم أحمد");
+      await saveAddress(context, "المنزل");
+      await fillBag(context, bag);
+
+      let number = "";
+      await test.step("one press places it", async () => {
+        await page.goto(`${storefront}/${locale}/checkout`);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+        await expect(main.getByRole("radio", { name: "المنزل" })).toBeChecked();
+        await press(text.place);
+        await expect(page).toHaveURL(/\/checkout\/success\/DK-/);
+        number = new URL(page.url()).pathname.split("/").at(-1) ?? "";
+        await expect(main.getByRole("heading", { level: 1, name: text.placed })).toBeVisible();
+        await press(text.copy);
+        await expect(main.getByRole("status")).toHaveText(text.copied);
+      });
+
+      await fillBag(context, bag);
+      for (const width of widths)
+        await test.step(`at ${width}px`, async () => {
+          await page.setViewportSize({ width, height: 844 });
+          await withQuote(page, ({ lines }) => ({
+            leftOut: lines
+              .slice(0, 1)
+              .map((line) => ({ ...line, available: false, warnings: ["OUT_OF_STOCK"] })),
+          }));
+          await test.step("the checkout", () => checkCheckout(page, locale));
+          await test.step("the confirmation", async () => {
+            await page.goto(`${storefront}/${locale}/checkout/success/${number}`);
+            await expect(main.getByRole("heading", { level: 1, name: text.placed })).toBeVisible();
+            await checkWholePage(page, 0);
+          });
+          await test.step("her orders", () => checkOrders(page, locale, number));
+        });
+
+      for (const width of [320, 1280])
+        await test.step(`what stops an order at ${width}px`, async () => {
+          await page.setViewportSize({ width, height: 844 });
+          await withQuote(page, () => ({ blockedBy: "COD_LIMIT_EXCEEDED", maxTotal: 1000 }));
+          await page.goto(`${storefront}/${locale}/checkout`);
+          await expect(main.getByRole("status").filter({ hasText: text.overLimit })).toBeVisible();
+          await checkWholePage(page, 0);
+          await withQuote(page, () => ({ blockedBy: "TOO_MANY_OPEN_ORDERS" }));
+          await page.goto(`${storefront}/${locale}/checkout`);
+          await expect(main.getByRole("heading", { name: text.tooMany })).toBeVisible();
+          await checkWholePage(page, 0);
+        });
+
+      await test.step("cancelling it for good", async () => {
+        await page.goto(`${storefront}/${locale}/account/orders/${number}`);
+        await press(text.cancel);
+        const dialog = page.getByRole("dialog", { name: text.cancelling });
+        await dialog.getByRole("combobox", { name: text.reason }).selectOption("ChangedMind");
+        await dialog.getByRole("button", { name: text.cancelNow, exact: true }).focus();
+        await page.keyboard.press("Enter");
+        await expect(main.getByRole("heading", { level: 2, name: text.progress })).toBeFocused();
+        await expect(page.getByRole("status").filter({ hasText: text.cancelled })).toBeVisible();
+        expect(await violations(page)).toEqual([]);
+      });
+    });
 });

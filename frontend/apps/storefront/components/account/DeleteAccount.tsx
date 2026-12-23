@@ -8,7 +8,7 @@ import { useState } from "react";
 import { leaveAccount } from "@/lib/auth/leaveAccount";
 import { type CodeSent, codeSentTo, restoreCode, saveCode } from "@/lib/auth/signInSteps";
 import { CodeStep } from "../login/CodeStep";
-import { useRefusalText } from "../login/useRefusalText";
+import { isRefusal, useRefusalText } from "../login/useRefusalText";
 import { AccountCard } from "./AccountCard";
 
 /** Erases the account at once and for good, so it takes a warning, a code and one more press. */
@@ -36,6 +36,13 @@ export function DeleteAccount({ locale, phone }: { locale: Locale; phone: string
   const cancel = (
     <Button variant="ghost" onClick={stop}>
       {t("cancel")}
+    </Button>
+  );
+
+  /** Said with the refusal: the order has to come to its end first. */
+  const ordersLink = (
+    <Button variant="outline" className="justify-self-start" href={`/${locale}/account/orders`}>
+      {t("orders.order.all")}
     </Button>
   );
 
@@ -71,12 +78,16 @@ export function DeleteAccount({ locale, phone }: { locale: Locale; phone: string
             confirm={t("deletion.confirm")}
             isInCard
           />
-          <div>{!remove.isPending && !remove.isSuccess && cancel}</div>
+          <div className="flex flex-wrap gap-3">
+            {isRefusal(remove.error, "ORDER_OPEN") && ordersLink}
+            {!remove.isPending && !remove.isSuccess && cancel}
+          </div>
         </>
       ) : (
         isWarned && (
           <>
             {send.error && <Alert tone="danger">{refusalText(send.error)}</Alert>}
+            {isRefusal(send.error, "ORDER_OPEN") && ordersLink}
             <div className="flex flex-wrap gap-3">
               <Button
                 variant="secondary"

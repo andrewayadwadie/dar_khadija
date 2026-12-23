@@ -12,4 +12,14 @@ public sealed class CairoTimeTests
     public void Day_starts_at_midnight_in_cairo(string day, string expected) => Assert.Equal(
         DateTimeOffset.Parse(expected, System.Globalization.CultureInfo.InvariantCulture).UtcDateTime,
         CairoTime.StartOf(DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture)));
+
+    /// <summary>T004 of 011: the day in an order number.</summary>
+    [Theory]
+    [InlineData("2026-12-22T21:59:59Z", "2026-12-22")]
+    [InlineData("2026-12-22T22:00:00Z", "2026-12-23")]
+    [InlineData("2026-07-09T20:59:59Z", "2026-07-09")]
+    [InlineData("2026-07-09T21:00:00Z", "2026-07-10")]
+    public void A_new_day_begins_at_midnight_in_cairo(string utc, string day) => Assert.Equal(
+        DateOnly.Parse(day, System.Globalization.CultureInfo.InvariantCulture),
+        CairoTime.DateAt(DateTimeOffset.Parse(utc, System.Globalization.CultureInfo.InvariantCulture).UtcDateTime));
 }

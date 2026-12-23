@@ -24,3 +24,7 @@ export const useGovernorates = (locale: Locale) =>
 
 /** What she calls the address, or else where it is. */
 export const nameOf = ({ label, city }: Address) => label ?? city;
+
+/** The one that a save added: its answer has all her addresses. */
+export const addedTo = (before: Address[], answer: Address[]) =>
+  answer.find(({ id }) => !before.some((address) => address.id === id))?.id;

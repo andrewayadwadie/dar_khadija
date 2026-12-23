@@ -16,19 +16,22 @@ const texts = {
   CUSTOMER_BLOCKED: "blocked",
   REGISTRATION_EXPIRED: "registrationExpired",
   PHONE_TAKEN: "taken",
+  ORDER_OPEN: "orderOpen",
 } as const;
 
 export const isRefusal = (error: unknown, ...codes: (keyof typeof texts | FormCode)[]) =>
   error instanceof ApiError && (codes as string[]).includes(error.code);
 
-/** Refusals that the form itself explains, most of them at their field. */
+/** Refusals that the form or the page itself explains, most of them at their field. */
 type FormCode =
   | "AGE_TOO_YOUNG"
   | "TERMS_REQUIRED"
   | "VALIDATION_FAILED"
   | "ADDRESS_LIMIT"
   | "ADDRESS_NOT_FOUND"
-  | "GOVERNORATE_NOT_SERVED";
+  | "GOVERNORATE_NOT_SERVED"
+  | "ORDER_NOT_FOUND"
+  | "ORDER_NOT_CANCELLABLE";
 
 /** Says why a call was refused, and how long to wait or how many tries are left. */
 export function useRefusalText(locale: Locale) {

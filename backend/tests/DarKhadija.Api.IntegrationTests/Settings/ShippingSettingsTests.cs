@@ -235,6 +235,45 @@ public sealed class ShippingSettingsTests(Backing backing) : IAsyncLifetime
         Assert.Equal(JsonValueKind.Null, settings.GetProperty("freeShippingThreshold").ValueKind);
     }
 
+    /// <summary>T006 of 011: the limits of FR-011 and FR-011a, only for admins.</summary>
+    [Fact]
+    public async Task The_order_limits_begin_at_20000_and_three_and_are_saved_with_the_tab()
+    {
+        Assert.Equal((20_000m, 3), Limits(await ShippingAsync()));
+        var body = await CurrentAsync();
+
+        var saved = (await SaveAsync(new ShippingBody(MaxOrderTotal: 7500.50m, MaxOpenOrders: 5) { Governorates = body })).Ok();
+
+        Assert.Equal((7500.50m, 5), Limits(saved.Json.GetProperty("shipping")));
+        (await SaveAsync(new ShippingBody(Version: 1, MaxOrderTotal: 1, MaxOpenOrders: 1) { Governorates = body }))
+            .Refused(HttpStatusCode.Conflict, "CONCURRENCY_CONFLICT");
+        Assert.Equal((7500.50m, 5), Limits(await ShippingAsync()));
+
+        (await SaveAsync(new ShippingBody(Version: 2, MaxOrderTotal: null) { Governorates = body })).Ok();
+        Assert.Equal((null, 3), Limits(await ShippingAsync()));
+        Assert.DoesNotContain("maxO", (await _api.ReadPublicAsync("/settings/public")).GetRawText(), StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Theory]
+    [InlineData(0, 3, "maxOrderTotal")]
+    [InlineData(-1, 3, "maxOrderTotal")]
+    [InlineData(10.555, 3, "maxOrderTotal")]
+    [InlineData(100, 0, "maxOpenOrders")]
+    [InlineData(100, 21, "maxOpenOrders")]
+    [InlineData(100, 300, "maxOpenOrders")]
+    public async Task Order_limits_outside_their_range_are_refused_and_name_the_field(double maxTotal, int maxOpen, string field)
+    {
+        var answer = await SaveAsync(
+            new ShippingBody(MaxOrderTotal: (decimal)maxTotal, MaxOpenOrders: maxOpen) { Governorates = await CurrentAsync() });
+
+        answer.Refused(HttpStatusCode.BadRequest, "VALIDATION_FAILED");
+        Assert.Equal([field], answer.Json.GetProperty("errors").EnumerateObject().Select(error => error.Name));
+    }
+
+    private static (decimal? MaxTotal, int MaxOpen) Limits(JsonElement shipping) =>
+        (shipping.GetProperty("maxOrderTotal") is { ValueKind: JsonValueKind.Number } most ? most.GetDecimal() : null,
+            shipping.GetProperty("maxOpenOrders").GetInt32());
+
     private static (string?, string?) Name(JsonElement governorate) =>
         (governorate.GetProperty("nameAr").GetString(), governorate.GetProperty("nameEn").GetString());
 

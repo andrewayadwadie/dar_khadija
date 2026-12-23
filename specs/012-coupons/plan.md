@@ -1,5 +1,7 @@
 # Implementation Plan: Coupons (discount codes) managed from the dashboard
 
+> Note from the 011 plan (revised 2026-12-23): there is no empty `IDiscountCalculator` port, no `couponCode` in the checkout calls and no `quoteHash`. The discount goes into `CheckoutQuote` and `SeenQuote`, and this feature adds its own columns to `Orders` and `OrderItems`. Revise this plan before generating tasks.
+
 **Branch**: `012-coupons` | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
 
 ## Summary

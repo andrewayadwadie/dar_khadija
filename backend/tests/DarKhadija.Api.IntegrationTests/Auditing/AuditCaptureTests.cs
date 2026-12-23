@@ -172,6 +172,56 @@ public sealed class AuditCaptureTests(Backing backing) : IAsyncLifetime
         await Assert.ThrowsAsync<InvalidOperationException>(() => db.SaveChangesAsync(Token));
     }
 
+    /// <summary>T005 of 011: a customer's order lowers stock, which is no admin's doing.</summary>
+    [Fact]
+    public async Task What_customers_change_too_is_recorded_only_for_an_admin()
+    {
+        var admin = _adminId;
+        _adminId = 0;
+        await SaveParcelAsync(parcel => parcel.Weight = 1);
+        await SaveParcelAsync(parcel => parcel.Weight = 2);
+        Assert.DoesNotContain(await EntriesAsync(), entry => entry.EntityType == nameof(Parcel));
+
+        _adminId = admin;
+        await SaveParcelAsync(parcel => parcel.Weight = 3);
+
+        var entry = Assert.Single(await EntriesAsync(), entry => entry.EntityType == nameof(Parcel));
+        Assert.Equal((AuditActions.Updated, admin, """{"weight":{"old":2,"new":3}}"""), (entry.Action, entry.AdminUserId!.Value, entry.ChangesJson));
+    }
+
+    [Fact]
+    public async Task Without_an_admin_everything_else_is_still_recorded()
+    {
+        _adminId = 0;
+
+        await AddRibbonAsync();
+
+        Assert.Null((await SingleEntryAsync(AuditActions.Created)).AdminUserId);
+    }
+
+    [Fact]
+    public async Task A_personal_line_is_named_without_what_it_said()
+    {
+        await SaveParcelAsync(parcel => parcel.Street = "شارع التحرير");
+        await SaveParcelAsync(parcel => parcel.Street = "شارع النيل");
+        await SaveParcelAsync(parcel => (parcel.Weight, parcel.Street) = (5, null));
+        await SaveParcelAsync(parcel => parcel.Street = null);
+
+        var entries = (await EntriesAsync()).Where(entry => entry.EntityType == nameof(Parcel)).ToList();
+        Assert.Equal(
+            ["""{"street":{},"weight":{"new":0}}""", """{"street":{}}""", """{"street":{},"weight":{"old":0,"new":5}}"""],
+            entries.Select(entry => entry.ChangesJson));
+    }
+
+    /// <summary>Changes the one parcel there is, or makes it.</summary>
+    private Task<Result<bool>> SaveParcelAsync(Action<Parcel> change) => InTransactionAsync<bool>(async db =>
+    {
+        var parcel = await db.Parcels.SingleOrDefaultAsync(Token) ?? db.Add(new Parcel()).Entity;
+        change(parcel);
+        await db.SaveChangesAsync(Token);
+        return true;
+    });
+
     private static Ribbon NewRibbon() => new()
     {
         Name = LocalizedText.Create("شريط", "Ribbon", 100).Value,

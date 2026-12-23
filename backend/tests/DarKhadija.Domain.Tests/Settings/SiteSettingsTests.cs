@@ -18,13 +18,13 @@ public class SiteSettingsTests
         Assert.Null(settings.ReturnSummaryAr);
         Assert.Null(settings.ReturnSummaryEn);
 
-        Assert.True(settings.UpdateShipping(1, null, 5, 7, now, "  الاسترجاع  ", $" {en} ").IsSuccess);
+        Assert.True(settings.UpdateShipping(1, null, 5, null, 3, 7, now, "  الاسترجاع  ", $" {en} ").IsSuccess);
         Assert.Equal(("الاسترجاع", en, 2), (settings.ReturnSummaryAr, settings.ReturnSummaryEn, settings.ShippingVersion));
 
-        Assert.Equal("CONCURRENCY_CONFLICT", settings.UpdateShipping(1, null, 5, 7, now, null, null).Error.Code);
+        Assert.Equal("CONCURRENCY_CONFLICT", settings.UpdateShipping(1, null, 5, null, 3, 7, now, null, null).Error.Code);
         Assert.Equal(("الاسترجاع", en, 2), (settings.ReturnSummaryAr, settings.ReturnSummaryEn, settings.ShippingVersion));
 
-        Assert.True(settings.UpdateShipping(2, null, 5, 7, now, " ", en).IsSuccess);
+        Assert.True(settings.UpdateShipping(2, null, 5, null, 3, 7, now, " ", en).IsSuccess);
         Assert.Equal((null, en, 3), (settings.ReturnSummaryAr, settings.ReturnSummaryEn, settings.ShippingVersion));
     }
 
@@ -37,7 +37,7 @@ public class SiteSettingsTests
     {
         var settings = new SiteSettings();
         var text = markup ? "<b>Returns</b>" : new string('a', 301);
-        var result = settings.UpdateShipping(1, null, 6, 7, DateTime.UnixEpoch,
+        var result = settings.UpdateShipping(1, null, 6, null, 3, 7, DateTime.UnixEpoch,
             arabic ? text : null, arabic ? null : text);
 
         Assert.Equal("VALIDATION_FAILED", result.Error.Code);

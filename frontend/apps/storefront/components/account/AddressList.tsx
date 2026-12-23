@@ -6,6 +6,7 @@ import { Alert, Button, Modal, Skeleton, Toast } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import {
+  addedTo,
   type Address,
   inLanguage,
   nameOf,
@@ -15,6 +16,7 @@ import {
 } from "@/lib/auth/useAddresses";
 import { EmptyState } from "../EmptyState";
 import { isRefusal, useRefusalText } from "../login/useRefusalText";
+import { AccountCard } from "./AccountCard";
 import { AddressCard } from "./AddressCard";
 import { AddressForm, MOST_ADDRESSES } from "./AddressForm";
 
@@ -127,23 +129,24 @@ export function AddressList({ locale }: { locale: Locale }) {
   return (
     <div ref={root} className="grid gap-6">
       {form ? (
-        <AddressForm
-          locale={locale}
-          address={form === "new" ? undefined : form}
-          governorates={governorates.data}
-          onSaved={(answer) => {
-            const added = answer.find(({ id }) => !addresses.some((address) => address.id === id));
-            void show(answer, "saved", form === "new" ? added?.id : form.id);
-          }}
-          onCancel={() => {
-            focusNext.current = form === "new" ? ADD : `${card(form.id)} [data-edit]`;
-            setForm(undefined);
-          }}
-          onOutdated={() => {
-            void list.refetch();
-            void governorates.refetch();
-          }}
-        />
+        <AccountCard title={t(form === "new" ? "form.new" : "form.edit")} step="form" replacesPage>
+          <AddressForm
+            locale={locale}
+            address={form === "new" ? undefined : form}
+            governorates={governorates.data}
+            onSaved={(answer) =>
+              void show(answer, "saved", form === "new" ? addedTo(addresses, answer) : form.id)
+            }
+            onCancel={() => {
+              focusNext.current = form === "new" ? ADD : `${card(form.id)} [data-edit]`;
+              setForm(undefined);
+            }}
+            onOutdated={() => {
+              void list.refetch();
+              void governorates.refetch();
+            }}
+          />
+        </AccountCard>
       ) : (
         <>
           {makeDefault.error && <Alert tone="danger">{reasonOf(makeDefault.error)}</Alert>}

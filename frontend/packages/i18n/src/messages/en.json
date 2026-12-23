@@ -128,6 +128,7 @@
       "shippingReached": "Your shipping is free",
       "summary": "Bag summary",
       "view": "View bag",
+      "checkout": "Checkout",
       "unavailable": "No longer available. Remove it from your bag",
       "soldOut": "Sold out. Remove it from your bag",
       "priceChanged": "Price changed: {to} each, it was {from}",
@@ -273,6 +274,7 @@
       },
       "add": {
         "addToBag": "Add to bag",
+        "buyNow": "Buy now",
         "stickyBar": "Quick add to bag",
         "added": "Added to your bag",
         "refused": "We can't add that many right now. Try fewer",
@@ -366,6 +368,7 @@
         "blocked": "This account can’t sign in. Contact us and we’ll help.",
         "registrationExpired": "It has been too long since you confirmed your number. Ask for a new code.",
         "taken": "This number already has an account. Ask for a code to sign in.",
+        "orderOpen": "You still have an open order. You can delete your account once it is delivered or cancelled.",
         "failed": "We couldn’t complete your request. Check your connection and try again."
       }
     },
@@ -408,7 +411,64 @@
         "title": "Orders",
         "empty": "No orders yet",
         "emptyLead": "You’ll find every order here, with its status until it reaches you.",
-        "browse": "See what’s new"
+        "browse": "See what’s new",
+        "loading": "Loading your orders",
+        "failed": "We couldn’t load your orders. Check your connection and try again.",
+        "more": "Load more orders",
+        "moreFailed": "We couldn’t load more orders. Check your connection and try again.",
+        "pieces": "{count, plural, one {1 piece} other {{shown} pieces}}",
+        "placed": "Ordered on {date}",
+        "statuses": {
+          "Pending": "Pending",
+          "Confirmed": "Confirmed",
+          "Preparing": "Preparing",
+          "Shipped": "Out for delivery",
+          "Delivered": "Delivered",
+          "Cancelled": "Cancelled",
+          "Returned": "Returned"
+        },
+        "order": {
+          "title": "Order",
+          "loading": "Loading your order",
+          "failed": "We couldn’t load your order. Check your connection and try again.",
+          "progress": "Order status",
+          "delivery": "Delivery",
+          "note": "Your note",
+          "pieces": "Your pieces",
+          "returned": "Returned",
+          "totals": "Order summary",
+          "subtotal": "Subtotal",
+          "shipping": "Shipping",
+          "free": "Free",
+          "returnedPieces": "Returned pieces",
+          "afterReturn": "Total after the return",
+          "pay": "You pay {amount} in cash when it arrives.",
+          "nothingToPay": "There is nothing to pay for this order.",
+          "whatsApp": "Ask about it on WhatsApp",
+          "whatsAppText": "Hello, I’m asking about my order {number}",
+          "gone": "We couldn’t find this order",
+          "goneLead": "You’ll find all your orders in your account.",
+          "all": "My orders"
+        },
+        "cancel": {
+          "start": "Cancel order",
+          "title": "Cancel this order?",
+          "lead": "The whole order is cancelled, and you pay nothing.",
+          "reason": "Why are you cancelling?",
+          "choose": "Choose a reason",
+          "reasons": {
+            "ChangedMind": "I changed my mind",
+            "WrongItems": "I chose the wrong piece, size or colour",
+            "WrongAddress": "The address is wrong",
+            "TakesTooLong": "It takes too long",
+            "CustomerOther": "Another reason"
+          },
+          "confirm": "Cancel the order",
+          "keep": "Keep the order",
+          "done": "Your order is cancelled",
+          "tooLate": "This order can no longer be cancelled here. Its status is up to date now.",
+          "failed": "We couldn’t cancel the order. Check your connection and try again."
+        }
       },
       "favorites": {
         "title": "Favourites"
@@ -467,6 +527,91 @@
           "fieldError": "Check what you wrote here",
           "save": "Save address"
         }
+      }
+    },
+    "checkout": {
+      "title": "Checkout",
+      "loading": "Loading your order",
+      "failed": "We couldn’t load your order. Check your connection and try again.",
+      "retry": "Try again",
+      "delivery": {
+        "title": "Delivery",
+        "addresses": "Delivery address",
+        "other": "Another address",
+        "onlyNow": "For this order only",
+        "edit": "Edit this address",
+        "use": "Use this address",
+        "save": "Save this address in your account",
+        "fee": "Delivery {amount}",
+        "free": "Free delivery",
+        "days": "{count, plural, one {Arrives within 1 day} other {Arrives within {max} days}}",
+        "daysRange": "Arrives in {min} to {max} days"
+      },
+      "recipient": {
+        "other": "Deliver to someone else",
+        "name": "Recipient’s name",
+        "nameError": "Enter the name, 2 to 100 characters",
+        "phone": "Recipient’s mobile number",
+        "phoneHint": "We call this number at delivery",
+        "phoneError": "Enter a valid Egyptian mobile number"
+      },
+      "pieces": {
+        "title": "Your pieces",
+        "edit": "Edit bag",
+        "leftOut": "Not in this order",
+        "soldOut": "Sold out",
+        "unavailable": "No longer available"
+      },
+      "payment": {
+        "title": "Payment",
+        "cash": "Cash on delivery",
+        "cashLead": "You pay in cash when your order arrives.",
+        "note": "Note on the order (optional)",
+        "noteHint": "Such as the best time to deliver",
+        "noteError": "Check what you wrote here"
+      },
+      "totals": {
+        "title": "Order summary",
+        "afterAddress": "Added once you choose an address",
+        "shippingChanged": "Shipping changed: {to}, it was {from}",
+        "totalChanged": "Total changed: {to}, it was {from}"
+      },
+      "place": "Place order",
+      "notice": {
+        "chooseAddress": "Choose a delivery address first.",
+        "shippingAdded": "We added delivery to the total. Check it, then place your order.",
+        "priceChanged": "The price changed before you placed the order. Check the total, then place it again.",
+        "bagChanged": "Your bag has changed. Check your pieces and the total, then place the order again.",
+        "outOfStock": "Not every piece is still available. Check what is left, then place the order again or edit your bag.",
+        "notServed": "We no longer deliver to this governorate. Choose another address.",
+        "addressGone": "This address no longer exists. Choose another one.",
+        "addressRefused": "Check the address, then place the order again.",
+        "blocked": "This account can’t place orders. Contact us and we’ll help.",
+        "busy": "We couldn’t place the order just now. Try again.",
+        "failed": "We’re not sure your order reached us. Try again, it won’t be placed twice."
+      },
+      "tooMany": {
+        "title": "You have orders that haven’t arrived yet",
+        "lead": "You can order again once one of them arrives. Your bag stays as it is.",
+        "orders": "My orders"
+      },
+      "overLimit": "The most one order can come to is {max}.",
+      "whatsApp": "Ask us on WhatsApp",
+      "nothingLeft": "Nothing in your bag can be ordered now",
+      "nothingLeftLead": "The pieces are sold out or no longer available. Look at your bag and choose others.",
+      "placed": {
+        "title": "Thank you, we have your order",
+        "number": "Order number",
+        "copy": "Copy the order number",
+        "copied": "Order number copied",
+        "next": "What happens next",
+        "confirm": "We check your order and confirm it.",
+        "send": "We prepare it and send it to {governorate}.",
+        "pay": "You pay {amount} in cash when it arrives.",
+        "track": "Track order",
+        "shop": "Keep shopping",
+        "gone": "We couldn’t find this order",
+        "goneLead": "You’ll find all your orders in your account."
       }
     }
   },
@@ -722,6 +867,7 @@
       }
     },
     "audit": {
+      "valueHidden": "Only the field name is recorded",
       "title": "Audit log",
       "lead": "Every change in the dashboard is recorded here in Cairo time. Entries cannot be edited or deleted.",
       "readOnly": "Read only",
@@ -752,6 +898,7 @@
       "previous": "Previous",
       "next": "Next",
       "actions": {
+        "OrdersExported": "Orders exported",
         "Created": "Created",
         "Updated": "Updated",
         "Deleted": "Deleted",
@@ -770,6 +917,7 @@
         "ImageUploaded": "Image uploaded"
       },
       "entities": {
+        "Order": "Order",
         "AdminUser": "Admin",
         "SecuritySettings": "Security settings",
         "SiteSettings": "Store settings",
@@ -820,6 +968,8 @@
         "url": "Link",
         "lowStockThreshold": "Low stock threshold",
         "freeShippingThreshold": "Free shipping threshold",
+        "maxOrderTotal": "Maximum order total",
+        "maxOpenOrders": "Open orders per customer",
         "announcementAr": "Announcement in Arabic",
         "announcementEn": "Announcement in English",
         "announcementUrl": "Announcement link",
@@ -916,6 +1066,34 @@
         "groupId": "Group"
       },
       "entityFields": {
+        "Order": {
+          "city": "City",
+          "area": "Area",
+          "street": "Street",
+          "building": "Building",
+          "floor": "Floor",
+          "apartment": "Apartment",
+          "landmark": "Landmark",
+          "recipientName": "Recipient",
+          "recipientPhone": "Recipient phone",
+          "governorateId": "Governorate",
+          "extraPhone": "Extra phone",
+          "recipientPhoneE164": "Recipient phone",
+          "extraPhoneE164": "Extra phone",
+          "status": "Status",
+          "number": "Order number",
+          "customerNote": "Note",
+          "adminNote": "Admin note",
+          "total": "Total",
+          "subtotal": "Subtotal",
+          "shippingFee": "Shipping fee",
+          "amountToCollect": "Amount to collect",
+          "cancelReason": "Cancellation reason",
+          "late": "Late",
+          "from": "From",
+          "to": "To",
+          "count": "Orders"
+        },
         "Governorate": {
           "isActive": "Delivery"
         },
@@ -973,6 +1151,13 @@
       "turnedOff": "Two-step verification is off."
     },
     "errors": {
+      "ORDER_NOT_FOUND": "This order could not be found.",
+      "ORDER_STATUS_INVALID": "This status change is no longer available.",
+      "ORDER_DELIVERY_LOCKED": "Delivery details can no longer be changed.",
+      "ORDER_LINE_NOT_RETURNABLE": "One or more selected lines can no longer be returned.",
+      "PRICE_CHANGED": "The total changed. Review the updated total before saving.",
+      "GOVERNORATE_NOT_SERVED": "Delivery is unavailable in this governorate.",
+      "EXPORT_TOO_LARGE": "Choose a shorter period to export at most 10,000 orders.",
       "UNEXPECTED_ERROR": "Something went wrong. Try again.",
       "NETWORK_ERROR": "The server could not be reached. Check your connection and try again.",
       "SERVICE_UNAVAILABLE": "The service is not available right now. Try again shortly.",
@@ -1214,6 +1399,11 @@
         "lowStockHint": "From {min} to {max}. When the stock of a size or colour falls below this number, an alert shows next to the price.",
         "freeShipping": "Free shipping threshold (EGP)",
         "freeShippingHint": "When the cart total after discounts reaches this amount, shipping is free. Leave it empty to turn free shipping off.",
+        "orderLimits": "Order limits",
+        "maxOrderTotal": "Maximum order total (EGP)",
+        "maxOrderTotalHint": "Including shipping. A larger order cannot be placed on the site. Leave it empty for no maximum.",
+        "maxOpenOrders": "Open orders per customer",
+        "maxOpenOrdersHint": "From {min} to {max}. An order is open until it is delivered or cancelled.",
         "governorates": "Governorates and shipping fees",
         "governoratesLead": "Stopped governorates do not appear at checkout. The order here is the order customers see. A fee of 0 means free delivery.",
         "filter": "Show governorates",
@@ -1249,7 +1439,7 @@
         "order": "Order of governorates",
         "feeInvalid": "Enter a valid amount: zero or more, with at most two decimals.",
         "thresholdInvalid": "Enter an amount above zero, or leave it empty.",
-        "lowStockRange": "Enter a whole number from {min} to {max}.",
+        "wholeRange": "Enter a whole number from {min} to {max}.",
         "daysRange": "Delivery time is a whole number from {min} to {max} days.",
         "daysOrder": "The longest time cannot be shorter than the shortest.",
         "daysBoth": "Enter both times: the shortest and the longest.",
@@ -1391,6 +1581,131 @@
       "altHint": "Screen readers read it to shoppers who can’t see the picture.",
       "altNeeded": "Write a short description of what the picture shows.",
       "pictureSave": "Put the picture in the text"
+    },
+    "orders": {
+      "invoiceTitle": "Invoice",
+      "packingSlip": "Packing slip",
+      "orderQr": "Order QR code",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "title": "Orders",
+      "order": "Order",
+      "number": "Order number",
+      "status": "Status",
+      "customer": "Customer",
+      "deletedCustomer": "Deleted customer",
+      "governorate": "Governorate",
+      "placedAt": "Placed",
+      "total": "Total",
+      "late": "Late",
+      "all": "All",
+      "statusFilter": "Order status",
+      "filters": "Filter orders",
+      "from": "From",
+      "to": "To",
+      "allGovernorates": "All governorates",
+      "search": "Search by order number, phone or name",
+      "newOrders": "New orders",
+      "showNew": "Show new orders",
+      "empty": "No matching orders",
+      "items": "Items",
+      "history": "Order history",
+      "delivery": "Delivery",
+      "totals": "Order totals",
+      "subtotal": "Subtotal",
+      "shipping": "Shipping fee",
+      "amountToCollect": "Amount to collect",
+      "correctDelivery": "Correct delivery details",
+      "saveCorrection": "Save correction",
+      "deliveryQuote": "Updated delivery quote",
+      "recipient": "Recipient",
+      "recipientPhone": "Recipient phone",
+      "extraPhone": "Extra phone",
+      "customerWhatsApp": "Customer WhatsApp",
+      "recipientWhatsApp": "Recipient WhatsApp",
+      "addressSeparator": ", ",
+      "addressParts": {
+        "building": "Building {value}",
+        "floor": "Floor {value}",
+        "apartment": "Apartment {value}"
+      },
+      "adminNote": "Admin note",
+      "saveNote": "Save note",
+      "note": "Note",
+      "noNote": "No note",
+      "notePrivate": "This note is visible only in the dashboard",
+      "readOnly": "You have view-only access to orders.",
+      "actionsLabel": "Order actions",
+      "returnLines": "Return items",
+      "returnedLine": "Returned",
+      "confirmReturn": "Confirm return",
+      "selectReturns": "Choose the lines being returned in full.",
+      "restock": "Put back in stock",
+      "newAmount": "New amount to collect",
+      "close": "Close",
+      "cancelReason": "Cancellation reason",
+      "chooseReason": "Choose a reason",
+      "reload": "Reload order",
+      "stale": "This order changed. Reload it to see the current details before trying again.",
+      "notFound": "This order could not be found.",
+      "export": "Export CSV",
+      "invoice": "Print invoice",
+      "slip": "Print packing slip",
+      "statuses": {
+        "Pending": "Pending",
+        "Confirmed": "Confirmed",
+        "Preparing": "Preparing",
+        "Shipped": "Out for delivery",
+        "Delivered": "Delivered",
+        "Cancelled": "Cancelled",
+        "Returned": "Returned"
+      },
+      "actions": {
+        "Confirmed": "Confirm order",
+        "Preparing": "Prepare order",
+        "Shipped": "Send out for delivery",
+        "Delivered": "Mark delivered",
+        "Cancelled": "Cancel order"
+      },
+      "reasons": {
+        "NoAnswer": "No answer",
+        "CustomerAsked": "Customer asked to cancel",
+        "OutOfStock": "Out of stock",
+        "Suspicious": "Suspicious order",
+        "StaffOther": "Other",
+        "ChangedMind": "Changed her mind",
+        "WrongItems": "Wrong items",
+        "WrongAddress": "Wrong address",
+        "TakesTooLong": "Delivery takes too long",
+        "CustomerOther": "Other"
+      },
+      "events": {
+        "Placed": "Order placed",
+        "LinesReturned": "Items returned",
+        "DeliveryCorrected": "Delivery details corrected"
+      },
+      "address": {
+        "city": "City",
+        "area": "Area",
+        "street": "Street",
+        "building": "Building",
+        "floor": "Floor",
+        "apartment": "Apartment",
+        "landmark": "Landmark"
+      },
+      "changedFields": {
+        "city": "City",
+        "area": "Area",
+        "street": "Street",
+        "building": "Building",
+        "floor": "Floor",
+        "apartment": "Apartment",
+        "landmark": "Landmark",
+        "recipientName": "Recipient",
+        "recipientPhone": "Recipient phone",
+        "governorateId": "Governorate",
+        "extraPhone": "Extra phone"
+      }
     },
     "catalog": {
       "readOnly": {

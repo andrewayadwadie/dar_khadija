@@ -15,6 +15,11 @@ import { ProductSelectionProvider } from "./selection";
 import { StockBadge, type StockBadgeProps } from "./StockBadge";
 import { VariantSelector } from "./VariantSelector";
 
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 const add = vi.hoisted(() => vi.fn<(request: AddRequest) => Promise<AddOutcome>>());
 vi.mock("@/lib/shop/ShopProvider", () => ({ useAddToCart: () => add }));
 
@@ -166,7 +171,12 @@ it("disables Add and explains when server validation says the product is gone", 
   await userEvent.click(screen.getByRole("button", { name: "إغلاق" }));
   expect(screen.queryByText("لم يعد هذا المنتج متاحاً")).not.toBeInTheDocument();
   expect(screen.getByRole("button", { name: "أضيفي إلى الحقيبة" })).toBeDisabled();
-  expect(add).toHaveBeenCalledExactlyOnceWith({ productId: 42, variantId: 2, quantity: 1 });
+  expect(add).toHaveBeenCalledExactlyOnceWith({
+    productId: 42,
+    variantId: 2,
+    quantity: 1,
+    atLeast: false,
+  });
 });
 
 it("refreshes sizes and asks for another size when validation refuses a sold-out variant", async () => {
@@ -187,5 +197,10 @@ it("refreshes sizes and asks for another size when validation refuses a sold-out
   expect(screen.getByRole("radio", { name: "S" })).toHaveFocus();
   expect(screen.getByText("متوفر")).toBeVisible();
   expect(fetch).toHaveBeenCalledTimes(2);
-  expect(add).toHaveBeenCalledExactlyOnceWith({ productId: 42, variantId: 2, quantity: 1 });
+  expect(add).toHaveBeenCalledExactlyOnceWith({
+    productId: 42,
+    variantId: 2,
+    quantity: 1,
+    atLeast: false,
+  });
 });

@@ -116,11 +116,16 @@ export default async function ProductPage({ params, searchParams }: Props) {
                     compareAt: product.compareAtPrice ?? undefined,
                   }}
                 />
-                <Reveal className="grid min-w-0 gap-5">
-                  <ShareButton canonicalUrl={canonicalUrl} locale={locale} name={product.name} />
-                  <ProductTags locale={locale} tags={product.tags} label={t("product.tags")} />
-                  <DetailsTabs product={product} locale={locale} t={details} />
-                </Reveal>
+                {/* Two parts: on a tablet only the first is on screen at first, and must not wait for the tall one. */}
+                <div className="grid min-w-0 gap-5">
+                  <Reveal className="grid min-w-0 gap-5">
+                    <ShareButton canonicalUrl={canonicalUrl} locale={locale} name={product.name} />
+                    <ProductTags locale={locale} tags={product.tags} label={t("product.tags")} />
+                  </Reveal>
+                  <Reveal className="min-w-0">
+                    <DetailsTabs product={product} locale={locale} t={details} />
+                  </Reveal>
+                </div>
               </div>
             </div>
           </LiveProductSelectionProvider>

@@ -164,7 +164,7 @@ it("waits for the server before the bag's count goes up", async () => {
   expect(api.calls[1]).toEqual({
     method: "POST",
     path: "/cart/items",
-    body: { variantId: 5, quantity: 3 },
+    body: { variantId: 5, quantity: 3, atLeast: false },
   });
 });
 

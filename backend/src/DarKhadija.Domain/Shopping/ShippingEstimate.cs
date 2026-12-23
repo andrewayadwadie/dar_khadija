@@ -17,12 +17,16 @@ public sealed record ShippingEstimate(decimal? From, bool IsFree, FreeShippingPr
         }
 
         var from = governorates.Where(governorate => governorate.IsActive).Min(governorate => governorate.ShippingFee?.Amount);
-        var isFree = Governorate.ReachesFreeShipping(cart.Subtotal, threshold);
-        var progress = threshold is null
-            ? null
-            : new FreeShippingProgress(threshold.Amount, isFree ? 0 : threshold.Amount - cart.Subtotal);
-        return new ShippingEstimate(from, isFree, progress);
+        return new ShippingEstimate(
+            from, Governorate.ReachesFreeShipping(cart.Subtotal, threshold), FreeShippingProgress.For(cart.Subtotal, threshold));
     }
 }
 
-public sealed record FreeShippingProgress(decimal Threshold, decimal Remaining);
+/// <param name="Remaining">What is missing until delivery is free, 0 when it is.</param>
+public sealed record FreeShippingProgress(decimal Threshold, decimal Remaining)
+{
+    internal static FreeShippingProgress? For(decimal subtotal, Money? threshold) => threshold is null
+        ? null
+        : new FreeShippingProgress(
+            threshold.Amount, Governorate.ReachesFreeShipping(subtotal, threshold) ? 0 : threshold.Amount - subtotal);
+}

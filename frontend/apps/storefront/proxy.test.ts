@@ -64,9 +64,14 @@ describe("an address without a supported language", () => {
   });
 });
 
-describe("her account", () => {
+describe("her account and the checkout", () => {
   it.each([
     ["/ar/account", "/ar/login?returnTo=%2Far%2Faccount"],
+    ["/ar/checkout", "/ar/login?returnTo=%2Far%2Fcheckout"],
+    [
+      "/en/checkout/success/DK-261223-0007",
+      "/en/login?returnTo=%2Fen%2Fcheckout%2Fsuccess%2FDK-261223-0007",
+    ],
     [
       "/en/account/addresses?from=bag",
       "/en/login?returnTo=%2Fen%2Faccount%2Faddresses%3Ffrom%3Dbag",
@@ -79,13 +84,16 @@ describe("her account", () => {
     expect(response.headers.get("cache-control")).toBe("no-store");
   });
 
-  it.each(["/ar/account", "/en/account/orders"])("%s opens for a customer", (path) => {
-    const response = open(path, { cookie: "dk_session=1" });
+  it.each(["/ar/account", "/en/account/orders", "/ar/checkout"])(
+    "%s opens for a customer",
+    (path) => {
+      const response = open(path, { cookie: "dk_session=1" });
 
-    expect(response.headers.get("x-middleware-next")).toBe("1");
-  });
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+    },
+  );
 
-  it.each(["/ar/accounts", "/ar/c/account", "/ar/login"])("%s is not part of it", (path) => {
+  it.each(["/ar/accounts", "/ar/c/checkout", "/ar/login"])("%s is not part of it", (path) => {
     expect(open(path).headers.get("x-middleware-next")).toBe("1");
   });
 });

@@ -95,6 +95,28 @@ it("opens the drawer on a plain click, reads the bag and leads to its page", asy
   expect(open.getByRole("link", { name: "View bag" })).toHaveAttribute("href", "/en/cart");
 });
 
+it("leads to the checkout first: its one primary button", async () => {
+  show();
+  click();
+  const checkout = await screen.findByRole("link", { name: "Checkout" });
+  expect(checkout).toHaveAttribute("href", "/en/checkout");
+  const primary = within(drawer() as HTMLElement)
+    .getAllByRole("link")
+    .filter((link) => link.classList.contains("bg-primary"));
+  expect(primary).toEqual([checkout]);
+});
+
+it("stays open when the checkout still waits for a changed quantity", async () => {
+  show();
+  click();
+  await screen.findByRole("heading", { name: "Piece 1" });
+  const release = api.hold("PATCH /cart/items/1");
+  await userEvent.click(screen.getByRole("button", { name: "Increase" }));
+  await userEvent.click(screen.getByRole("link", { name: "Checkout" }));
+  expect(drawer()).toBeInTheDocument();
+  release();
+});
+
 it("reads the bag again each time it opens", async () => {
   show();
   click();

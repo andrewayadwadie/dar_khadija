@@ -3,6 +3,7 @@ import type { components } from "../packages/api-client/src/schema";
 import { api, makeCategory, makeProduct, read } from "./support/catalog";
 import { CODE, newPhone, registerCustomer } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { fillBag, openShop, orderBag, type Piece, saveAddress } from "./support/orders";
 import { deliverToTwo } from "./support/shipping";
 import { inStore } from "./support/storefront";
 
@@ -557,19 +558,21 @@ test("the bag slides in, only fades on request, and shifts nothing", async ({ pa
   }
 });
 
+/** The shop's layout also holds some that are hidden until she goes to another page. */
+const placeholders = (page: Page) =>
+  page.getByRole("main").locator("span[aria-hidden].bg-surface-sunken").filter({ visible: true });
+
+/** What this page has shifted since the last time it was asked. */
+async function expectNoShifts(page: Page, where: string) {
+  await page.waitForTimeout(700);
+  const shifts = await page.evaluate(() => window.shifts.splice(0));
+  expect.soft(shifts, `${where}: ${JSON.stringify(shifts)}`).toEqual([]);
+}
+
 test("the sign-in and her account shift nothing, and only fade on request", async ({ browser }) => {
   test.slow();
   const shop = await deliverToTwo(browser);
   const origin = new URL(home).origin;
-  /** The shop's layout also holds some that are hidden until she goes to another page. */
-  const placeholders = (page: Page) =>
-    page.getByRole("main").locator("span[aria-hidden].bg-surface-sunken").filter({ visible: true });
-  /** What this page has shifted since the last time it was asked. */
-  const expectNoShifts = async (page: Page, where: string) => {
-    await page.waitForTimeout(700);
-    const shifts = await page.evaluate(() => window.shifts.splice(0));
-    expect.soft(shifts, `${where}: ${JSON.stringify(shifts)}`).toEqual([]);
-  };
   const title = (page: Page, name: string) =>
     page.getByRole("heading", { level: 1, name, exact: true });
   /** A new customer with two addresses. */
@@ -679,5 +682,101 @@ test("the sign-in and her account shift nothing, and only fade on request", asyn
     }
   } finally {
     await shop.restore();
+  }
+});
+
+test("ordering and following the order shift nothing, and only fade on request", async ({
+  browser,
+}) => {
+  test.slow();
+  const shop = await openShop(browser, { "فستان سهرة من الساتان": 1200, "وشاح حرير": 300 });
+  const bag: [Piece, number][] = [
+    [shop.piece("فستان سهرة من الساتان"), 1],
+    [shop.piece("وشاح حرير"), 1],
+  ];
+  /** A new customer who has ordered once and has a full bag again. */
+  const customer = async (options: Parameters<typeof browser.newContext>[0]) => {
+    const context = await browser.newContext({ locale: "ar-EG", ...options });
+    await registerCustomer(context, newPhone(), "مريم أحمد");
+    await saveAddress(context, "المنزل");
+    await fillBag(context, bag);
+    const number = await orderBag(context);
+    await fillBag(context, bag);
+    return { context, page: await context.newPage(), number };
+  };
+  /** Each page, and what is there once it has loaded. */
+  const pages = (page: Page, number: string) => {
+    const main = page.getByRole("main");
+    return [
+      ["checkout", main.getByRole("radio", { name: "المنزل" })],
+      [`checkout/success/${number}`, main.getByRole("heading", { name: "شكراً لكِ، وصلنا طلبكِ" })],
+      ["account/orders", main.getByText(number, { exact: true })],
+      [`account/orders/${number}`, main.getByRole("heading", { name: "حالة الطلب" })],
+    ] as const;
+  };
+
+  try {
+    for (const width of [390, 1440])
+      await test.step(`each page at ${width}px`, async () => {
+        const { context, page, number } = await customer({ viewport: { width, height: 844 } });
+        await watchShifts(page);
+        // Slow enough for the placeholders to be drawn first.
+        await page.route(/\/api\/v1\/(me|checkout|governorates)\b/, async (route) => {
+          await new Promise((done) => setTimeout(done, 1200));
+          await route.continue();
+        });
+        for (const [path, loaded] of pages(page, number)) {
+          await page.goto(`${home}/${path}`);
+          await expect(placeholders(page).first()).toBeVisible();
+          await expect(loaded).toBeVisible();
+          await expectNoShifts(page, path.replace(number, "…"));
+        }
+        await context.close();
+      });
+
+    for (const reducedMotion of ["no-preference", "reduce"] as const)
+      await test.step(`the check mark and the question before cancelling with ${reducedMotion}`, async () => {
+        const { context, page, number } = await customer({
+          viewport: { width: 390, height: 844 },
+          reducedMotion,
+        });
+        // Once everything is there, nothing on these pages keeps moving.
+        for (const [path, loaded] of pages(page, number)) {
+          await page.goto(`${home}/${path}`);
+          await expect(loaded).toBeVisible();
+          await expect(placeholders(page)).toHaveCount(0);
+          await page.waitForTimeout(700);
+          expect(await movement(page), path).toEqual({ moved: [], loops: [] });
+        }
+
+        await page.goto(`${home}/checkout/success/${number}`);
+        const mark = page.locator("[data-drawn]");
+        await expect(mark).toBeVisible();
+        const drawn = await mark.evaluate((element) =>
+          [element, element.parentElement].map(
+            (part) => part && getComputedStyle(part).animationName,
+          ),
+        );
+        expect(drawn).toEqual(
+          reducedMotion === "reduce" ? ["none", "none"] : ["mark-draw", "mark-appear"],
+        );
+
+        await page.goto(`${home}/account/orders/${number}`);
+        const cancel = page.getByRole("button", { name: "ألغي الطلب" });
+        await expect(cancel).toBeVisible();
+        await watchMoves(page);
+        await cancel.click();
+        const dialog = page.getByRole("dialog", { name: "هل تريدين إلغاء هذا الطلب؟" });
+        await expect(dialog).toHaveCSS("opacity", "1");
+        const moves = await movesOf(page);
+        expect(moves).toContain("panel: opacity");
+        if (reducedMotion === "reduce")
+          expect(moves.filter((move) => /translate|transform|scale/.test(move))).toEqual([]);
+        await dialog.getByRole("button", { name: "أبقي الطلب" }).click();
+        await expect(dialog).toBeHidden();
+        await context.close();
+      });
+  } finally {
+    await shop.close();
   }
 });

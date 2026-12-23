@@ -48,7 +48,7 @@ public sealed class AuditLog : Entity<long>
 
     public string? EntityId { get; private set; }
 
-    /// <summary>{ "field": { "old": …, "new": … } }</summary>
+    /// <summary>{ "field": { "old": …, "new": … } }, or { "field": {} } for one that is personal.</summary>
     public string? ChangesJson { get; private set; }
 
     public string? Ip { get; private set; }

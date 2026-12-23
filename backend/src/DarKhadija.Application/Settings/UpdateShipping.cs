@@ -11,9 +11,12 @@ namespace DarKhadija.Application.Settings;
 
 /// <inheritdoc cref="Contact.ContactSettings"/>
 /// <param name="FreeShippingThreshold">Null when no order ships free.</param>
+/// <param name="MaxOrderTotal">The most an order may cost with shipping. Null for no maximum.</param>
+/// <param name="MaxOpenOrders">How many orders of one customer may be on their way at once.</param>
 /// <param name="Governorates">All 27, in the order shoppers see the active ones.</param>
 public sealed record ShippingSettings(
-    decimal? FreeShippingThreshold, int LowStockThreshold, IReadOnlyList<GovernorateView> Governorates,
+    decimal? FreeShippingThreshold, int LowStockThreshold, decimal? MaxOrderTotal, int MaxOpenOrders,
+    IReadOnlyList<GovernorateView> Governorates,
     int Version, DateTime? SavedAt, string? SavedBy, string? ReturnSummaryAr, string? ReturnSummaryEn);
 
 /// <param name="Id">Governorates are never added or removed, so every one has an id.</param>
@@ -21,20 +24,24 @@ public sealed record GovernorateInput(
     int Id, decimal? ShippingFee, int? DeliveryDaysMin, int? DeliveryDaysMax, bool IsActive);
 
 /// <summary>
-/// Replaces the whole shipping tab: thresholds, return summaries and every governorate, in order. All of it or nothing;
+/// Replaces the whole shipping tab: thresholds, order limits, return summaries and every governorate, in order. All of it or nothing;
 /// when governorates are refused, each one is named by its place in the list.
 /// </summary>
 public sealed record UpdateShipping(
-    decimal? FreeShippingThreshold, int LowStockThreshold, IReadOnlyList<GovernorateInput> Governorates,
+    decimal? FreeShippingThreshold, int LowStockThreshold, decimal? MaxOrderTotal, int MaxOpenOrders,
+    IReadOnlyList<GovernorateInput> Governorates,
     int Version, string? ReturnSummaryAr = null, string? ReturnSummaryEn = null) : ICommand<AdminSettings>, IPublicSettingsChange;
 
 internal sealed class UpdateShippingValidator : AbstractValidator<UpdateShipping>
 {
+    private const string AmountMessage = "More than zero with at most two decimals, or empty for none.";
+
     public UpdateShippingValidator()
     {
-        RuleFor(command => command.FreeShippingThreshold)
-            .Must(amount => amount is null || (amount > 0 && Money.Create(amount.Value).IsSuccess))
-            .WithMessage("More than zero with at most two decimals, or empty for none.");
+        RuleFor(command => command.FreeShippingThreshold).Must(IsAmountOrNone).WithMessage(AmountMessage);
+        RuleFor(command => command.MaxOrderTotal).Must(IsAmountOrNone).WithMessage(AmountMessage);
+        RuleFor(command => command.MaxOpenOrders)
+            .InclusiveBetween(SiteSettings.MinOpenOrders, SiteSettings.MostOpenOrders);
         RuleFor(command => command.LowStockThreshold)
             .InclusiveBetween(SiteSettings.MinLowStockThreshold, SiteSettings.MaxLowStockThreshold);
 
@@ -49,6 +56,9 @@ internal sealed class UpdateShippingValidator : AbstractValidator<UpdateShipping
             .WithMessage("A governorate is named twice.");
         RuleForEach(command => command.Governorates).NotNull().SetValidator(new GovernorateInputValidator());
     }
+
+    private static bool IsAmountOrNone(decimal? amount) =>
+        amount is null || (amount > 0 && Money.Create(amount.Value).IsSuccess);
 }
 
 internal sealed class GovernorateInputValidator : AbstractValidator<GovernorateInput>
@@ -85,6 +95,8 @@ internal sealed class UpdateShippingHandler(
             command.Version,
             command.FreeShippingThreshold is { } amount ? Money.Create(amount).Value : null,
             (byte)command.LowStockThreshold,
+            command.MaxOrderTotal is { } most ? Money.Create(most).Value : null,
+            (byte)command.MaxOpenOrders,
             current.Id, clock.UtcNow, command.ReturnSummaryAr, command.ReturnSummaryEn);
         if (updated.IsFailure)
         {

@@ -2,36 +2,40 @@ using System.Globalization;
 using System.Net;
 using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Application.Abstractions;
-using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Shopping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace DarKhadija.Api.IntegrationTests.Customers;
 
-/// <summary>T036 (US3, FR-009): deleting her account takes effect at once and is final.</summary>
+/// <summary>
+/// T036 (010, US3, FR-009): deleting her account takes effect at once and is final. T034 (011, FR-014): not while an
+/// order is open, and her orders keep only what was sold.
+/// </summary>
 public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
 {
-    private readonly FakeOtpSender _messages = new();
+    /// <summary>Her phone, however it is written before them.</summary>
+    private const string HerDigits = "1012345678";
+
+    private OrderSetup _shop = null!;
 
     private AdminApi _api = null!;
 
-    private CatalogSetup _catalog = null!;
+    private FakeOtpSender _messages = null!;
 
-    private int _cairo;
+    private CatalogSetup _catalog = null!;
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync()
     {
-        _api = await AdminApi.StartAsync(backing, services: services => services.AddSingleton<IOtpSender>(_messages));
-        var owner = await _api.SignInAsOwnerAsync();
-        _catalog = await CatalogSetup.StartAsync(owner);
-        _cairo = (await owner.DeliverToAsync(0))[0];
+        _shop = await OrderSetup.StartAsync(backing);
+        (_api, _messages, _catalog) = (_shop.Api, _shop.Messages, _shop.Catalog);
     }
 
-    public ValueTask DisposeAsync() => _api.DisposeAsync();
+    public ValueTask DisposeAsync() => _shop.DisposeAsync();
 
     [Fact]
     public async Task It_erases_her_and_her_lists_and_signs_out_every_device()
@@ -46,7 +50,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         (await shopper.AddAsync(variant, 2)).Ok();
         (await shopper.SaveFavoriteAsync(product)).Ok();
         (await SaveAddressAsync(shopper, CustomerSignIn.Mobile)).Ok();
-        Assert.Contains("[dbo].[CustomerAddresses].[ExtraPhoneE164]", await PersonalColumnsAsync());
+        Assert.Contains("[dbo].[CustomerAddresses].[ExtraPhoneE164]", await ColumnsWithAsync(HerDigits));
 
         var challenge = await SendAsync(shopper);
         Assert.Equal("+201012345678", _messages.Phone);
@@ -58,7 +62,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         (await other.ProfileAsync()).Refused(HttpStatusCode.Unauthorized, "SESSION_ENDED");
         (await other.RenewAsync()).Refused(HttpStatusCode.Unauthorized, "SESSION_ENDED");
 
-        Assert.Empty(await PersonalColumnsAsync());
+        Assert.Empty(await ColumnsWithAsync(HerDigits));
         var gone = await _api.WithDbAsync(db => db.Customers.AsNoTracking().SingleAsync(customer => customer.DeletedAt != null, Token));
         Assert.Equal((_api.Clock.UtcNow, null, null, null), (gone.DeletedAt, gone.DateOfBirth, gone.Gender, gone.Email));
         Assert.Equal((0, 0, 0, 0), await RowsOfAsync(gone.Id));
@@ -142,6 +146,64 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         (await shopper.ProfileAsync()).Ok();
     }
 
+    [Fact]
+    public async Task While_an_order_is_open_nothing_is_deleted()
+    {
+        var (_, variant) = await _catalog.StockedAsync(8);
+        var buyer = await _shop.BuyerAsync(CustomerSignIn.Mobile, (variant, 1));
+        var beforeOrdering = await SendAsync(buyer.Shopper);
+        var code = _messages.Code;
+        var number = await buyer.OrderAsync(_shop);
+
+        // She had the code already, so the deletion itself has to refuse too.
+        (await ConfirmAsync(buyer.Shopper, beforeOrdering, code)).Refused(HttpStatusCode.Conflict, "ORDER_OPEN");
+        foreach (var step in new[] { OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Shipped, OrderStatus.Delivered })
+        {
+            _api.Clock.Advance(TimeSpan.FromMinutes(1));
+            (await buyer.Shopper.SendAsync(HttpMethod.Post, "/me/deletion/code")).Refused(HttpStatusCode.Conflict, "ORDER_OPEN");
+            Assert.Equal(code, _messages.Code);
+            await _shop.MoveAsync(number, step);
+        }
+
+        (await buyer.Shopper.ProfileAsync()).Ok();
+        (await ConfirmAsync(buyer.Shopper, await SendAsync(buyer.Shopper))).Ok();
+        Assert.NotNull(Assert.Single(await _shop.OrdersAsync()).ErasedAt);
+    }
+
+    [Fact]
+    public async Task Her_orders_keep_what_was_sold_and_nothing_about_her()
+    {
+        var (_, variant) = await _catalog.StockedAsync(8);
+        var neighbour = await _shop.BuyerAsync("01234567890", (variant, 1));
+        await neighbour.OrderAsync(_shop);
+        var buyer = await _shop.BuyerAsync(CustomerSignIn.Mobile, (variant, 2));
+        var number = (await buyer.PlaceAsync(
+            await buyer.SeenAsync(_shop.Cairo), recipient: new { name = "Zeinab Shaker", phone = "01555555555" }, note: "Zeinab opens"))
+            .Created().Text("orderNumber")!;
+        await _shop.MoveAsync(number, OrderStatus.Confirmed, note: "Zeinab answered");
+        await _shop.MoveAsync(number, OrderStatus.Cancelled, CancelReason.CustomerAsked, "Zeinab asked");
+        await _api.SaveAsync(db => db.Database.ExecuteSqlAsync(
+            $"UPDATE Orders SET AdminNote = 'Zeinab is polite' WHERE Number = {number}", Token));
+        string[] personal = ["Zeinab", "1555555555", HerDigits];
+        await Assert.AllAsync(personal, async text => Assert.NotEmpty(await ColumnsWithAsync(text)));
+
+        (await ConfirmAsync(buyer.Shopper, await SendAsync(buyer.Shopper))).Ok();
+
+        await Assert.AllAsync(personal, async text => Assert.Empty(await ColumnsWithAsync(text)));
+        var orders = await _shop.OrdersAsync();
+        var erased = Assert.Single(orders, order => order.Number == number);
+        Assert.Equal((_api.Clock.UtcNow, OrderStatus.Cancelled, 2400m, 50m, 2450m), (
+            erased.ErasedAt, erased.Status, erased.Subtotal, erased.ShippingFee, erased.Total));
+        Assert.Equal((_shop.Cairo, "Cairo", null, null, null, null), (
+            erased.GovernorateId, erased.GovernorateName.En, erased.City, erased.Street, erased.Landmark, erased.ExtraPhone));
+        Assert.Equal(("Evening dress", 2), (Assert.Single(erased.Items).ProductName.En, erased.Items[0].Quantity));
+        Assert.Equal([OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Cancelled], erased.History.OrderBy(entry => entry.Id).Select(entry => entry.ToStatus));
+        Assert.All(erased.History, entry => Assert.Null(entry.Note));
+
+        var other = Assert.Single(orders, order => order.Number != number);
+        Assert.Equal((null, CustomerSignIn.Name, OrderSetup.Street), (other.ErasedAt, other.RecipientName, other.Street));
+    }
+
     private async Task<Shopper> SignedInAsync(string phone = CustomerSignIn.Mobile)
     {
         var shopper = new Shopper(_api);
@@ -160,7 +222,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         shopper.SendAsync(HttpMethod.Post, "/me/deletion", new { challengeId, code = code ?? _messages.Code });
 
     private Task<Answer> SaveAddressAsync(Shopper shopper, string extraPhone) => shopper.SendAsync(
-        HttpMethod.Post, "/me/addresses", new { governorateId = _cairo, city = "Nasr City", street = "Tayaran", building = "12", extraPhone });
+        HttpMethod.Post, "/me/addresses", new { governorateId = _shop.Cairo, city = "Nasr City", street = "Tayaran", building = "12", extraPhone });
 
     private Task<(int Sessions, int Bags, int Favourites, int Addresses)> RowsOfAsync(int customerId) => _api.WithDbAsync(async db => (
         await db.CustomerRefreshTokens.CountAsync(row => row.CustomerId == customerId, Token),
@@ -168,8 +230,9 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         await db.Set<Favorite>().CountAsync(row => row.CustomerId == customerId, Token),
         await db.CustomerAddresses.CountAsync(row => row.CustomerId == customerId, Token)));
 
-    /// <summary>Every text column of the whole database that still holds her phone.</summary>
-    private Task<List<string>> PersonalColumnsAsync() => _api.WithDbAsync(async db =>
+    /// <summary>Every text column of the whole database that holds this somewhere.</summary>
+    /// <param name="text">Only words and digits of these tests, never user input.</param>
+    private Task<List<string>> ColumnsWithAsync(string text) => _api.WithDbAsync(async db =>
     {
         var columns = await db.Database.SqlQuery<string>($"""
             SELECT QUOTENAME(c.TABLE_SCHEMA) + '.' + QUOTENAME(c.TABLE_NAME) + '|' + QUOTENAME(c.COLUMN_NAME) AS Value
@@ -182,7 +245,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         // The names come from the database itself, never from user input.
         var searches = columns.Select(column => column.Split('|')).Select(parts => string.Create(
             CultureInfo.InvariantCulture,
-            $"SELECT '{parts[0]}.{parts[1]}' AS Value WHERE EXISTS (SELECT 1 FROM {parts[0]} WHERE {parts[1]} LIKE '%1012345678%')"));
+            $"SELECT '{parts[0]}.{parts[1]}' AS Value WHERE EXISTS (SELECT 1 FROM {parts[0]} WHERE {parts[1]} LIKE '%{text}%')"));
 #pragma warning disable EF1002
         return await db.Database.SqlQueryRaw<string>(string.Join(" UNION ALL ", searches)).ToListAsync(Token);
 #pragma warning restore EF1002

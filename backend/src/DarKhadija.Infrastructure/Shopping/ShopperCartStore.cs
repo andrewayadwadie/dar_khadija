@@ -17,8 +17,8 @@ internal sealed class ShopperCartStore(RedisCartStore guests, SqlCartStore custo
     public Task<CartSave> SaveAsync(ShopperId shopper, CartLine line, int expectedQuantity, CancellationToken cancellationToken) =>
         For(shopper).SaveAsync(shopper, line, expectedQuantity, cancellationToken);
 
-    public Task RemoveAsync(ShopperId shopper, int variantId, CancellationToken cancellationToken) =>
-        For(shopper).RemoveAsync(shopper, variantId, cancellationToken);
+    public Task RemoveAsync(ShopperId shopper, IReadOnlyCollection<int> variantIds, CancellationToken cancellationToken) =>
+        For(shopper).RemoveAsync(shopper, variantIds, cancellationToken);
 
     public Task KeepAsync(ShopperId shopper, CancellationToken cancellationToken) =>
         For(shopper).KeepAsync(shopper, cancellationToken);

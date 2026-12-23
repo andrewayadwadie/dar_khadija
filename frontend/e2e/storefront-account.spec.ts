@@ -9,6 +9,7 @@ import {
   signInCustomer,
   storefront,
 } from "./support/customer";
+import { fillBag, openShop, orderBag, saveAddress } from "./support/orders";
 import { deliverToTwo } from "./support/shipping";
 
 const mobile = async (browser: Browser) =>
@@ -127,6 +128,68 @@ test("she deletes her account, and the same number starts anew", async ({ browse
 
   await context.close();
   await other.close();
+});
+
+test("she follows her order, cancels it, and keeps her account while another is open (011, US2)", async ({
+  browser,
+}) => {
+  test.setTimeout(150_000);
+  const shop = await openShop(browser, { "فستان سهرة": 300 });
+  const dress = shop.piece("فستان سهرة");
+  const context = await mobile(browser);
+  await registerCustomer(context, newPhone(), "هدى سالم");
+  await saveAddress(context, "المنزل");
+  await fillBag(context, [[dress, 2]]);
+  const number = await orderBag(context);
+  const page = await context.newPage();
+  const steps = page.getByRole("list", { name: "حالة الطلب" }).getByRole("listitem");
+
+  await test.step("the order is in her account, still pending", async () => {
+    await page.goto("/ar/account");
+    await page.getByRole("link", { name: "طلباتي" }).click();
+    const card = page.getByRole("listitem").filter({ hasText: number });
+    await expect(card).toContainText("بانتظار التأكيد");
+    await expect(card).toContainText("قطعتان");
+    await card.getByRole("link").click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(number);
+    await expect(page.getByRole("link", { name: "طلباتي" })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
+    await expect(steps).toHaveCount(5);
+    await expect(steps.first()).toHaveAttribute("aria-current", "step");
+    expect(await shop.stock(dress.name)).toBe(18);
+  });
+
+  await test.step("she cancels it with a reason, and its pieces are back in stock", async () => {
+    await press(page, "ألغي الطلب");
+    const dialog = page.getByRole("dialog", { name: "هل تريدين إلغاء هذا الطلب؟" });
+    await dialog.getByRole("combobox", { name: "ما سبب الإلغاء؟" }).selectOption("غيّرت رأيي");
+    await dialog.getByRole("button", { name: "تأكيد الإلغاء" }).click();
+    await expect(steps).toHaveCount(2);
+    await expect(steps.last()).toContainText("ملغي");
+    await expect(page.getByRole("heading", { name: "حالة الطلب" })).toBeFocused();
+    await expect(page.getByRole("button", { name: "ألغي الطلب" })).toHaveCount(0);
+    expect(await shop.stock(dress.name)).toBe(20);
+    await page.reload();
+    await expect(steps.last()).toContainText("ملغي");
+  });
+
+  await test.step("while another order is open, her account cannot be deleted", async () => {
+    await fillBag(context, [[dress, 1]]);
+    const open = await orderBag(context);
+    await page.goto("/ar/account");
+    await press(page, "احذفي الحساب");
+    await press(page, "أرسلي رمز التأكيد");
+    await expect(page.getByText(/^ما زال لديكِ طلب لم يكتمل/)).toBeVisible();
+    await expect(codeField(page)).toHaveCount(0);
+    await page.locator("section").getByRole("link", { name: "طلباتي" }).click();
+    await expect(page.getByRole("listitem").filter({ hasText: open })).toBeVisible();
+    expect(await lists(context)).toMatchObject({ isCustomer: true });
+  });
+
+  await context.close();
+  await shop.close();
 });
 
 test("she saves her addresses and chooses the default", async ({ browser }) => {

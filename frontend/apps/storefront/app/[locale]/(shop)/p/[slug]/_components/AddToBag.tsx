@@ -3,7 +3,8 @@
 import { useReducedMotionSafe } from "@dar-khadija/motion";
 import { Button, Toast, useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { type Flight, FlyToBag, flightFrom } from "@/components/FlyToBag";
 import { useAddToCart } from "@/lib/shop/ShopProvider";
 import type { AddOutcome } from "@/lib/shop/shopStore";
@@ -14,7 +15,7 @@ import { StickyAddBar, type StickyPrice } from "./StickyAddBar";
 type Problem = Exclude<AddOutcome, "added"> | "soldOut";
 
 /**
- * The page's one primary button (US1). The bag changes only after the server has put the pieces in
+ * The page's one primary button (US1), with "Buy now" (011) under it. The bag changes only after the server has put the pieces in
  * it; then the count goes up, a screen reader hears "أُضيفت إلى الحقيبة" and the picture flies to the
  * bag. A refusal or a network failure leaves the bag as it was and says why, never how many are left.
  * With `price`, the phone's sticky bar (US7) repeats the same button once this one has scrolled away.
@@ -22,7 +23,8 @@ type Problem = Exclude<AddOutcome, "added"> | "soldOut";
 export function AddToBag({ price }: { price?: StickyPrice }) {
   const t = useTranslations("storefront.product");
   const shared = useTranslations("storefront.quickAdd");
-  const { num } = useLocale();
+  const { num, lang } = useLocale();
+  const router = useRouter();
   const reduced = useReducedMotionSafe();
   const add = useAddToCart();
   const choice = useProductSelection();
@@ -34,7 +36,9 @@ export function AddToBag({ price }: { price?: StickyPrice }) {
   }, [choice]);
 
   const pending = useRef(false);
-  const [busy, setBusy] = useState(false);
+  /** The button that waits for the server. */
+  const [busy, setBusy] = useState<"add" | "buy">();
+  const [isLeaving, startLeaving] = useTransition();
   const [removed, setRemoved] = useState(false);
   const [added, setAdded] = useState(0);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -68,21 +72,27 @@ export function AddToBag({ price }: { price?: StickyPrice }) {
     }
   }
 
-  async function addToBag() {
+  /** "Buy now" goes on to the checkout with at least her quantity, so going back and pressing again adds nothing. */
+  async function addToBag(intent: "add" | "buy") {
+    const atLeast = intent === "buy";
     if (pending.current || removed || soldOut) return;
     if (!variant || variant.stock === "out") {
       askFor(colors.length > 0 && selection.colorId === null ? "color" : "size");
       return;
     }
     pending.current = true;
-    setBusy(true);
+    setBusy(intent);
     setProblem(null);
     try {
-      const outcome = await add({ productId, variantId: variant.id, quantity });
+      const outcome = await add({ productId, variantId: variant.id, quantity, atLeast });
       if (outcome !== "added") {
         setProblem(outcome);
         if (outcome === "gone") setRemoved(true);
         if (outcome === "refused") await handleRefusal(variant.id);
+        return;
+      }
+      if (atLeast) {
+        startLeaving(() => router.push(`/${lang}/checkout`));
         return;
       }
       setAdded((count) => count + 1);
@@ -90,7 +100,7 @@ export function AddToBag({ price }: { price?: StickyPrice }) {
         setFlight(flightFrom(document.querySelector<HTMLImageElement>("[data-product-cover]")));
     } finally {
       pending.current = false;
-      setBusy(false);
+      setBusy(undefined);
     }
   }
 
@@ -111,8 +121,8 @@ export function AddToBag({ price }: { price?: StickyPrice }) {
       size={size}
       iconStart={soldOut ? undefined : "bag"}
       disabled={removed || soldOut}
-      loading={busy}
-      onClick={() => void addToBag()}
+      loading={busy === "add"}
+      onClick={() => void addToBag("add")}
     >
       {soldOut ? t("stock.soldOut") : t("add.addToBag")}
     </Button>
@@ -121,6 +131,16 @@ export function AddToBag({ price }: { price?: StickyPrice }) {
   return (
     <div className="grid gap-3">
       <div ref={main}>{button("lg")}</div>
+      <Button
+        block
+        size="lg"
+        variant="secondary"
+        disabled={removed || soldOut}
+        loading={busy === "buy" || isLeaving}
+        onClick={() => void addToBag("buy")}
+      >
+        {t("add.buyNow")}
+      </Button>
       {price && (
         <StickyAddBar target={main} price={price}>
           {button("md")}

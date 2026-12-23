@@ -2,7 +2,7 @@ import { isLocale } from "@dar-khadija/i18n";
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
-import { OrdersEmpty } from "@/components/account/OrdersEmpty";
+import { OrderList } from "@/components/account/OrderList";
 
 type Props = PageProps<"/[locale]/account/orders">;
 
@@ -22,7 +22,7 @@ export default async function OrdersPage({ params }: Props) {
   return (
     <div className="grid w-full max-w-narrow content-start gap-6">
       <h1 className="font-display text-heading-1 text-ink-heading">{t("title")}</h1>
-      <OrdersEmpty locale={locale} />
+      <OrderList locale={locale} />
     </div>
   );
 }

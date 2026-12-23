@@ -54,7 +54,7 @@ it("lets a call through while the session is valid", async () => {
 });
 
 it("renews an ended session and sends the call again, with what it carried", async () => {
-  const body = { variantId: 8, quantity: 2 };
+  const body = { variantId: 8, quantity: 2, atLeast: false };
   const { data } = await api().POST("/api/v1/cart/items", { body });
   expect(data).toEqual({ as: "valid" });
   expect(calls).toEqual([

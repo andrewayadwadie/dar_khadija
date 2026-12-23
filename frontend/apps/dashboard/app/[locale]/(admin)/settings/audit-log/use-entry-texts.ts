@@ -14,6 +14,9 @@ export const longValue = 280;
 const pageVersion = /^(draft|published)([A-Z].*)$/;
 const moneyFields = new Set([
   "shippingFee",
+  "subtotal",
+  "total",
+  "amountToCollect",
   "freeShippingThreshold",
   "price",
   "compareAtPrice",
@@ -133,6 +136,8 @@ export function useEntryTexts() {
     if (name === "config") return shorten(config(text));
     if (name === "status" && entity === "Product")
       return translated("catalog.products.statuses", text);
+    if (name === "status" && entity === "Order") return translated("orders.statuses", text);
+    if (name === "cancelReason" && entity === "Order") return translated("orders.reasons", text);
     if (name === "group" && entity === "Size") return translated("catalog.lookups.groups", text);
     if (name === "table" && entity === "SizeGuide") return table(text);
     if (htmlFields.test(name)) return shorten(plainText(text));

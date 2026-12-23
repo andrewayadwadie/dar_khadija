@@ -39,6 +39,7 @@ const components = [
   "Modal",
   "Drawer",
   "Skeleton",
+  "Timeline",
   "ProductCard",
   "ProductGallery",
   "ProductLightbox",

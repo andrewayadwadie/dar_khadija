@@ -134,7 +134,7 @@ export interface paths {
         put?: never;
         /**
          * Adds pieces of a variant to the bag, checked against current stock
-         * @description 409 OUT_OF_STOCK when the line's new total cannot be filled, with no stock count; 409 CART_LIMIT_QUANTITY over 10 pieces in the line and CART_LIMIT_LINES over 30 lines; 404 PRODUCT_NOT_FOUND for a hidden product or an unknown variant. A refusal leaves the bag as it was.
+         * @description 409 OUT_OF_STOCK when the line's new total cannot be filled, with no stock count; 409 CART_LIMIT_QUANTITY over 10 pieces in the line and CART_LIMIT_LINES over 30 lines; 404 PRODUCT_NOT_FOUND for a hidden product or an unknown variant. A refusal leaves the bag as it was. With atLeast the line gets at least that many pieces instead of that many more, for "Buy now"; one that has them stays as it is.
          */
         post: operations["addToCart"];
         delete?: never;
@@ -560,6 +560,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What her bag costs, delivered, and whether she can order it
+         * @description Lines are as in GET /cart; those that cannot be bought are in leftOut and stay in the bag. blockedBy says that she has too many open orders or that the total is above maxTotal. It changes nothing. 409 GOVERNORATE_NOT_SERVED when the shop does not deliver there.
+         */
+        get: operations["getCheckout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checkout/place-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Orders what can be bought of her bag, paid on delivery
+         * @description Send what GET /checkout showed as seen; it is only compared. 201 with a new order, 200 with the same one when the idempotencyKey was used before. 409 OUT_OF_STOCK, BAG_CHANGED or PRICE_CHANGED when something is not as she saw it: read GET /checkout again and let her confirm, with the same key. Also 409 CART_EMPTY, TOO_MANY_OPEN_ORDERS, COD_LIMIT_EXCEEDED, GOVERNORATE_NOT_SERVED and CONCURRENCY_CONFLICT (try once more with the same key), 404 ADDRESS_NOT_FOUND, 403 CUSTOMER_BLOCKED and 429 RATE_LIMITED. A refusal changes nothing.
+         */
+        post: operations["placeOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/otp/send": {
         parameters: {
             query?: never;
@@ -639,6 +679,63 @@ export interface paths {
         put?: never;
         /** Ends her session on this device; fine also without one */
         post: operations["logoutCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Her orders, the newest first, ten a page */
+        get: operations["listMyOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/orders/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of her orders as she ordered it, with its statuses so far
+         * @description 404 ORDER_NOT_FOUND, also for another customer's order.
+         */
+        get: operations["getMyOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/orders/{number}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancels one of her orders while it is pending, and answers with the order
+         * @description The reason is ChangedMind, WrongItems, WrongAddress, TakesTooLong or CustomerOther. 409 ORDER_NOT_CANCELLABLE once the shop has confirmed it, or when it was cancelled before; 404 ORDER_NOT_FOUND, also for another customer's order.
+         */
+        post: operations["cancelMyOrder"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1233,6 +1330,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/{id}/print": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Order data for the invoice and packing slip, with the number as a PNG QR code */
+        get: operations["getOrderPrint"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exports up to 10,000 matching orders to UTF-8 CSV */
+        post: operations["exportOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/governorates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Governorate names for filtering current and historical orders */
+        get: operations["listOrderGovernorates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/categories/{id}/products/order": {
         parameters: {
             query?: never;
@@ -1284,6 +1432,145 @@ export interface paths {
         head?: never;
         /** Flags the product as a best seller, last in their list, or takes it out */
         patch: operations["setBestSeller"];
+        trace?: never;
+    };
+    "/api/v1/admin/orders/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Orders newest first, by status, lateness, day in Cairo, governorate, number, phone or name
+         * @description A read. It is a POST so that names and phones are never part of an address.
+         */
+        post: operations["searchOrders"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many orders each status has, how many are late, and the id of the newest one */
+        get: operations["countOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Everything about an order, with its history and what can be done next */
+        get: operations["getOrder"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}/delivery-quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The fee and total if the order went to this governorate (409 GOVERNORATE_NOT_SERVED, ORDER_DELIVERY_LOCKED) */
+        get: operations["quoteDelivery"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Takes the next step or cancels, which puts the stock back (409 ORDER_STATUS_INVALID, CONCURRENCY_CONFLICT) */
+        patch: operations["changeOrderStatus"];
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}/returns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Takes whole lines back from a sent order (409 ORDER_LINE_NOT_RETURNABLE, ORDER_STATUS_INVALID, CONCURRENCY_CONFLICT) */
+        post: operations["returnOrderLines"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}/delivery": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces recipient and address until the order is shipped (409 PRICE_CHANGED when the total is not seenTotal, ORDER_DELIVERY_LOCKED, GOVERNORATE_NOT_SERVED, CONCURRENCY_CONFLICT) */
+        put: operations["correctDelivery"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/orders/{id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Replaces the staff's note, which the customer never sees (409 CONCURRENCY_CONFLICT) */
+        put: operations["updateOrderNote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/admin/products": {
@@ -1857,6 +2144,8 @@ export interface components {
             variantId: number;
             /** Format: int32 */
             quantity: number;
+            /** @default false */
+            atLeast: boolean;
         };
         AdminDetails: {
             /** Format: int32 */
@@ -1871,6 +2160,107 @@ export interface components {
             lastLoginAt: null | string;
             /** Format: date-time */
             createdAt: string;
+        };
+        AdminOrderCustomer: {
+            name: null | string;
+            phone: null | string;
+        };
+        AdminOrderDelivery: {
+            recipientName: null | string;
+            recipientPhone: null | string;
+            hasOtherRecipient: boolean;
+            /** Format: int32 */
+            governorateId: number;
+            governorateNameAr: string;
+            governorateNameEn: string;
+            city: null | string;
+            area: null | string;
+            street: null | string;
+            building: null | string;
+            floor: null | string;
+            apartment: null | string;
+            landmark: null | string;
+            extraPhone: null | string;
+        };
+        AdminOrderEvent: {
+            /** Format: int32 */
+            id: number;
+            kind: components["schemas"]["OrderEventKind"];
+            fromStatus: null | components["schemas"]["OrderStatus"];
+            toStatus: components["schemas"]["OrderStatus"];
+            /** Format: date-time */
+            createdAt: string;
+            actorType: components["schemas"]["OrderActorType"];
+            adminName: null | string;
+            note: null | string;
+            changedFields: string[];
+        };
+        AdminOrderItem: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            productId: number;
+            sku: string;
+            productNameAr: string;
+            productNameEn: string;
+            colorNameAr: null | string;
+            colorNameEn: null | string;
+            sizeCode: null | string;
+            imageUrl: null | string;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            lineTotal: number;
+            /** Format: date-time */
+            returnedAt: null | string;
+            restocked: boolean;
+        };
+        AdminOrderRow: {
+            /** Format: int32 */
+            id: number;
+            number: string;
+            status: components["schemas"]["OrderStatus"];
+            isLate: boolean;
+            /** Format: date-time */
+            placedAt: string;
+            customerName: null | string;
+            recipientName: null | string;
+            recipientPhone: null | string;
+            governorateNameAr: string;
+            governorateNameEn: string;
+            /** Format: double */
+            total: number;
+        };
+        AdminOrderView: {
+            /** Format: int32 */
+            id: number;
+            number: string;
+            status: components["schemas"]["OrderStatus"];
+            isLate: boolean;
+            /** Format: date-time */
+            placedAt: string;
+            version: string;
+            allowedStatuses: components["schemas"]["OrderStatus"][];
+            canCorrectDelivery: boolean;
+            customer: null | components["schemas"]["AdminOrderCustomer"];
+            delivery: components["schemas"]["AdminOrderDelivery"];
+            items: components["schemas"]["AdminOrderItem"][];
+            /** Format: double */
+            subtotal: number;
+            /** Format: double */
+            shippingFee: number;
+            /** Format: double */
+            total: number;
+            /** Format: double */
+            amountToCollect: number;
+            cancelReason: null | components["schemas"]["CancelReason"];
+            customerNote: null | string;
+            adminNote: null | string;
+            /** Format: date-time */
+            erasedAt: null | string;
+            history: components["schemas"]["AdminOrderEvent"][];
         };
         AdminProfile: {
             /** Format: int32 */
@@ -1982,6 +2372,11 @@ export interface components {
             code: string;
             missing: string[];
         };
+        CancelMyOrderBody: {
+            reason: components["schemas"]["CancelReason"];
+        };
+        /** @enum {unknown} */
+        CancelReason: "ChangedMind" | "WrongItems" | "WrongAddress" | "TakesTooLong" | "CustomerOther" | "NoAnswer" | "CustomerAsked" | "OutOfStock" | "Suspicious" | "StaffOther";
         CardColor: {
             name: string;
             hex: string;
@@ -2140,9 +2535,41 @@ export interface components {
             challengeToken: string;
             newPassword: string;
         };
+        ChangeOrderStatusBody: {
+            status: components["schemas"]["OrderStatus"];
+            version: string;
+            cancelReason?: null | components["schemas"]["CancelReason"];
+            note?: null | string;
+        };
         ChangePassword: {
             currentPassword: string;
             newPassword: string;
+        };
+        /** @enum {unknown} */
+        CheckoutBlock: "TOO_MANY_OPEN_ORDERS" | "COD_LIMIT_EXCEEDED" | null;
+        CheckoutShipping: {
+            /** Format: double */
+            fee: number;
+            /** Format: int32 */
+            deliveryDaysMin: number;
+            /** Format: int32 */
+            deliveryDaysMax: number;
+            isFree?: boolean;
+        };
+        CheckoutView: {
+            lines: components["schemas"]["CartLineView"][];
+            leftOut: components["schemas"]["CartLineView"][];
+            /** Format: int32 */
+            itemsCount: number;
+            /** Format: double */
+            subtotal: number;
+            shipping: null | components["schemas"]["CheckoutShipping"];
+            /** Format: double */
+            total: null | number;
+            freeShipping: null | components["schemas"]["FreeShippingProgress"];
+            blockedBy: null | components["schemas"]["CheckoutBlock"];
+            /** Format: double */
+            maxTotal: null | number;
         };
         CodeSent: {
             challengeId: string;
@@ -2172,6 +2599,14 @@ export interface components {
             savedAt: null | string;
             savedBy: null | string;
         };
+        CorrectDeliveryBody: {
+            recipientName: string;
+            recipientPhone: string;
+            address: components["schemas"]["AddressInput"];
+            /** Format: double */
+            seenTotal: number;
+            version: string;
+        };
         CreateAdmin: {
             email: string;
             fullName: string;
@@ -2191,6 +2626,12 @@ export interface components {
             challengeId: string;
             code: string;
         };
+        DeliveryQuote: {
+            /** Format: double */
+            shippingFee: number;
+            /** Format: double */
+            total: number;
+        };
         DescribeImageBody: {
             altAr: null | string;
             altEn: null | string;
@@ -2200,6 +2641,17 @@ export interface components {
         DisableTwoFactor: {
             code?: null | string;
             recoveryCode?: null | string;
+        };
+        ExportOrders: {
+            status?: null | components["schemas"]["OrderStatus"];
+            late?: null | boolean;
+            /** Format: date */
+            from?: null | string;
+            /** Format: date */
+            to?: null | string;
+            /** Format: int32 */
+            governorateId?: null | number;
+            q?: null | string;
         };
         FacetCategory: {
             slug: string;
@@ -2433,8 +2885,84 @@ export interface components {
         MarkCartSeen: {
             lines: components["schemas"]["SeenLine"][];
         };
+        MyOrderDelivery: {
+            recipientName: null | string;
+            recipientPhone: null | string;
+            governorate: string;
+            city: null | string;
+            area: null | string;
+            street: null | string;
+            building: null | string;
+            floor: null | string;
+            apartment: null | string;
+            landmark: null | string;
+            extraPhone: null | string;
+        };
+        MyOrderItem: {
+            /** Format: int32 */
+            variantId: number;
+            name: string;
+            color: null | string;
+            size: null | string;
+            imageUrl: null | string;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            lineTotal: number;
+            returned: boolean;
+        };
+        MyOrderListItem: {
+            orderNumber: string;
+            status: components["schemas"]["OrderStatus"];
+            /** Format: date-time */
+            placedAt: string;
+            /** Format: double */
+            total: number;
+            /** Format: int32 */
+            itemsCount: number;
+            images: string[];
+        };
+        MyOrderStep: {
+            status: components["schemas"]["OrderStatus"];
+            /** Format: date-time */
+            at: string;
+        };
+        MyOrderView: {
+            orderNumber: string;
+            status: components["schemas"]["OrderStatus"];
+            /** Format: date-time */
+            placedAt: string;
+            items: components["schemas"]["MyOrderItem"][];
+            delivery: components["schemas"]["MyOrderDelivery"];
+            /** Format: int32 */
+            itemsCount: number;
+            /** Format: double */
+            subtotal: number;
+            /** Format: double */
+            shippingFee: number;
+            /** Format: double */
+            total: number;
+            /** Format: double */
+            amountToCollect: number;
+            note: null | string;
+            timeline: components["schemas"]["MyOrderStep"][];
+            canCancel: boolean;
+        };
         NewRecoveryCodes: {
             recoveryCodes: string[];
+        };
+        /** @enum {unknown} */
+        OrderActorType: "Customer" | "Admin";
+        OrderCounts: {
+            byStatus: {
+                [key: string]: number;
+            };
+            /** Format: int32 */
+            late: number;
+            /** Format: int32 */
+            newestId: null | number;
         };
         OrderedProduct: {
             /** Format: int32 */
@@ -2450,6 +2978,24 @@ export interface components {
             isBestSeller: boolean;
             cover: null | components["schemas"]["ProductImageView"];
         };
+        /** @enum {unknown} */
+        OrderEventKind: "Placed" | "StatusChanged" | "LinesReturned" | "DeliveryCorrected";
+        OrderGovernorate: {
+            /** Format: int32 */
+            id: number;
+            nameAr: string;
+            nameEn: string;
+        };
+        OrderPrintView: {
+            order: components["schemas"]["PrintableOrder"];
+            qrCode: string;
+        };
+        OrderRecipient: {
+            name: string;
+            phone: string;
+        };
+        /** @enum {unknown} */
+        OrderStatus: "Pending" | "Confirmed" | "Preparing" | "Shipped" | "Delivered" | "Cancelled" | "Returned";
         PageDetails: {
             key: string;
             draft: components["schemas"]["PageDraft"];
@@ -2471,6 +3017,15 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        PagedListOfAdminOrderRow: {
+            items: components["schemas"]["AdminOrderRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
         PagedListOfAuditEntry: {
             items: components["schemas"]["AuditEntry"][];
             /** Format: int32 */
@@ -2482,6 +3037,15 @@ export interface components {
         };
         PagedListOfLowStockItem: {
             items: components["schemas"]["LowStockItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
+        PagedListOfMyOrderListItem: {
+            items: components["schemas"]["MyOrderListItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -2560,12 +3124,77 @@ export interface components {
             /** Format: date-time */
             time: string;
         };
+        PlacedOrder: {
+            orderNumber: string;
+            /** Format: double */
+            total: number;
+        };
+        PlaceOrderBody: {
+            seen: components["schemas"]["SeenQuote"];
+            /** Format: uuid */
+            idempotencyKey: string;
+            /** Format: int32 */
+            addressId?: null | number;
+            address?: null | components["schemas"]["AddressInput"];
+            recipient?: null | components["schemas"]["OrderRecipient"];
+            note?: null | string;
+        };
         PopularSearchesBody: {
             items: components["schemas"]["PopularSearchText"][];
         };
         PopularSearchText: {
             textAr: string;
             textEn: string;
+        };
+        PrintableOrder: {
+            number: string;
+            status: components["schemas"]["OrderStatus"];
+            /** Format: date-time */
+            placedAt: string;
+            customer: null | components["schemas"]["PrintCustomer"];
+            delivery: components["schemas"]["PrintDelivery"];
+            items: components["schemas"]["PrintItem"][];
+            /** Format: double */
+            subtotal: number;
+            /** Format: double */
+            shippingFee: number;
+            /** Format: double */
+            total: number;
+            /** Format: double */
+            amountToCollect: number;
+        };
+        PrintCustomer: {
+            name: null | string;
+            phone: null | string;
+        };
+        PrintDelivery: {
+            recipientName: null | string;
+            recipientPhone: null | string;
+            governorateNameAr: string;
+            city: null | string;
+            area: null | string;
+            street: null | string;
+            building: null | string;
+            floor: null | string;
+            apartment: null | string;
+            landmark: null | string;
+            extraPhone: null | string;
+        };
+        PrintItem: {
+            /** Format: int32 */
+            id: number;
+            productNameAr: string;
+            sku: string;
+            colorNameAr: null | string;
+            sizeCode: null | string;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: double */
+            lineTotal: number;
+            /** Format: date-time */
+            returnedAt: null | string;
         };
         Problem: {
             type?: string;
@@ -3032,6 +3661,16 @@ export interface components {
         ResetAdminPasswordRequest: {
             temporaryPassword: string;
         };
+        ReturnedLine: {
+            /** Format: int32 */
+            itemId: number;
+            restock: boolean;
+        };
+        ReturnOrderLinesBody: {
+            lines: components["schemas"]["ReturnedLine"][];
+            version: string;
+            note?: null | string;
+        };
         SavePageDraftRequest: {
             titleAr: null | string;
             titleEn: null | string;
@@ -3065,6 +3704,27 @@ export interface components {
             top: components["schemas"]["SearchedText"][];
             zeroResults: components["schemas"]["TextWithoutResults"][];
         };
+        SearchOrders: {
+            status?: null | components["schemas"]["OrderStatus"];
+            late?: null | boolean;
+            /** Format: date */
+            from?: null | string;
+            /** Format: date */
+            to?: null | string;
+            /** Format: int32 */
+            governorateId?: null | number;
+            q?: null | string;
+            /**
+             * Format: int32
+             * @default 1
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @default 24
+             */
+            pageSize: number;
+        };
         SearchSuggestions: {
             products: components["schemas"]["SuggestedProduct"][];
             categories: components["schemas"]["SuggestedCategory"][];
@@ -3077,10 +3737,17 @@ export interface components {
         SeenLine: {
             /** Format: int32 */
             variantId: number;
-            /** Format: double */
-            unitPrice: number;
             /** Format: int32 */
             quantity: number;
+            /** Format: double */
+            unitPrice: number;
+        };
+        SeenQuote: {
+            lines: components["schemas"]["SeenLine"][];
+            /** Format: double */
+            shippingFee: number;
+            /** Format: double */
+            total: number;
         };
         SendCode: {
             phone: string;
@@ -3114,6 +3781,10 @@ export interface components {
             freeShippingThreshold: null | number;
             /** Format: int32 */
             lowStockThreshold: number;
+            /** Format: double */
+            maxOrderTotal: null | number;
+            /** Format: int32 */
+            maxOpenOrders: number;
             governorates: components["schemas"]["GovernorateView"][];
             /** Format: int32 */
             version: number;
@@ -3307,6 +3978,10 @@ export interface components {
             preferredLocale?: null | string;
             preferredTheme?: null | string;
         };
+        UpdateOrderNoteBody: {
+            version: string;
+            note?: null | string;
+        };
         UpdateProfile: {
             fullName: string;
             /** Format: date */
@@ -3332,6 +4007,10 @@ export interface components {
             freeShippingThreshold: null | number;
             /** Format: int32 */
             lowStockThreshold: number;
+            /** Format: double */
+            maxOrderTotal: null | number;
+            /** Format: int32 */
+            maxOpenOrders: number;
             governorates: components["schemas"]["GovernorateInput"][];
             /** Format: int32 */
             version: number;
@@ -5157,6 +5836,157 @@ export interface operations {
             };
         };
     };
+    getCheckout: {
+        parameters: {
+            query?: {
+                /** @description Where the order goes. Without it there is no shipping and no total. */
+                governorateId?: number;
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    placeOrder: {
+        parameters: {
+            query?: {
+                /** @description ar or en: the language of messages about the order. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceOrderBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacedOrder"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacedOrder"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     sendCustomerCode: {
         parameters: {
             query?: never;
@@ -5415,6 +6245,174 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMyOrders: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfMyOrderListItem"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyOrder: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Such as DK-261224-0042. */
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOrderView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelMyOrder: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Such as DK-261224-0042. */
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelMyOrderBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOrderView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Error */
             default: {
@@ -7032,6 +8030,117 @@ export interface operations {
             };
         };
     };
+    getOrderPrint: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderPrintView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportOrders"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listOrderGovernorates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderGovernorate"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getCategoryProductOrder: {
         parameters: {
             query?: never;
@@ -7182,6 +8291,371 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderedProduct"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchOrders"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfAdminOrderRow"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    countOrders: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderCounts"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    quoteDelivery: {
+        parameters: {
+            query: {
+                governorateId: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DeliveryQuote"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    changeOrderStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChangeOrderStatusBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    returnOrderLines: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReturnOrderLinesBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    correctDelivery: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectDeliveryBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    updateOrderNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateOrderNoteBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Error */

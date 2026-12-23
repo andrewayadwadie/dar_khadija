@@ -5,18 +5,21 @@ import { dashboardUrl, signIn } from "./dashboard";
 
 type Settings = components["schemas"]["AdminSettings"];
 
-/** Delivers to the first two governorates, Cairo and Giza, as the Owner. The answer puts everything back. */
+/**
+ * Delivers to the first two governorates, Cairo and Giza, for 50 EGP whatever the order costs, as the Owner. The answer
+ * puts everything back.
+ */
 export async function deliverToTwo(browser: Browser) {
   const context = await browser.newContext({ baseURL: dashboardUrl });
   const owner = await context.newPage();
   await signIn(owner);
   const { shipping: before } = await read<Settings>(owner, "/settings");
-  const save = async (governorates: typeof before.governorates) => {
+  const save = async (changes: Partial<typeof before>) => {
     const { version } = (await read<Settings>(owner, "/settings")).shipping;
     const saved = await api(owner, "PUT", "/settings/shipping", {
       ...before,
+      ...changes,
       version,
-      governorates,
     });
     expect(saved.ok(), await saved.text()).toBe(true);
   };
@@ -28,13 +31,15 @@ export async function deliverToTwo(browser: Browser) {
       deliveryDaysMax: 3,
       isActive: place >= from && place < from + count,
     }));
-  const startCairo = () => save(serving(2));
+  const deliverTo = (governorates: typeof before.governorates) =>
+    save({ governorates, freeShippingThreshold: null });
+  const startCairo = () => deliverTo(serving(2));
   await startCairo();
   return {
     startCairo,
-    stopCairo: () => save(serving(1, 1)),
+    stopCairo: () => deliverTo(serving(1, 1)),
     async restore() {
-      await save(before.governorates);
+      await save({});
       await context.close();
     },
   };

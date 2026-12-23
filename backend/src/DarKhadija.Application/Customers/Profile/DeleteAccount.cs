@@ -9,15 +9,16 @@ using Microsoft.EntityFrameworkCore;
 namespace DarKhadija.Application.Customers.Profile;
 
 /// <summary>
-/// Erases her at once and for good, with a code sent to her phone (FR-009). The empty row stays for her orders, and
-/// the phone can register again.
+/// Erases her at once and for good, with a code sent to her phone (FR-009), but not while an order of hers is open
+/// (011, FR-014). The empty row stays for her orders, which lose everything about her, and the phone can register again.
 /// </summary>
 public sealed record DeleteAccount(string ChallengeId, string Code) : ICommand<Unit>, IWithoutTransaction, ICodeAnswer;
 
 internal sealed class DeleteAccountValidator : CodeAnswerValidator<DeleteAccount>;
 
 internal sealed class DeleteAccountHandler(
-    IAppDbContext db, IOtpStore codes, ICurrentCustomer caller, ICustomerLocks locks, ICustomerLists lists, IClock clock)
+    IAppDbContext db, IOtpStore codes, ICurrentCustomer caller, ICustomerLocks locks, IOrderLocks orders, ICustomerLists lists,
+    IClock clock)
     : ICommandHandler<DeleteAccount, Unit>
 {
     public async Task<Result<Unit>> HandleAsync(DeleteAccount command, CancellationToken cancellationToken)
@@ -46,13 +47,40 @@ internal sealed class DeleteAccountHandler(
                 return CustomerErrors.OtpExpired; // She changed her phone after the code was sent.
             }
 
+            var now = clock.UtcNow;
+            var erased = await EraseOrdersAsync(id, now, token);
+            if (erased.IsFailure)
+            {
+                return erased.Error;
+            }
+
             // The tokens go too, not only their validity: they know her addresses and browsers.
             await db.CustomerRefreshTokens.Where(row => row.CustomerId == id).ExecuteDeleteAsync(token);
             await db.CustomerAddresses.Where(row => row.CustomerId == id).ExecuteDeleteAsync(token);
             await lists.DeleteAsync(id, token);
-            customer.Delete(clock.UtcNow);
+            customer.Delete(now);
             await db.SaveChangesAsync(token);
             return new Unit();
         }, cancellationToken);
+    }
+
+    /// <summary>Her row is held, so no order is added. Each order is held too, because the staff may be writing a note on it.</summary>
+    private async Task<Result> EraseOrdersAsync(int customerId, DateTime now, CancellationToken cancellationToken)
+    {
+        var ids = await db.Orders.Where(order => order.CustomerId == customerId).OrderBy(order => order.Id).Select(order => order.Id)
+            .ToListAsync(cancellationToken);
+        foreach (var id in ids)
+        {
+            var order = await orders.LockAsync(id, cancellationToken)
+                ?? throw new InvalidOperationException($"Order {id} is gone, but orders are never deleted.");
+            await db.OrderHistory.Where(entry => entry.OrderId == id).LoadAsync(cancellationToken);
+            var erased = order.Erase(now);
+            if (erased.IsFailure)
+            {
+                return erased;
+            }
+        }
+
+        return Result.Success();
     }
 }

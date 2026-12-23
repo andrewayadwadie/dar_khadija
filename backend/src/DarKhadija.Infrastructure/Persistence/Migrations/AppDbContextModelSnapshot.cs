@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223083101_CustomerAddresses";
+    public override string LastMigrationId => "20261223162815_Orders";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1347,6 +1347,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("OrderId");
+
                 b.HasIndex("VariantId", "Id");
 
                 b.ToTable("StockMovements");
@@ -1591,6 +1593,331 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("NewsletterSubscribers");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Orders.Order", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("AdminNote")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<decimal>("AmountToCollect")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<string>("Apartment")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<string>("Area")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("Building")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<byte?>("CancelReason")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime?>("CancelledAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("City")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<DateTime?>("ConfirmedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("CustomerId")
+                    .HasColumnType("int");
+
+                b.Property<string>("CustomerNote")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<DateTime?>("DeliveredAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("ErasedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("ExtraPhone")
+                    .HasMaxLength(16)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(16)")
+                    .HasColumnName("ExtraPhoneE164");
+
+                b.Property<string>("Floor")
+                    .HasMaxLength(20)
+                    .HasColumnType("nvarchar(20)");
+
+                b.Property<int>("GovernorateId")
+                    .HasColumnType("int");
+
+                b.Property<bool>("HasOtherRecipient")
+                    .HasColumnType("bit");
+
+                b.Property<Guid>("IdempotencyKey")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("Landmark")
+                    .HasMaxLength(200)
+                    .HasColumnType("nvarchar(200)");
+
+                b.Property<string>("Locale")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(2)");
+
+                b.Property<string>("Number")
+                    .IsRequired()
+                    .HasMaxLength(14)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(14)");
+
+                b.Property<byte>("PaymentMethod")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime>("PlacedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("RecipientName")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("RecipientPhone")
+                    .HasMaxLength(16)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(16)")
+                    .HasColumnName("RecipientPhoneE164");
+
+                b.Property<DateTime?>("ReturnedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<string>("SearchName")
+                    .HasMaxLength(250)
+                    .HasColumnType("nvarchar(250)");
+
+                b.Property<DateTime?>("ShippedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<decimal>("ShippingFee")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<byte>("Status")
+                    .HasColumnType("tinyint");
+
+                b.Property<string>("Street")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<decimal>("Subtotal")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<decimal>("Total")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "GovernorateName", "DarKhadija.Domain.Orders.Order.GovernorateName#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(50)
+                            .HasColumnType("nvarchar(50)")
+                            .HasColumnName("GovernorateNameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(50)
+                            .HasColumnType("nvarchar(50)")
+                            .HasColumnName("GovernorateNameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("GovernorateId");
+
+                b.HasIndex("Number")
+                    .IsUnique();
+
+                b.HasIndex("PlacedAt");
+
+                b.HasIndex("RecipientPhone");
+
+                b.HasIndex("CustomerId", "IdempotencyKey")
+                    .IsUnique();
+
+                b.HasIndex("CustomerId", "PlacedAt");
+
+                b.HasIndex("CustomerId", "Status");
+
+                b.HasIndex("Status", "PlacedAt");
+
+                b.ToTable("Orders", t =>
+                    {
+                        t.HasCheckConstraint("CK_Orders_Erased", "(ErasedAt IS NULL AND RecipientName IS NOT NULL AND RecipientPhoneE164 IS NOT NULL AND City IS NOT NULL AND Street IS NOT NULL AND Building IS NOT NULL AND SearchName IS NOT NULL) OR (ErasedAt IS NOT NULL AND RecipientName IS NULL AND RecipientPhoneE164 IS NULL AND City IS NULL AND Area IS NULL AND Street IS NULL AND Building IS NULL AND Floor IS NULL AND Apartment IS NULL AND Landmark IS NULL AND ExtraPhoneE164 IS NULL AND SearchName IS NULL AND CustomerNote IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Orders.OrderHistoryEntry", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<byte>("ActorType")
+                    .HasColumnType("tinyint");
+
+                b.Property<int?>("AdminUserId")
+                    .HasColumnType("int");
+
+                b.Property<string>("ChangedFields")
+                    .HasMaxLength(200)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(200)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte?>("FromStatus")
+                    .HasColumnType("tinyint");
+
+                b.Property<byte>("Kind")
+                    .HasColumnType("tinyint");
+
+                b.Property<string>("Note")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<int>("OrderId")
+                    .HasColumnType("int");
+
+                b.Property<byte>("ToStatus")
+                    .HasColumnType("tinyint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("AdminUserId");
+
+                b.HasIndex("OrderId", "Id");
+
+                b.ToTable("OrderHistory");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Orders.OrderItem", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("ColorNameAr")
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<string>("ColorNameEn")
+                    .HasMaxLength(80)
+                    .HasColumnType("nvarchar(80)");
+
+                b.Property<decimal?>("CompareAtPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<string>("ImageUrl")
+                    .HasMaxLength(2048)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(2048)");
+
+                b.Property<decimal>("LineTotal")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("OrderId")
+                    .HasColumnType("int");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<int>("Quantity")
+                    .HasColumnType("int");
+
+                b.Property<bool>("Restocked")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime?>("ReturnedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("SizeCode")
+                    .HasMaxLength(10)
+                    .HasColumnType("nvarchar(10)");
+
+                b.Property<string>("Sku")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(64)");
+
+                b.Property<decimal>("UnitPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int>("VariantId")
+                    .HasColumnType("int");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "ProductName", "DarKhadija.Domain.Orders.OrderItem.ProductName#LocalizedText", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(150)
+                            .HasColumnType("nvarchar(150)")
+                            .HasColumnName("ProductNameAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(150)
+                            .HasColumnType("nvarchar(150)")
+                            .HasColumnName("ProductNameEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.HasIndex("OrderId");
+
+                b.HasIndex("ProductId");
+
+                b.HasIndex("VariantId");
+
+                b.ToTable("OrderItems");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Search.PopularSearch", b =>
@@ -2107,6 +2434,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasMaxLength(2048)
                     .HasColumnType("nvarchar(2048)");
 
+                b.Property<byte>("MaxOpenOrders")
+                    .HasColumnType("tinyint");
+
+                b.Property<decimal?>("MaxOrderTotal")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
                 b.Property<string>("ReturnSummaryAr")
                     .HasMaxLength(300)
                     .HasColumnType("nvarchar(300)");
@@ -2499,6 +2833,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("DarKhadija.Domain.Catalog.StockMovement", b =>
             {
+                b.HasOne("DarKhadija.Domain.Orders.Order", null)
+                    .WithMany()
+                    .HasForeignKey("OrderId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("DarKhadija.Domain.Catalog.ProductVariant", null)
                     .WithMany("Movements")
                     .HasForeignKey("VariantId")
@@ -2526,6 +2865,56 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("DarKhadija.Domain.Customers.Customer", null)
                     .WithMany()
                     .HasForeignKey("CustomerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Orders.Order", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Customers.Customer", null)
+                    .WithMany()
+                    .HasForeignKey("CustomerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Settings.Governorate", null)
+                    .WithMany()
+                    .HasForeignKey("GovernorateId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Orders.OrderHistoryEntry", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Admins.AdminUser", null)
+                    .WithMany()
+                    .HasForeignKey("AdminUserId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("DarKhadija.Domain.Orders.Order", null)
+                    .WithMany("History")
+                    .HasForeignKey("OrderId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Orders.OrderItem", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Orders.Order", null)
+                    .WithMany("Items")
+                    .HasForeignKey("OrderId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Catalog.Product", null)
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Catalog.ProductVariant", null)
+                    .WithMany()
+                    .HasForeignKey("VariantId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });
@@ -2593,6 +2982,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductVariant", b =>
             {
                 b.Navigation("Movements");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Orders.Order", b =>
+            {
+                b.Navigation("History");
+
+                b.Navigation("Items");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Search.SynonymGroup", b =>

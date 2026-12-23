@@ -11,7 +11,8 @@ import { ShopProvider } from "@/lib/shop/ShopProvider";
 import { AccountFrame } from "./AccountFrame";
 
 vi.mock("@/lib/auth/leaveAccount", () => ({ leaveAccount: vi.fn(), askToSignIn: vi.fn() }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/en/account" }));
+const { pathname } = vi.hoisted(() => ({ pathname: vi.fn(() => "/en/account") }));
+vi.mock("next/navigation", () => ({ usePathname: pathname }));
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -43,6 +44,14 @@ it("shows where she is among the pages of her account", () => {
   expect(screen.getByRole("navigation", { name: "My account" })).toBeInTheDocument();
   expect(screen.getByRole("link", { name: "Profile" })).toHaveAttribute("aria-current", "page");
   expect(screen.getByText("Her page")).toBeInTheDocument();
+});
+
+it("keeps the orders marked on the page of one order", () => {
+  pathname.mockReturnValueOnce("/en/account/orders/DK-261223-0007");
+  fakeShopApi({ isCustomer: true });
+  open();
+  const current = screen.getAllByRole("link").filter((link) => link.hasAttribute("aria-current"));
+  expect(current.map((link) => link.textContent)).toEqual(["Orders"]);
 });
 
 it("offers every page of her account, and no reviews before they exist", () => {

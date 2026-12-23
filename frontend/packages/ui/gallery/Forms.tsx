@@ -3,11 +3,13 @@
 import { useState } from "react";
 import {
   AccountNav,
+  Badge,
   Breadcrumbs,
   Button,
   Checkbox,
   Chip,
   ChipLink,
+  ChoiceCard,
   CodeInput,
   ColorSwatches,
   DateOfBirthField,
@@ -53,6 +55,9 @@ export function Forms() {
       <Example name="SegmentedControl" className={fields}>
         <SampleGender label={text.gender} options={text.genders} value="0" />
         <SampleGender label={text.gender} options={text.genders} error={text.genderError} />
+      </Example>
+      <Example name="ChoiceCard">
+        <SampleChoice {...text.choices} />
       </Example>
       <Example name="Select" className={fields}>
         <Select
@@ -149,6 +154,36 @@ function SampleGender({
       value={gender}
       onChange={setGender}
     />
+  );
+}
+
+function SampleChoice({
+  label,
+  badge,
+  options,
+}: {
+  label: string;
+  badge: string;
+  options: { name: string; about: string; off?: string }[];
+}) {
+  const [chosen, setChosen] = useState("0");
+  return (
+    <div role="radiogroup" aria-label={label} className="grid gap-3">
+      {options.map(({ name, about, off }, index) => (
+        <ChoiceCard
+          key={name}
+          name="sample-choice"
+          value={String(index)}
+          checked={chosen === String(index)}
+          onChoose={() => setChosen(String(index))}
+          label={name}
+          badge={index === 0 && <Badge tone="brand">{badge}</Badge>}
+          offBecause={off}
+        >
+          {about}
+        </ChoiceCard>
+      ))}
+    </div>
   );
 }
 
