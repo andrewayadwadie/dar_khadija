@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Security.Claims;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Application.Admins.Auth;
@@ -63,11 +62,9 @@ internal static class AdminAuth
             Permissions.Of(role).Select(permission => new Claim(Permissions.ClaimType, permission))));
     }
 
-    private static int? AdminId(this ClaimsPrincipal user) =>
-        int.TryParse(user.FindFirstValue(AdminTokens.AdminIdClaim), CultureInfo.InvariantCulture, out var id) ? id : null;
+    private static int? AdminId(this ClaimsPrincipal user) => user.UserIdFor(AdminTokens.Audience);
 
-    private static Guid? SessionId(this ClaimsPrincipal user) =>
-        Guid.TryParse(user.FindFirstValue(AdminTokens.SessionIdClaim), out var id) ? id : null;
+    private static Guid? SessionId(this ClaimsPrincipal user) => user.SessionIdFor(AdminTokens.Audience);
 
     /// <summary>Reads the request each time, because it is also used before the token has been checked.</summary>
     private sealed class RequestAdmin(IHttpContextAccessor accessor) : ICurrentAdmin

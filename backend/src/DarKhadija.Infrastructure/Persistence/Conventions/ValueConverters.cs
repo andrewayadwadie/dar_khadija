@@ -15,6 +15,10 @@ internal sealed class MoneyConverter() : ValueConverter<Money, decimal>(
 internal sealed class PhoneNumberConverter() : ValueConverter<PhoneNumber, string>(
     phone => phone.Value, value => PhoneNumber.Create(value).Value);
 
+/// <summary>"ar" or "en". The column needs a length of 2.</summary>
+internal sealed class LanguageConverter() : ValueConverter<Language, string>(
+    language => language == Language.En ? "en" : "ar", code => code == "en" ? Language.En : Language.Ar);
+
 internal sealed class SlugConverter() : ValueConverter<Slug, string>(
     slug => slug.Value, value => Slug.Create(value).Value);
 

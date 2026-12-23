@@ -1,5 +1,5 @@
 using DarKhadija.Domain.Newsletter;
-using DarKhadija.Domain.ValueObjects;
+using DarKhadija.Infrastructure.Persistence.Conventions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -12,9 +12,6 @@ internal sealed class NewsletterSubscriberConfiguration : IEntityTypeConfigurati
         builder.ToTable("NewsletterSubscribers");
         builder.Property(subscriber => subscriber.Phone).IsUnicode();
         builder.HasIndex(subscriber => subscriber.Phone).IsUnique();
-        builder.Property(subscriber => subscriber.Locale).HasConversion(
-            language => language == Language.En ? "en" : "ar",
-            code => code == "en" ? Language.En : Language.Ar)
-            .HasMaxLength(2).IsUnicode(false);
+        builder.Property(subscriber => subscriber.Locale).HasConversion<LanguageConverter>().HasMaxLength(2).IsUnicode(false);
     }
 }

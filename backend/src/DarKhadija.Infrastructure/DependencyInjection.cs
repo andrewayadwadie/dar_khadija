@@ -5,6 +5,7 @@ using DarKhadija.Infrastructure.Auth;
 using DarKhadija.Infrastructure.Caching;
 using DarKhadija.Infrastructure.Catalog;
 using DarKhadija.Infrastructure.Content;
+using DarKhadija.Infrastructure.Customers;
 using DarKhadija.Infrastructure.Health;
 using DarKhadija.Infrastructure.Persistence;
 using DarKhadija.Infrastructure.Persistence.Interceptors;
@@ -20,6 +21,7 @@ using Microsoft.Extensions.Caching.StackExchangeRedis;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
@@ -36,6 +38,7 @@ public static class DependencyInjection
         AddDatabase(services);
         AddCache(services);
         AddAuth(services);
+        AddCustomers(services);
         AddSettings(services);
         AddStorage(services);
         services.AddScoped<ISearchService, SqlSearchService>();
@@ -58,8 +61,13 @@ public static class DependencyInjection
         .AddScoped<IDataSeeder, SearchTermsSeeder>()
         .AddHostedService<DatabaseInitializer>();
 
-    /// <summary>Stops a production start without its secrets, instead of failing at the first sign-in.</summary>
-    public static void CheckAuthKeys(this IServiceProvider services) => services.GetRequiredService<AuthKeys>();
+    /// <summary>Stops a production start without its secrets and settings, instead of failing at the first sign-in.</summary>
+    public static void CheckSignInSettings(this IServiceProvider services)
+    {
+        services.GetRequiredService<AuthKeys>();
+        services.GetRequiredService<OtpSettings>();
+        services.GetRequiredService<IOtpSender>();
+    }
 
     /// <summary>Where uploaded images are on this machine. Null when they are kept in R2.</summary>
     public static string? LocalUploadsFolder(this IServiceProvider services)
@@ -95,7 +103,7 @@ public static class DependencyInjection
         services.AddSingleton<AuthKeys>();
         services.AddSingleton<IPasswordHasher, AdminPasswordHasher>();
         services.AddSingleton<ITokenService, JwtTokenService>();
-        services.AddSingleton<IConfigureOptions<JwtBearerOptions>, AdminTokenValidation>();
+        services.AddSingleton<IConfigureOptions<JwtBearerOptions>, AccessTokenValidation>();
         services.AddSingleton<ITotpService, TotpService>();
         services.AddSingleton<IChallengeStore, ChallengeStore>();
         services.AddScoped<IAdminLocks, AdminLocks>();
@@ -103,6 +111,21 @@ public static class DependencyInjection
         services.AddScoped<ISecurityJournal, SecurityJournal>();
         services.TryAddSingleton<ICurrentAdmin, NoCurrentAdmin>(); // The API adds the one that reads the request.
         services.AddHostedService<AuditCleanupService>();
+    }
+
+    private static void AddCustomers(IServiceCollection services)
+    {
+        services.AddSingleton<OtpSettings>();
+        services.AddSingleton<CustomerKeys>();
+        services.AddSingleton<IOtpStore, OtpStore>();
+        services.AddSingleton<IOtpLimits, OtpLimits>();
+        services.AddSingleton<IRegistrationStore, RegistrationStore>();
+        services.AddScoped<ICustomerLocks, CustomerLocks>();
+        services.AddSingleton<WhatsAppSettings>();
+        WhatsAppSender.AddHttpClient(services);
+        services.AddSingleton<IOtpSender>(provider => provider.GetService<IHostEnvironment>()?.IsDevelopment() == true
+            ? new ConsoleOtpSender()
+            : ActivatorUtilities.CreateInstance<WhatsAppSender>(provider));
     }
 
     private static void AddSettings(IServiceCollection services)

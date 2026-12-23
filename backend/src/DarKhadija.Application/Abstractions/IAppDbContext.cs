@@ -3,6 +3,7 @@ using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -71,6 +72,10 @@ public interface IAppDbContext
     DbSet<StockMovement> StockMovements { get; }
 
     DbSet<SizeGuide> SizeGuides { get; }
+
+    DbSet<Customer> Customers { get; }
+
+    DbSet<CustomerRefreshToken> CustomerRefreshTokens { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 

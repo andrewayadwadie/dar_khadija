@@ -14,6 +14,8 @@ public sealed class ApiFactory(string sql, string redis) : WebApplicationFactory
 
     private static readonly string TwoFactorKey = NewKey();
 
+    private static readonly string OtpKey = NewKey();
+
     public string EnvironmentName { get; init; } = Environments.Development;
 
     /// <summary>Configuration of one test, such as "Storefront:Address".</summary>
@@ -28,6 +30,13 @@ public sealed class ApiFactory(string sql, string redis) : WebApplicationFactory
         builder.UseSetting("ConnectionStrings:Redis", redis);
         builder.UseSetting("Auth:SigningKey", SigningKey);
         builder.UseSetting("Auth:TwoFactorKey", TwoFactorKey);
+        builder.UseSetting("Auth:OtpKey", OtpKey);
+
+        // Enough to start. A test that sends a message brings its own IOtpSender or HTTP handler.
+        foreach (var name in (string[])["PhoneNumberId", "AccessToken", "ApiVersion", "OtpTemplate", "PhoneChangedTemplate"])
+        {
+            builder.UseSetting($"WhatsApp:{name}", "test");
+        }
 
         // Empty, so an Owner from a developer's own secrets never appears in a test database.
         builder.UseSetting("Seed:OwnerEmail", "");

@@ -3,6 +3,7 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins;
 using DarKhadija.Application.Admins.Auth;
 using DarKhadija.Application.Behaviors;
+using DarKhadija.Application.Customers.Auth;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -39,6 +40,8 @@ public static class DependencyInjection
         services.AddScoped<AccountRecovery>();
         services.AddScoped<SignInFlow>();
         services.AddScoped<SessionCheck>();
+        services.AddScoped<CustomerSessions>();
+        services.AddScoped<CustomerSessionCheck>();
 
         return services;
     }

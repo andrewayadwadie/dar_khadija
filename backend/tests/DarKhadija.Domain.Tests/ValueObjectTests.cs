@@ -84,6 +84,35 @@ public class ValueObjectTests
         AssertInvalid(PhoneNumber.Create(input), "PHONE_INVALID");
 
     [Theory]
+    [InlineData("01012345678")]
+    [InlineData("+201012345678")]
+    [InlineData("00201012345678")]
+    [InlineData("201012345678")]
+    [InlineData("1012345678")] // Typed after the fixed +20.
+    [InlineData("٠١٠١٢٣٤٥٦٧٨")]
+    [InlineData("۰۱۰۱۲۳۴۵۶۷۸")]
+    [InlineData("١٠١٢٣٤٥٦٧٨")]
+    [InlineData(" 010 1234-5678 ")]
+    [InlineData("+20 (10) 1234-5678")]
+    public void An_egyptian_mobile_may_be_typed_in_many_ways(string input) =>
+        Assert.Equal("+201012345678", PhoneNumber.CreateEgyptianMobile(input).Value.Value);
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("0101234567")]
+    [InlineData("101234567")]
+    [InlineData("01312345678")]
+    [InlineData("1312345678")]
+    [InlineData("0223456789")] // A landline in Cairo.
+    [InlineData("+20223456789")]
+    [InlineData("+966501234567")]
+    [InlineData("966501234567")]
+    [InlineData("010abc45678")]
+    public void Any_other_number_is_not_an_egyptian_mobile(string? input) =>
+        AssertInvalid(PhoneNumber.CreateEgyptianMobile(input), "PHONE_NOT_EGYPTIAN");
+
+    [Theory]
     [InlineData("evening-dresses")]
     [InlineData("abaya2026")]
     public void Slug_accepts_lower_case_words(string value) =>

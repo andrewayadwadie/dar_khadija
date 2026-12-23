@@ -28,7 +28,7 @@
 
 ## Phase 1: Setup
 
-- [ ] T001 Align the canonical docs with spec.md and plan.md before code (constitution XII): `docs/02-product-spec.md` §2.7 (session length, limits, agreement, phone change alert, deletion, addresses), `docs/04-architecture.md` (customer cookies in place of a Bearer token, Redis keys, session tables, SQL stores, settings, no phone in keys), `docs/05-data-model.md` (tables of plan.md, Data; own refresh token table), `docs/06-api-contract.md` (routes and errors of plan.md, Contracts; remove `isNewCustomer`, `DELETE /me` and `/me/phone/confirm`)
+- [X] T001 Align the canonical docs with spec.md and plan.md before code (constitution XII): `docs/02-product-spec.md` §2.7 (session length, limits, agreement, phone change alert, deletion, addresses), `docs/04-architecture.md` (customer cookies in place of a Bearer token, Redis keys, session tables, SQL stores, settings, no phone in keys), `docs/05-data-model.md` (tables of plan.md, Data; own refresh token table), `docs/06-api-contract.md` (routes and errors of plan.md, Contracts; remove `isNewCustomer`, `DELETE /me` and `/me/phone/confirm`)
 
 ---
 
@@ -38,21 +38,21 @@
 
 ### Tests
 
-- [ ] T002 [P] Write failing unit tests in `D_TESTS/ValueObjectTests.cs` for `PhoneNumber.CreateEgyptianMobile`: the formats of the spec, `10…`, `20…`, Arabic-Indic and Persian digits, separators, a landline and a foreign number are `PHONE_NOT_EGYPTIAN`
-- [ ] T003 [P] Write failing unit tests in `D_TESTS/Auth/OtpPolicyTests.cs` (lifetime, tries, cooldown, limits) and `D_TESTS/Auth/SessionTokenTests.cs` (admin 7/30 days as before, customer 30 days/1 year, grace, reuse)
-- [ ] T004 [P] Write failing unit tests in `D_TESTS/Customers/CustomerTests.cs`: age 13 on the birthday in Cairo, future and over 120 years refused, name and email rules, agreement required, deletion clears every personal column
-- [ ] T005 [P] Write failing integration tests in `API_TESTS/Customers/OtpStoreTests.cs`: right code once, two checks at once let one through, 5th wrong try locks, expiry, a code of another purpose or customer is refused, no phone or code readable in Redis keys or values except the phone inside the challenge, each of the four limits, the last third of the shop-wide cap kept for customers, one error logged at each of its two points, and the refund after a provider failure
-- [ ] T006 [P] Write failing integration tests in `API_TESTS/Customers/WhatsAppSenderTests.cs` with a fake HTTP handler: template, language and code in the request, one retry on timeout and 5xx, none on 4xx, `OTP_PROVIDER_FAILED`, nothing personal in the logs; and that the API refuses to start outside Development without its settings or with `Otp:FixedCode`
+- [X] T002 [P] Write failing unit tests in `D_TESTS/ValueObjectTests.cs` for `PhoneNumber.CreateEgyptianMobile`: the formats of the spec, `10…`, `20…`, Arabic-Indic and Persian digits, separators, a landline and a foreign number are `PHONE_NOT_EGYPTIAN`
+- [X] T003 [P] Write failing unit tests in `D_TESTS/Auth/OtpPolicyTests.cs` (lifetime, tries, cooldown, limits) and `D_TESTS/Auth/SessionTokenTests.cs` (admin 7/30 days as before, customer 30 days/1 year, grace, reuse)
+- [X] T004 [P] Write failing unit tests in `D_TESTS/Customers/CustomerTests.cs`: age 13 on the birthday in Cairo, future and over 120 years refused, name and email rules, agreement required, deletion clears every personal column
+- [X] T005 [P] Write failing integration tests in `API_TESTS/Customers/OtpStoreTests.cs`: right code once, two checks at once let one through, 5th wrong try locks, expiry, a code of another purpose or customer is refused, no phone or code readable in Redis keys or values except the phone inside the challenge, each of the four limits, the last third of the shop-wide cap kept for customers, one error logged at each of its two points, and the refund after a provider failure
+- [X] T006 [P] Write failing integration tests in `API_TESTS/Customers/WhatsAppSenderTests.cs` with a fake HTTP handler: template, language and code in the request, one retry on timeout and 5xx, none on 4xx, `OTP_PROVIDER_FAILED`, nothing personal in the logs; and that the API refuses to start outside Development without its settings or with `Otp:FixedCode`
 
 ### Implementation
 
-- [ ] T007 [P] Add `CreateEgyptianMobile` to `D/ValueObjects/PhoneNumber.cs` (T002)
-- [ ] T008 Take the rotation rule out of `D/Admins/RefreshToken.cs` into `D/Auth/SessionToken.cs` without changing the admins' table or behaviour; add `D/Auth/OtpPolicy.cs`, `OtpPurpose.cs` and `D/Customers/CustomerRefreshToken.cs` (T003)
-- [ ] T009 Implement `D/Customers/Customer.cs`, `Gender.cs` and `CustomerErrors.cs` (plan.md, Data) (T004)
-- [ ] T010 Add the EF configurations and the `DbSet`s for Customers and CustomerRefreshTokens in `INFRA/Persistence/`, with the filtered unique phone index and the check constraint, and the migration `Customers` (after T008, T009)
-- [ ] T011 Add `Auth:OtpKey` to `INFRA/Auth/AuthKeys.cs`; define `IOtpStore`, `IOtpLimits`, `IRegistrationStore` in `APP/Abstractions/Auth/` and implement them in `INFRA/Customers/` (plan.md, Data and Limits) (T005)
-- [ ] T012 Define `APP/Abstractions/Auth/IOtpSender.cs` (code and phone-changed alert); implement `INFRA/Customers/WhatsAppSender.cs`, after checking Meta's current documentation, and `ConsoleOtpSender.cs` with the start-up checks; document the settings in `appsettings.json` (T006)
-- [ ] T013 Implement `CustomerSessions`, `CustomerSessionCheck` and `ICustomerLocks` in `APP/Customers/Auth/` and `INFRA/Customers/`, customer tokens with the audience `dk-storefront` in `INFRA/Auth/JwtTokenService.cs`, `API/Auth/CustomerAuth.cs` (the token is read from the cookie) and `API/Auth/CustomerCookies.cs` (after T010)
+- [X] T007 [P] Add `CreateEgyptianMobile` to `D/ValueObjects/PhoneNumber.cs` (T002)
+- [X] T008 Take the rotation rule out of `D/Admins/RefreshToken.cs` into `D/Auth/SessionToken.cs` without changing the admins' table or behaviour; add `D/Auth/OtpPolicy.cs`, `OtpPurpose.cs` and `D/Customers/CustomerRefreshToken.cs` (T003)
+- [X] T009 Implement `D/Customers/Customer.cs`, `Gender.cs` and `CustomerErrors.cs` (plan.md, Data) (T004)
+- [X] T010 Add the EF configurations and the `DbSet`s for Customers and CustomerRefreshTokens in `INFRA/Persistence/`, with the filtered unique phone index and the check constraint, and the migration `Customers` (after T008, T009)
+- [X] T011 Add `Auth:OtpKey` to `INFRA/Auth/AuthKeys.cs`; define `IOtpStore`, `IOtpLimits`, `IRegistrationStore` in `APP/Abstractions/Auth/` and implement them in `INFRA/Customers/` (plan.md, Data and Limits) (T005)
+- [X] T012 Define `APP/Abstractions/Auth/IOtpSender.cs` (code and phone-changed alert); implement `INFRA/Customers/WhatsAppSender.cs`, after checking Meta's current documentation, and `ConsoleOtpSender.cs` with the start-up checks; document the settings in `appsettings.json` (T006)
+- [X] T013 Implement `CustomerSessions`, `CustomerSessionCheck` and `ICustomerLocks` in `APP/Customers/Auth/` and `INFRA/Customers/`, customer tokens with the audience `dk-storefront` in `INFRA/Auth/JwtTokenService.cs`, `API/Auth/CustomerAuth.cs` (the token is read from the cookie) and `API/Auth/CustomerCookies.cs` (after T010)
 
 **Checkpoint**: all backend tests pass, the admin sign-in tests unchanged.
 

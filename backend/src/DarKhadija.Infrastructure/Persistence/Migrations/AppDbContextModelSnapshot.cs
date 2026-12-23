@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261222110531_VariantStockInIndex";
+    public override string LastMigrationId => "20261223022051_Customers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1352,6 +1352,139 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("StockMovements");
             });
 
+        modelBuilder.Entity("DarKhadija.Domain.Customers.Customer", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateOnly?>("DateOfBirth")
+                    .HasColumnType("date");
+
+                b.Property<DateTime?>("DeletedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Email")
+                    .HasMaxLength(254)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(254)");
+
+                b.Property<string>("FullName")
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<byte?>("Gender")
+                    .HasColumnType("tinyint");
+
+                b.Property<bool>("IsBlocked")
+                    .HasColumnType("bit");
+
+                b.Property<DateTime>("LastLoginAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Phone")
+                    .HasMaxLength(16)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(16)")
+                    .HasColumnName("PhoneE164");
+
+                b.Property<DateTime>("PhoneVerifiedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("PreferredLocale")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(2)");
+
+                b.Property<DateTime?>("TermsAgreedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Phone")
+                    .IsUnique()
+                    .HasFilter("[PhoneE164] IS NOT NULL");
+
+                b.ToTable("Customers", t =>
+                    {
+                        t.HasCheckConstraint("CK_Customers_Deleted", "(DeletedAt IS NULL AND FullName IS NOT NULL AND PhoneE164 IS NOT NULL AND DateOfBirth IS NOT NULL AND Gender IS NOT NULL) OR (DeletedAt IS NOT NULL AND FullName IS NULL AND PhoneE164 IS NULL AND DateOfBirth IS NULL AND Gender IS NULL AND Email IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Customers.CustomerRefreshToken", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("CreatedByIp")
+                    .HasMaxLength(45)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(45)");
+
+                b.Property<int>("CustomerId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("ExpiresAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<Guid>("FamilyId")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<string>("ReplacedByTokenHash")
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .HasColumnType("char(64)")
+                    .IsFixedLength();
+
+                b.Property<byte?>("RevokeReason")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime?>("RevokedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime>("SessionExpiresAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("TokenHash")
+                    .IsRequired()
+                    .HasMaxLength(64)
+                    .IsUnicode(false)
+                    .HasColumnType("char(64)")
+                    .IsFixedLength();
+
+                b.Property<string>("UserAgent")
+                    .HasMaxLength(256)
+                    .HasColumnType("nvarchar(256)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CustomerId");
+
+                b.HasIndex("FamilyId");
+
+                b.HasIndex("SessionExpiresAt");
+
+                b.HasIndex("TokenHash")
+                    .IsUnique();
+
+                b.ToTable("CustomerRefreshTokens");
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Newsletter.NewsletterSubscriber", b =>
             {
                 var id = b.Property<int>("Id")
@@ -2222,6 +2355,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("DarKhadija.Domain.Catalog.ProductVariant", null)
                     .WithMany("Movements")
                     .HasForeignKey("VariantId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Customers.CustomerRefreshToken", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Customers.Customer", null)
+                    .WithMany()
+                    .HasForeignKey("CustomerId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

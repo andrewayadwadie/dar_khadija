@@ -4,6 +4,7 @@ using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Newsletter;
 using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
@@ -84,6 +85,10 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<StockMovement> StockMovements => Set<StockMovement>();
 
     public DbSet<SizeGuide> SizeGuides => Set<SizeGuide>();
+
+    public DbSet<Customer> Customers => Set<Customer>();
+
+    public DbSet<CustomerRefreshToken> CustomerRefreshTokens => Set<CustomerRefreshToken>();
 
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)

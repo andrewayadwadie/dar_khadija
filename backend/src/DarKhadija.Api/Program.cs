@@ -30,6 +30,7 @@ if (builder.Environment.IsDevelopment())
 }
 
 builder.Services.AddAdminAuth();
+builder.Services.AddCustomerAuth();
 builder.Services.AddScoped<IShopper, GuestCookie>();
 builder.Services.AddApiOpenApi();
 builder.Services.AddRateLimiter(options =>
@@ -67,7 +68,7 @@ if (args is ["admin", .. var command])
     return await AdminCommands.RunAsync(app.Services, command, AdminConsole.Create());
 }
 
-app.Services.CheckAuthKeys();
+app.Services.CheckSignInSettings();
 
 app.UseForwardedHeaders();
 app.UseCorrelationId();

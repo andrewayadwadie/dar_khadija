@@ -9,6 +9,12 @@ public enum ErrorType
     Forbidden,
     NotFound,
     Conflict,
+
+    /// <summary>It existed, but its time is over.</summary>
+    Gone,
     RateLimited,
     Unavailable,
+
+    /// <summary>A service outside the shop refused or did not answer.</summary>
+    ProviderFailed,
 }

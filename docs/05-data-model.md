@@ -30,17 +30,17 @@ As built in 004 (20 Dec 2026).
 **SlugRedirect** — Id, Owner (Category, Product), OldSlug (unique per owner), EntityId. It leads to the owner, so an old address always reaches the newest slug in one step.
 
 ## Customers
-**Customer** — Id, FullName, PhoneE164 (unique), PhoneVerifiedAt, DateOfBirth date, Gender (Male, Female), Email?, PreferredLocale (ar/en), IsBlocked, LastLoginAt
+**Customer** (010) — Id, FullName? (2 to 100), PhoneE164? (unique where not null), PhoneVerifiedAt, DateOfBirth? date, Gender? tinyint (Female, Male), Email?, PreferredLocale (ar/en), TermsAgreedAt? (null while neither the terms nor the privacy page was published), IsBlocked, LastLoginAt, DeletedAt?. FullName, PhoneE164, DateOfBirth, Gender and Email are cleared when she deletes the account; a check constraint requires the first four without DeletedAt and allows none of the five with it. Not `IAudited`: the audit log is for admins.
 
-**CustomerAddress** — Id, CustomerId, Label?, GovernorateId, City, Area?, Street, Building, Floor?, Apartment?, Landmark?, ExtraPhone?, IsDefault
+**CustomerAddress** (010) — Id, CustomerId, Label? (30), GovernorateId, City (100), Area? (100), Street (100), Building (20), Floor? (20), Apartment? (20), Landmark? (200), ExtraPhoneE164?, IsDefault; unique (CustomerId) where IsDefault. At most 10 per customer.
 
-**RefreshToken** — Id, CustomerId? / AdminUserId?, TokenHash, ExpiresAt, RevokedAt?, ReplacedByTokenHash?, CreatedByIp, UserAgent
+**RefreshToken** (002, admins) and **CustomerRefreshToken** (010) — Id, AdminUserId or CustomerId, TokenHash (unique), FamilyId, ExpiresAt, SessionExpiresAt, CreatedAt, CreatedByIp?, UserAgent?, RevokedAt?, ReplacedByTokenHash?, RevokeReason?. Two tables, one rotation rule.
 
 **Favorite** (010) — CustomerId, ProductId, CreatedAt (PK CustomerId+ProductId). Guests (009): Redis sorted set `guest:{id}:fav`, productId scored by the time it was saved.
 
 **Cart** (010) — Id, CustomerId (unique), CouponCode? (012), UpdatedAt · **CartItem** (010) — Id, CartId, VariantId, Quantity, PriceSeen, AddedAt; unique (CartId, VariantId). `PriceSeen` is the price she was last shown; it is only compared with the current price to notice a change, never charged. Guests (009): Redis hash `guest:{id}:cart`, variantId → `quantity|priceSeen|addedAt` (the `_coupon` field is reserved for the applied coupon code, 012).
 
-OTP codes live in Redis only (no table).
+OTP codes and registration tokens live in Redis only (no table).
 
 ## Orders
 **Governorate** — Id, NameAr, NameEn, ShippingFee?, DeliveryDaysMin?, DeliveryDaysMax? (1 to 30), IsActive, DisplayOrder (seeded 27, inactive with no fee; activation requires a fee and delivery days)
@@ -98,9 +98,9 @@ Category (ParentId, DisplayOrder) · Product (CategoryId, Status, DisplayOrder) 
 ## Additions from the Spec Kit plans (15 Dec 2026)
 - Product gains Rating1Count..Rating5Count with reviews (013).
 - **ContentPage** replaces AboutPage (keys: about, returns, delivery, privacy, terms) and SiteSettings.ReturnPolicyAr/En (003). Each page keeps a draft and a published copy of its content (title, HTML body and the editor's JSON per language, hero image, SEO title and description), a RowVersion, plus PublishedAt? (null = never published, hidden from shoppers), PublishedById?, DraftSavedAt? and DraftSavedById?. Governorate gains DeliveryDaysMin?/Max?. SiteSettings gains WorkingHoursAr/En, AnnouncementUrl/StartsAt/EndsAt, DefaultOgImageUrl, ContactSavedAt?/ContactSavedById?, ShippingSavedAt?/ShippingSavedById?, AnnouncementSavedAt?/AnnouncementSavedById?, HomeSectionsSavedAt?/HomeSectionsSavedById? and SeoSavedAt?/SeoSavedById? (who saved that tab last), and ContactVersion, ShippingVersion, AnnouncementVersion and SeoVersion (one per settings tab, so a save in one tab never conflicts with another). Maximum lengths, and the limits of 10 phones and 20 social links, are in `specs/003-site-settings-content/plan.md` → Data model. All settings entities are audited (`IAudited`); the versions, the who-saved-last columns and the editor JSON are left out of audit entries (`[NotAudited]`).
-- **AdminUser** gains MustChangePassword, TwoFactorEnabled, TwoFactorSecretProtected, RecoveryCodesHashJson, FailedAttempts, FirstFailedAttemptAt, LockoutEndsAt, LastTwoFactorStep, TwoFactorEnabledAt? (null while 2FA is off), PasswordChangedAt? (set by every change, reset and server command), PreferredLocale, PreferredTheme. Both dates are null for accounts older than the columns, and neither appears in an audit entry. The number of recovery codes left is counted, not stored. **RefreshToken** gains FamilyId, SessionExpiresAt, RevokeReason (002). **AuditLog** gains Category (Change, Security, SignIn) and Ip; AdminUserId, EntityId and ChangesJson are optional; SignIn entries are deleted after 12 months, the rest are kept (002). **RefreshToken** has only AdminUserId until 010 adds CustomerId.
+- **AdminUser** gains MustChangePassword, TwoFactorEnabled, TwoFactorSecretProtected, RecoveryCodesHashJson, FailedAttempts, FirstFailedAttemptAt, LockoutEndsAt, LastTwoFactorStep, TwoFactorEnabledAt? (null while 2FA is off), PasswordChangedAt? (set by every change, reset and server command), PreferredLocale, PreferredTheme. Both dates are null for accounts older than the columns, and neither appears in an audit entry. The number of recovery codes left is counted, not stored. **RefreshToken** gains FamilyId, SessionExpiresAt, RevokeReason (002). **AuditLog** gains Category (Change, Security, SignIn) and Ip; AdminUserId, EntityId and ChangesJson are optional; SignIn entries are deleted after 12 months, the rest are kept (002).
 - **SecuritySettings** — Id (always 1), RequireTwoFactorForAdmins, UpdatedAt (002).
-- **CustomerAddress** gains RecipientName, RecipientPhoneE164, Notes. Customer gains BlockedReason, DeletedAt (010).
+- **Customer** gains BlockedReason (015).
 - **Review** gains DisplayNameAr/En, InternalNote, Ip (013). **ContactMessage** gains Type, OrderNumber, IsRead, InternalNote, CustomerId, EmailAttempts (014).
 - **OutboxMessage** — Id, Type, PayloadJson, OccurredAt, ProcessedAt?, Attempts, Error? (011).
 - **NotificationLog**, **BackInStockSubscription** (016).

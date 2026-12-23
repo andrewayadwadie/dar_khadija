@@ -1,4 +1,5 @@
 using DarKhadija.Domain.Admins;
+using DarKhadija.Domain.Auth;
 
 namespace DarKhadija.Domain.Tests.Admins;
 
