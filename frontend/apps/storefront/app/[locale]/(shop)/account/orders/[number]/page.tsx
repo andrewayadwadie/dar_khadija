@@ -25,7 +25,8 @@ export default async function OrderPage({ params }: Props) {
 
   return (
     <div className="grid w-full max-w-narrow content-start gap-6">
-      <h1 className="font-display text-heading-1 break-words text-ink-heading">
+      {/* The number stays on one line, also on the narrowest phones. */}
+      <h1 className="font-display text-heading-1 break-words text-ink-heading max-[359px]:text-heading-2">
         {t("title")}{" "}
         <bdi dir="ltr" className="whitespace-nowrap">
           {number}

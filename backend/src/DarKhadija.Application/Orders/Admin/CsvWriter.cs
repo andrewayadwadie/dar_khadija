@@ -45,27 +45,24 @@ public sealed class CsvWriter
         return $"0{e164[3..6]} {e164[6..9]} {e164[9..]}";
     }
 
+    /// <summary>
+    /// Names are typed by strangers. No cell can start another one or a new line: Excel splits at the list separator of
+    /// Windows, a semicolon in Arabic (Egypt), and quotes do not stop it there. What it would read as a formula gets an
+    /// apostrophe.
+    /// </summary>
     private void Append(string cell)
     {
-        var quote = cell.AsSpan().IndexOfAny(",\"\r\n") >= 0;
-        var afterSpaces = cell.AsSpan().TrimStart(' ');
-        var prefix = afterSpaces is ['=' or '+' or '-' or '@' or '\t' or '\r' or '\n', ..];
-
-        if (quote)
+        var text = cell.ReplaceLineEndings(" ").Replace(';', ' ').Replace('\t', ' ');
+        if (text.AsSpan().TrimStart() is ['=' or '+' or '-' or '@' or '＝' or '＋' or '－' or '＠', ..])
         {
-            _rows.Append('"');
+            text = "'" + text;
         }
 
-        if (prefix)
+        if (text.AsSpan().ContainsAny(',', '"'))
         {
-            _rows.Append('\'');
+            text = $"\"{text.Replace("\"", "\"\"", StringComparison.Ordinal)}\"";
         }
 
-        _rows.Append(quote ? cell.Replace("\"", "\"\"", StringComparison.Ordinal) : cell);
-
-        if (quote)
-        {
-            _rows.Append('"');
-        }
+        _rows.Append(text);
     }
 }

@@ -1624,6 +1624,11 @@
       "customerWhatsApp": "واتساب العميلة",
       "recipientWhatsApp": "واتساب المستلمة",
       "addressSeparator": "، ",
+      "addressParts": {
+        "building": "عمارة {value}",
+        "floor": "الدور {value}",
+        "apartment": "شقة {value}"
+      },
       "adminNote": "ملاحظة الإدارة",
       "saveNote": "حفظ الملاحظة",
       "note": "ملاحظة",

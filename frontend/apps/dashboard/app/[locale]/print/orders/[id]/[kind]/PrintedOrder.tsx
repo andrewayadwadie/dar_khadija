@@ -6,6 +6,7 @@ import { Alert, Skeleton } from "@dar-khadija/ui";
 import logo from "@dar-khadija/ui/brand/logo-mark-transparent.png";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { OrderAddress } from "@/components/OrderAddress";
 import { LoadError } from "@/components/PageGuard";
 import { usePermissions } from "@/lib/auth/use-permissions";
 import { errorCode } from "@/lib/use-error-text";
@@ -82,18 +83,6 @@ function PrintSheet({ order, qr, kind }: { order: Order; qr: string; kind: Kind 
 
   const money = (amount: number) => formatMoney(amount, "ar");
   const { customer, delivery } = order;
-  const address =
-    delivery &&
-    [
-      delivery.governorateNameAr,
-      delivery.city,
-      delivery.area,
-      delivery.street,
-      delivery.building,
-      delivery.floor,
-      delivery.apartment,
-      delivery.landmark,
-    ].filter(Boolean);
   const items = slip
     ? order.items.filter((item) => order.status !== "Cancelled" && !item.returnedAt)
     : order.items;
@@ -116,7 +105,7 @@ function PrintSheet({ order, qr, kind }: { order: Order; qr: string; kind: Kind 
           <h1 className={`font-display text-ink-heading ${slip ? "text-title" : "text-heading-3"}`}>
             {t(slip ? "packingSlip" : "invoiceTitle")}
           </h1>
-          <bdi dir="ltr" className="font-semibold">
+          <bdi dir="ltr" className="justify-self-start font-semibold">
             {order.number}
           </bdi>
           <span>{t(`statuses.${order.status}`)}</span>
@@ -146,13 +135,7 @@ function PrintSheet({ order, qr, kind }: { order: Order; qr: string; kind: Kind 
             {delivery.extraPhone && <bdi dir="ltr">{delivery.extraPhone}</bdi>}
           </p>
         )}
-        {address && (
-          <p className="flex flex-wrap gap-x-2">
-            {address.map((part, index) => (
-              <bdi key={index}>{part}</bdi>
-            ))}
-          </p>
-        )}
+        {delivery && <OrderAddress delivery={delivery} />}
       </div>
       <table className="w-full text-start">
         <thead className="border-y border-line">

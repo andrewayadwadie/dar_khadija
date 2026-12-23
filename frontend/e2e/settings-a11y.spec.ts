@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible, expectToFitEveryWidth } from "./support/admins";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { tabStops } from "./support/keyboard";
 
 /**
  * T063, on the real API. The other settings specs check each tab in Arabic, light and dark. These add
@@ -50,35 +51,6 @@ test("the search tab and the audit log are accessible in Arabic, dark", async ({
     await expectToFitEveryWidth(page);
   }
 });
-
-/** The names of the controls that Tab reaches, in order, until it leaves the main content. */
-async function tabStops(page: Page, count: number) {
-  const names: string[] = [];
-  for (let step = 0; step < count; step++) {
-    await page.keyboard.press("Tab");
-    const stop = await page.evaluate(() => {
-      const element = document.activeElement as HTMLInputElement | null;
-      if (!element || element === document.body) return null;
-      const box = element.getBoundingClientRect();
-      // A text field shows its ring on the box around it (focus-within).
-      const ringed = [element, element.parentElement, element.parentElement?.parentElement].some(
-        (each) => each && getComputedStyle(each).outlineStyle !== "none",
-      );
-      return {
-        name:
-          element.getAttribute("aria-label") ??
-          (element.labels?.[0]?.textContent || element.textContent || "").trim(),
-        visible: box.width > 0 && box.height > 0,
-        ring: ringed,
-      };
-    });
-    if (!stop) break;
-    expect(stop.visible, `stop ${step} (${stop.name}) is visible`).toBe(true);
-    expect(stop.ring, `stop ${step} (${stop.name}) shows focus`).toBe(true);
-    names.push(stop.name);
-  }
-  return names;
-}
 
 test("the keyboard reaches the announcement form with a visible focus", async ({ page }) => {
   await page.goto(`${dashboardUrl}/ar/settings/store/announcement`);

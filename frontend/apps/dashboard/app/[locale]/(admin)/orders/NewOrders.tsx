@@ -48,7 +48,7 @@ export function NewOrders({
   return (
     <Alert
       tone="info"
-      className="items-center"
+      className="items-center! py-3!"
       action={
         <Button variant="outline" size="sm" loading={busy} onClick={onRefresh}>
           {t("showNew")}

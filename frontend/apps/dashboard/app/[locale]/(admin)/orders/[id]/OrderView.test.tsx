@@ -22,6 +22,8 @@ const order = {
     city: "مدينة نصر",
     street: "شارع الطيران",
     building: "12",
+    floor: "3",
+    apartment: "5",
   },
   items: [
     {
@@ -91,7 +93,11 @@ it("offers only the next allowed status, isolates private notes and offers both 
   );
   expect(document.querySelectorAll("button.bg-primary")).toHaveLength(1);
   expect(screen.getByText("DK-261223-0042").closest("bdi")).toHaveAttribute("dir", "ltr");
-  expect(screen.getByText("شارع الطيران").closest("bdi")).not.toBeNull();
+  const street = screen.getByText("شارع الطيران");
+  expect(street.closest("bdi")).not.toBeNull();
+  expect(street.closest("p")).toHaveTextContent(
+    "القاهرة، مدينة نصر، شارع الطيران، عمارة 12، الدور 3، شقة 5",
+  );
   expect(screen.getByRole("link", { name: "واتساب العميلة" })).toHaveAttribute(
     "href",
     "https://wa.me/201001234567",

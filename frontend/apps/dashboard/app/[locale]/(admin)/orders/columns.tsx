@@ -61,7 +61,7 @@ export function useColumns(): Column<OrderRow>[] {
         <div className="grid gap-0.5">
           <bdi>{customerName ?? recipientName ?? t("deletedCustomer")}</bdi>
           {recipientPhone && (
-            <bdi dir="ltr" className="text-caption text-ink-muted">
+            <bdi dir="ltr" className="justify-self-start text-caption text-ink-muted">
               {recipientPhone}
             </bdi>
           )}

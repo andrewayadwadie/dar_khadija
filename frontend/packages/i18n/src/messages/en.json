@@ -1624,6 +1624,11 @@
       "customerWhatsApp": "Customer WhatsApp",
       "recipientWhatsApp": "Recipient WhatsApp",
       "addressSeparator": ", ",
+      "addressParts": {
+        "building": "Building {value}",
+        "floor": "Floor {value}",
+        "apartment": "Apartment {value}"
+      },
       "adminNote": "Admin note",
       "saveNote": "Save note",
       "note": "Note",

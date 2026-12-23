@@ -18,6 +18,8 @@ const fixture = {
     city: "مدينة نصر",
     street: "شارع الطيران",
     building: "12",
+    floor: "3",
+    apartment: "5",
   },
   items: [
     {
@@ -105,7 +107,9 @@ it("puts the other recipient, delivery details and payable amount on the A6 slip
   expect(heading.closest("main")).toHaveAttribute("data-paper", "slip");
   expect(screen.getByText("مريم")).toBeVisible();
   expect(screen.getByText("+201201234567")).toHaveAttribute("dir", "ltr");
-  expect(screen.getByText("شارع الطيران")).toBeVisible();
+  expect(screen.getByText("شارع الطيران").closest("p")).toHaveTextContent(
+    "القاهرة، مدينة نصر، شارع الطيران، عمارة 12، الدور 3، شقة 5",
+  );
   expect(screen.getByText(/٢٥٠/)).toBeVisible();
   expect(screen.queryByText("فستان")).toBeNull();
 });

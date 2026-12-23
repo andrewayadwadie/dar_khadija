@@ -98,7 +98,7 @@ public sealed class PlaceOrderRaceTests(Backing backing) : IAsyncLifetime
         foreach (var (buyer, key) in tries)
         {
             var seen = await buyer.SeenAsync(_shop.Cairo);
-            calls.Add(() => buyer.PlaceAsync(seen, key));
+            calls.Add(() => buyer.ConfirmAsync(seen, key));
         }
 
         return await Task.WhenAll(calls.Select(call => Task.Run(call)));

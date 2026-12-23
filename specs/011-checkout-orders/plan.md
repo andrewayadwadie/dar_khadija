@@ -159,7 +159,7 @@ An order lowers stock all day long, and `ProductTags` clears every list. So `Pla
 `DeleteAccount`, which holds her row, refuses with `ORDER_OPEN` while an order is open. The check also runs before a code is sent. Afterwards it clears the personal columns of her orders and all notes, also those of the staff and in the history, since names and numbers end up there, and sets `ErasedAt`. The screens show "عميلة محذوفة / Deleted customer". A later return on such an order still works.
 
 ### Export
-At most 10,000 orders, else `EXPORT_TOO_LARGE` with the advice to choose a shorter period. One row per order, UTF-8 with a byte-order mark so that Excel shows Arabic. A cell that begins with `=`, `+`, `-`, `@`, a tab or a line break gets an apostrophe in front, because names and notes are typed by strangers and Excel would run them. Phones are written as `0101 234 5678`, which Excel keeps as text.
+At most 10,000 orders, else `EXPORT_TOO_LARGE` with the advice to choose a shorter period. One row per order, UTF-8 with a byte-order mark so that Excel shows Arabic. A cell that begins with `=`, `+`, `-` or `@` gets an apostrophe in front, because names are typed by strangers and Excel would run them. Semicolons, tabs and line breaks in a cell become spaces: Excel in Arabic (Egypt) splits at semicolons, whatever is quoted. Phones are written as `0101 234 5678`, which Excel keeps as text.
 
 ### Bag and product page
 - The bag drawer and page get "إتمام الطلب / Checkout" as their one primary button, disabled while no line can be bought. "View bag" becomes secondary.

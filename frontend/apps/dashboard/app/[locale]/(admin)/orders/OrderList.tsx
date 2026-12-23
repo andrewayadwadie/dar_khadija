@@ -148,7 +148,8 @@ export function OrderList() {
           ]}
         />
       </div>
-      <div className="min-h-20">
+      {/* Room for the notice, so that the list stays where it is when one comes. */}
+      <div className="-my-3 min-h-15">
         {counts.data && (
           <OrdersNotice newestId={counts.data.newestId ?? 0} onRefresh={showNewOrders} />
         )}

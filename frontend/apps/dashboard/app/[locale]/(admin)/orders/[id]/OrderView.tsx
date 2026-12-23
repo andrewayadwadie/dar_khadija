@@ -21,6 +21,7 @@ import { formatShortDate, formatTime } from "@dar-khadija/i18n";
 import { useState } from "react";
 import { Card } from "@/components/Card";
 import { CopyButton } from "@/components/CopyButton";
+import { OrderAddress } from "@/components/OrderAddress";
 import { LoadError } from "@/components/PageGuard";
 import { PageHeader } from "@/components/PageHeader";
 import { usePermissions } from "@/lib/auth/use-permissions";
@@ -255,7 +256,6 @@ function OrderItems({ order }: { order: Order }) {
 
 function ContactCards({ order, correct }: { order: Order; correct?: () => void }) {
   const t = useTranslations("dashboard.orders");
-  const { lang } = useLocale();
   const { customer, delivery } = order;
   return (
     <>
@@ -283,27 +283,13 @@ function ContactCards({ order, correct }: { order: Order; correct?: () => void }
           {delivery.hasOtherRecipient ? (
             <Contact phone={delivery.recipientPhone} label={t("recipientWhatsApp")} />
           ) : (
-            delivery.recipientPhone && <bdi dir="ltr">{delivery.recipientPhone}</bdi>
+            delivery.recipientPhone && (
+              <bdi dir="ltr" className="self-start">
+                {delivery.recipientPhone}
+              </bdi>
+            )
           )}
-          <p>
-            {[
-              lang === "ar" ? delivery.governorateNameAr : delivery.governorateNameEn,
-              delivery.city,
-              delivery.area,
-              delivery.street,
-              delivery.building,
-              delivery.floor,
-              delivery.apartment,
-              delivery.landmark,
-            ]
-              .filter(Boolean)
-              .map((part, index) => (
-                <span key={index}>
-                  {index > 0 && t("addressSeparator")}
-                  <bdi>{part}</bdi>
-                </span>
-              ))}
-          </p>
+          <OrderAddress delivery={delivery} />
           {delivery.extraPhone && (
             <p>
               {t("extraPhone")} <bdi dir="ltr">{delivery.extraPhone}</bdi>
@@ -396,7 +382,7 @@ function AdminNote({
     <Card title={t("adminNote")}>
       {canWrite ? (
         <form
-          className="grid justify-items-start gap-3"
+          className="grid gap-3"
           onSubmit={(event) => {
             event.preventDefault();
             if (save.isPending || staleOrder(save.error) || note.trim() === (order.adminNote ?? ""))
@@ -415,7 +401,6 @@ function AdminNote({
             hint={t("notePrivate")}
             value={note}
             maxLength={1000}
-            className="w-full"
             onChange={({ currentTarget: { value } }) => setNote(value)}
           />
           <WriteError error={save.error} reload={reload} />
@@ -423,6 +408,7 @@ function AdminNote({
             type="submit"
             variant="outline"
             size="sm"
+            className="justify-self-start"
             loading={save.isPending}
             disabled={staleOrder(save.error) || note.trim() === (order.adminNote ?? "")}
           >

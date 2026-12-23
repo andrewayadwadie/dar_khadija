@@ -194,6 +194,17 @@ internal sealed record Buyer(Shopper Shopper, int AddressId)
     public Task<Answer> PlaceAsync(object seen, Guid? key = null, object? recipient = null, string? note = null, string lang = "en") =>
         SendAsync(new { addressId = AddressId, recipient, note, seen, idempotencyKey = key ?? Guid.NewGuid() }, lang);
 
+    /// <summary>
+    /// Confirms as the page does: once more with the same key when another order drew the same number at that moment.
+    /// Of orders that arrive together, about one pair in 10,000 does.
+    /// </summary>
+    public async Task<Answer> ConfirmAsync(object seen, Guid? key = null)
+    {
+        var sent = key ?? Guid.NewGuid();
+        var answer = await PlaceAsync(seen, sent);
+        return answer.Code == "CONCURRENCY_CONFLICT" ? await PlaceAsync(seen, sent) : answer;
+    }
+
     public Task<Answer> SendAsync(object body, string lang = "en") =>
         Shopper.SendAsync(HttpMethod.Post, $"/checkout/place-order?lang={lang}", body);
 

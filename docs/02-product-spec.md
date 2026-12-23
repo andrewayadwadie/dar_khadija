@@ -100,11 +100,11 @@ Registration fields: **full name, phone number (verified by WhatsApp OTP), date 
 
 ### 2.8 Checkout and orders **[A]**
 - Online ordering, **cash on delivery only**.
-- **[S]** Checkout requires login (phone OTP) so every order has a verified phone. Steps: address → review → confirm. Address fields: governorate (select), city/area, street, building, floor/apartment, landmark, extra phone (optional), notes. She can name another recipient (name and phone) for that order only.
+- **[S]** Checkout requires login (phone OTP) so every order has a verified phone. It is one page: delivery, her pieces, payment and note, then the total with one button; with a saved address one press orders. Address fields: governorate (select), city/area, street, building, floor/apartment, landmark, extra phone (optional), notes. She can name another recipient (name and phone) for that order only.
 - **[S]** Shipping fee per governorate (set in dashboard) and optional free-shipping threshold.
 - **[A]** Coupons — fully managed from the dashboard; see §2.12 and `specs/012-coupons/spec.md`.
-- On confirm: re-validate prices and stock server-side, reserve stock, create order with number `DK-YYMMDD-XXXX`, send WhatsApp confirmation **[S]**. The Owner sets a maximum order total and how many open orders a customer may have (3 by default).
-- Order statuses: `Pending` → `Confirmed` → `Preparing` → `Shipped` (out for delivery) → `Delivered`; plus `Cancelled` and `Returned`. Customer sees a status timeline. Whole lines can be returned, at the door or later; the order is `Returned` once every line is back. **[S]** Customer can cancel while `Pending`. **[S]** WhatsApp notification on each status change.
+- On confirm: re-validate prices and stock server-side, reserve stock, create order with number `DK-YYMMDD-XXXX`. The WhatsApp confirmation **[S]** comes in 016. The Owner sets a maximum order total and how many open orders a customer may have (3 by default).
+- Order statuses: `Pending` → `Confirmed` → `Preparing` → `Shipped` (out for delivery) → `Delivered`; plus `Cancelled` and `Returned`. Customer sees a status timeline. Whole lines can be returned, at the door or later; the order is `Returned` once every line is back. **[S]** Customer can cancel while `Pending`. **[S]** WhatsApp notification on each status change (016).
 
 ### 2.9 Ratings and reviews **[A]**
 - Any shopper can rate a product (1–5 stars) and add a comment.
