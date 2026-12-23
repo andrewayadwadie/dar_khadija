@@ -15,7 +15,7 @@ export interface CartDrawerProps {
   visit: number;
 }
 
-/** The bag over any page (009, FR-007). Its one primary button opens the bag's own page until checkout comes (011). */
+/** The bag over any page (009, FR-007). Its one primary button leads to the checkout (011). */
 export function CartDrawer({ open, onClose, locale, cartHref, visit }: CartDrawerProps) {
   const t = useTranslations("storefront.cart");
   const { t: ui } = useLocale(locale);
@@ -23,7 +23,9 @@ export function CartDrawer({ open, onClose, locale, cartHref, visit }: CartDrawe
   /** A link that is followed here leaves the drawer behind; a new tab keeps it. */
   function follow(event: MouseEvent) {
     const link = event.target instanceof Element && event.target.closest("a");
-    if (link && !event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onClose();
+    // The checkout takes no presses while a change of the bag is on its way.
+    if (!link || link.ariaDisabled === "true") return;
+    if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey) onClose();
   }
 
   return (
@@ -40,7 +42,7 @@ export function CartDrawer({ open, onClose, locale, cartHref, visit }: CartDrawe
             layout="drawer"
             open={open}
             action={
-              <Button href={cartHref} size="lg" block>
+              <Button href={cartHref} variant="secondary" size="lg" block>
                 {t("view")}
               </Button>
             }

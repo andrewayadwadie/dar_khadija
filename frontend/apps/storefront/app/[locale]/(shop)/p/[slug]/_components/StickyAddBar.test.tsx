@@ -13,6 +13,11 @@ import { AddToBag } from "./AddToBag";
 import { ProductSelectionProvider } from "./selection";
 import { VariantSelector } from "./VariantSelector";
 
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 const ROSE = 2;
 const BLACK = 1;
 const S = 10;

@@ -18,6 +18,13 @@ public static class OrderErrors
     public static readonly Error CodLimitExceeded = new(
         "COD_LIMIT_EXCEEDED", "The total is above the most that is paid on delivery.", ErrorType.Conflict);
 
+    /// <summary>Another order took the number at that moment. Her browser tries once more by itself, with the same key.</summary>
+    public static readonly Error NumberTaken = new(
+        "CONCURRENCY_CONFLICT", "The order number was taken by another order. Try again.", ErrorType.Conflict);
+
+    /// <summary>Also for an order of another customer.</summary>
+    public static readonly Error NotFound = new("ORDER_NOT_FOUND", "There is no such order.", ErrorType.NotFound);
+
     /// <summary>She can cancel only while it is pending.</summary>
     public static readonly Error NotCancellable = new("ORDER_NOT_CANCELLABLE", "This order cannot be cancelled any more.", ErrorType.Conflict);
 

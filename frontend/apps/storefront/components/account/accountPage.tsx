@@ -63,18 +63,33 @@ export const old: Address = {
   deliverable: false,
 };
 
+/** An answer that depends on what was asked. */
+type Answer = (request: Request) => unknown;
+
+const callOf = (request: Request) => `${request.method} ${new URL(request.url).pathname}`;
+
 /** For tests: a part of the account page in front of an API whose answers are queued one by one. */
 export function accountPage() {
   const always = new Map<string, unknown>();
   const network = vi.fn<(request: Request) => Promise<Response>>((request) => {
-    const call = `${request.method} ${new URL(request.url).pathname}`;
+    const call = callOf(request);
     if (!always.has(call)) throw new Error(`Nothing answers ${call}`);
-    return Promise.resolve(Response.json(always.get(call)));
+    const body = always.get(call);
+    return Promise.resolve(
+      Response.json(typeof body === "function" ? (body as Answer)(request) : body),
+    );
   });
   return {
     network,
     /** Answers every such call that has no answer in the queue. For calls that go out together. */
     always: (call: string, body: unknown) => always.set(call, body),
+    /** What every such call sent. */
+    bodies: async (call: string) =>
+      Promise.all(
+        network.mock.calls
+          .filter(([request]) => callOf(request) === call)
+          .map(([request]) => request.clone().json() as Promise<Record<string, unknown>>),
+      ),
     open: (part: ReactElement, locale: "ar" | "en" = "en") =>
       render(part, {
         wrapper: ({ children }: { children: ReactNode }) => (
@@ -100,7 +115,7 @@ export function accountPage() {
       const request = network.mock.lastCall?.[0];
       const text = await request?.clone().text();
       return {
-        call: `${request?.method} ${new URL(request?.url ?? "").pathname}`,
+        call: request && callOf(request),
         body: text ? (JSON.parse(text) as unknown) : undefined,
       };
     },

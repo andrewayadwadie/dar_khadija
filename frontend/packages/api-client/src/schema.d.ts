@@ -134,7 +134,7 @@ export interface paths {
         put?: never;
         /**
          * Adds pieces of a variant to the bag, checked against current stock
-         * @description 409 OUT_OF_STOCK when the line's new total cannot be filled, with no stock count; 409 CART_LIMIT_QUANTITY over 10 pieces in the line and CART_LIMIT_LINES over 30 lines; 404 PRODUCT_NOT_FOUND for a hidden product or an unknown variant. A refusal leaves the bag as it was.
+         * @description 409 OUT_OF_STOCK when the line's new total cannot be filled, with no stock count; 409 CART_LIMIT_QUANTITY over 10 pieces in the line and CART_LIMIT_LINES over 30 lines; 404 PRODUCT_NOT_FOUND for a hidden product or an unknown variant. A refusal leaves the bag as it was. With atLeast the line gets at least that many pieces instead of that many more, for "Buy now"; one that has them stays as it is.
          */
         post: operations["addToCart"];
         delete?: never;
@@ -560,6 +560,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/checkout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What her bag costs, delivered, and whether she can order it
+         * @description Lines are as in GET /cart; those that cannot be bought are in leftOut and stay in the bag. blockedBy says that she has too many open orders or that the total is above maxTotal. It changes nothing. 409 GOVERNORATE_NOT_SERVED when the shop does not deliver there.
+         */
+        get: operations["getCheckout"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/checkout/place-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Orders what can be bought of her bag, paid on delivery
+         * @description Send what GET /checkout showed as seen; it is only compared. 201 with a new order, 200 with the same one when the idempotencyKey was used before. 409 OUT_OF_STOCK, BAG_CHANGED or PRICE_CHANGED when something is not as she saw it: read GET /checkout again and let her confirm, with the same key. Also 409 CART_EMPTY, TOO_MANY_OPEN_ORDERS, COD_LIMIT_EXCEEDED, GOVERNORATE_NOT_SERVED and CONCURRENCY_CONFLICT (try once more with the same key), 404 ADDRESS_NOT_FOUND, 403 CUSTOMER_BLOCKED and 429 RATE_LIMITED. A refusal changes nothing.
+         */
+        post: operations["placeOrder"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/otp/send": {
         parameters: {
             query?: never;
@@ -639,6 +679,26 @@ export interface paths {
         put?: never;
         /** Ends her session on this device; fine also without one */
         post: operations["logoutCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/orders/{number}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One of her orders as she ordered it, with its statuses so far
+         * @description 404 ORDER_NOT_FOUND, also for another customer's order.
+         */
+        get: operations["getMyOrder"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1857,6 +1917,8 @@ export interface components {
             variantId: number;
             /** Format: int32 */
             quantity: number;
+            /** @default false */
+            atLeast: boolean;
         };
         AdminDetails: {
             /** Format: int32 */
@@ -2143,6 +2205,32 @@ export interface components {
         ChangePassword: {
             currentPassword: string;
             newPassword: string;
+        };
+        /** @enum {unknown} */
+        CheckoutBlock: "TOO_MANY_OPEN_ORDERS" | "COD_LIMIT_EXCEEDED" | null;
+        CheckoutShipping: {
+            /** Format: double */
+            fee: number;
+            /** Format: int32 */
+            deliveryDaysMin: number;
+            /** Format: int32 */
+            deliveryDaysMax: number;
+            isFree?: boolean;
+        };
+        CheckoutView: {
+            lines: components["schemas"]["CartLineView"][];
+            leftOut: components["schemas"]["CartLineView"][];
+            /** Format: int32 */
+            itemsCount: number;
+            /** Format: double */
+            subtotal: number;
+            shipping: null | components["schemas"]["CheckoutShipping"];
+            /** Format: double */
+            total: null | number;
+            freeShipping: null | components["schemas"]["FreeShippingProgress"];
+            blockedBy: null | components["schemas"]["CheckoutBlock"];
+            /** Format: double */
+            maxTotal: null | number;
         };
         CodeSent: {
             challengeId: string;
@@ -2433,6 +2521,60 @@ export interface components {
         MarkCartSeen: {
             lines: components["schemas"]["SeenLine"][];
         };
+        MyOrderDelivery: {
+            recipientName: null | string;
+            recipientPhone: null | string;
+            governorate: string;
+            city: null | string;
+            area: null | string;
+            street: null | string;
+            building: null | string;
+            floor: null | string;
+            apartment: null | string;
+            landmark: null | string;
+            extraPhone: null | string;
+        };
+        MyOrderItem: {
+            /** Format: int32 */
+            variantId: number;
+            name: string;
+            color: null | string;
+            size: null | string;
+            imageUrl: null | string;
+            /** Format: double */
+            unitPrice: number;
+            /** Format: int32 */
+            quantity: number;
+            /** Format: double */
+            lineTotal: number;
+            returned: boolean;
+        };
+        MyOrderStep: {
+            status: components["schemas"]["OrderStatus"];
+            /** Format: date-time */
+            at: string;
+        };
+        MyOrderView: {
+            orderNumber: string;
+            status: components["schemas"]["OrderStatus"];
+            /** Format: date-time */
+            placedAt: string;
+            items: components["schemas"]["MyOrderItem"][];
+            delivery: components["schemas"]["MyOrderDelivery"];
+            /** Format: int32 */
+            itemsCount: number;
+            /** Format: double */
+            subtotal: number;
+            /** Format: double */
+            shippingFee: number;
+            /** Format: double */
+            total: number;
+            /** Format: double */
+            amountToCollect: number;
+            note: null | string;
+            timeline: components["schemas"]["MyOrderStep"][];
+            canCancel: boolean;
+        };
         NewRecoveryCodes: {
             recoveryCodes: string[];
         };
@@ -2450,6 +2592,12 @@ export interface components {
             isBestSeller: boolean;
             cover: null | components["schemas"]["ProductImageView"];
         };
+        OrderRecipient: {
+            name: string;
+            phone: string;
+        };
+        /** @enum {unknown} */
+        OrderStatus: "Pending" | "Confirmed" | "Preparing" | "Shipped" | "Delivered" | "Cancelled" | "Returned";
         PageDetails: {
             key: string;
             draft: components["schemas"]["PageDraft"];
@@ -2559,6 +2707,21 @@ export interface components {
             version: string;
             /** Format: date-time */
             time: string;
+        };
+        PlacedOrder: {
+            orderNumber: string;
+            /** Format: double */
+            total: number;
+        };
+        PlaceOrderBody: {
+            seen: components["schemas"]["SeenQuote"];
+            /** Format: uuid */
+            idempotencyKey: string;
+            /** Format: int32 */
+            addressId?: null | number;
+            address?: null | components["schemas"]["AddressInput"];
+            recipient?: null | components["schemas"]["OrderRecipient"];
+            note?: null | string;
         };
         PopularSearchesBody: {
             items: components["schemas"]["PopularSearchText"][];
@@ -3077,10 +3240,17 @@ export interface components {
         SeenLine: {
             /** Format: int32 */
             variantId: number;
-            /** Format: double */
-            unitPrice: number;
             /** Format: int32 */
             quantity: number;
+            /** Format: double */
+            unitPrice: number;
+        };
+        SeenQuote: {
+            lines: components["schemas"]["SeenLine"][];
+            /** Format: double */
+            shippingFee: number;
+            /** Format: double */
+            total: number;
         };
         SendCode: {
             phone: string;
@@ -5165,6 +5335,157 @@ export interface operations {
             };
         };
     };
+    getCheckout: {
+        parameters: {
+            query?: {
+                /** @description Where the order goes. Without it there is no shipping and no total. */
+                governorateId?: number;
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    placeOrder: {
+        parameters: {
+            query?: {
+                /** @description ar or en: the language of messages about the order. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceOrderBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacedOrder"];
+                };
+            };
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlacedOrder"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     sendCustomerCode: {
         parameters: {
             query?: never;
@@ -5423,6 +5744,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyOrder: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                /** @description Such as DK-261224-0042. */
+                number: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOrderView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Error */
             default: {

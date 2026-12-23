@@ -41,7 +41,7 @@ internal sealed class CartEndpoints : IEndpointGroup
             .WithName("addToCart")
             .WithTags("Storefront")
             .WithSummary("Adds pieces of a variant to the bag, checked against current stock")
-            .WithDescription("409 OUT_OF_STOCK when the line's new total cannot be filled, with no stock count; 409 CART_LIMIT_QUANTITY over 10 pieces in the line and CART_LIMIT_LINES over 30 lines; 404 PRODUCT_NOT_FOUND for a hidden product or an unknown variant. A refusal leaves the bag as it was.")
+            .WithDescription("409 OUT_OF_STOCK when the line's new total cannot be filled, with no stock count; 409 CART_LIMIT_QUANTITY over 10 pieces in the line and CART_LIMIT_LINES over 30 lines; 404 PRODUCT_NOT_FOUND for a hidden product or an unknown variant. A refusal leaves the bag as it was. With atLeast the line gets at least that many pieces instead of that many more, for \"Buy now\"; one that has them stays as it is.")
             .Produces<AddedToCart>()
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound)

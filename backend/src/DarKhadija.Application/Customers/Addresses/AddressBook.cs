@@ -29,9 +29,7 @@ internal sealed class AddressBook(IAppDbContext db, ICurrentCustomer caller, ICu
     /// <summary>Checks what she typed and that the shop delivers there now.</summary>
     public async Task<Result<AddressDetails>> CheckAsync(AddressInput typed, CancellationToken cancellationToken)
     {
-        var details = AddressDetails.Create(
-            typed.Label, typed.GovernorateId, typed.City, typed.Area, typed.Street, typed.Building, typed.Floor,
-            typed.Apartment, typed.Landmark, typed.ExtraPhone);
+        var details = typed.Check();
         if (details.IsFailure)
         {
             return details;

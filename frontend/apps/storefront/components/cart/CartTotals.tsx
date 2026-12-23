@@ -1,13 +1,9 @@
 import type { Locale } from "@dar-khadija/i18n";
-import {
-  FreeShippingProgress,
-  OrderSummary,
-  type OrderSummaryProps,
-  useLocale,
-} from "@dar-khadija/ui";
+import { OrderSummary, type OrderSummaryProps, useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import type { Cart } from "@/lib/shop/shopStore";
+import { FreeShipping } from "./FreeShipping";
 
 /** The server's subtotal and shipping estimate, shared by the drawer and the bag page. */
 export function CartTotals({
@@ -37,18 +33,7 @@ export function CartTotals({
 
   return (
     <OrderSummary title={t("summary")} lines={lines} busy={busy} locale={locale}>
-      {freeShipping && (
-        <FreeShippingProgress
-          threshold={freeShipping.threshold}
-          remaining={freeShipping.remaining}
-          label={t("shippingProgress")}
-          message={
-            freeShipping.remaining === 0
-              ? t("shippingReached")
-              : t("shippingRemaining", { amount: money(freeShipping.remaining) })
-          }
-        />
-      )}
+      <FreeShipping progress={freeShipping} locale={locale} />
       {children}
     </OrderSummary>
   );

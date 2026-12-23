@@ -66,13 +66,13 @@ internal sealed class SqlCartStore(AppDbContext db, ICustomerLocks locks, IClock
         return save.Value;
     }
 
-    public async Task RemoveAsync(ShopperId shopper, int variantId, CancellationToken cancellationToken)
+    public async Task RemoveAsync(ShopperId shopper, IReadOnlyCollection<int> variantIds, CancellationToken cancellationToken)
     {
         var customerId = IdOf(shopper);
         await db.ExecuteInTransactionAsync<Unit>(async token =>
         {
             await locks.LockAsync(customerId, token);
-            if (await ItemsOf(customerId).Where(item => item.VariantId == variantId).ExecuteDeleteAsync(token) > 0)
+            if (await ItemsOf(customerId).Where(item => variantIds.Contains(item.VariantId)).ExecuteDeleteAsync(token) > 0)
             {
                 await db.Set<Cart>().Where(cart => cart.CustomerId == customerId)
                     .ExecuteUpdateAsync(set => set.SetProperty(cart => cart.UpdatedAt, clock.UtcNow), token);

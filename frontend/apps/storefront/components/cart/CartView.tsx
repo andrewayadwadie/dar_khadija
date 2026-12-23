@@ -18,7 +18,7 @@ export interface CartViewProps {
   layout: "drawer" | "page";
   /** False while the drawer is closed or closing: nothing is read then. */
   open?: boolean;
-  /** Under the subtotal. */
+  /** Under the checkout button. */
   action?: ReactNode;
 }
 
@@ -138,6 +138,22 @@ export function CartView({ locale, layout, open = true, action }: CartViewProps)
           }
         >
           <CartTotals cart={cart} busy={bag.settling} locale={locale}>
+            {cart.lines.some(({ available }) => available) ? (
+              // Not while a change is on its way: the checkout would still show the old bag.
+              <Button
+                href={`/${locale}/checkout`}
+                prefetch={false}
+                size="lg"
+                block
+                loading={bag.settling}
+              >
+                {t("checkout")}
+              </Button>
+            ) : (
+              <Button size="lg" block disabled>
+                {t("checkout")}
+              </Button>
+            )}
             {action}
           </CartTotals>
         </div>

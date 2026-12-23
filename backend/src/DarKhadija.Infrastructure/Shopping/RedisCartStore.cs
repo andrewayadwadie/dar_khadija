@@ -37,10 +37,10 @@ internal sealed class RedisCartStore(IConnectionMultiplexer redis, IOptions<Redi
         return pieces - before + tonumber(ARGV[3])
         """;
 
-    private const string RemoveLine = """
-        redis.call('HDEL', KEYS[1], ARGV[1])
-        redis.call('PEXPIRE', KEYS[1], ARGV[2])
-        redis.call('PEXPIRE', KEYS[2], ARGV[2])
+    private const string RemoveLines = """
+        redis.call('HDEL', KEYS[1], unpack(ARGV, 2))
+        redis.call('PEXPIRE', KEYS[1], ARGV[1])
+        redis.call('PEXPIRE', KEYS[2], ARGV[1])
         """;
 
     public async Task<IReadOnlyList<CartLine>> ReadAsync(ShopperId shopper, CancellationToken cancellationToken)
@@ -75,8 +75,9 @@ internal sealed class RedisCartStore(IConnectionMultiplexer redis, IOptions<Redi
         };
     }
 
-    public Task RemoveAsync(ShopperId shopper, int variantId, CancellationToken cancellationToken) =>
-        redis.GetDatabase().ScriptEvaluateAsync(RemoveLine, KeysOf(shopper), [variantId, GuestKeys.LifetimeMs])
+    public Task RemoveAsync(ShopperId shopper, IReadOnlyCollection<int> variantIds, CancellationToken cancellationToken) =>
+        redis.GetDatabase().ScriptEvaluateAsync(
+            RemoveLines, KeysOf(shopper), [GuestKeys.LifetimeMs, .. variantIds.Select(id => (RedisValue)id)])
             .WaitAsync(cancellationToken);
 
     public Task KeepAsync(ShopperId shopper, CancellationToken cancellationToken) =>

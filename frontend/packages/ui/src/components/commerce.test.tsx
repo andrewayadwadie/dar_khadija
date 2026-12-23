@@ -151,6 +151,13 @@ describe("CartItem in the bag", () => {
     expect(picture).toHaveAttribute("tabindex", "-1");
   });
 
+  it("only shows a piece of an order: how many, and nothing to press", () => {
+    render(<CartItem {...line} readOnly />);
+    expect(screen.getByText("الكمية: ٢")).toBeInTheDocument();
+    expect(screen.getByText("١٬٠٠٠ ج.م")).toBeInTheDocument();
+    expect(screen.queryByRole("button")).toBeNull();
+  });
+
   it("takes no presses while it is busy, and keeps the focus", async () => {
     const { rerender } = render(<CartItem {...line} />);
     const remove = screen.getByRole("button", { name: "إزالة فستان" });

@@ -39,6 +39,10 @@ internal sealed class Shopper(AdminApi api, string ip = "10.1.0.1", string? forw
 
     public Task<Answer> AddAsync(int variantId, int quantity = 1) => SendAsync(HttpMethod.Post, "/cart/items", new { variantId, quantity });
 
+    /// <summary>What "Buy now" sends (011): the line gets at least this many pieces.</summary>
+    public Task<Answer> AddAtLeastAsync(int variantId, int quantity = 1) =>
+        SendAsync(HttpMethod.Post, "/cart/items", new { variantId, quantity, atLeast = true });
+
     public Task<Answer> BagAsync(string lang = "en") => SendAsync(HttpMethod.Get, $"/cart?lang={lang}");
 
     public Task<Answer> ChangeAsync(int variantId, int quantity, decimal? unitPrice = null) =>

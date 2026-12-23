@@ -12,6 +12,11 @@ import { AddToBag } from "./AddToBag";
 import { ProductSelectionProvider } from "./selection";
 import { VariantSelector } from "./VariantSelector";
 
+vi.mock("next/navigation", async (original) => ({
+  ...(await original<typeof import("next/navigation")>()),
+  useRouter: () => ({ push: vi.fn() }),
+}));
+
 const BLACK = 1;
 const ROSE = 2;
 const WHITE = 3;
@@ -196,6 +201,6 @@ it("explains a refused line without a stock number and leaves the bag as it was"
   for (let i = 0; i < 2; i++) await user.click(increase());
   await user.click(screen.getByRole("button", { name: "Add to bag" }));
   expect(await screen.findByText("We can't add that many right now. Try fewer")).toBeVisible();
-  expect(shop.calls.at(-1)?.body).toEqual({ variantId: 203, quantity: 3 });
+  expect(shop.calls.at(-1)?.body).toEqual({ variantId: 203, quantity: 3, atLeast: false });
   expect([...shop.saved.cart]).toEqual([[203, 4]]);
 });

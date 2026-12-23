@@ -587,11 +587,14 @@ async function checkProductPage(page: Page, locale: "ar" | "en", width: number) 
   const main = page.getByRole("main");
   const colorName = (index: number) => full.colors[index]?.[locale === "ar" ? "nameAr" : "nameEn"];
   const axe = async (scope?: string) => {
-    // Colours are measured once everything on screen has finished appearing.
+    // Colours are measured once everything on screen has finished appearing. A part appears when a fifth of it is in
+    // view, or when it fills a fifth of the screen (use-reveal.ts); one that only just looks in waits for its turn.
     await page.waitForFunction(() =>
       [...document.querySelectorAll("[data-reveal]")].every((element) => {
-        const { top, bottom } = element.getBoundingClientRect();
-        return bottom <= 0 || top >= innerHeight || getComputedStyle(element).opacity === "1";
+        const { top, bottom, height } = element.getBoundingClientRect();
+        const seen = Math.min(bottom, innerHeight) - Math.max(top, 0);
+        const isDue = seen > 0.2 * Math.min(height, innerHeight);
+        return !isDue || getComputedStyle(element).opacity === "1";
       }),
     );
     const builder = new AxeBuilder({ page });

@@ -11,9 +11,6 @@ namespace DarKhadija.Application.Storefront.Shopping;
 /// </summary>
 public sealed record MarkCartSeen(IReadOnlyList<SeenLine> Lines) : ICommand<Unit>, IWithoutTransaction;
 
-/// <summary>What the bag showed on a line. The price is only compared with the current one, never saved or charged.</summary>
-public sealed record SeenLine(int VariantId, decimal UnitPrice, int Quantity);
-
 internal sealed class MarkCartSeenValidator : AbstractValidator<MarkCartSeen>
 {
     public MarkCartSeenValidator()

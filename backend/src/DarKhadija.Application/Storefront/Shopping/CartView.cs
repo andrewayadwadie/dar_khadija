@@ -35,15 +35,15 @@ public sealed record CartView(
             select new { settings.LowStockThreshold, settings.FreeShippingThreshold, Governorate = governorate }
         ).ToListAsync(cancellationToken);
         var shipping = rates[0];
-        var names = await DescribeAsync(db, ids, language, cancellationToken);
+        var texts = await DescribeAsync(db, ids, cancellationToken);
 
         // Whatever was in a bag had stock once, and such a variant always stays in the database.
         var cart = await PriceAsync(
-            db, [.. lines.Where(line => names.ContainsKey(line.VariantId))], shipping.LowStockThreshold, cancellationToken);
+            db, [.. lines.Where(line => texts.ContainsKey(line.VariantId))], shipping.LowStockThreshold, cancellationToken);
         var estimate = ShippingEstimate.For(
             cart, rates.Select(rate => rate.Governorate).OfType<Governorate>(), shipping.FreeShippingThreshold);
         return new CartView(
-            [.. cart.Lines.Select(line => View(line, names[line.VariantId]))], cart.ItemsCount, cart.Subtotal,
+            Show(cart.Lines, texts, language), cart.ItemsCount, cart.Subtotal,
             estimate is null ? null : new CartShippingView(estimate.From, estimate.IsFree), estimate?.Progress);
     }
 
@@ -55,7 +55,7 @@ public sealed record CartView(
         return await PriceAsync(db, lines, threshold, cancellationToken);
     }
 
-    private static async Task<PricedCart> PriceAsync(
+    internal static async Task<PricedCart> PriceAsync(
         IAppDbContext db, IReadOnlyList<CartLine> lines, int lowStockThreshold, CancellationToken cancellationToken)
     {
         List<int> ids = [.. lines.Select(line => line.VariantId)];
@@ -65,20 +65,22 @@ public sealed record CartView(
         return CartPricing.Price(lines, offers, lowStockThreshold);
     }
 
-    private static CartLineView View(PricedLine line, LineText text) => new(
-        line.VariantId, text.ProductId, text.Slug, text.Name, text.Image, text.Color, text.Size,
-        line.UnitPrice, line.PreviousUnitPrice, line.Quantity, line.PreviousQuantity, line.MaxQuantity, line.LineTotal,
+    /// <param name="texts">From <see cref="DescribeAsync"/>.</param>
+    internal static IReadOnlyList<CartLineView> Show(
+        IEnumerable<PricedLine> lines, IReadOnlyDictionary<int, CartLineText> texts, Language language) =>
+        [.. lines.Select(line => Show(line, texts[line.VariantId], language))];
+
+    private static CartLineView Show(PricedLine line, CartLineText text, Language language) => new(
+        line.VariantId, text.ProductId, text.Slug, text.NameIn(language), text.Image?.In(language), text.Color?.Name.In(language),
+        text.Size, line.UnitPrice, line.PreviousUnitPrice, line.Quantity, line.PreviousQuantity, line.MaxQuantity, line.LineTotal,
         line.IsAvailable, line.Warnings);
 
     /// <summary>
     /// What the lines are called, also those of a product that was hidden or deleted since: she put it in her bag,
     /// so she is told which one it was. Whether it can be bought is not decided here.
     /// </summary>
-    private static async Task<Dictionary<int, LineText>> DescribeAsync(
-        IAppDbContext db, List<int> variantIds, Language language, CancellationToken cancellationToken)
-    {
-        var english = language == Language.En;
-        return await (
+    internal static async Task<Dictionary<int, CartLineText>> DescribeAsync(
+        IAppDbContext db, IReadOnlyCollection<int> variantIds, CancellationToken cancellationToken) => await (
             from product in db.Products.IgnoreQueryFilters().AsNoTracking()
             from variant in product.Variants
             where variantIds.Contains(variant.Id)
@@ -89,23 +91,23 @@ public sealed record CartView(
             select new
             {
                 VariantId = variant.Id,
-                Text = new LineText(
+                Text = new CartLineText(
                     product.Id,
                     product.Slug.Value,
-                    (english ? product.NameEn ?? product.NameAr : product.NameAr ?? product.NameEn) ?? "",
-                    color == null ? null : english ? color.Name.En : color.Name.Ar,
+                    product.NameAr,
+                    product.NameEn,
+                    color,
                     size == null ? null : size.Code,
+                    variant.Sku!,
+                    product.CompareAtPrice,
                     // The picture of her colour, and otherwise the product's first.
                     db.ProductImages.Where(image => image.ProductId == product.Id)
                         .OrderBy(image => variant.ColorId != null && image.ColorId == variant.ColorId ? 0 : 1)
                         .ThenBy(image => image.DisplayOrder).ThenBy(image => image.Id)
-                        .Select(image => new CardImage(
-                            image.Url, image.Width, image.Height, image.Lqip, english ? image.AltEn : image.AltAr))
+                        .Select(image => new CartLineImage(
+                            image.Url, image.Width, image.Height, image.Lqip, image.AltAr, image.AltEn))
                         .FirstOrDefault()),
             }).ToDictionaryAsync(row => row.VariantId, row => row.Text, cancellationToken);
-    }
-
-    private sealed record LineText(int ProductId, string Slug, string Name, string? Color, string? Size, CardImage? Image);
 }
 
 /// <param name="From">The lowest active governorate fee, or null when shipping is calculated at checkout.</param>

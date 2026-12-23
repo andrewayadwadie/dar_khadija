@@ -31,6 +31,8 @@ export interface CartItemProps {
   busy?: boolean;
   /** It cannot be bought any more, only removed. Say why in `note`. */
   unavailable?: boolean;
+  /** A piece of an order: she sees how many, and changes nothing here. */
+  readOnly?: boolean;
   currency?: string;
   locale?: Locale;
 }
@@ -51,10 +53,11 @@ export function CartItem({
   note,
   busy = false,
   unavailable = false,
+  readOnly = false,
   currency,
   locale,
 }: CartItemProps) {
-  const { t } = useLocale(locale);
+  const { t, num } = useLocale(locale);
   const [pieces, setPieces] = useControlled(quantity, 1, onQuantity);
   const notes = typeof note === "string" ? [note] : (note ?? []);
   const picture = (
@@ -96,24 +99,32 @@ export function CartItem({
             </h3>
             {variant && <p className="mt-0.5 text-body-sm text-ink-muted">{variant}</p>}
           </div>
-          <IconButton
-            icon="trash"
-            size="sm"
-            label={`${t("remove")} ${name}`}
-            onClick={() => !busy && onRemove?.()}
-            className="-mt-1.5 text-ink-muted!"
-          />
+          {!readOnly && (
+            <IconButton
+              icon="trash"
+              size="sm"
+              label={`${t("remove")} ${name}`}
+              onClick={() => !busy && onRemove?.()}
+              className="-mt-1.5 text-ink-muted!"
+            />
+          )}
         </div>
         {!unavailable && (
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <QuantityStepper
-              size="sm"
-              value={pieces}
-              onChange={(next) => !busy && setPieces(next)}
-              max={max}
-              label={`${t("quantity")}: ${name}`}
-              locale={locale}
-            />
+            {readOnly ? (
+              <p className="text-body-sm text-ink-muted">
+                {t("quantity")}: {num(pieces)}
+              </p>
+            ) : (
+              <QuantityStepper
+                size="sm"
+                value={pieces}
+                onChange={(next) => !busy && setPieces(next)}
+                max={max}
+                label={`${t("quantity")}: ${name}`}
+                locale={locale}
+              />
+            )}
             <Price
               amount={price * pieces}
               compareAt={compareAt && compareAt * pieces}

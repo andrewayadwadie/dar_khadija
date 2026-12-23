@@ -59,7 +59,9 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-it("says it is loading, then lists the lines and the subtotal without a total or a button", async () => {
+const checkout = () => screen.queryByRole("link", { name: "Checkout" });
+
+it("says it is loading, then lists the lines and the subtotal without a total", async () => {
   const release = api.hold("GET /cart");
   show();
   expect(screen.getByText("Loading your bag")).toBeInTheDocument();
@@ -69,7 +71,53 @@ it("says it is loading, then lists the lines and the subtotal without a total or
   expect(screen.getByRole("link", { name: "Piece 2" })).toHaveAttribute("href", "/en/p/piece-2");
   expect(quantity("Piece 2")).toHaveTextContent("2");
   expect(screen.getAllByRole("definition").map((value) => value.textContent)).toEqual(["300 EGP"]);
-  expect(screen.queryByRole("button", { name: /checkout/i })).toBeNull();
+  expect(checkout()).toHaveAttribute("href", "/en/checkout");
+});
+
+it("cannot go to the checkout while nothing in the bag can be bought", async () => {
+  api.answer("GET /cart", {
+    lines: [
+      fakeLine(5, 2, {
+        available: false,
+        maxQuantity: 0,
+        lineTotal: 0,
+        warnings: ["OUT_OF_STOCK"],
+      }),
+    ],
+    itemsCount: 2,
+    subtotal: 0,
+  });
+  show();
+  expect(await screen.findByRole("button", { name: "Checkout" })).toBeDisabled();
+  expect(checkout()).toBeNull();
+});
+
+it("goes to the checkout with one line that can be bought", async () => {
+  api.answer("GET /cart", {
+    lines: [
+      fakeLine(5, 2, {
+        available: false,
+        maxQuantity: 0,
+        lineTotal: 0,
+        warnings: ["OUT_OF_STOCK"],
+      }),
+      fakeLine(6, 1),
+    ],
+    itemsCount: 3,
+    subtotal: 100,
+  });
+  show();
+  await screen.findByRole("heading", { name: "Piece 6" });
+  expect(checkout()).toHaveAttribute("href", "/en/checkout");
+});
+
+it("waits for a changed quantity before the checkout", async () => {
+  const user = show();
+  await screen.findByRole("heading", { name: "Piece 1" });
+  await user.click(more("Piece 1"));
+  // The checkout would still show the old number.
+  expect(checkout()).toHaveAttribute("aria-disabled", "true");
+  await waitFor(() => expect(checkout()).not.toHaveAttribute("aria-disabled"));
 });
 
 it("shows the colour and size, and Arabic digits and words", async () => {

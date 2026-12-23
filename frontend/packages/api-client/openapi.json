@@ -304,7 +304,7 @@
           "Storefront"
         ],
         "summary": "Adds pieces of a variant to the bag, checked against current stock",
-        "description": "409 OUT_OF_STOCK when the line's new total cannot be filled, with no stock count; 409 CART_LIMIT_QUANTITY over 10 pieces in the line and CART_LIMIT_LINES over 30 lines; 404 PRODUCT_NOT_FOUND for a hidden product or an unknown variant. A refusal leaves the bag as it was.",
+        "description": "409 OUT_OF_STOCK when the line's new total cannot be filled, with no stock count; 409 CART_LIMIT_QUANTITY over 10 pieces in the line and CART_LIMIT_LINES over 30 lines; 404 PRODUCT_NOT_FOUND for a hidden product or an unknown variant. A refusal leaves the bag as it was. With atLeast the line gets at least that many pieces instead of that many more, for \"Buy now\"; one that has them stays as it is.",
         "operationId": "addToCart",
         "requestBody": {
           "content": {
@@ -2591,6 +2591,199 @@
         }
       }
     },
+    "/api/v1/checkout": {
+      "get": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "What her bag costs, delivered, and whether she can order it",
+        "description": "Lines are as in GET /cart; those that cannot be bought are in leftOut and stay in the bag. blockedBy says that she has too many open orders or that the total is above maxTotal. It changes nothing. 409 GOVERNORATE_NOT_SERVED when the shop does not deliver there.",
+        "operationId": "getCheckout",
+        "parameters": [
+          {
+            "name": "governorateId",
+            "in": "query",
+            "description": "Where the order goes. Without it there is no shipping and no total.",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checkout/place-order": {
+      "post": {
+        "tags": [
+          "Checkout"
+        ],
+        "summary": "Orders what can be bought of her bag, paid on delivery",
+        "description": "Send what GET /checkout showed as seen; it is only compared. 201 with a new order, 200 with the same one when the idempotencyKey was used before. 409 OUT_OF_STOCK, BAG_CHANGED or PRICE_CHANGED when something is not as she saw it: read GET /checkout again and let her confirm, with the same key. Also 409 CART_EMPTY, TOO_MANY_OPEN_ORDERS, COD_LIMIT_EXCEEDED, GOVERNORATE_NOT_SERVED and CONCURRENCY_CONFLICT (try once more with the same key), 404 ADDRESS_NOT_FOUND, 403 CUSTOMER_BLOCKED and 429 RATE_LIMITED. A refusal changes nothing.",
+        "operationId": "placeOrder",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en: the language of messages about the order. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceOrderBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrder"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlacedOrder"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/otp/send": {
       "post": {
         "tags": [
@@ -2878,6 +3071,77 @@
         "responses": {
           "204": {
             "description": "No Content"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/orders/{number}": {
+      "get": {
+        "tags": [
+          "Customer account"
+        ],
+        "summary": "One of her orders as she ordered it, with its statuses so far",
+        "description": "404 ORDER_NOT_FOUND, also for another customer's order.",
+        "operationId": "getMyOrder",
+        "parameters": [
+          {
+            "name": "number",
+            "in": "path",
+            "description": "Such as DK-261224-0042.",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyOrderView"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
           },
           "default": {
             "description": "Error",
@@ -7244,6 +7508,10 @@
           "quantity": {
             "type": "integer",
             "format": "int32"
+          },
+          "atLeast": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -8452,6 +8720,118 @@
           },
           "newPassword": {
             "type": "string"
+          }
+        }
+      },
+      "CheckoutBlock": {
+        "enum": [
+          "TOO_MANY_OPEN_ORDERS",
+          "COD_LIMIT_EXCEEDED",
+          null
+        ]
+      },
+      "CheckoutShipping": {
+        "required": [
+          "fee",
+          "deliveryDaysMin",
+          "deliveryDaysMax"
+        ],
+        "type": "object",
+        "properties": {
+          "fee": {
+            "type": "number",
+            "format": "double"
+          },
+          "deliveryDaysMin": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "deliveryDaysMax": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isFree": {
+            "type": "boolean"
+          }
+        }
+      },
+      "CheckoutView": {
+        "required": [
+          "lines",
+          "leftOut",
+          "itemsCount",
+          "subtotal",
+          "shipping",
+          "total",
+          "freeShipping",
+          "blockedBy",
+          "maxTotal"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLineView"
+            }
+          },
+          "leftOut": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CartLineView"
+            }
+          },
+          "itemsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subtotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "shipping": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CheckoutShipping"
+              }
+            ]
+          },
+          "total": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "freeShipping": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FreeShippingProgress"
+              }
+            ]
+          },
+          "blockedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CheckoutBlock"
+              }
+            ]
+          },
+          "maxTotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -9692,6 +10072,233 @@
           }
         }
       },
+      "MyOrderDelivery": {
+        "required": [
+          "recipientName",
+          "recipientPhone",
+          "governorate",
+          "city",
+          "area",
+          "street",
+          "building",
+          "floor",
+          "apartment",
+          "landmark",
+          "extraPhone"
+        ],
+        "type": "object",
+        "properties": {
+          "recipientName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "recipientPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "governorate": {
+            "type": "string"
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "area": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "street": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "building": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "floor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "apartment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "landmark": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "extraPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "MyOrderItem": {
+        "required": [
+          "variantId",
+          "name",
+          "color",
+          "size",
+          "imageUrl",
+          "unitPrice",
+          "quantity",
+          "lineTotal",
+          "returned"
+        ],
+        "type": "object",
+        "properties": {
+          "variantId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "color": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "size": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          },
+          "quantity": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "lineTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "returned": {
+            "type": "boolean"
+          }
+        }
+      },
+      "MyOrderStep": {
+        "required": [
+          "status",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "MyOrderView": {
+        "required": [
+          "orderNumber",
+          "status",
+          "placedAt",
+          "items",
+          "delivery",
+          "itemsCount",
+          "subtotal",
+          "shippingFee",
+          "total",
+          "amountToCollect",
+          "note",
+          "timeline",
+          "canCancel"
+        ],
+        "type": "object",
+        "properties": {
+          "orderNumber": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyOrderItem"
+            }
+          },
+          "delivery": {
+            "$ref": "#/components/schemas/MyOrderDelivery"
+          },
+          "itemsCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "subtotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          },
+          "amountToCollect": {
+            "type": "number",
+            "format": "double"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "timeline": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MyOrderStep"
+            }
+          },
+          "canCancel": {
+            "type": "boolean"
+          }
+        }
+      },
       "NewRecoveryCodes": {
         "required": [
           "recoveryCodes"
@@ -9764,6 +10371,32 @@
             ]
           }
         }
+      },
+      "OrderRecipient": {
+        "required": [
+          "name",
+          "phone"
+        ],
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          }
+        }
+      },
+      "OrderStatus": {
+        "enum": [
+          "Pending",
+          "Confirmed",
+          "Preparing",
+          "Shipped",
+          "Delivered",
+          "Cancelled",
+          "Returned"
+        ]
       },
       "PageDetails": {
         "required": [
@@ -10184,6 +10817,71 @@
           "time": {
             "type": "string",
             "format": "date-time"
+          }
+        }
+      },
+      "PlacedOrder": {
+        "required": [
+          "orderNumber",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "orderNumber": {
+            "type": "string"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "PlaceOrderBody": {
+        "required": [
+          "seen",
+          "idempotencyKey"
+        ],
+        "type": "object",
+        "properties": {
+          "seen": {
+            "$ref": "#/components/schemas/SeenQuote"
+          },
+          "idempotencyKey": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "addressId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "address": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AddressInput"
+              }
+            ]
+          },
+          "recipient": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderRecipient"
+              }
+            ]
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -12494,8 +13192,8 @@
       "SeenLine": {
         "required": [
           "variantId",
-          "unitPrice",
-          "quantity"
+          "quantity",
+          "unitPrice"
         ],
         "type": "object",
         "properties": {
@@ -12503,13 +13201,37 @@
             "type": "integer",
             "format": "int32"
           },
-          "unitPrice": {
-            "type": "number",
-            "format": "double"
-          },
           "quantity": {
             "type": "integer",
             "format": "int32"
+          },
+          "unitPrice": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "SeenQuote": {
+        "required": [
+          "lines",
+          "shippingFee",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "lines": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SeenLine"
+            }
+          },
+          "shippingFee": {
+            "type": "number",
+            "format": "double"
+          },
+          "total": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -13853,6 +14575,9 @@
     },
     {
       "name": "Catalog"
+    },
+    {
+      "name": "Checkout"
     },
     {
       "name": "Customer account"

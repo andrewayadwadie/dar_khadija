@@ -118,8 +118,13 @@ export function fakeShopApi({
       return Response.json(state());
     }
     if (call === "POST /cart/items") {
-      const { variantId, quantity } = JSON.parse(text) as { variantId: number; quantity: number };
-      const line = (saved.cart.get(variantId) ?? 0) + quantity;
+      const { variantId, quantity, atLeast } = JSON.parse(text) as {
+        variantId: number;
+        quantity: number;
+        atLeast: boolean;
+      };
+      const before = saved.cart.get(variantId) ?? 0;
+      const line = atLeast ? Math.max(before, quantity) : before + quantity;
       saved.cart.set(variantId, line);
       return Response.json({ variantId, quantity: line, itemsCount: count() });
     }

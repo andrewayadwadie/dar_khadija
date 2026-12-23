@@ -74,6 +74,15 @@ const ar = {
   gender: "النوع",
   genders: ["أنثى", "ذكر"],
   genderError: "اختاري النوع",
+  choices: {
+    label: "عنوان التوصيل",
+    badge: "العنوان الأساسي",
+    options: [
+      { name: "المنزل", about: "شارع الطيران، مدينة نصر، القاهرة" },
+      { name: "العمل", about: "شارع التحرير، الدقي، الجيزة" },
+      { name: "بيت العائلة", about: "سموحة، الإسكندرية", off: "لا نوصّل إلى الإسكندرية حالياً." },
+    ],
+  },
   size: "المقاس",
   sizeGuide: "دليل المقاسات",
   color: "اللون",
@@ -230,6 +239,19 @@ const en: Sample = {
   gender: "Gender",
   genders: ["Female", "Male"],
   genderError: "Choose one",
+  choices: {
+    label: "Delivery address",
+    badge: "Default address",
+    options: [
+      { name: "Home", about: "Tayaran Street, Nasr City, Cairo" },
+      { name: "Work", about: "Tahrir Street, Dokki, Giza" },
+      {
+        name: "Family home",
+        about: "Smouha, Alexandria",
+        off: "We don’t deliver to Alexandria for now.",
+      },
+    ],
+  },
   size: "Size",
   sizeGuide: "Size guide",
   color: "Colour",

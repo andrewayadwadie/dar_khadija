@@ -23,7 +23,7 @@ internal sealed class RemoveCartLineHandler(IAppDbContext db, ICartStore carts, 
             return CartView.Empty;
         }
 
-        await carts.RemoveAsync(guest, command.VariantId, cancellationToken);
+        await carts.RemoveAsync(guest, [command.VariantId], cancellationToken);
         shopper.Keep(guest);
         return await CartView.ReadAsync(db, carts, guest, command.Language, cancellationToken);
     }

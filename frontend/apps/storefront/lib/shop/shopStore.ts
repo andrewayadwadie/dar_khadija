@@ -13,6 +13,8 @@ export interface AddToBag {
   productId: number;
   variantId: number;
   quantity: number;
+  /** For "Buy now": the line gets at least that many, not that many more. */
+  atLeast?: boolean;
 }
 
 /**

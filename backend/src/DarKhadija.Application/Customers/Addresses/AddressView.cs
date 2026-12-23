@@ -1,4 +1,5 @@
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,11 @@ public sealed record AddressView(
 /// <summary>An address as she typed it. It is checked by <see cref="AddressDetails"/>.</summary>
 public sealed record AddressInput(
     int GovernorateId, string City, string Street, string Building, string? Label = null, string? Area = null,
-    string? Floor = null, string? Apartment = null, string? Landmark = null, string? ExtraPhone = null);
+    string? Floor = null, string? Apartment = null, string? Landmark = null, string? ExtraPhone = null)
+{
+    internal Result<AddressDetails> Check() =>
+        AddressDetails.Create(Label, GovernorateId, City, Area, Street, Building, Floor, Apartment, Landmark, ExtraPhone);
+}
 
 internal static class AddressQueries
 {

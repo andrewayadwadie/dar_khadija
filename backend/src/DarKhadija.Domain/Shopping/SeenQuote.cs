@@ -4,6 +4,7 @@ using DarKhadija.Domain.Orders;
 
 namespace DarKhadija.Domain.Shopping;
 
+/// <summary>What the bag or the checkout showed on a line. The price is only compared with the current one, never charged.</summary>
 public sealed record SeenLine(int VariantId, int Quantity, decimal UnitPrice);
 
 /// <summary>

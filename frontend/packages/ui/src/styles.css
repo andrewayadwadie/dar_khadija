@@ -52,3 +52,22 @@
   outline: 2px solid var(--focus);
   outline-offset: -4px;
 }
+
+/* SuccessMark: the round grows into place, then the check is drawn. A check looks the same in both languages, so it
+   is always drawn from left to right. */
+@keyframes mark-appear {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+@keyframes mark-draw {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+
+  to {
+    clip-path: inset(0);
+  }
+}

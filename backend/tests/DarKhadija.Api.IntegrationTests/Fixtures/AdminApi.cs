@@ -240,6 +240,12 @@ public sealed record Answer(
         return this;
     }
 
+    public Answer Created()
+    {
+        Assert.True(Status == HttpStatusCode.Created, $"{(int)Status} {Body}");
+        return this;
+    }
+
     public void Refused(HttpStatusCode status, string code)
     {
         Assert.Equal(code, Code);

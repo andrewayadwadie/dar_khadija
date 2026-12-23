@@ -128,6 +128,7 @@
       "shippingReached": "Your shipping is free",
       "summary": "Bag summary",
       "view": "View bag",
+      "checkout": "Checkout",
       "unavailable": "No longer available. Remove it from your bag",
       "soldOut": "Sold out. Remove it from your bag",
       "priceChanged": "Price changed: {to} each, it was {from}",
@@ -273,6 +274,7 @@
       },
       "add": {
         "addToBag": "Add to bag",
+        "buyNow": "Buy now",
         "stickyBar": "Quick add to bag",
         "added": "Added to your bag",
         "refused": "We can't add that many right now. Try fewer",
@@ -467,6 +469,91 @@
           "fieldError": "Check what you wrote here",
           "save": "Save address"
         }
+      }
+    },
+    "checkout": {
+      "title": "Checkout",
+      "loading": "Loading your order",
+      "failed": "We couldn’t load your order. Check your connection and try again.",
+      "retry": "Try again",
+      "delivery": {
+        "title": "Delivery",
+        "addresses": "Delivery address",
+        "other": "Another address",
+        "onlyNow": "For this order only",
+        "edit": "Edit this address",
+        "use": "Use this address",
+        "save": "Save this address in your account",
+        "fee": "Delivery {amount}",
+        "free": "Free delivery",
+        "days": "{count, plural, one {Arrives within 1 day} other {Arrives within {max} days}}",
+        "daysRange": "Arrives in {min} to {max} days"
+      },
+      "recipient": {
+        "other": "Deliver to someone else",
+        "name": "Recipient’s name",
+        "nameError": "Enter the name, 2 to 100 characters",
+        "phone": "Recipient’s mobile number",
+        "phoneHint": "We call this number at delivery",
+        "phoneError": "Enter a valid Egyptian mobile number"
+      },
+      "pieces": {
+        "title": "Your pieces",
+        "edit": "Edit bag",
+        "leftOut": "Not in this order",
+        "soldOut": "Sold out",
+        "unavailable": "No longer available"
+      },
+      "payment": {
+        "title": "Payment",
+        "cash": "Cash on delivery",
+        "cashLead": "You pay in cash when your order arrives.",
+        "note": "Note on the order (optional)",
+        "noteHint": "Such as the best time to deliver",
+        "noteError": "Check what you wrote here"
+      },
+      "totals": {
+        "title": "Order summary",
+        "afterAddress": "Added once you choose an address",
+        "shippingChanged": "Shipping changed: {to}, it was {from}",
+        "totalChanged": "Total changed: {to}, it was {from}"
+      },
+      "place": "Place order",
+      "notice": {
+        "chooseAddress": "Choose a delivery address first.",
+        "shippingAdded": "We added delivery to the total. Check it, then place your order.",
+        "priceChanged": "The price changed before you placed the order. Check the total, then place it again.",
+        "bagChanged": "Your bag has changed. Check your pieces and the total, then place the order again.",
+        "outOfStock": "Not every piece is still available. Check what is left, then place the order again or edit your bag.",
+        "notServed": "We no longer deliver to this governorate. Choose another address.",
+        "addressGone": "This address no longer exists. Choose another one.",
+        "addressRefused": "Check the address, then place the order again.",
+        "blocked": "This account can’t place orders. Contact us and we’ll help.",
+        "busy": "We couldn’t place the order just now. Try again.",
+        "failed": "We’re not sure your order reached us. Try again, it won’t be placed twice."
+      },
+      "tooMany": {
+        "title": "You have orders that haven’t arrived yet",
+        "lead": "You can order again once one of them arrives. Your bag stays as it is.",
+        "orders": "My orders"
+      },
+      "overLimit": "The most one order can come to is {max}.",
+      "whatsApp": "Ask us on WhatsApp",
+      "nothingLeft": "Nothing in your bag can be ordered now",
+      "nothingLeftLead": "The pieces are sold out or no longer available. Look at your bag and choose others.",
+      "placed": {
+        "title": "Thank you, we have your order",
+        "number": "Order number",
+        "copy": "Copy the order number",
+        "copied": "Order number copied",
+        "next": "What happens next",
+        "confirm": "We check your order and confirm it.",
+        "send": "We prepare it and send it to {governorate}.",
+        "pay": "You pay {amount} in cash when it arrives.",
+        "track": "Track order",
+        "shop": "Keep shopping",
+        "gone": "We couldn’t find this order",
+        "goneLead": "You’ll find all your orders in your account."
       }
     }
   },

@@ -193,12 +193,12 @@ export function createServerShopStore(
     },
     cart: {
       count: () => count,
-      async add({ variantId, quantity }) {
+      async add({ variantId, quantity, atLeast = false }) {
         if (!positive(variantId) || !positive(quantity)) return "refused";
         if (!browser) return "failed";
         if (!browser.navigator.cookieEnabled) return "noCookies";
         try {
-          const body = { variantId, quantity };
+          const body = { variantId, quantity, atLeast };
           const { data } = await inTurn((api) => api.POST("/api/v1/cart/items", { body }));
           if (!data) return "failed";
           count = data.itemsCount;
