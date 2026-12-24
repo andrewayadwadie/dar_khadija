@@ -232,6 +232,35 @@ it("OrderSummary formats its lines and has one main button", async () => {
   expect(onCheckout).toHaveBeenCalledOnce();
 });
 
+it("OrderSummary takes a label with a code that keeps its direction", () => {
+  render(
+    <OrderSummary
+      lines={[
+        { label: "المجموع", value: 1500 },
+        {
+          key: "discount",
+          label: (
+            <>
+              الخصم (<bdi dir="ltr">EID20</bdi>)
+            </>
+          ),
+          value: -300,
+          tone: "discount",
+          appear: true,
+        },
+      ]}
+    />,
+  );
+  expect(screen.getAllByRole("term").map((label) => label.textContent)).toEqual([
+    "المجموع",
+    "الخصم (EID20)",
+  ]);
+  expect(screen.getByText("EID20")).toHaveAttribute("dir", "ltr");
+  // The line fades in; its number is the final one at once.
+  expect(screen.getByText("−٣٠٠ ج.م").parentElement).toHaveClass("starting:opacity-0");
+  expect(screen.getByText("المجموع").parentElement).not.toHaveClass("starting:opacity-0");
+});
+
 describe("FreeShippingProgress", () => {
   const label = "التقدّم نحو الشحن المجاني";
 

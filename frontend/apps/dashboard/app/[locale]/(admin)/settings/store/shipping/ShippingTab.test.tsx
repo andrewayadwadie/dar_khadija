@@ -7,13 +7,8 @@ import { beforeEach, describe, expect, it } from "vitest";
 import enMessages from "../../../../../../../../packages/i18n/src/messages/en.json";
 import messages from "../../../../../../../../packages/i18n/src/messages/ar.json";
 import { ToastProvider } from "@/components/ToastProvider";
-import {
-  type AdminSettings,
-  latin,
-  reorderWithin,
-  type GovernorateRow,
-  toRequest,
-} from "./shipping";
+import { latin } from "@/lib/latin";
+import { type AdminSettings, reorderWithin, type GovernorateRow, toRequest } from "./shipping";
 import { ShippingTab } from "./ShippingTab";
 
 const t = messages.dashboard.store;

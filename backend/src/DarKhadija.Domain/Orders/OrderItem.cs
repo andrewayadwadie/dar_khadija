@@ -16,7 +16,8 @@ public sealed class OrderItem : Entity<int>
     {
     }
 
-    internal OrderItem(PricedLine line, OrderedProduct product)
+    /// <param name="discount">Its share of the order's.</param>
+    internal OrderItem(PricedLine line, OrderedProduct product, decimal discount)
     {
         ProductId = product.ProductId;
         VariantId = line.VariantId;
@@ -30,6 +31,7 @@ public sealed class OrderItem : Entity<int>
         CompareAtPrice = product.CompareAtPrice;
         Quantity = line.Quantity;
         LineTotal = line.LineTotal;
+        Discount = discount;
     }
 
     public int OrderId { get; private set; }
@@ -58,7 +60,11 @@ public sealed class OrderItem : Entity<int>
 
     public int Quantity { get; private set; }
 
+    /// <summary>Before the discount.</summary>
     public decimal LineTotal { get; private set; }
+
+    /// <summary>Its share of the order's discount (012). Never more than <see cref="LineTotal"/>.</summary>
+    public decimal Discount { get; private set; }
 
     /// <summary>A line comes back whole, and once (FR-007a).</summary>
     public DateTime? ReturnedAt { get; private set; }

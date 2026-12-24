@@ -51,7 +51,7 @@ internal sealed class UpdateAnnouncementHandler(
         var updated = settings.UpdateAnnouncement(
             command.Version, command.TextAr, command.TextEn,
             SettingsRules.ValueOrNull(command.Link, SiteLink.Create),
-            command.IsActive, AsUtc(command.StartsAt), AsUtc(command.EndsAt),
+            command.IsActive, command.StartsAt?.AsUtc(), command.EndsAt?.AsUtc(),
             current.Id, clock.UtcNow);
         if (updated.IsFailure)
         {
@@ -61,12 +61,4 @@ internal sealed class UpdateAnnouncementHandler(
         await db.SaveChangesAsync(cancellationToken);
         return await db.ReadAdminSettingsAsync(cancellationToken);
     }
-
-    /// <summary>A time without an offset is taken as UTC, which is what the dashboard sends.</summary>
-    private static DateTime? AsUtc(DateTime? moment) => moment switch
-    {
-        null => null,
-        { Kind: DateTimeKind.Local } local => local.ToUniversalTime(),
-        { } other => DateTime.SpecifyKind(other, DateTimeKind.Utc),
-    };
 }

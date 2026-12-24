@@ -24,6 +24,7 @@ const components = [
   "Rating",
   "TextField",
   "Select",
+  "SearchPicker",
   "Checkbox",
   "Switch",
   "CodeInput",

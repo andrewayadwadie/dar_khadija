@@ -41,19 +41,19 @@
 
 ### Tests
 
-- [ ] T002 [P] Write failing unit tests in `D_TESTS/Promotions/CouponCodeTests.cs`: cleaning (capitals, spaces, direction marks, Arabic-Indic and Persian digits, long dashes), 3 to 30 characters of `A–Z 0–9 -`, generated codes with their prefix and without 0, O, 1, I, L
-- [ ] T003 [P] Write failing unit tests in `D_TESTS/Promotions/CouponTests.cs`: the value of each type (whole percentage 1 to 100, whole pounds over 0, none for free shipping), a maximum only for a percentage, end after start, limits over 0, a scope with nothing chosen refused, titles and descriptions in both languages or neither; one code or a prefix of 2 to 15 characters with 1 to 1,000 codes and then no usage limit, their number fixed afterwards; the locks of a used coupon (code, type, a limit below its uses), an archived one cannot change; the status for every combination, the first of Archived, Disabled, Expired, Exhausted, Scheduled, Active, also exactly at start and end, and Exhausted for a batch once every code was used
-- [ ] T004 [P] Write failing table-driven tests in `D_TESTS/Promotions/CouponCheckTests.cs`: every reason of plan.md, Judging, and their order; both sides of each boundary; scope by category, parent category and product, excluded products, sale items left out; the minimums over the whole bag but only lines that can be bought; free delivery already; the three customer rules, and `checkedAtCheckout` for a guest; the per-customer limit over all codes of a batch, and a used code of a batch
-- [ ] T005 [P] Write failing unit tests in `D_TESTS/Promotions/DiscountTests.cs`. Amounts: 15% of 333 → 50, the maximum and the eligible subtotal as caps, a fixed amount above the eligible subtotal, 100%. Shares that are whole pounds, add up exactly, never pass their line and give the rest to the largest lines; amounts with piastres; many random bags (SC-003a)
+- [X] T002 [P] Write failing unit tests in `D_TESTS/Promotions/CouponCodeTests.cs`: cleaning (capitals, spaces, direction marks, Arabic-Indic and Persian digits, long dashes), 3 to 30 characters of `A–Z 0–9 -`, generated codes with their prefix and without 0, O, 1, I, L
+- [X] T003 [P] Write failing unit tests in `D_TESTS/Promotions/CouponTests.cs`: the value of each type (whole percentage 1 to 100, whole pounds over 0, none for free shipping), a maximum only for a percentage, end after start, limits over 0, a scope with nothing chosen refused, titles and descriptions in both languages or neither; one code or a prefix of 2 to 15 characters with 1 to 1,000 codes and then no usage limit, their number fixed afterwards; the locks of a used coupon (code, type, a limit below its uses), an archived one cannot change; the status for every combination, the first of Archived, Disabled, Expired, Exhausted, Scheduled, Active, also exactly at start and end, and Exhausted for a batch once every code was used
+- [X] T004 [P] Write failing table-driven tests in `D_TESTS/Promotions/CouponCheckTests.cs`: every reason of plan.md, Judging, and their order; both sides of each boundary; scope by category, parent category and product, excluded products, sale items left out; the minimums over the whole bag but only lines that can be bought; free delivery already; the three customer rules, and `checkedAtCheckout` for a guest; the per-customer limit over all codes of a batch, and a used code of a batch
+- [X] T005 [P] Write failing unit tests in `D_TESTS/Promotions/DiscountTests.cs`. Amounts: 15% of 333 → 50, the maximum and the eligible subtotal as caps, a fixed amount above the eligible subtotal, 100%. Shares that are whole pounds, add up exactly, never pass their line and give the rest to the largest lines; amounts with piastres; many random bags (SC-003a)
 
 ### Implementation
 
-- [ ] T006 Implement `CouponCode`, `CouponTerms`, `Coupon` (with its codes and chosen customers), `CouponType`, `CouponScope`, `CouponStatus`, `CouponProblem` and `CouponErrors` in `D/Promotions/` (T002, T003)
-- [ ] T007 Add `LineProduct` to `D/Shopping/PricedCart.cs` (`PricedLine.Product`, `CartOffer.Product`, both optional so that the tests of 009 and 011 compile) and fill it in `D/Shopping/CartPricing.cs`, `APP/Storefront/Shopping/CartView.cs` and `VariantsShoppersSee()`; correct the names and comments in `D/Settings/Governorate.cs` and `APP/Settings/GetPublicSettings.cs` that say the threshold looks at the amount after discounts, the hint `freeShippingHint` of the shipping settings in `ar.json` and `en.json` (words in `docs/design/012/README.md`), and scenario 2 of shipping in `specs/003-site-settings-content/spec.md`
-- [ ] T008 Implement `CouponCheck`, `CouponUsage`, `CouponResult` and `DiscountShares` in `D/Promotions/` (T004, T005, after T006, T007)
-- [ ] T009 [P] Add the optional `Remaining` to `D/Common/Error.cs`, `API/Middleware/Problem.cs`, `API/Middleware/ApiErrors.cs` and `frontend/packages/api-client/src/errors.ts`, with a case in `API_TESTS/ErrorShapeTests.cs`
-- [ ] T010 Add the coupon columns to `D/Orders/Order.cs`, `OrderItem.cs` and `D/Shopping/Cart.cs`; `CouponConfigurations.cs` in `INFRA/Persistence/Configurations/`, the changed `OrderConfigurations.cs` and `CustomerListConfigurations.cs`, the `DbSet`s in `APP/Abstractions/IAppDbContext.cs` and `INFRA/Persistence/AppDbContext.cs`, `COUPON_CODE_TAKEN` in `INFRA/ExceptionTranslator.cs`, and the migration `Coupons` with every table, index and check of plan.md, Data (after T006). Orders placed before it have no discount
-- [ ] T011 Add `ICouponLocks` with `INFRA/Promotions/CouponLocks.cs` (lock first, read second), and `CouponUses.cs`, `CouponChecks.cs` and `CouponSelection.cs` in `APP/Promotions/`; integration tests in `API_TESTS/Promotions/CouponTablesTests.cs` for the checks, the unique code over coupons and batches, the lock, the count of uses with cancelled and returned orders, and that `CouponSelection` and `Coupon.StatusAt` agree on every status (after T008, T010)
+- [X] T006 Implement `CouponCode`, `CouponTerms`, `Coupon` (with its codes and chosen customers), `CouponType`, `CouponScope`, `CouponStatus`, `CouponProblem` and `CouponErrors` in `D/Promotions/` (T002, T003)
+- [X] T007 Add `LineProduct` to `D/Shopping/PricedCart.cs` (`PricedLine.Product`, `CartOffer.Product`, both optional so that the tests of 009 and 011 compile) and fill it in `D/Shopping/CartPricing.cs`, `APP/Storefront/Shopping/CartView.cs` and `VariantsShoppersSee()`; correct the names and comments in `D/Settings/Governorate.cs` and `APP/Settings/GetPublicSettings.cs` that say the threshold looks at the amount after discounts, the hint `freeShippingHint` of the shipping settings in `ar.json` and `en.json` (words in `docs/design/012/README.md`), and scenario 2 of shipping in `specs/003-site-settings-content/spec.md`
+- [X] T008 Implement `CouponCheck`, `CouponUsage`, `CouponResult` and `DiscountShares` in `D/Promotions/` (T004, T005, after T006, T007)
+- [X] T009 [P] Add the optional `Remaining` to `D/Common/Error.cs`, `API/Middleware/Problem.cs`, `API/Middleware/ApiErrors.cs` and `frontend/packages/api-client/src/errors.ts`, with a case in `API_TESTS/ErrorShapeTests.cs`
+- [X] T010 Add the coupon columns to `D/Orders/Order.cs`, `OrderItem.cs` and `D/Shopping/Cart.cs`; `CouponConfigurations.cs` in `INFRA/Persistence/Configurations/`, the changed `OrderConfigurations.cs` and `CustomerListConfigurations.cs`, the `DbSet`s in `APP/Abstractions/IAppDbContext.cs` and `INFRA/Persistence/AppDbContext.cs`, `COUPON_CODE_TAKEN` in `INFRA/ExceptionTranslator.cs`, and the migration `Coupons` with every table, index and check of plan.md, Data (after T006). Orders placed before it have no discount
+- [X] T011 Add `ICouponLocks` with `INFRA/Promotions/CouponLocks.cs` (lock first, read second), and `CouponUses.cs`, `CouponChecks.cs` and `CouponSelection.cs` in `APP/Promotions/`; integration tests in `API_TESTS/Promotions/CouponTablesTests.cs` for the checks, the unique code over coupons and batches, the lock, the count of uses with cancelled and returned orders, and that `CouponSelection` and `Coupon.StatusAt` agree on every status (after T008, T010)
 
 **Checkpoint**: all backend tests pass, and nothing in the shop has changed.
 
@@ -67,16 +67,16 @@
 
 ### Tests
 
-- [ ] T012 [P] [US1] Write failing integration tests in `API_TESTS/Promotions/ManageCouponsTests.cs`: creating with every field, each refusal of spec US1 with its field, a code taken in another case and by an archived coupon, a free generated code, the list with status and search by name and code, one audit entry with the id lists, OrdersStaff refused
-- [ ] T013 [P] [US1] Write failing tests for the form in `COUPONS/CouponForm.test.tsx` and `coupon-form.test.ts`: the rules of T003 with their texts, fields that appear with the type and the scope, Generate, Cairo time in both directions, the sentence of `CouponSummary` in Arabic and English for each type
+- [X] T012 [P] [US1] Write failing integration tests in `API_TESTS/Promotions/ManageCouponsTests.cs`: creating with every field, each refusal of spec US1 with its field, a code taken in another case and by an archived coupon, a free generated code, the list with status and search by name and code, one audit entry with the id lists, OrdersStaff refused
+- [X] T013 [P] [US1] Write failing tests for the form in `COUPONS/CouponForm.test.tsx` and `coupon-form.test.ts`: the rules of T003 with their texts, fields that appear with the type and the scope, Generate, Cairo time in both directions, the sentence of `CouponSummary` in Arabic and English for each type
 
 ### Implementation
 
-- [ ] T014 [US1] Implement `CreateCoupon`, `GetCoupon`, `ListCoupons` (status, search and newest first; figures come in T045) and `NewCouponCode` in `APP/Promotions/Admin/` with `API/Endpoints/Admin/CouponsEndpoints.cs`; run `gen:api` (T012)
-- [ ] T015 [P] [US1] Build `UI/SearchPicker.tsx` (a search field, its results, the chosen ones as removable chips; keyboard and screen reader; it knows nothing about what it searches) with its test, its gallery entry, its name in `frontend/e2e/gallery.spec.ts` and `docs/03-design-system.md`. On it `ProductPicker.tsx` over `GET /admin/products`, and beside it `CategoryPicker.tsx` from existing `Checkbox`es as "Parent › Child", both in `DASH/components/pickers/` with their tests
-- [ ] T016 [US1] Build `CouponForm.tsx`, `coupon-form.ts`, `CouponSummary.tsx` and `new/page.tsx` in `COUPONS/`, with the coupon names of types and statuses in `frontend/packages/i18n` (T013, after T014, T015)
-- [ ] T017 [US1] Build the list, `COUPONS/page.tsx`, `CouponList.tsx`, `filters.ts` and `columns.tsx`: code with `CopyButton`, name, discount in words, status badge, validity, uses and limit, search and status chips, empty state (after T014)
-- [ ] T018 [US1] Add the texts and field formats of `Coupon` to the audit log (`DASH/app/[locale]/(admin)/settings/audit-log/filters.ts`, `use-entry-texts.ts` and its test, `dashboard.audit` messages) and write `frontend/e2e/dashboard-coupons.spec.ts`: she creates a coupon in Arabic and finds it in the list
+- [X] T014 [US1] Implement `CreateCoupon`, `GetCoupon`, `ListCoupons` (status, search and newest first; figures come in T045) and `NewCouponCode` in `APP/Promotions/Admin/` with `API/Endpoints/Admin/CouponsEndpoints.cs`; run `gen:api` (T012)
+- [X] T015 [P] [US1] Build `UI/SearchPicker.tsx` (a search field, its results, the chosen ones as removable chips; keyboard and screen reader; it knows nothing about what it searches) with its test, its gallery entry, its name in `frontend/e2e/gallery.spec.ts` and `docs/03-design-system.md`. On it `ProductPicker.tsx` over `GET /admin/products`, and beside it `CategoryPicker.tsx` from existing `Checkbox`es as "Parent › Child", both in `DASH/components/pickers/` with their tests
+- [X] T016 [US1] Build `CouponForm.tsx`, `coupon-form.ts`, `CouponSummary.tsx` and `new/page.tsx` in `COUPONS/`, with the coupon names of types and statuses in `frontend/packages/i18n` (T013, after T014, T015)
+- [X] T017 [US1] Build the list, `COUPONS/page.tsx`, `CouponList.tsx`, `filters.ts` and `columns.tsx`: code with `CopyButton`, name, discount in words, status badge, validity, uses and limit, search and status chips, empty state (after T014)
+- [X] T018 [US1] Add the texts and field formats of `Coupon` to the audit log (`DASH/app/[locale]/(admin)/settings/audit-log/filters.ts`, `use-entry-texts.ts` and its test, `dashboard.audit` messages) and write `frontend/e2e/dashboard-coupons.spec.ts`: she creates a coupon in Arabic and finds it in the list
 
 **Checkpoint**: US1 works alone. Codes exist, and the shop does not take them yet.
 
@@ -88,16 +88,16 @@
 
 ### Tests
 
-- [ ] T019 [P] [US2] Write failing integration tests in `API_TESTS/Shopping/CartCouponTests.cs`, for a guest and a customer: applying each type, every reason with `remaining`, a refusal that leaves the older code, another code that replaces it, removing; a coupon that waits after a change, after switching off and after its end, and comes back; reading writes nothing; an empty bag answers `CART_EMPTY` also for an unknown code; the free-shipping progress does not move with a discount
-- [ ] T020 [P] [US2] Write failing integration tests in `API_TESTS/Shopping/CouponTryLimitTests.cs`: 10 unknown codes, then `RATE_LIMITED` with `retryAfter`, also for a right code; free again after 10 minutes; other refusals do not count; 100 per address over many guests; the keys hold no plain address
-- [ ] T021 [P] [US2] Extend `API_TESTS/Customers/GuestMergeTests.cs`: the guest's code replaces the account's, also without lines; the account's stays when the guest has none; a customer rule that a guest could not see makes the code wait after signing in
+- [X] T019 [P] [US2] Write failing integration tests in `API_TESTS/Shopping/CartCouponTests.cs`, for a guest and a customer: applying each type, every reason with `remaining`, a refusal that leaves the older code, another code that replaces it, removing; a coupon that waits after a change, after switching off and after its end, and comes back; reading writes nothing; an empty bag answers `CART_EMPTY` also for an unknown code; the free-shipping progress does not move with a discount
+- [X] T020 [P] [US2] Write failing integration tests in `API_TESTS/Shopping/CouponTryLimitTests.cs`: 10 unknown codes, then `RATE_LIMITED` with `retryAfter`, also for a right code; free again after 10 minutes; other refusals do not count; 100 per address over many guests; the keys hold no plain address
+- [X] T021 [P] [US2] Extend `API_TESTS/Customers/GuestMergeTests.cs`: the guest's code replaces the account's, also without lines; the account's stays when the guest has none; a customer rule that a guest could not see makes the code wait after signing in
 
 ### Implementation
 
-- [ ] T022 [US2] Change `ICartStore.ReadAsync` to `StoredCart` and add `SaveCouponAsync` in `APP/Abstractions/ICartStore.cs`, `INFRA/Shopping/RedisCartStore.cs`, `SqlCartStore.cs` and `ShopperCartStore.cs`, with every caller (`CartView`, `MarkCartSeen`, `GetCheckout`, `PlaceOrder`, `GuestMerge`)
-- [ ] T023 [US2] Judge the code in `CartView.ReadAsync` and add `discount`, `discountedSubtotal` and `coupon` to the answer (T019, after T022)
-- [ ] T024 [US2] Implement `ICouponTryLimits` with `INFRA/Promotions/CouponTryLimits.cs`, and `ApplyCoupon` and `RemoveCoupon` in `APP/Promotions/Storefront/` with their routes in `API/Endpoints/Storefront/CartEndpoints.cs`; run `gen:api` (T019, T020, after T023)
-- [ ] T025 [US2] Carry the code through `GuestSnapshot`, `GuestMerge.ApplyAsync` and `IGuestLists` with `INFRA/Shopping/GuestLists.cs` (T021, after T022)
+- [X] T022 [US2] Change `ICartStore.ReadAsync` to `StoredCart` and add `SaveCouponAsync` in `APP/Abstractions/ICartStore.cs`, `INFRA/Shopping/RedisCartStore.cs`, `SqlCartStore.cs` and `ShopperCartStore.cs`, with every caller (`CartView`, `MarkCartSeen`, `GetCheckout`, `PlaceOrder`, `GuestMerge`)
+- [X] T023 [US2] Judge the code in `CartView.ReadAsync` and add `discount`, `discountedSubtotal` and `coupon` to the answer (T019, after T022)
+- [X] T024 [US2] Implement `ICouponTryLimits` with `INFRA/Promotions/CouponTryLimits.cs`, and `ApplyCoupon` and `RemoveCoupon` in `APP/Promotions/Storefront/` with their routes in `API/Endpoints/Storefront/CartEndpoints.cs`; run `gen:api` (T019, T020, after T023)
+- [X] T025 [US2] Carry the code through `GuestSnapshot`, `GuestMerge.ApplyAsync` and `IGuestLists` with `INFRA/Shopping/GuestLists.cs` (T021, after T022)
 
 **Checkpoint**: the bag's answers are complete; the screens still ignore the coupon.
 
@@ -109,14 +109,14 @@
 
 ### Tests
 
-- [ ] T026 [P] [US2] Write failing component tests in `STORE/components/coupon/CouponField.test.tsx`: closed and open, Apply sends the typed text once, a refusal under the field that is announced while the text stays, a chip with the public title, removing, waiting with its reason, the guest's note, every reason with a text in both languages (SC-004). Extend `CartTotals.test.tsx`, `CartView.test.tsx` and `fakeShopApi.ts`
-- [ ] T027 [P] [US2] Extend `frontend/e2e/storefront-bag.spec.ts` (Arabic, mobile and desktop): apply in the drawer, see the same on the bag page after a reload, lower a quantity until the coupon waits and raise it until it is back, a wrong code, keyboard only
+- [X] T026 [P] [US2] Write failing component tests in `STORE/components/coupon/CouponField.test.tsx`: closed and open, Apply sends the typed text once, a refusal under the field that is announced while the text stays, a chip with the public title, removing, waiting with its reason, the guest's note, every reason with a text in both languages (SC-004). Extend `CartTotals.test.tsx`, `CartView.test.tsx` and `fakeShopApi.ts`
+- [X] T027 [P] [US2] Extend `frontend/e2e/storefront-bag.spec.ts` (Arabic, mobile and desktop): apply in the drawer, see the same on the bag page after a reload, lower a quantity until the coupon waits and raise it until it is back, a wrong code, keyboard only
 
 ### Implementation
 
-- [ ] T028 [US2] Let `UI/OrderSummary.tsx` take a node as label with its own key, so a code can stand in a `<bdi dir="ltr">`; update its gallery entry and `docs/03-design-system.md` (coupon field, waiting coupon)
-- [ ] T029 [US2] Add `applyCoupon` and `removeCoupon` to `STORE/lib/shop/shopStore.ts` and `serverShopStore.ts` on top of `changeLine`, and to `useCart.ts`, where `settling` covers them; weigh the product page (at most 265 KB gz)
-- [ ] T030 [US2] Build `CouponField.tsx` and `useCouponText.ts` in `STORE/components/coupon/` and put them with the discount lines into `STORE/components/cart/CartTotals.tsx` and `CartView.tsx`; check the sticky totals of the drawer on a small phone with the keyboard open (T026, T027, after T028, T029)
+- [X] T028 [US2] Let `UI/OrderSummary.tsx` take a node as label with its own key, so a code can stand in a `<bdi dir="ltr">`; update its gallery entry and `docs/03-design-system.md` (coupon field, waiting coupon)
+- [X] T029 [US2] Add `applyCoupon` and `removeCoupon` to `STORE/lib/shop/shopStore.ts` and `serverShopStore.ts` on top of `changeLine`, and to `useCart.ts`, where `settling` covers them; weigh the product page (at most 265 KB gz)
+- [X] T030 [US2] Build `CouponField.tsx` and `useCouponText.ts` in `STORE/components/coupon/` and put them with the discount lines into `STORE/components/cart/CartTotals.tsx` and `CartView.tsx`; check the sticky totals of the drawer on a small phone with the keyboard open (T026, T027, after T028, T029)
 
 **Checkpoint**: she sees the discount in the bag. **Do not release before Phase 7**: an order would still cost the full price.
 
@@ -128,17 +128,17 @@
 
 ### Tests
 
-- [ ] T031 [P] [US3] Extend `D_TESTS/Shopping/CheckoutQuoteTests.cs` and `SeenQuoteTests.cs`: the total with each type, a waived fee, the threshold before and the maximum after the discount, a waiting coupon costs nothing, a total of 0, and a free-shipping coupon with and without a governorate; a coupon she saw that now gives nothing → its reason, another discount or one she did not see → `COUPON_CHANGED`, and pieces, lines and unit prices are still told first
-- [ ] T032 [P] [US3] Extend `D_TESTS/Orders/OrderTests.cs`: placing copies the coupon and the shares, also for an order of 0 EGP; returning one line of the 2 × 600 EGP order at 20% takes off 480, returning the last one leaves 0; another governorate keeps the discount and a free-shipping coupon keeps delivery free, with the waived fee changed
-- [ ] T033 [P] [US3] Write failing integration tests in `API_TESTS/Orders/OrderCouponTests.cs`: checkout and placing with each type, the code leaves the bag when it was used and stays when it waited; switched off, expired or used up between checkout and placing → the reason, edited to a smaller or larger value → `COUPON_CHANGED`, each time nothing saved, and the same key works after confirming; cancelling by her and by staff gives the use back, returning does not; editing the coupon later changes no order; the amounts on her order, the staff's order, the print data and the CSV; deleting the account removes her from the chosen customers
-- [ ] T034 [P] [US3] Write failing race tests in `API_TESTS/Orders/CouponRaceTests.cs`: 20 buyers for a coupon with one use → one order with the discount; one customer with two orders at once and a limit of 1 → one; an admin who switches the coupon off meanwhile
+- [X] T031 [P] [US3] Extend `D_TESTS/Shopping/CheckoutQuoteTests.cs` and `SeenQuoteTests.cs`: the total with each type, a waived fee, the threshold before and the maximum after the discount, a waiting coupon costs nothing, a total of 0, and a free-shipping coupon with and without a governorate; a coupon she saw that now gives nothing → its reason, another discount or one she did not see → `COUPON_CHANGED`, and pieces, lines and unit prices are still told first
+- [X] T032 [P] [US3] Extend `D_TESTS/Orders/OrderTests.cs`: placing copies the coupon and the shares, also for an order of 0 EGP; returning one line of the 2 × 600 EGP order at 20% takes off 480, returning the last one leaves 0; another governorate keeps the discount and a free-shipping coupon keeps delivery free, with the waived fee changed
+- [X] T033 [P] [US3] Write failing integration tests in `API_TESTS/Orders/OrderCouponTests.cs`: checkout and placing with each type, the code leaves the bag when it was used and stays when it waited; switched off, expired or used up between checkout and placing → the reason, edited to a smaller or larger value → `COUPON_CHANGED`, each time nothing saved, and the same key works after confirming; cancelling by her and by staff gives the use back, returning does not; editing the coupon later changes no order; the amounts on her order, the staff's order, the print data and the CSV; deleting the account removes her from the chosen customers
+- [X] T034 [P] [US3] Write failing race tests in `API_TESTS/Orders/CouponRaceTests.cs`: 20 buyers for a coupon with one use → one order with the discount; one customer with two orders at once and a limit of 1 → one; an admin who switches the coupon off meanwhile
 
 ### Implementation
 
-- [ ] T035 [US3] Take `CouponCheck` into `CheckoutQuote.For` and `discount` and `couponCode` into `SeenQuote` (T031)
-- [ ] T036 [US3] Fill the coupon and the shares in `Order.Place`, and count the discount in `ReturnLines`, `QuoteDelivery` and `CorrectDelivery` (T032, after T035)
-- [ ] T037 [US3] Judge the coupon in `APP/Checkout/GetCheckout.cs`; in `PlaceOrder.cs` lock it after the variants, judge it again, and take a used code out of the bag (T033, T034, after T036)
-- [ ] T038 [US3] Add the discount to `GetMyOrder`, `GetOrder`, `GetOrderPrint` and `ExportOrders`, and delete her `CouponCustomers` rows in `APP/Customers/Profile/DeleteAccount.cs`; run `gen:api` and make the storefront, the dashboard and the e2e helpers compile with the new `seen` (T033, after T037)
+- [X] T035 [US3] Take `CouponCheck` into `CheckoutQuote.For` and `discount` and `couponCode` into `SeenQuote` (T031)
+- [X] T036 [US3] Fill the coupon and the shares in `Order.Place`, and count the discount in `ReturnLines`, `QuoteDelivery` and `CorrectDelivery` (T032, after T035)
+- [X] T037 [US3] Judge the coupon in `APP/Checkout/GetCheckout.cs`; in `PlaceOrder.cs` lock it after the variants, judge it again, and take a used code out of the bag (T033, T034, after T036)
+- [X] T038 [US3] Add the discount to `GetMyOrder`, `GetOrder`, `GetOrderPrint` and `ExportOrders`, and delete her `CouponCustomers` rows in `APP/Customers/Profile/DeleteAccount.cs`; run `gen:api` and make the storefront, the dashboard and the e2e helpers compile with the new `seen` (T033, after T037)
 
 **Checkpoint**: SC-003 holds in the race tests, and all tests of 011 pass unchanged except for `seen`.
 
@@ -150,12 +150,12 @@
 
 ### Tests
 
-- [ ] T039 [P] [US3] Extend the tests of `STORE/components/checkout/CheckoutView.test.tsx`, `OrderPlaced` and `STORE/components/account/OrderDetail`: apply and remove at checkout reads the quote again, `seen` carries what is shown, every coupon refusal has its own text and shows the new total, free shipping by a coupon. In `DASH`, the tests of `OrderView`, `ReturnDialog` (480 in the example) and `PrintedOrder`
+- [X] T039 [P] [US3] Extend the tests of `STORE/components/checkout/CheckoutView.test.tsx`, `OrderPlaced` and `STORE/components/account/OrderDetail`: apply and remove at checkout reads the quote again, `seen` carries what is shown, every coupon refusal has its own text and shows the new total, free shipping by a coupon. In `DASH`, the tests of `OrderView`, `ReturnDialog` (480 in the example) and `PrintedOrder`
 
 ### Implementation
 
-- [ ] T040 [US3] Put `CouponField` and the discount into `STORE/components/checkout/` (`CheckoutTotals`, `CheckoutView` with `explain()`, `STORE/lib/checkout/seenQuote.ts`), the confirmation and her order page; read the quote again when the bag drawer closes over the checkout page. Extend `frontend/e2e/storefront-checkout.spec.ts`: from the coupon in the bag to the order, a coupon applied in the drawer over the checkout, and one that is switched off or changed while she is at checkout (T039)
-- [ ] T041 [US3] Put the discount, code and shares into `DASH`'s `orders/[id]/OrderView.tsx`, `ReturnDialog.tsx`, `DeliveryDrawer.tsx` and `print/orders/[id]/[kind]/PrintedOrder.tsx`; extend `frontend/e2e/dashboard-orders.spec.ts` with returning one line of a discounted order (T039)
+- [X] T040 [US3] Put `CouponField` and the discount into `STORE/components/checkout/` (`CheckoutTotals`, `CheckoutView` with `explain()`, `STORE/lib/checkout/seenQuote.ts`), the confirmation and her order page; read the quote again when the bag drawer closes over the checkout page. Extend `frontend/e2e/storefront-checkout.spec.ts`: from the coupon in the bag to the order, a coupon applied in the drawer over the checkout, and one that is switched off or changed while she is at checkout (T039). Nothing can switch a coupon off or edit it before T045, so there the discount changes because a piece goes on sale, and the code ends because someone else used it for the last time; T033 has the switched-off and the edited one
+- [X] T041 [US3] Put the discount, code and shares into `DASH`'s `orders/[id]/OrderView.tsx`, `ReturnDialog.tsx`, `DeliveryDrawer.tsx` and `print/orders/[id]/[kind]/PrintedOrder.tsx`; extend `frontend/e2e/dashboard-orders.spec.ts` with returning one line of a discounted order (T039)
 
 **Checkpoint**: MVP. A coupon can be created, applied and used; stop and check it on its own.
 

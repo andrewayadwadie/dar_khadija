@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261223162815_Orders";
+    public override string LastMigrationId => "20261224125402_Coupons";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1636,6 +1636,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("ConfirmedAt")
                     .HasColumnType("datetime2");
 
+                b.Property<string>("CouponCode")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<int?>("CouponId")
+                    .HasColumnType("int");
+
+                b.Property<byte?>("CouponType")
+                    .HasColumnType("tinyint");
+
+                b.Property<decimal?>("CouponValue")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
 
@@ -1648,6 +1662,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime?>("DeliveredAt")
                     .HasColumnType("datetime2");
+
+                b.Property<decimal>("Discount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
 
                 b.Property<DateTime?>("ErasedAt")
                     .HasColumnType("datetime2");
@@ -1719,6 +1737,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("ShippedAt")
                     .HasColumnType("datetime2");
 
+                b.Property<decimal>("ShippingDiscount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
                 b.Property<decimal>("ShippingFee")
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)");
@@ -1769,6 +1791,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("RecipientPhone");
 
+                var index = b.HasIndex("CouponId", "CustomerId")
+                    .HasFilter("CouponId IS NOT NULL");
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index, new[] { "Status", "CouponCode", "PlacedAt", "Discount", "ShippingDiscount" });
+
                 b.HasIndex("CustomerId", "IdempotencyKey")
                     .IsUnique();
 
@@ -1780,6 +1807,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("Orders", t =>
                     {
+                        t.HasCheckConstraint("CK_Orders_Discount", "(CouponId IS NULL AND CouponCode IS NULL AND CouponType IS NULL AND CouponValue IS NULL AND Discount = 0 AND ShippingDiscount = 0) OR (CouponId IS NOT NULL AND CouponCode IS NOT NULL AND CouponType IS NOT NULL AND Discount >= 0 AND Discount <= Subtotal AND ShippingDiscount >= 0)");
+
                         t.HasCheckConstraint("CK_Orders_Erased", "(ErasedAt IS NULL AND RecipientName IS NOT NULL AND RecipientPhoneE164 IS NOT NULL AND City IS NOT NULL AND Street IS NOT NULL AND Building IS NOT NULL AND SearchName IS NOT NULL) OR (ErasedAt IS NOT NULL AND RecipientName IS NULL AND RecipientPhoneE164 IS NULL AND City IS NULL AND Area IS NULL AND Street IS NULL AND Building IS NULL AND Floor IS NULL AND Apartment IS NULL AND Landmark IS NULL AND ExtraPhoneE164 IS NULL AND SearchName IS NULL AND CustomerNote IS NULL)");
                     });
             });
@@ -1851,6 +1880,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)");
 
+                b.Property<decimal>("Discount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
                 b.Property<string>("ImageUrl")
                     .HasMaxLength(2048)
                     .IsUnicode(false)
@@ -1917,7 +1950,198 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasIndex("VariantId");
 
-                b.ToTable("OrderItems");
+                b.ToTable("OrderItems", t =>
+                    {
+                        t.HasCheckConstraint("CK_OrderItems_Discount", "Discount >= 0 AND Discount <= LineTotal");
+                    });
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Promotions.Coupon", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime?>("ArchivedAt")
+                    .HasColumnType("datetime2");
+
+                b.PrimitiveCollection<string>("CategoryIds")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(4000)");
+
+                b.Property<string>("Code")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<string>("CodePrefix")
+                    .HasMaxLength(15)
+                    .HasColumnType("nvarchar(15)");
+
+                b.Property<int>("CodesCount")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("CustomersChangedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("EndsAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<bool>("ExcludeSaleItems")
+                    .HasColumnType("bit");
+
+                b.PrimitiveCollection<string>("ExcludedProductIds")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(4000)");
+
+                b.Property<bool>("FirstOrderOnly")
+                    .HasColumnType("bit");
+
+                b.Property<bool>("IsActive")
+                    .HasColumnType("bit");
+
+                b.Property<decimal?>("MaxDiscount")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<int?>("MinItems")
+                    .HasColumnType("int");
+
+                b.Property<decimal?>("MinSubtotal")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<bool>("OnlyChosenCustomers")
+                    .HasColumnType("bit");
+
+                b.Property<int?>("PerCustomerLimit")
+                    .HasColumnType("int");
+
+                b.PrimitiveCollection<string>("ProductIds")
+                    .IsRequired()
+                    .HasMaxLength(4000)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(4000)");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<byte>("Scope")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime>("StartsAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte>("Type")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("UsageLimit")
+                    .HasColumnType("int");
+
+                b.Property<decimal?>("Value")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Description", "DarKhadija.Domain.Promotions.Coupon.Description#LocalizedText", b1 =>
+                    {
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(300)
+                            .HasColumnType("nvarchar(300)")
+                            .HasColumnName("DescriptionAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(300)
+                            .HasColumnType("nvarchar(300)")
+                            .HasColumnName("DescriptionEn");
+                    });
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Title", "DarKhadija.Domain.Promotions.Coupon.Title#LocalizedText", b1 =>
+                    {
+                        b1.Property<string>("Ar")
+                            .IsRequired()
+                            .HasMaxLength(100)
+                            .HasColumnType("nvarchar(100)")
+                            .HasColumnName("TitleAr");
+
+                        b1.Property<string>("En")
+                            .IsRequired()
+                            .HasMaxLength(100)
+                            .HasColumnType("nvarchar(100)")
+                            .HasColumnName("TitleEn");
+                    });
+
+                b.HasKey("Id");
+
+                b.ToTable("Coupons", t =>
+                    {
+                        t.HasCheckConstraint("CK_Coupons_Codes", "(Code IS NOT NULL AND CodePrefix IS NULL AND CodesCount = 1) OR (Code IS NULL AND CodePrefix IS NOT NULL AND CodesCount >= 1 AND CodesCount <= 1000 AND UsageLimit IS NULL)");
+
+                        t.HasCheckConstraint("CK_Coupons_Dates", "EndsAt IS NULL OR EndsAt > StartsAt");
+
+                        t.HasCheckConstraint("CK_Coupons_Value", "(Type = 1 AND Value IS NOT NULL AND Value >= 1 AND Value <= 100) OR (Type = 2 AND Value IS NOT NULL AND Value > 0 AND MaxDiscount IS NULL) OR (Type = 3 AND Value IS NULL AND MaxDiscount IS NULL)");
+                    });
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Promotions.CouponCode", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Code")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<int>("CouponId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Code")
+                    .IsUnique();
+
+                b.HasIndex("CouponId");
+
+                b.ToTable("CouponCodes");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Promotions.CouponCustomer", b =>
+            {
+                b.Property<int>("CouponId")
+                    .HasColumnType("int");
+
+                b.Property<int>("CustomerId")
+                    .HasColumnType("int");
+
+                b.HasKey("CouponId", "CustomerId");
+
+                b.HasIndex("CustomerId");
+
+                b.ToTable("CouponCustomers");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Search.PopularSearch", b =>
@@ -2632,6 +2856,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<string>("CouponCode")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
                 b.Property<int>("CustomerId")
                     .HasColumnType("int");
 
@@ -2871,6 +3099,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("DarKhadija.Domain.Orders.Order", b =>
             {
+                b.HasOne("DarKhadija.Domain.Promotions.Coupon", null)
+                    .WithMany()
+                    .HasForeignKey("CouponId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
                 b.HasOne("DarKhadija.Domain.Customers.Customer", null)
                     .WithMany()
                     .HasForeignKey("CustomerId")
@@ -2916,6 +3149,30 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("VariantId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Promotions.CouponCode", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Promotions.Coupon", null)
+                    .WithMany("Codes")
+                    .HasForeignKey("CouponId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Promotions.CouponCustomer", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Promotions.Coupon", null)
+                    .WithMany("Customers")
+                    .HasForeignKey("CouponId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired();
+
+                b.HasOne("DarKhadija.Domain.Customers.Customer", null)
+                    .WithMany()
+                    .HasForeignKey("CustomerId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
@@ -2989,6 +3246,13 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Navigation("History");
 
                 b.Navigation("Items");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Promotions.Coupon", b =>
+            {
+                b.Navigation("Codes");
+
+                b.Navigation("Customers");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Search.SynonymGroup", b =>

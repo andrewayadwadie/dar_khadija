@@ -6,11 +6,12 @@ using Microsoft.Extensions.Logging;
 namespace DarKhadija.Application.Storefront.Shopping;
 
 /// <summary>What she saved as a guest, read before the transaction that signs her in.</summary>
-internal sealed record GuestSnapshot(ShopperId Guest, IReadOnlyList<CartLine> Lines, IReadOnlyList<int> Favorites);
+internal sealed record GuestSnapshot(ShopperId Guest, StoredCart Cart, IReadOnlyList<int> Favorites);
 
 /// <summary>
-/// Moves a guest's bag and favourites into her account when she signs in or registers (010, FR-005). The three
-/// steps stand around the caller's transaction: read, apply inside it, finish once it is committed.
+/// Moves a guest's bag and favourites into her account when she signs in or registers (010, FR-005). The code in the
+/// guest's bag replaces the account's, because she typed it last (012, FR-008b). The three steps stand around the
+/// caller's transaction: read, apply inside it, finish once it is committed.
 /// </summary>
 internal sealed partial class GuestMerge(
     IGuestCookie cookie,
@@ -37,15 +38,17 @@ internal sealed partial class GuestMerge(
 
         var customer = ShopperId.Customer(customerId);
         var isFull = false;
-        if (guest.Lines.Count > 0)
+        if (guest.Cart is { Lines.Count: > 0 } or { CouponCode: not null })
         {
-            var ids = guest.Lines.Select(line => line.VariantId).ToList();
+            var ids = guest.Cart.Lines.Select(line => line.VariantId).ToList();
             var variants = await db.VariantsShoppersSee().Where(item => ids.Contains(item.Variant.Id)).ToListAsync(cancellationToken);
+            var account = await carts.ReadAsync(customer, cancellationToken);
             var merged = ListMerge.Cart(
-                await carts.ReadAsync(customer, cancellationToken),
-                guest.Lines,
+                account.Lines,
+                guest.Cart.Lines,
                 variants.ToDictionary(item => item.Variant.Id, item => CartLimits.MostPieces(item.Variant)));
-            await lists.SaveMergedCartAsync(customerId, merged.Items, cancellationToken);
+            await lists.SaveMergedCartAsync(
+                customerId, new StoredCart(merged.Items, guest.Cart.CouponCode ?? account.CouponCode), cancellationToken);
             isFull = merged.IsFull;
         }
 

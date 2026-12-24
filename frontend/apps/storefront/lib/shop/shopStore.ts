@@ -4,6 +4,9 @@ import type { Locale } from "@dar-khadija/i18n";
 /** Her bag at current prices and stock, as the server last worked it out. */
 export type Cart = components["schemas"]["CartView"];
 export type CartLine = Cart["lines"][number];
+/** The discount code in her bag (012): it gives something now, or it waits and says for what. */
+export type CartCoupon = components["schemas"]["CartCouponView"];
+export type CouponProblem = components["schemas"]["CouponProblem"];
 export type FavoritesPage = components["schemas"]["PagedListOfProductCardView"];
 /** What a line showed her. The server only compares the price. */
 export type SeenLine = components["schemas"]["SeenLine"];
@@ -34,6 +37,16 @@ export type CartProblem = "refused" | "lineFull" | "gone" | "failed";
 
 /** The bag after a change, or why there was none. */
 export type CartChange = { cart: Cart; problem?: undefined } | { problem: CartProblem };
+
+/**
+ * Why a code was not taken. `problem` is the API's error code, mostly a CouponProblem, and `remaining` the pounds or
+ * pieces that are missing.
+ */
+export interface CouponRefusal {
+  problem: string;
+  remaining?: number | null;
+}
+export type CouponChange = { cart: Cart; problem?: undefined } | CouponRefusal;
 
 /** Why a heart turned back. */
 export type FavouriteProblem = "full" | "gone" | "noCookies" | "failed";
@@ -71,6 +84,9 @@ export interface ShopStore {
       locale: Locale,
     ): Promise<CartChange>;
     remove(variantId: number, locale: Locale): Promise<CartChange>;
+    /** Puts a code in the bag, as she typed it. A refused one leaves the bag as it was. */
+    applyCoupon(code: string, locale: Locale): Promise<CouponChange>;
+    removeCoupon(locale: Locale): Promise<CartChange>;
     /** Ends the price and quantity notices of these lines. If it fails, she sees them once more. */
     seen(lines: SeenLine[]): void;
   };

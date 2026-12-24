@@ -1,11 +1,13 @@
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.Shopping;
 using DarKhadija.Domain.ValueObjects;
 using static DarKhadija.Domain.Tests.Catalog.ProductTests;
 using static DarKhadija.Domain.Tests.Orders.OrderSamples;
+using static DarKhadija.Domain.Tests.Promotions.CouponSamples;
 
 namespace DarKhadija.Domain.Tests.Orders;
 
@@ -502,4 +504,114 @@ public sealed class OrderTests
         Assert.Throws<InvalidOperationException>(() => Order.Place(
             new OrderRequest("DK-261223-0042", Guid.NewGuid(), null, Language.Ar), Mona(), ToHerself(), Quote(),
             new Dictionary<int, OrderedProduct>(), Noon));
+
+    /// <summary>Two dresses for 600 each: 1 is the first, 2 the second.</summary>
+    private static Order WithCoupon(OrderStatus status, CouponCheck coupon, decimal fee = 60)
+    {
+        var order = In(status, TwoDresses(coupon, fee));
+        WithId(order.Items.Single(item => item.VariantId == Dress), 1);
+        WithId(order.Items.Single(item => item.VariantId == Scarf), 2);
+        return order;
+    }
+
+    [Fact] // T032 (012, US3, FR-012a).
+    public void Placing_copies_the_coupon_and_the_share_of_each_line()
+    {
+        var order = Placed(quote: Quote(coupon: Check())); // 1200 and 2 × 99.50.
+
+        Assert.Equal((9, "EID20", CouponType.Percentage, 20m), (order.CouponId, order.CouponCode, order.CouponType, order.CouponValue));
+        Assert.Equal((1399m, 280m, 60m, 0m, 1179m, 1179m), (
+            order.Subtotal, order.Discount, order.ShippingFee, order.ShippingDiscount, order.Total, order.AmountToCollect));
+        Assert.Equal(280m, order.Items.Sum(item => item.Discount));
+        Assert.All(order.Items, item => Assert.InRange(item.Discount, 0.01m, item.LineTotal));
+        Assert.Equal((1200m, 199m), (
+            order.Items.Single(item => item.VariantId == Dress).LineTotal, order.Items.Single(item => item.VariantId == Scarf).LineTotal));
+    }
+
+    [Fact]
+    public void Placing_with_free_shipping_keeps_the_fee_she_does_not_pay()
+    {
+        var order = Placed(quote: Quote(coupon: Check(FreeShipping)));
+
+        Assert.Equal((9, "EID20", CouponType.FreeShipping, null), (order.CouponId, order.CouponCode, order.CouponType, order.CouponValue));
+        Assert.Equal((0m, 0m, 60m, 1399m, 1399m), (
+            order.Discount, order.ShippingFee, order.ShippingDiscount, order.Total, order.AmountToCollect));
+        Assert.All(order.Items, item => Assert.Equal(0, item.Discount));
+    }
+
+    [Fact]
+    public void An_order_has_no_coupon_when_it_waited_or_there_was_none()
+    {
+        foreach (var order in new[] { Placed(), Placed(quote: Quote(coupon: Check(Terms with { MinItems = 50 }))) })
+        {
+            Assert.Equal((null, null, null, null), (order.CouponId, order.CouponCode, order.CouponType, order.CouponValue));
+            Assert.Equal((0m, 0m, 1459m), (order.Discount, order.ShippingDiscount, order.Total));
+            Assert.All(order.Items, item => Assert.Equal(0, item.Discount));
+        }
+    }
+
+    [Fact]
+    public void An_order_that_costs_nothing_goes_its_way_like_any_other()
+    {
+        var order = In(OrderStatus.Delivered, TwoDresses(Check(Fixed(5000)), freeFrom: Egp(1000)));
+
+        Assert.Equal((1200m, 1200m, 0m, 0m), (order.Subtotal, order.Discount, order.Total, order.AmountToCollect));
+
+        WithId(order.Items[0], 1);
+        WithId(order.Items[1], 2);
+        Assert.True(Return(order, 1).IsSuccess);
+        Assert.Equal((OrderStatus.Delivered, 0m), (order.Status, order.AmountToCollect));
+    }
+
+    [Fact]
+    public void A_returned_line_takes_off_what_she_would_have_paid_for_it()
+    {
+        var order = WithCoupon(OrderStatus.Shipped, Check()); // 1200 less 240, and 60 for the delivery.
+        Assert.Equal((1020m, 120m, 120m), (order.AmountToCollect, order.Items[0].Discount, order.Items[1].Discount));
+
+        Assert.True(Return(order, 1).IsSuccess);
+        Assert.Equal((OrderStatus.Delivered, 1020m - 480), (order.Status, order.AmountToCollect));
+
+        Assert.True(Return(order, 2).IsSuccess);
+        Assert.Equal((OrderStatus.Returned, 0m), (order.Status, order.AmountToCollect));
+        Assert.Equal((1200m, 240m, 1020m), (order.Subtotal, order.Discount, order.Total));
+    }
+
+    [Fact]
+    public void Another_governorate_keeps_the_discount()
+    {
+        var order = WithCoupon(OrderStatus.Confirmed, Check());
+
+        Assert.Equal((85m, 1045m), Quoted(order, Area(5, fee: 85), null));
+        Assert.Equal((0m, 960m), Quoted(order, Area(5, fee: 85), Egp(1200))); // The threshold looks at the subtotal before it.
+        Assert.True(order.CorrectDelivery(To(5), Mona(), Area(5, fee: 85), null, 1045, Admin, Noon).IsSuccess);
+
+        Assert.Equal((240m, 85m, 0m, 1045m, 1045m), (
+            order.Discount, order.ShippingFee, order.ShippingDiscount, order.Total, order.AmountToCollect));
+    }
+
+    [Fact]
+    public void A_free_shipping_coupon_keeps_delivery_free_to_another_governorate()
+    {
+        var order = WithCoupon(OrderStatus.Confirmed, Check(FreeShipping));
+
+        Assert.Equal((0m, 1200m), Quoted(order, Area(5, fee: 85), null));
+        Assert.True(order.CorrectDelivery(To(5), Mona(), Area(5, fee: 85), null, 1200, Admin, Noon).IsSuccess);
+        Assert.Equal((0m, 85m, 1200m, 1200m), (order.ShippingFee, order.ShippingDiscount, order.Total, order.AmountToCollect));
+
+        // The same governorate changes nothing, whatever it costs today.
+        Assert.Equal((0m, 1200m), Quoted(order, Area(5, fee: 200), null));
+        Assert.True(order.CorrectDelivery(To(5, street: "شارع مصدق"), Mona(), Area(5, fee: 200), null, 1200, Admin, Noon).IsSuccess);
+        Assert.Equal((0m, 85m, 1200m), (order.ShippingFee, order.ShippingDiscount, order.Total));
+
+        // Where nobody pays for the delivery, the coupon waives nothing.
+        Assert.True(order.CorrectDelivery(To(6), Mona(), Area(6, fee: 70), Egp(1200), 1200, Admin, Noon).IsSuccess);
+        Assert.Equal((0m, 0m, 1200m), (order.ShippingFee, order.ShippingDiscount, order.Total));
+    }
+
+    private static (decimal Fee, decimal Total) Quoted(Order order, Governorate governorate, Money? freeFrom)
+    {
+        var quote = order.QuoteDelivery(governorate, freeFrom).Value;
+        return (quote.ShippingFee, quote.Total);
+    }
 }

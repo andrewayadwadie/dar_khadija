@@ -310,6 +310,8 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             }),
             ["PUT /popular-searches"] = (AuditActions.Created, () => Task.FromResult(
                 () => _owner.PutAsync("/popular-searches", PopularAbaya))),
+            ["POST /coupons"] = (AuditActions.Created, () => Task.FromResult(
+                () => _owner.PostAsync("/coupons", new CouponBody(_api.Clock.UtcNow)))),
             ["POST /search-synonyms"] = (AuditActions.Created, () => Task.FromResult(
                 () => _owner.PostAsync("/search-synonyms", GroupOf("عباية", "abaya")))),
             ["PUT /search-synonyms/{id:int}"] = (AuditActions.Created, async () =>
@@ -378,7 +380,8 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             var call = await prepare();
             var before = (await _api.AuditAsync()).Count;
 
-            (await call()).Ok();
+            var answer = await call();
+            Assert.True((int)answer.Status is 200 or 201 or 204, $"{route}: {(int)answer.Status} {answer.Body}");
 
             var added = (await _api.AuditAsync())[before..];
             Assert.True(added.Exists(entry => entry.Action == action && entry.AdminUserId is not null), $"{route}: no {action}");

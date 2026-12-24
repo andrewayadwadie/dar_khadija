@@ -20,7 +20,7 @@ public sealed record ShopperState(IReadOnlyList<int> Favorites, IReadOnlyList<Sh
     internal static async Task<ShopperState> ReadAsync(
         IAppDbContext db, ICartStore carts, IFavoritesStore favorites, ShopperId shopper, CancellationToken cancellationToken)
     {
-        var lines = await carts.ReadAsync(shopper, cancellationToken);
+        var cart = await carts.ReadAsync(shopper, cancellationToken);
         var saved = await favorites.ReadAsync(shopper, cancellationToken);
         var visible = saved.Count == 0
             ? []
@@ -30,7 +30,7 @@ public sealed record ShopperState(IReadOnlyList<int> Favorites, IReadOnlyList<Sh
                 .ToHashSetAsync(cancellationToken);
         return new ShopperState(
             [.. saved.Where(visible.Contains)],
-            [.. lines.Select(line => new ShopperLine(line.VariantId, line.Quantity))],
+            [.. cart.Lines.Select(line => new ShopperLine(line.VariantId, line.Quantity))],
             IsCustomer: shopper.CustomerId is not null);
     }
 }

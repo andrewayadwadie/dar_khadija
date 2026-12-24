@@ -18,8 +18,8 @@ Do not open a design image for this feature. How each screen behaves is in [plan
 |---|---|---|---|
 | Bag drawer and bag page | subtotal, shipping, free-shipping progress | `CouponField` between the lines and the buttons; with a coupon also the discount and "المجموع بعد الخصم" | T030 |
 | Checkout | subtotal, shipping, total | the same `CouponField`, and the discount above the shipping line. The total is after the discount | T040 |
-| Confirmation and her order page | subtotal, shipping, total | the discount with its code. A waived fee stays "مجاني" | T040 |
-| Dashboard order page | the totals | the discount with its code, and each line's share under its price | T041 |
+| Confirmation and her order page | subtotal, shipping, total | the discount with its code. A waived fee stays "مجاني", with the code that waived it on the same line | T040 |
+| Dashboard order page | the totals | the discount with its code, and each line's share under its price. A code that waived the fee is on the fee's line, here and on the invoice | T041 |
 | Return dialog | the new amount to collect | the same, with each line's discount taken off too | T041 |
 | Delivery drawer | the new fee and total | the same, after the discount | T041 |
 | Invoice and packing slip | the totals; the amount to collect | the invoice has a discount line with the code; the slip only its lower amount | T041 |
@@ -78,6 +78,8 @@ The tones of `Badge`, always with the word.
 | Discount line | الخصم ({code}) | Discount ({code}) |
 | Bag, after it | المجموع بعد الخصم | After the discount |
 | Shipping line with a free-shipping coupon | شحن مجاني | Free shipping |
+| The same line of a placed order | الشحن ({code}) · مجاني | Shipping ({code}) · Free |
+| Checkout, after a refusal | تغيّر الخصم: {to} بدلًا من {from} | Discount changed: {to}, it was {from} |
 | Guest's note | سيتم التأكد عند إتمام الطلب | Checked at checkout |
 
 | Reason | Arabic | English |
@@ -125,6 +127,7 @@ Andrew approves from screenshots in T060: Arabic, light, mobile and desktop wher
 | What | Status |
 |---|---|
 | The words on this page | Approved by Andrew, 2026-12-24 |
+| Words added in Phase 7: the shipping line of a placed order, "تغيّر الخصم", and in the dashboard "الخصم −{amount}" under a line and "رسوم التوصيل ({code})" | Waiting (T060) |
 | Coupon field in the drawer, on the bag page and at checkout: applied, waiting, refused, free shipping | Waiting (T060) |
 | Confirmation and her order page | Waiting (T060) |
 | Dashboard order page with the return dialog | Waiting (T060) |

@@ -5,6 +5,7 @@ using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
 using Microsoft.EntityFrameworkCore;
@@ -85,6 +86,12 @@ public interface IAppDbContext
     DbSet<OrderItem> OrderItems { get; }
 
     DbSet<OrderHistoryEntry> OrderHistory { get; }
+
+    DbSet<Coupon> Coupons { get; }
+
+    DbSet<CouponCode> CouponCodes { get; }
+
+    DbSet<CouponCustomer> CouponCustomers { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 

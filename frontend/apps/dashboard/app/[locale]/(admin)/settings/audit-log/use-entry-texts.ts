@@ -21,12 +21,17 @@ const moneyFields = new Set([
   "price",
   "compareAtPrice",
   "costPrice",
+  "maxDiscount",
+  "minSubtotal",
 ]);
 const dateFields = new Set([
   "publishedAt",
   "announcementStartsAt",
   "announcementEndsAt",
   "newUntil",
+  "startsAt",
+  "endsAt",
+  "archivedAt",
 ]);
 const htmlFields = /([bB]odyHtml|descriptionHtml)(Ar|En)$/;
 const isoDate = /^\d{4}-\d{2}-\d{2}(T|$)/;
@@ -36,11 +41,14 @@ const latinFields = new Set([
   "sku",
   "hex",
   "code",
+  "codePrefix",
   "storageKey",
   "url",
   "videoUrl",
   "widths",
 ]);
+/** What a coupon is limited to: a JSON list of ids. */
+const idLists = new Set(["categoryIds", "productIds", "excludedProductIds"]);
 /** Entities whose isActive means "shown to shoppers". */
 const shownEntities = new Set([
   "Category",
@@ -112,6 +120,8 @@ export function useEntryTexts() {
       if (entity === "Governorate") return t(`store.shipping.${item ? "available" : "stopped"}`);
       if (entity === "SocialLink" || (entity && shownEntities.has(entity)))
         return t(`store.contact.${item ? "visible" : "hidden"}`);
+      if (entity === "Coupon")
+        return t(item ? "coupons.form.isActive" : "coupons.statuses.Disabled");
       if (entity === "ProductVariant") return t(`audit.values.${item ? "on" : "off"}`);
       if (!entity || entity === "AdminUser") return t(item ? "admins.active" : "admins.suspended");
     }
@@ -132,6 +142,9 @@ export function useEntryTexts() {
     if (name === "preferredLocale") return { ar: "العربية", en: "English" }[text] ?? text;
     if (name === "type" && entity === "HomeSection")
       return translated("store.homeSections.types", text);
+    if (name === "type" && entity === "Coupon") return translated("coupons.types", text);
+    if (name === "scope" && entity === "Coupon") return translated("coupons.scopes", text);
+    if (idLists.has(name)) return ids(text);
     if (name === "key" && entity === "ContentPage") return translated("store.pages.names", text);
     if (name === "config") return shorten(config(text));
     if (name === "status" && entity === "Product")
@@ -142,6 +155,14 @@ export function useEntryTexts() {
     if (name === "table" && entity === "SizeGuide") return table(text);
     if (htmlFields.test(name)) return shorten(plainText(text));
     return shorten(text);
+  }
+
+  function ids(text: string) {
+    const list = /^\[([\d,\s]*)\]$/.exec(text)?.[1];
+    if (list === undefined) return shorten(text);
+    const numbers = list.split(",").filter((id) => id.trim() !== "");
+    if (numbers.length === 0) return t("common.none");
+    return shorten(numbers.map((id) => num(Number(id))).join(lang === "ar" ? "، " : ", "));
   }
 
   /** A size guide's table is JSON: the log says how big it is, not every cell. */

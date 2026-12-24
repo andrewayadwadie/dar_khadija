@@ -83,7 +83,7 @@ internal sealed class ImportListsHandler(
         var wanted = sent.GroupBy(line => line.VariantId).ToDictionary(lines => lines.Key, lines => lines.Max(line => line.Quantity));
         var ids = wanted.Keys.ToList();
         var found = await db.VariantsShoppersSee().Where(item => ids.Contains(item.Variant.Id)).ToListAsync(cancellationToken);
-        var held = (await carts.ReadAsync(guest, cancellationToken)).ToDictionary(line => line.VariantId);
+        var held = (await carts.ReadAsync(guest, cancellationToken)).Lines.ToDictionary(line => line.VariantId);
         var saved = false;
         foreach (var item in found.OrderBy(item => item.Variant.Id))
         {

@@ -55,9 +55,11 @@ internal sealed class ExportOrdersHandler(IAppDbContext db, ICurrentAdmin admin,
                 order.RecipientName,
                 order.RecipientPhone,
                 order.Subtotal,
+                order.Discount,
                 order.ShippingFee,
                 order.Total,
                 order.AmountToCollect,
+                order.CouponCode,
             })
             .ToListAsync(cancellationToken);
         if (rows.Count > Limit)
@@ -68,14 +70,15 @@ internal sealed class ExportOrdersHandler(IAppDbContext db, ICurrentAdmin admin,
         var csv = new CsvWriter();
         csv.Row(
             "رقم الطلب", "الحالة", "تاريخ الطلب", "المحافظة", "المستلمة", "هاتف المستلمة",
-            "المجموع الفرعي (EGP)", "رسوم التوصيل (EGP)", "الإجمالي (EGP)", "المبلغ المطلوب تحصيله (EGP)");
+            "المجموع الفرعي (EGP)", "الخصم (EGP)", "رسوم التوصيل (EGP)", "الإجمالي (EGP)", "المبلغ المطلوب تحصيله (EGP)", "كود الخصم");
         foreach (var row in rows)
         {
             csv.Row(
                 row.Number, row.Status.ToString(),
                 CairoTime.DateAt(row.PlacedAt).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
                 row.Governorate, row.RecipientName, CsvWriter.Phone(row.RecipientPhone?.Value),
-                Money(row.Subtotal), Money(row.ShippingFee), Money(row.Total), Money(row.AmountToCollect));
+                Money(row.Subtotal), Money(row.Discount), Money(row.ShippingFee), Money(row.Total), Money(row.AmountToCollect),
+                row.CouponCode);
         }
 
         var changes = new Dictionary<string, object>

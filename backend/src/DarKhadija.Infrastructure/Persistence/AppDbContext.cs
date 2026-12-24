@@ -7,6 +7,7 @@ using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Newsletter;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.ValueObjects;
@@ -98,6 +99,12 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<OrderItem> OrderItems => Set<OrderItem>();
 
     public DbSet<OrderHistoryEntry> OrderHistory => Set<OrderHistoryEntry>();
+
+    public DbSet<Coupon> Coupons => Set<Coupon>();
+
+    public DbSet<CouponCode> CouponCodes => Set<CouponCode>();
+
+    public DbSet<CouponCustomer> CouponCustomers => Set<CouponCustomer>();
 
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)

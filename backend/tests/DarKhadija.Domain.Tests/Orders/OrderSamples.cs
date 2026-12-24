@@ -1,6 +1,7 @@
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.Shopping;
 using DarKhadija.Domain.ValueObjects;
@@ -43,17 +44,25 @@ internal static class OrderSamples
         var product = Draft();
         product.SetVariants(
             new Dictionary<int, string>(), new Dictionary<int, string>(), [new VariantRow(null, null, null, stock, true)], 7);
-        return new CartOffer(product.Variants[0], price, shown);
+        return new CartOffer(product.Variants[0], price, shown, new LineProduct(1, 10, null, IsOnSale: false));
     }
 
     public static CartLine Line(int variantId, int quantity) => new(variantId, quantity, 1, Noon);
 
-    public static CheckoutQuote Quote(Governorate? governorate = null) => CheckoutQuote.For(
+    public static CheckoutQuote Quote(Governorate? governorate = null, CouponCheck? coupon = null) => CheckoutQuote.For(
         CartPricing.Price(
             [Line(Dress, 1), Line(Scarf, 2)],
             new Dictionary<int, CartOffer> { [Dress] = Offer(20, 1200), [Scarf] = Offer(20, 99.50m) },
             threshold: 5),
-        governorate ?? Served(), freeShippingThreshold: null).Value;
+        governorate ?? Served(), freeShippingThreshold: null, coupon).Value;
+
+    /// <summary>Two dresses for 600 each in two sizes, so two lines (012).</summary>
+    public static CheckoutQuote TwoDresses(CouponCheck? coupon, decimal fee = 60, Money? freeFrom = null) => CheckoutQuote.For(
+        CartPricing.Price(
+            [Line(Dress, 1), Line(Scarf, 1)],
+            new Dictionary<int, CartOffer> { [Dress] = Offer(20, 600), [Scarf] = Offer(20, 600) },
+            threshold: 5),
+        Served(fee), freeFrom, coupon).Value;
 
     public static IReadOnlyDictionary<int, OrderedProduct> Products { get; } = new Dictionary<int, OrderedProduct>
     {
@@ -66,14 +75,14 @@ internal static class OrderSamples
     public static DeliveryDetails ToHerself() =>
         DeliveryDetails.Create("منى أحمد", "01012345678", Mona(), Address(), Giza).Value;
 
-    public static Order Placed(DeliveryDetails? delivery = null, string? note = null) => Order.Place(
+    public static Order Placed(DeliveryDetails? delivery = null, string? note = null, CheckoutQuote? quote = null) => Order.Place(
         new OrderRequest("DK-261223-0042", Guid.Parse("7f1c1a52-0a4e-4b43-9a35-3f7f0f2f8f11"), note, Language.Ar),
-        Mona(), delivery ?? ToHerself(), Quote(), Products, Noon).Value;
+        Mona(), delivery ?? ToHerself(), quote ?? Quote(), Products, Noon).Value;
 
     /// <summary>An order that got there step by step, one hour each.</summary>
-    public static Order In(OrderStatus status)
+    public static Order In(OrderStatus status, CheckoutQuote? quote = null)
     {
-        var order = Placed();
+        var order = Placed(quote: quote);
         OrderStatus[] steps = status is OrderStatus.Cancelled
             ? [OrderStatus.Cancelled]
             : [.. new[] { OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Shipped, OrderStatus.Delivered }

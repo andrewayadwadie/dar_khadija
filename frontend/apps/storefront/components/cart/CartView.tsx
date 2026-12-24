@@ -7,6 +7,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import type { CartLine, CartProblem } from "@/lib/shop/shopStore";
 import { useCart } from "@/lib/shop/useCart";
 import { MAX_PER_LINE } from "@/lib/variants";
+import { CouponField } from "../coupon/CouponField";
 import { EmptyState } from "../EmptyState";
 import { CartLineRow } from "./CartLineRow";
 import { CartSkeleton } from "./CartSkeleton";
@@ -134,10 +135,27 @@ export function CartView({ locale, layout, open = true, action }: CartViewProps)
           className={
             page
               ? "lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]"
-              : "sticky bottom-0 z-2 -mx-5 bg-surface-raised px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]"
+              : cx(
+                  "sticky bottom-0 z-2 -mx-5 bg-surface-raised px-5 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))]",
+                  // On a small phone the totals would cover the lines, soonest with a code in them: there they scroll along.
+                  "[@media(max-height:30rem)]:static [@media(max-height:45rem)]:has-data-code:static",
+                )
           }
         >
-          <CartTotals cart={cart} busy={bag.settling} locale={locale}>
+          <CartTotals
+            cart={cart}
+            busy={bag.settling}
+            locale={locale}
+            promo={
+              <CouponField
+                coupon={cart.coupon}
+                busy={bag.settling}
+                onApply={bag.applyCoupon}
+                onRemove={bag.removeCoupon}
+                locale={locale}
+              />
+            }
+          >
             {cart.lines.some(({ available }) => available) ? (
               // Not while a change is on its way: the checkout would still show the old bag.
               <Button

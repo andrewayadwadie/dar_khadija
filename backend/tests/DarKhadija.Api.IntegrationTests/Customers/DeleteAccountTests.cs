@@ -87,6 +87,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         var her = ShopperId.Customer(id);
         var saved = await scope.ServiceProvider.GetRequiredService<ICartStore>()
             .SaveAsync(her, new CartLine(variant, 1, 100, _api.Clock.UtcNow), 0, Token);
+        await scope.ServiceProvider.GetRequiredService<ICartStore>().SaveCouponAsync(her, "EID20", Token);
         await scope.ServiceProvider.GetRequiredService<IFavoritesStore>().SaveAsync(her, [product], _api.Clock.UtcNow, Token);
 
         Assert.NotEqual(CartSaveOutcome.Saved, saved.Outcome);

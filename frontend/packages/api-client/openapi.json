@@ -252,7 +252,7 @@
           "Storefront"
         ],
         "summary": "The bag at current prices and stock, newest line first",
-        "description": "Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise. warnings say what changed since she was last shown the line, with the earlier price or quantity; reading never ends them, POST /cart/seen does.",
+        "description": "Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise. warnings say what changed since she was last shown the line, with the earlier price or quantity; reading never ends them, POST /cart/seen does. coupon is the code she applied, judged at this moment: APPLIED, or WAITING with the problem and without a discount, until it fits again or she takes it off.",
         "operationId": "getCart",
         "parameters": [
           {
@@ -532,6 +532,147 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/cart/coupon": {
+      "post": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Puts a coupon code in the bag when it gives something now, and answers with the bag",
+        "description": "It replaces an older code. Otherwise 409 with the reason, and the bag stays as it was: CART_EMPTY, whatever the code, COUPON_INVALID, COUPON_NOT_STARTED, COUPON_EXPIRED, COUPON_USED_UP, COUPON_NOT_APPLICABLE, COUPON_MIN_SUBTOTAL and COUPON_MIN_ITEMS with the remaining pounds or pieces, COUPON_DELIVERY_FREE, COUPON_NOT_FOR_YOU, COUPON_FIRST_ORDER_ONLY and COUPON_CUSTOMER_LIMIT. 429 RATE_LIMITED after 10 answers COUPON_INVALID in 10 minutes. For a guest the rules about the customer wait until she signs in, and checkedAtCheckout says so.",
+        "operationId": "applyCoupon",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyCouponBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Takes the coupon code out of the bag and answers with the bag; without one it is fine too",
+        "operationId": "removeCoupon",
+        "parameters": [
+          {
+            "name": "lang",
+            "in": "query",
+            "description": "ar or en. Without it, Accept-Language decides.",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CartView"
                 }
               }
             }
@@ -5034,6 +5175,213 @@
         }
       }
     },
+    "/api/v1/admin/coupons": {
+      "get": {
+        "tags": [
+          "Coupons"
+        ],
+        "summary": "Coupons newest first, by name, code and status; archived ones only when asked for",
+        "operationId": "listCoupons",
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "status",
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CouponStatus"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedListOfCouponRow"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Coupons"
+        ],
+        "summary": "Adds a coupon with one code (400 with the fields, 409 COUPON_CODE_TAKEN)",
+        "operationId": "createCoupon",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateCoupon"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/coupons/new-code": {
+      "get": {
+        "tags": [
+          "Coupons"
+        ],
+        "summary": "A readable code that no coupon has yet; it is not reserved",
+        "operationId": "newCouponCode",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FreeCouponCode"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/coupons/{id}": {
+      "get": {
+        "tags": [
+          "Coupons"
+        ],
+        "summary": "One coupon with its status now, and the names of what it was limited to",
+        "operationId": "getCoupon",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/home-sections": {
       "get": {
         "tags": [
@@ -8338,6 +8686,34 @@
           }
         }
       },
+      "AdminOrderCoupon": {
+        "required": [
+          "id",
+          "code",
+          "type",
+          "value"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CouponType"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "AdminOrderCustomer": {
         "required": [
           "name",
@@ -8529,7 +8905,8 @@
           "quantity",
           "lineTotal",
           "returnedAt",
-          "restocked"
+          "restocked",
+          "discount"
         ],
         "type": "object",
         "properties": {
@@ -8595,6 +8972,10 @@
           },
           "restocked": {
             "type": "boolean"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -8682,7 +9063,10 @@
           "customerNote",
           "adminNote",
           "erasedAt",
-          "history"
+          "history",
+          "discount",
+          "shippingDiscount",
+          "coupon"
         ],
         "type": "object",
         "properties": {
@@ -8784,6 +9168,24 @@
             "items": {
               "$ref": "#/components/schemas/AdminOrderEvent"
             }
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingDiscount": {
+            "type": "number",
+            "format": "double"
+          },
+          "coupon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdminOrderCoupon"
+              }
+            ]
           }
         }
       },
@@ -8965,6 +9367,20 @@
             "format": "date-time"
           },
           "savedBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "ApplyCouponBody": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
             "type": [
               "null",
               "string"
@@ -9330,6 +9746,83 @@
           }
         }
       },
+      "CartCouponStatus": {
+        "enum": [
+          "APPLIED",
+          "WAITING"
+        ]
+      },
+      "CartCouponView": {
+        "required": [
+          "code",
+          "title",
+          "description",
+          "type",
+          "value",
+          "status",
+          "problem",
+          "remaining",
+          "checkedAtCheckout"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CouponType"
+              }
+            ]
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CartCouponStatus"
+          },
+          "problem": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CouponProblem"
+              }
+            ]
+          },
+          "remaining": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "checkedAtCheckout": {
+            "type": "boolean"
+          }
+        }
+      },
       "CartLineView": {
         "required": [
           "variantId",
@@ -9450,7 +9943,9 @@
         "required": [
           "lines",
           "itemsCount",
-          "subtotal"
+          "subtotal",
+          "discount",
+          "discountedSubtotal"
         ],
         "type": "object",
         "properties": {
@@ -9465,6 +9960,14 @@
             "format": "int32"
           },
           "subtotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "discountedSubtotal": {
             "type": "number",
             "format": "double"
           },
@@ -9485,6 +9988,16 @@
               },
               {
                 "$ref": "#/components/schemas/FreeShippingProgress"
+              }
+            ]
+          },
+          "coupon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CartCouponView"
               }
             ]
           }
@@ -10005,8 +10518,7 @@
       "CheckoutBlock": {
         "enum": [
           "TOO_MANY_OPEN_ORDERS",
-          "COD_LIMIT_EXCEEDED",
-          null
+          "COD_LIMIT_EXCEEDED"
         ]
       },
       "CheckoutShipping": {
@@ -10040,11 +10552,13 @@
           "leftOut",
           "itemsCount",
           "subtotal",
+          "discount",
           "shipping",
           "total",
           "freeShipping",
           "blockedBy",
-          "maxTotal"
+          "maxTotal",
+          "coupon"
         ],
         "type": "object",
         "properties": {
@@ -10065,6 +10579,10 @@
             "format": "int32"
           },
           "subtotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
             "type": "number",
             "format": "double"
           },
@@ -10111,6 +10629,84 @@
               "number"
             ],
             "format": "double"
+          },
+          "coupon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/CartCouponView"
+              }
+            ]
+          }
+        }
+      },
+      "ChosenCategory": {
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "parentNameAr",
+          "parentNameEn",
+          "isDeleted"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "parentNameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "parentNameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDeleted": {
+            "type": "boolean"
+          }
+        }
+      },
+      "ChosenProduct": {
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "isDeleted"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDeleted": {
+            "type": "boolean"
           }
         }
       },
@@ -10264,6 +10860,320 @@
           }
         }
       },
+      "CouponProblem": {
+        "enum": [
+          "COUPON_INVALID",
+          "COUPON_NOT_STARTED",
+          "COUPON_EXPIRED",
+          "COUPON_USED_UP",
+          "COUPON_NOT_APPLICABLE",
+          "COUPON_MIN_SUBTOTAL",
+          "COUPON_MIN_ITEMS",
+          "COUPON_DELIVERY_FREE",
+          "COUPON_NOT_FOR_YOU",
+          "COUPON_FIRST_ORDER_ONLY",
+          "COUPON_CUSTOMER_LIMIT"
+        ]
+      },
+      "CouponRow": {
+        "required": [
+          "id",
+          "name",
+          "code",
+          "codePrefix",
+          "codesCount",
+          "type",
+          "value",
+          "maxDiscount",
+          "status",
+          "isActive",
+          "startsAt",
+          "endsAt",
+          "uses",
+          "usageLimit",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "codePrefix": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "codesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "type": {
+            "$ref": "#/components/schemas/CouponType"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "maxDiscount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CouponStatus"
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "usageLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "CouponScope": {
+        "enum": [
+          "All",
+          "Categories",
+          "Products"
+        ]
+      },
+      "CouponStatus": {
+        "enum": [
+          "Active",
+          "Scheduled",
+          "Expired",
+          "Exhausted",
+          "Disabled",
+          "Archived"
+        ]
+      },
+      "CouponType": {
+        "enum": [
+          "Percentage",
+          "FixedAmount",
+          "FreeShipping"
+        ]
+      },
+      "CouponView": {
+        "required": [
+          "id",
+          "name",
+          "code",
+          "codePrefix",
+          "codesCount",
+          "titleAr",
+          "titleEn",
+          "descriptionAr",
+          "descriptionEn",
+          "type",
+          "value",
+          "maxDiscount",
+          "minSubtotal",
+          "minItems",
+          "startsAt",
+          "endsAt",
+          "usageLimit",
+          "perCustomerLimit",
+          "firstOrderOnly",
+          "excludeSaleItems",
+          "scope",
+          "categories",
+          "products",
+          "excludedProducts",
+          "isActive",
+          "status",
+          "uses",
+          "isUsed",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "codePrefix": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "codesCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "$ref": "#/components/schemas/CouponType"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "maxDiscount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "minSubtotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "minItems": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "usageLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "perCustomerLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "firstOrderOnly": {
+            "type": "boolean"
+          },
+          "excludeSaleItems": {
+            "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/CouponScope"
+          },
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChosenCategory"
+            }
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChosenProduct"
+            }
+          },
+          "excludedProducts": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ChosenProduct"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/CouponStatus"
+          },
+          "uses": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isUsed": {
+            "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
       "CreateAdmin": {
         "required": [
           "email",
@@ -10284,6 +11194,152 @@
           },
           "temporaryPassword": {
             "type": "string"
+          }
+        }
+      },
+      "CreateCoupon": {
+        "required": [
+          "code",
+          "name",
+          "type",
+          "startsAt",
+          "scope"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "name": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "titleEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "descriptionEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "type": {
+            "$ref": "#/components/schemas/CouponType"
+          },
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "maxDiscount": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "minSubtotal": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "minItems": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "endsAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "usageLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "perCustomerLimit": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "firstOrderOnly": {
+            "type": "boolean"
+          },
+          "excludeSaleItems": {
+            "type": "boolean"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/CouponScope"
+          },
+          "categoryIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "productIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "excludedProductIds": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          "isActive": {
+            "type": "boolean"
           }
         }
       },
@@ -10549,6 +11605,17 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "FreeCouponCode": {
+        "required": [
+          "code"
+        ],
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string"
           }
         }
       },
@@ -11535,7 +12602,8 @@
           "unitPrice",
           "quantity",
           "lineTotal",
-          "returned"
+          "returned",
+          "discount"
         ],
         "type": "object",
         "properties": {
@@ -11578,6 +12646,10 @@
           },
           "returned": {
             "type": "boolean"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -11648,7 +12720,10 @@
           "amountToCollect",
           "note",
           "timeline",
-          "canCancel"
+          "canCancel",
+          "discount",
+          "couponCode",
+          "freeShippingByCoupon"
         ],
         "type": "object",
         "properties": {
@@ -11704,6 +12779,19 @@
             }
           },
           "canCancel": {
+            "type": "boolean"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "couponCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "freeShippingByCoupon": {
             "type": "boolean"
           }
         }
@@ -12008,6 +13096,35 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AuditEntry"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PagedListOfCouponRow": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CouponRow"
             }
           },
           "page": {
@@ -12469,7 +13586,10 @@
           "subtotal",
           "shippingFee",
           "total",
-          "amountToCollect"
+          "amountToCollect",
+          "discount",
+          "shippingDiscount",
+          "coupon"
         ],
         "type": "object",
         "properties": {
@@ -12517,6 +13637,24 @@
           "amountToCollect": {
             "type": "number",
             "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "shippingDiscount": {
+            "type": "number",
+            "format": "double"
+          },
+          "coupon": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdminOrderCoupon"
+              }
+            ]
           }
         }
       },
@@ -12632,7 +13770,8 @@
           "quantity",
           "unitPrice",
           "lineTotal",
-          "returnedAt"
+          "returnedAt",
+          "discount"
         ],
         "type": "object",
         "properties": {
@@ -12676,6 +13815,10 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -12764,6 +13907,13 @@
               "integer"
             ],
             "format": "int32"
+          },
+          "remaining": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
           }
         }
       },
@@ -15077,6 +16227,7 @@
       "SeenQuote": {
         "required": [
           "lines",
+          "discount",
           "shippingFee",
           "total"
         ],
@@ -15088,6 +16239,10 @@
               "$ref": "#/components/schemas/SeenLine"
             }
           },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
           "shippingFee": {
             "type": "number",
             "format": "double"
@@ -15095,6 +16250,12 @@
           "total": {
             "type": "number",
             "format": "double"
+          },
+          "couponCode": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -15399,8 +16560,7 @@
           "Clothing",
           "Shoes",
           "Bags",
-          "OneSize",
-          null
+          "OneSize"
         ]
       },
       "SizeGuideBody": {
@@ -16458,6 +17618,9 @@
     },
     {
       "name": "Checkout"
+    },
+    {
+      "name": "Coupons"
     },
     {
       "name": "Customer account"

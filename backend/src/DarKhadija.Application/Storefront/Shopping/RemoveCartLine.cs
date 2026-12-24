@@ -13,7 +13,7 @@ internal sealed class RemoveCartLineValidator : AbstractValidator<RemoveCartLine
     public RemoveCartLineValidator() => RuleFor(command => command.VariantId).GreaterThan(0);
 }
 
-internal sealed class RemoveCartLineHandler(IAppDbContext db, ICartStore carts, IShopper shopper)
+internal sealed class RemoveCartLineHandler(IAppDbContext db, ICartStore carts, IShopper shopper, IClock clock)
     : ICommandHandler<RemoveCartLine, CartView>
 {
     public async Task<Result<CartView>> HandleAsync(RemoveCartLine command, CancellationToken cancellationToken)
@@ -25,6 +25,6 @@ internal sealed class RemoveCartLineHandler(IAppDbContext db, ICartStore carts, 
 
         await carts.RemoveAsync(guest, [command.VariantId], cancellationToken);
         shopper.Keep(guest);
-        return await CartView.ReadAsync(db, carts, guest, command.Language, cancellationToken);
+        return await CartView.ReadAsync(db, carts, guest, command.Language, clock.UtcNow, cancellationToken);
     }
 }

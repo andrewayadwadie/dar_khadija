@@ -90,6 +90,7 @@ internal static class ApiErrors
             ProductCount = error?.ProductCount,
             RetryAfterSeconds = seconds,
             AttemptsLeft = error?.AttemptsLeft,
+            Remaining = error?.Remaining,
         };
 
         context.Response.Headers.CacheControl = "no-store";

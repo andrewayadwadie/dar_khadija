@@ -15,7 +15,11 @@ import {
 } from "@/lib/auth/useAddresses";
 import { type Quote, seenQuote } from "@/lib/checkout/seenQuote";
 import { usePlaceOrder, useQuote } from "@/lib/checkout/useCheckout";
+import { useBagClosed } from "@/lib/shop/bagClosed";
+import { useBag } from "@/lib/shop/ShopProvider";
 import { CartSkeleton } from "../cart/CartSkeleton";
+import { CouponField } from "../coupon/CouponField";
+import { isAboutCoupon, useCouponText } from "../coupon/useCouponText";
 import { EmptyState } from "../EmptyState";
 import { isRefusal, useRefusalText } from "../login/useRefusalText";
 import { type AddressInput, AddressStep, type Chosen } from "./AddressStep";
@@ -36,6 +40,7 @@ export function CheckoutView({ locale, whatsApp }: { locale: Locale; whatsApp?: 
   const t = useTranslations("storefront.checkout");
   const cart = useTranslations("storefront.cart");
   const refusalText = useRefusalText(locale);
+  const couponText = useCouponText(locale);
 
   const list = useAddresses(locale);
   const governorates = useGovernorates(locale);
@@ -71,6 +76,10 @@ export function CheckoutView({ locale, whatsApp }: { locale: Locale; whatsApp?: 
   )
     setRefused([...refused, governorateId]);
 
+  const bag = useBag();
+  /** Her code is being put in the bag or taken out, and then the quote is read again. */
+  const [isCouponChanging, setCouponChanging] = useState(false);
+
   const order = usePlaceOrder();
   /** One for the whole visit: however often it is sent, there is one order. */
   const [idempotencyKey] = useState(() => crypto.randomUUID());
@@ -105,10 +114,15 @@ export function CheckoutView({ locale, whatsApp }: { locale: Locale; whatsApp?: 
     setNotice({ text });
   }
 
-  function choose(next: Chosen) {
-    setChoice(next);
+  /** Something else is ordered now, so what was said about the last try is over. */
+  function startOver() {
     setNotice({});
     setBefore(undefined);
+  }
+
+  function choose(next: Chosen) {
+    setChoice(next);
+    startOver();
   }
 
   /** The address form is done: the address is chosen, and the delivery to it is worked out. */
@@ -152,6 +166,38 @@ export function CheckoutView({ locale, whatsApp }: { locale: Locale; whatsApp?: 
     }
   }
 
+  /** After a change of the bag that she made herself, so there is nothing to explain. */
+  async function readNewBag() {
+    startOver();
+    const { isError } = await quote.refetch();
+    if (isError) tell(t("failed"));
+  }
+  useBagClosed(() => {
+    // While an order is on its way, its answer decides what the page shows.
+    if (isKnown && !isSending.current) void readNewBag();
+  });
+
+  /** Undefined once the code is in the bag, otherwise why it is not. */
+  async function applyCoupon(code: string) {
+    setCouponChanging(true);
+    const change = await bag.applyCoupon(code, locale);
+    // Another tab emptied the bag, or she ordered it.
+    if ("cart" in change || change.problem === "CART_EMPTY") await readNewBag();
+    setCouponChanging(false);
+    return "cart" in change ? undefined : change;
+  }
+
+  /** True once the code is gone. */
+  async function removeCoupon() {
+    if (isSending.current) return false;
+    setCouponChanging(true);
+    const { problem } = await bag.removeCoupon(locale);
+    if (problem) tell(cart("changeFailed"));
+    else await readNewBag();
+    setCouponChanging(false);
+    return !problem;
+  }
+
   /** Reads again what she would order now. The text is left out when the page then shows the reason itself. */
   async function readAgain(text: string) {
     const { data, isError } = await quote.refetch();
@@ -160,14 +206,21 @@ export function CheckoutView({ locale, whatsApp }: { locale: Locale; whatsApp?: 
   }
 
   async function explain(refusal: unknown) {
-    const { code, status, errors: fields } = refusal instanceof ApiError ? refusal : {};
+    const { code, status, errors: fields, remaining } = refusal instanceof ApiError ? refusal : {};
     // She is already on her way to the sign-in.
     if (status === 401) return;
+    if (isAboutCoupon(code)) {
+      setBefore(quote.data);
+      return readAgain(
+        t("notice.couponGone", { reason: couponText({ problem: code, remaining }) }),
+      );
+    }
 
     switch (code) {
       case "PRICE_CHANGED":
       case "BAG_CHANGED":
       case "OUT_OF_STOCK":
+      case "COUPON_CHANGED":
         setBefore(quote.data);
         return readAgain(t(changes[code]));
       case "CART_EMPTY":
@@ -240,7 +293,11 @@ export function CheckoutView({ locale, whatsApp }: { locale: Locale; whatsApp?: 
     );
   }
 
-  const { lines, leftOut, blockedBy } = quote.data;
+  const { lines, leftOut, blockedBy, coupon } = quote.data;
+  /** The amounts are of the bag before her last change. */
+  const isCounting = quote.isFetching || isCouponChanging;
+  // After a success until the confirmation is there: nothing must look ready again.
+  const isOrdering = order.isPending || order.isSuccess;
   let content;
   if (lines.length === 0) {
     content = (
@@ -336,12 +393,25 @@ export function CheckoutView({ locale, whatsApp }: { locale: Locale; whatsApp?: 
             maxLength={NOTE_LENGTH}
           />
         </CheckoutSection>
-        <CheckoutTotals quote={quote.data} before={before} busy={quote.isFetching} locale={locale}>
+        <CheckoutTotals
+          quote={quote.data}
+          before={before}
+          promo={
+            <CouponField
+              coupon={coupon}
+              busy={isCounting || isOrdering}
+              onApply={applyCoupon}
+              onRemove={removeCoupon}
+              locale={locale}
+            />
+          }
+          busy={isCounting}
+          locale={locale}
+        >
           <PlaceOrder
             quote={quote.data}
             notice={notice.text}
-            // After a success until the confirmation is there: it must not look ready again.
-            busy={order.isPending || order.isSuccess || quote.isFetching}
+            busy={isCounting || isOrdering}
             onPlace={confirm}
             whatsApp={whatsApp}
             locale={locale}
@@ -363,6 +433,7 @@ const changes = {
   PRICE_CHANGED: "notice.priceChanged",
   BAG_CHANGED: "notice.bagChanged",
   OUT_OF_STOCK: "notice.outOfStock",
+  COUPON_CHANGED: "notice.couponChanged",
 } as const;
 
 /** As tall as the page of a customer with one address and two pieces. */

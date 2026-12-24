@@ -23,7 +23,7 @@ internal sealed class UpdateCartLineValidator : AbstractValidator<UpdateCartLine
     }
 }
 
-internal sealed class UpdateCartLineHandler(IAppDbContext db, ICartStore carts, IShopper shopper)
+internal sealed class UpdateCartLineHandler(IAppDbContext db, ICartStore carts, IShopper shopper, IClock clock)
     : ICommandHandler<UpdateCartLine, CartView>
 {
     private const int Attempts = 3;
@@ -62,7 +62,7 @@ internal sealed class UpdateCartLineHandler(IAppDbContext db, ICartStore carts, 
             if (save.Outcome == CartSaveOutcome.Saved)
             {
                 shopper.Keep(guest);
-                return await CartView.ReadAsync(db, carts, guest, command.Language, cancellationToken);
+                return await CartView.ReadAsync(db, carts, guest, command.Language, clock.UtcNow, cancellationToken);
             }
 
             // Another tab changed it first. The last one wins, unless that tab removed the line.

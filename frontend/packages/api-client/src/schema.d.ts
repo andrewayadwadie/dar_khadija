@@ -112,7 +112,7 @@ export interface paths {
         };
         /**
          * The bag at current prices and stock, newest line first
-         * @description Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise. warnings say what changed since she was last shown the line, with the earlier price or quantity; reading never ends them, POST /cart/seen does.
+         * @description Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise. warnings say what changed since she was last shown the line, with the earlier price or quantity; reading never ends them, POST /cart/seen does. coupon is the code she applied, judged at this moment: APPLIED, or WAITING with the problem and without a discount, until it fits again or she takes it off.
          */
         get: operations["getCart"];
         put?: never;
@@ -162,6 +162,27 @@ export interface paths {
          * @description 404 CART_LINE_NOT_FOUND when the bag has no such line and PRODUCT_NOT_FOUND when its product is hidden now; 409 OUT_OF_STOCK, with no stock count, or CART_LIMIT_QUANTITY over 10 pieces. A refusal leaves the line as it was. A change ends the line's own warnings, except that of a price she was not shown.
          */
         patch: operations["updateCartLine"];
+        trace?: never;
+    };
+    "/api/v1/cart/coupon": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Puts a coupon code in the bag when it gives something now, and answers with the bag
+         * @description It replaces an older code. Otherwise 409 with the reason, and the bag stays as it was: CART_EMPTY, whatever the code, COUPON_INVALID, COUPON_NOT_STARTED, COUPON_EXPIRED, COUPON_USED_UP, COUPON_NOT_APPLICABLE, COUPON_MIN_SUBTOTAL and COUPON_MIN_ITEMS with the remaining pounds or pieces, COUPON_DELIVERY_FREE, COUPON_NOT_FOR_YOU, COUPON_FIRST_ORDER_ONLY and COUPON_CUSTOMER_LIMIT. 429 RATE_LIMITED after 10 answers COUPON_INVALID in 10 minutes. For a guest the rules about the customer wait until she signs in, and checkedAtCheckout says so.
+         */
+        post: operations["applyCoupon"];
+        /** Takes the coupon code out of the bag and answers with the bag; without one it is fine too */
+        delete: operations["removeCoupon"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/cart/seen": {
@@ -1259,6 +1280,58 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Coupons newest first, by name, code and status; archived ones only when asked for */
+        get: operations["listCoupons"];
+        put?: never;
+        /** Adds a coupon with one code (400 with the fields, 409 COUPON_CODE_TAKEN) */
+        post: operations["createCoupon"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/coupons/new-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A readable code that no coupon has yet; it is not reserved */
+        get: operations["newCouponCode"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/coupons/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One coupon with its status now, and the names of what it was limited to */
+        get: operations["getCoupon"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/home-sections": {
         parameters: {
             query?: never;
@@ -2161,6 +2234,14 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        AdminOrderCoupon: {
+            /** Format: int32 */
+            id: number;
+            code: string;
+            type: components["schemas"]["CouponType"];
+            /** Format: double */
+            value: null | number;
+        };
         AdminOrderCustomer: {
             name: null | string;
             phone: null | string;
@@ -2216,6 +2297,8 @@ export interface components {
             /** Format: date-time */
             returnedAt: null | string;
             restocked: boolean;
+            /** Format: double */
+            discount: number;
         };
         AdminOrderRow: {
             /** Format: int32 */
@@ -2261,6 +2344,11 @@ export interface components {
             /** Format: date-time */
             erasedAt: null | string;
             history: components["schemas"]["AdminOrderEvent"][];
+            /** Format: double */
+            discount: number;
+            /** Format: double */
+            shippingDiscount: number;
+            coupon: null | components["schemas"]["AdminOrderCoupon"];
         };
         AdminProfile: {
             /** Format: int32 */
@@ -2303,6 +2391,9 @@ export interface components {
             /** Format: date-time */
             savedAt: null | string;
             savedBy: null | string;
+        };
+        ApplyCouponBody: {
+            code: null | string;
         };
         /** @enum {unknown} */
         AuditCategory: "Change" | "Security" | "SignIn";
@@ -2390,6 +2481,21 @@ export interface components {
             lqip: string;
             alt: null | string;
         };
+        /** @enum {unknown} */
+        CartCouponStatus: "APPLIED" | "WAITING";
+        CartCouponView: {
+            code: string;
+            title: null | string;
+            description: null | string;
+            type: null | components["schemas"]["CouponType"];
+            /** Format: double */
+            value: null | number;
+            status: components["schemas"]["CartCouponStatus"];
+            problem: null | components["schemas"]["CouponProblem"];
+            /** Format: double */
+            remaining: null | number;
+            checkedAtCheckout: boolean;
+        };
         CartLineView: {
             /** Format: int32 */
             variantId: number;
@@ -2426,8 +2532,13 @@ export interface components {
             itemsCount: number;
             /** Format: double */
             subtotal: number;
+            /** Format: double */
+            discount: number;
+            /** Format: double */
+            discountedSubtotal: number;
             shipping?: null | components["schemas"]["CartShippingView"];
             freeShipping?: null | components["schemas"]["FreeShippingProgress"];
+            coupon?: null | components["schemas"]["CartCouponView"];
         };
         /** @enum {unknown} */
         CartWarning: "PRICE_CHANGED" | "QUANTITY_REDUCED" | "OUT_OF_STOCK" | "UNAVAILABLE";
@@ -2546,7 +2657,7 @@ export interface components {
             newPassword: string;
         };
         /** @enum {unknown} */
-        CheckoutBlock: "TOO_MANY_OPEN_ORDERS" | "COD_LIMIT_EXCEEDED" | null;
+        CheckoutBlock: "TOO_MANY_OPEN_ORDERS" | "COD_LIMIT_EXCEEDED";
         CheckoutShipping: {
             /** Format: double */
             fee: number;
@@ -2563,6 +2674,8 @@ export interface components {
             itemsCount: number;
             /** Format: double */
             subtotal: number;
+            /** Format: double */
+            discount: number;
             shipping: null | components["schemas"]["CheckoutShipping"];
             /** Format: double */
             total: null | number;
@@ -2570,6 +2683,23 @@ export interface components {
             blockedBy: null | components["schemas"]["CheckoutBlock"];
             /** Format: double */
             maxTotal: null | number;
+            coupon: null | components["schemas"]["CartCouponView"];
+        };
+        ChosenCategory: {
+            /** Format: int32 */
+            id: number;
+            nameAr: string;
+            nameEn: string;
+            parentNameAr: null | string;
+            parentNameEn: null | string;
+            isDeleted: boolean;
+        };
+        ChosenProduct: {
+            /** Format: int32 */
+            id: number;
+            nameAr: null | string;
+            nameEn: null | string;
+            isDeleted: boolean;
         };
         CodeSent: {
             challengeId: string;
@@ -2607,11 +2737,118 @@ export interface components {
             seenTotal: number;
             version: string;
         };
+        /** @enum {unknown} */
+        CouponProblem: "COUPON_INVALID" | "COUPON_NOT_STARTED" | "COUPON_EXPIRED" | "COUPON_USED_UP" | "COUPON_NOT_APPLICABLE" | "COUPON_MIN_SUBTOTAL" | "COUPON_MIN_ITEMS" | "COUPON_DELIVERY_FREE" | "COUPON_NOT_FOR_YOU" | "COUPON_FIRST_ORDER_ONLY" | "COUPON_CUSTOMER_LIMIT";
+        CouponRow: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            code: null | string;
+            codePrefix: null | string;
+            /** Format: int32 */
+            codesCount: number;
+            type: components["schemas"]["CouponType"];
+            /** Format: double */
+            value: null | number;
+            /** Format: double */
+            maxDiscount: null | number;
+            status: components["schemas"]["CouponStatus"];
+            isActive: boolean;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: null | string;
+            /** Format: int32 */
+            uses: number;
+            /** Format: int32 */
+            usageLimit: null | number;
+            version: string;
+        };
+        /** @enum {unknown} */
+        CouponScope: "All" | "Categories" | "Products";
+        /** @enum {unknown} */
+        CouponStatus: "Active" | "Scheduled" | "Expired" | "Exhausted" | "Disabled" | "Archived";
+        /** @enum {unknown} */
+        CouponType: "Percentage" | "FixedAmount" | "FreeShipping";
+        CouponView: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            code: null | string;
+            codePrefix: null | string;
+            /** Format: int32 */
+            codesCount: number;
+            titleAr: null | string;
+            titleEn: null | string;
+            descriptionAr: null | string;
+            descriptionEn: null | string;
+            type: components["schemas"]["CouponType"];
+            /** Format: double */
+            value: null | number;
+            /** Format: double */
+            maxDiscount: null | number;
+            /** Format: double */
+            minSubtotal: null | number;
+            /** Format: int32 */
+            minItems: null | number;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt: null | string;
+            /** Format: int32 */
+            usageLimit: null | number;
+            /** Format: int32 */
+            perCustomerLimit: null | number;
+            firstOrderOnly: boolean;
+            excludeSaleItems: boolean;
+            scope: components["schemas"]["CouponScope"];
+            categories: components["schemas"]["ChosenCategory"][];
+            products: components["schemas"]["ChosenProduct"][];
+            excludedProducts: components["schemas"]["ChosenProduct"][];
+            isActive: boolean;
+            status: components["schemas"]["CouponStatus"];
+            /** Format: int32 */
+            uses: number;
+            isUsed: boolean;
+            version: string;
+        };
         CreateAdmin: {
             email: string;
             fullName: string;
             role: components["schemas"]["AdminRole"];
             temporaryPassword: string;
+        };
+        CreateCoupon: {
+            code: null | string;
+            name: null | string;
+            titleAr?: null | string;
+            titleEn?: null | string;
+            descriptionAr?: null | string;
+            descriptionEn?: null | string;
+            type: components["schemas"]["CouponType"];
+            /** Format: double */
+            value?: null | number;
+            /** Format: double */
+            maxDiscount?: null | number;
+            /** Format: double */
+            minSubtotal?: null | number;
+            /** Format: int32 */
+            minItems?: null | number;
+            /** Format: date-time */
+            startsAt: string;
+            /** Format: date-time */
+            endsAt?: null | string;
+            /** Format: int32 */
+            usageLimit?: null | number;
+            /** Format: int32 */
+            perCustomerLimit?: null | number;
+            firstOrderOnly?: boolean;
+            excludeSaleItems?: boolean;
+            scope: components["schemas"]["CouponScope"];
+            categoryIds?: null | number[];
+            productIds?: null | number[];
+            excludedProductIds?: null | number[];
+            isActive?: boolean;
         };
         CustomerProfile: {
             fullName: string;
@@ -2683,6 +2920,9 @@ export interface components {
             code: string;
             /** Format: int32 */
             count: number;
+        };
+        FreeCouponCode: {
+            code: string;
         };
         FreeShippingProgress: {
             /** Format: double */
@@ -2912,6 +3152,8 @@ export interface components {
             /** Format: double */
             lineTotal: number;
             returned: boolean;
+            /** Format: double */
+            discount: number;
         };
         MyOrderListItem: {
             orderNumber: string;
@@ -2949,6 +3191,10 @@ export interface components {
             note: null | string;
             timeline: components["schemas"]["MyOrderStep"][];
             canCancel: boolean;
+            /** Format: double */
+            discount: number;
+            couponCode: null | string;
+            freeShippingByCoupon: boolean;
         };
         NewRecoveryCodes: {
             recoveryCodes: string[];
@@ -3028,6 +3274,15 @@ export interface components {
         };
         PagedListOfAuditEntry: {
             items: components["schemas"]["AuditEntry"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
+        PagedListOfCouponRow: {
+            items: components["schemas"]["CouponRow"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -3162,6 +3417,11 @@ export interface components {
             total: number;
             /** Format: double */
             amountToCollect: number;
+            /** Format: double */
+            discount: number;
+            /** Format: double */
+            shippingDiscount: number;
+            coupon: null | components["schemas"]["AdminOrderCoupon"];
         };
         PrintCustomer: {
             name: null | string;
@@ -3195,6 +3455,8 @@ export interface components {
             lineTotal: number;
             /** Format: date-time */
             returnedAt: null | string;
+            /** Format: double */
+            discount: number;
         };
         Problem: {
             type?: string;
@@ -3217,6 +3479,8 @@ export interface components {
             retryAfterSeconds?: null | number;
             /** Format: int32 */
             attemptsLeft?: null | number;
+            /** Format: double */
+            remaining?: null | number;
         };
         ProblemDetails: {
             type?: null | string;
@@ -3745,9 +4009,12 @@ export interface components {
         SeenQuote: {
             lines: components["schemas"]["SeenLine"][];
             /** Format: double */
+            discount: number;
+            /** Format: double */
             shippingFee: number;
             /** Format: double */
             total: number;
+            couponCode?: null | string;
         };
         SendCode: {
             phone: string;
@@ -3816,7 +4083,7 @@ export interface components {
         /** @enum {unknown} */
         SignInStep: "SignedIn" | "TwoFactorCode" | "NewPassword" | "TwoFactorSetup";
         /** @enum {unknown} */
-        SizeGroup: "Clothing" | "Shoes" | "Bags" | "OneSize" | null;
+        SizeGroup: "Clothing" | "Shoes" | "Bags" | "OneSize";
         SizeGuideBody: {
             /** Format: int32 */
             categoryId: null | number;
@@ -4494,6 +4761,119 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    applyCoupon: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplyCouponBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    removeCoupon: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CartView"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Error */
@@ -7788,6 +8168,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PageDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listCoupons: {
+        parameters: {
+            query?: {
+                q?: string;
+                status?: components["schemas"]["CouponStatus"];
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfCouponRow"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    createCoupon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateCoupon"];
+            };
+        };
+        responses: {
+            /** @description Created */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    newCouponCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FreeCouponCode"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCoupon: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Error */

@@ -169,7 +169,7 @@ internal sealed record Buyer(Shopper Shopper, int AddressId)
     public static Task<Answer> QuoteAsync(Shopper shopper, int? governorateId = null, string lang = "en") =>
         shopper.SendAsync(HttpMethod.Get, $"/checkout?lang={lang}" + (governorateId is { } id ? $"&governorateId={id}" : ""));
 
-    /// <summary>What the checkout page sends back of the quote it showed.</summary>
+    /// <summary>What the checkout page sends back of the quote it showed. It names the coupon only when that was applied.</summary>
     public static object Seen(Answer quote)
     {
         var shown = quote.Ok().Json;
@@ -181,6 +181,9 @@ internal sealed record Buyer(Shopper Shopper, int AddressId)
                 quantity = line.GetProperty("quantity").GetInt32(),
                 unitPrice = line.GetProperty("unitPrice").GetDecimal(),
             }).ToArray(),
+            discount = shown.GetProperty("discount").GetDecimal(),
+            couponCode = shown.GetProperty("coupon") is { ValueKind: JsonValueKind.Object } coupon
+                && coupon.GetProperty("status").GetString() is "APPLIED" ? coupon.GetProperty("code").GetString() : null,
             shippingFee = shown.GetProperty("shipping") is { ValueKind: JsonValueKind.Object } shipping
                 ? shipping.GetProperty("fee").GetDecimal()
                 : 0,

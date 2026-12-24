@@ -12,11 +12,20 @@ namespace DarKhadija.Infrastructure.Shopping;
 /// </summary>
 internal sealed class SqlCartStore(AppDbContext db, ICustomerLocks locks, IClock clock) : ICartStore
 {
-    public async Task<IReadOnlyList<CartLine>> ReadAsync(ShopperId shopper, CancellationToken cancellationToken) =>
-        await ItemsOf(IdOf(shopper))
-            .OrderByDescending(item => item.AddedAt).ThenByDescending(item => item.VariantId)
-            .Select(item => new CartLine(item.VariantId, item.Quantity, item.PriceSeen, item.AddedAt))
-            .ToListAsync(cancellationToken);
+    public async Task<StoredCart> ReadAsync(ShopperId shopper, CancellationToken cancellationToken)
+    {
+        var customerId = IdOf(shopper);
+        var rows = await (
+            from cart in db.Set<Cart>().AsNoTracking()
+            where cart.CustomerId == customerId
+            from item in db.Set<CartItem>().Where(item => item.CartId == cart.Id).DefaultIfEmpty()
+            select new { cart.CouponCode, Item = item }
+        ).ToListAsync(cancellationToken);
+        return new StoredCart(
+            [.. rows.Select(row => row.Item).OfType<CartItem>().Select(item => item.ToLine())
+                .OrderByDescending(line => line.AddedAt).ThenByDescending(line => line.VariantId)],
+            rows.FirstOrDefault()?.CouponCode);
+    }
 
     public async Task<CartLine?> FindAsync(ShopperId shopper, int variantId, CancellationToken cancellationToken) =>
         await ItemsOf(IdOf(shopper))
@@ -78,6 +87,18 @@ internal sealed class SqlCartStore(AppDbContext db, ICustomerLocks locks, IClock
                     .ExecuteUpdateAsync(set => set.SetProperty(cart => cart.UpdatedAt, clock.UtcNow), token);
             }
 
+            return new Unit();
+        }, cancellationToken);
+    }
+
+    public async Task SaveCouponAsync(ShopperId shopper, string? code, CancellationToken cancellationToken)
+    {
+        var customerId = IdOf(shopper);
+        await db.ExecuteInTransactionAsync<Unit>(async token =>
+        {
+            await locks.LockAsync(customerId, token);
+            await db.Set<Cart>().Where(cart => cart.CustomerId == customerId)
+                .ExecuteUpdateAsync(set => set.SetProperty(cart => cart.CouponCode, code), token);
             return new Unit();
         }, cancellationToken);
     }

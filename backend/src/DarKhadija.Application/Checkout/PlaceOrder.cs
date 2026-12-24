@@ -3,6 +3,7 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Application.Customers.Addresses;
 using DarKhadija.Application.Orders;
+using DarKhadija.Application.Promotions;
 using DarKhadija.Application.Storefront.Shopping;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
@@ -64,10 +65,11 @@ internal sealed class PlaceOrderValidator : AbstractValidator<PlaceOrder>
 }
 
 internal sealed class PlaceOrderHandler(
-    IAppDbContext db, ICurrentCustomer caller, ICustomerLocks customers, IVariantLock variants, ICartStore carts, IClock clock)
+    IAppDbContext db, ICurrentCustomer caller, ICustomerLocks customers, IVariantLock variants, ICouponLocks coupons, ICartStore carts,
+    IClock clock)
     : ICommandHandler<PlaceOrder, PlacedOrder>
 {
-    /// <summary>Locks are always taken in the order customer, order, variants.</summary>
+    /// <summary>Locks are always taken in the order customer, order, variants, coupon.</summary>
     public async Task<Result<PlacedOrder>> HandleAsync(PlaceOrder command, CancellationToken cancellationToken)
     {
         // Her other requests wait here, so neither her limit nor her key can be passed by two at once.
@@ -124,14 +126,16 @@ internal sealed class PlaceOrderHandler(
         }
 
         var shopper = ShopperId.Customer(id);
-        var lines = await carts.ReadAsync(shopper, cancellationToken);
+        var stored = await carts.ReadAsync(shopper, cancellationToken);
+        var lines = stored.Lines;
         List<int> variantIds = [.. lines.Select(line => line.VariantId)];
         var texts = await CartView.DescribeAsync(db, variantIds, cancellationToken);
 
-        // From here on, buyers of the same pieces wait for each other, so whatever is slow comes before.
+        // From here on, buyers of the same pieces, and then of the same offer, wait for each other, so whatever is slow comes before.
         var held = await variants.LockAsync(variantIds, cancellationToken);
         var bag = await CartView.PriceAsync(db, lines, rules.LowStockThreshold, cancellationToken);
-        var quote = CheckoutQuote.For(bag, governorate, rules.FreeShippingThreshold);
+        var check = stored.CouponCode is { } code ? await CouponChecks.HoldAsync(db, coupons, code, id, now, cancellationToken) : null;
+        var quote = CheckoutQuote.For(bag, governorate, rules.FreeShippingThreshold, check);
         if (quote.IsFailure)
         {
             return quote.Error;
@@ -163,6 +167,11 @@ internal sealed class PlaceOrderHandler(
         command.ChangedTags = StockChanges.Take(order, held, rules.LowStockThreshold);
         await db.SaveChangesAsync(cancellationToken);
         await carts.RemoveAsync(shopper, [.. order.Items.Select(item => item.VariantId)], cancellationToken);
+        if (order.CouponId is not null)
+        {
+            await carts.SaveCouponAsync(shopper, code: null, cancellationToken); // One that waited stays for her next order.
+        }
+
         return new PlacedOrder(order.Number, order.Total, IsNew: true);
     }
 

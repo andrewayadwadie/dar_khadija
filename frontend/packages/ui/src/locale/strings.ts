@@ -66,6 +66,14 @@ const ar = {
   pinterest: "بينتريست",
   threads: "ثريدز",
   otherSite: "موقع آخر",
+  chosen: "تم الاختيار",
+  results: "النتائج",
+  searching: "جارٍ البحث",
+  nothingFound: "لا توجد نتائج",
+  searchFailed: "تعذّر البحث",
+  retry: "إعادة المحاولة",
+  canStillChoose: "يمكنكِ إضافة",
+  limitReached: "وصلتِ إلى الحد الأقصى",
 };
 
 export type StringKey = keyof typeof ar;
@@ -137,6 +145,14 @@ const en: Record<StringKey, string> = {
   pinterest: "Pinterest",
   threads: "Threads",
   otherSite: "Other website",
+  chosen: "Chosen",
+  results: "Results",
+  searching: "Searching",
+  nothingFound: "Nothing found",
+  searchFailed: "The search failed",
+  retry: "Try again",
+  canStillChoose: "You can still add",
+  limitReached: "You have reached the limit",
 };
 
 export const strings = { ar, en };

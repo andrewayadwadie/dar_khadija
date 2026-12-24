@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using DarKhadija.Domain.Shopping;
 using DarKhadija.Domain.ValueObjects;
 using DarKhadija.Infrastructure.Auth;
 using Microsoft.Extensions.Caching.StackExchangeRedis;
@@ -9,8 +10,8 @@ using StackExchange.Redis;
 namespace DarKhadija.Infrastructure.Customers;
 
 /// <summary>
-/// Names of what 010 keeps in Redis. Tokens, phones and addresses stand in them only as hashes with the key of the
-/// codes: a phone or an address could be guessed back from a plain hash.
+/// Names of what 010 keeps in Redis, and of the tries of 012. Tokens, phones, addresses and guests stand in them only as
+/// hashes with the key of the codes: a phone or an address could be guessed back from a plain hash.
 /// </summary>
 internal sealed class CustomerKeys(AuthKeys keys, IOptions<RedisCacheOptions> options)
 {
@@ -25,6 +26,11 @@ internal sealed class CustomerKeys(AuthKeys keys, IOptions<RedisCacheOptions> op
     public RedisKey SentFrom(string address) => Name($"otp:sent-ip:{Hash("address", address)}");
 
     public RedisKey Registration(string token) => Name($"register:{Hash("registration", token)}");
+
+    public RedisKey CouponTriesOf(ShopperId shopper) => Name(
+        $"coupon-tries:{Hash("shopper", shopper.CustomerId is { } id ? $"customer:{id}" : $"guest:{shopper.Value}")}");
+
+    public RedisKey CouponTriesFrom(string address) => Name($"coupon-tries-ip:{Hash("address", address)}");
 
     /// <summary>Six digits are guessed in a moment, so without the key a stolen copy of Redis would tell every code.</summary>
     public string HashCode(string challengeId, string code) => Hash("code", $"{challengeId}:{code}");

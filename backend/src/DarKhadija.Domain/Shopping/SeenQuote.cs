@@ -1,6 +1,7 @@
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Promotions;
 
 namespace DarKhadija.Domain.Shopping;
 
@@ -11,11 +12,14 @@ public sealed record SeenLine(int VariantId, int Quantity, decimal UnitPrice);
 /// What the checkout page showed when she confirmed, as her browser sends it. It is only compared with the current
 /// quote and never charged, so sending something else can only get the order refused (011, FR-005).
 /// </summary>
-public sealed record SeenQuote(IReadOnlyList<SeenLine> Lines, decimal ShippingFee, decimal Total)
+/// <param name="CouponCode">Only when the coupon was applied. While it waited she saw no discount.</param>
+public sealed record SeenQuote(
+    IReadOnlyList<SeenLine> Lines, decimal Discount, decimal ShippingFee, decimal Total, string? CouponCode = null)
 {
     /// <summary>
     /// Succeeds when everything is as she saw it. Otherwise the first of: pieces that are gone, nothing to buy,
-    /// another bag, another price. Prices are compared one by one, since two changes can add up to the same total.
+    /// another bag, another price of a piece, another discount, another fee or total. They are compared one by one,
+    /// since two changes can add up to the same total.
     /// </summary>
     public Result Compare(CheckoutQuote now)
     {
@@ -40,9 +44,29 @@ public sealed record SeenQuote(IReadOnlyList<SeenLine> Lines, decimal ShippingFe
             return OrderErrors.BagChanged;
         }
 
-        return Lines.All(seen => current[seen.VariantId].UnitPrice == seen.UnitPrice)
-            && ShippingFee == now.Shipping?.Fee && Total == now.Total
-                ? Result.Success()
-                : OrderErrors.PriceChanged;
+        if (!Lines.All(seen => current[seen.VariantId].UnitPrice == seen.UnitPrice))
+        {
+            return OrderErrors.PriceChanged;
+        }
+
+        var coupon = CompareCoupon(now);
+        if (coupon.IsFailure)
+        {
+            return coupon;
+        }
+
+        return ShippingFee == now.Shipping?.Fee && Total == now.Total ? Result.Success() : OrderErrors.PriceChanged;
+    }
+
+    /// <summary>The coupon she saw may have ended meanwhile, and then she is told why (012, FR-013).</summary>
+    private Result CompareCoupon(CheckoutQuote now)
+    {
+        if (now.Coupon is { Result.Problem: { } problem } waiting && waiting.Code == CouponCode)
+        {
+            return CouponErrors.For(problem, waiting.Result.Remaining);
+        }
+
+        var applied = now.Coupon is { Result.IsApplied: true } coupon ? coupon.Code : null;
+        return CouponCode == applied && Discount == now.Discount ? Result.Success() : CouponErrors.Changed;
     }
 }

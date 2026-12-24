@@ -15,6 +15,8 @@ import {
 import { useTranslations } from "next-intl";
 import { type ReactNode, useState } from "react";
 import { inLanguage } from "@/lib/auth/useAddresses";
+import type { Order } from "@/lib/orders/useOrders";
+import { useOrderLines } from "../account/useOrderLines";
 import { EmptyState } from "../EmptyState";
 import { isRefusal } from "../login/useRefusalText";
 
@@ -22,7 +24,6 @@ import { isRefusal } from "../login/useRefusalText";
 export function OrderPlaced({ locale, number }: { locale: Locale; number: string }) {
   const t = useTranslations("storefront.checkout");
   const p = useTranslations("storefront.checkout.placed");
-  const cart = useTranslations("storefront.cart");
   const { money } = useLocale(locale);
   const orders = `/${locale}/account/orders`;
   const order = useApi().useQuery("get", "/api/v1/me/orders/{number}", {
@@ -51,7 +52,7 @@ export function OrderPlaced({ locale, number }: { locale: Locale; number: string
     );
   }
 
-  const { subtotal, shippingFee, total, amountToCollect, delivery } = order.data;
+  const { amountToCollect, delivery } = order.data;
   return (
     <div className="grid grid-cols-1 gap-6">
       <div className="grid justify-items-center gap-4 text-center">
@@ -67,17 +68,7 @@ export function OrderPlaced({ locale, number }: { locale: Locale; number: string
           <Step icon="bag">{p("pay", { amount: money(amountToCollect) })}</Step>
         </ol>
       </section>
-      <OrderSummary
-        title={t("totals.title")}
-        lines={[
-          { label: cart("subtotal"), value: subtotal },
-          shippingFee === 0
-            ? { label: cart("shipping"), value: cart("shippingFree"), tone: "success" }
-            : { label: cart("shipping"), value: shippingFee },
-        ]}
-        total={total}
-        locale={locale}
-      />
+      <Totals order={order.data} locale={locale} />
       <div className="flex flex-wrap justify-center gap-3">
         <Button size="lg" href={`${orders}/${number}`}>
           {p("track")}
@@ -87,6 +78,18 @@ export function OrderPlaced({ locale, number }: { locale: Locale; number: string
         </Button>
       </div>
     </div>
+  );
+}
+
+function Totals({ order, locale }: { order: Order; locale: Locale }) {
+  const t = useTranslations("storefront.checkout.totals");
+  return (
+    <OrderSummary
+      title={t("title")}
+      lines={useOrderLines(order)}
+      total={order.total}
+      locale={locale}
+    />
   );
 }
 

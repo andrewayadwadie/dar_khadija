@@ -47,7 +47,7 @@ She sees all 27 governorates, sets the shipping fee for each, deactivates the on
 
 **Acceptance Scenarios**:
 1. **Given** Aswan is deactivated, **When** a customer checks out, **Then** Aswan is not offered.
-2. **Given** a free-shipping threshold of 1,500 EGP, **When** a cart subtotal after discounts reaches it, **Then** shipping is free.
+2. **Given** a free-shipping threshold of 1,500 EGP, **When** a cart subtotal before discounts reaches it (012), **Then** shipping is free.
 3. **Given** a governorate with no fee or no delivery days, **When** she tries to activate it, **Then** she is told what is missing and it stays inactive.
 4. **Given** several governorates are selected, **When** she sets one fee and delivery estimate for them, **Then** all of them are updated in one save.
 

@@ -36,4 +36,7 @@ internal sealed record Problem
 
     /// <summary>Only with OTP_INVALID: how many tries the code still has.</summary>
     public int? AttemptsLeft { get; init; }
+
+    /// <summary>Only with COUPON_MIN_SUBTOTAL and COUPON_MIN_ITEMS: the pounds or pieces the bag still needs.</summary>
+    public decimal? Remaining { get; init; }
 }

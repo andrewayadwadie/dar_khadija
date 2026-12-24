@@ -3,6 +3,7 @@ import { type BrowserContext, expect, type Locator, test } from "@playwright/tes
 import type { components } from "../packages/api-client/src/schema";
 import { expectAccessible, expectToFitEveryWidth } from "./support/admins";
 import { api, read } from "./support/catalog";
+import { useCode } from "./support/coupons";
 import { newPhone, registerCustomer, storefront } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { checkTrap, tabStops } from "./support/keyboard";
@@ -138,6 +139,80 @@ test("loads new orders by choice, finds a phone, corrects delivery and accepts a
     expect(csv.toString("utf8")).toContain(number);
   } finally {
     await Promise.all([customer.close(), otherCustomer.close(), admin.close()]);
+    await shop.close();
+  }
+});
+
+test("returns one line of a discounted order at what she paid for it (012, US3)", async ({
+  browser,
+}) => {
+  test.setTimeout(120_000);
+  const shop = await openShop(browser, { "فستان سهرة": 600, "عباية سوداء": 900 });
+  const customer = await browser.newContext();
+  const admin = await browser.newContext({ baseURL: dashboardUrl });
+  try {
+    await registerCustomer(customer, newPhone(), "سلمى أحمد");
+    await saveAddress(customer, "المنزل");
+    const code = await shop.makeCoupon();
+    await fillBag(customer, [
+      [shop.piece("فستان سهرة"), 1],
+      [shop.piece("عباية سوداء"), 1],
+    ]);
+    await useCode(customer, code);
+    const number = await orderBag(customer);
+    await admin.addInitScript(() => (window.print = () => {}));
+    const page = await admin.newPage();
+    await signIn(page);
+    const found = await api(page, "POST", "/orders/search", { q: number });
+    const { items } = (await found.json()) as components["schemas"]["PagedListOfAdminOrderRow"];
+    const path = `/orders/${items[0]?.id}`;
+    for (const status of ["Confirmed", "Preparing", "Shipped"]) {
+      const { version } = await read<components["schemas"]["AdminOrderView"]>(page, path);
+      const moved = await api(page, "PATCH", `${path}/status`, { status, version });
+      expect(moved.ok(), await moved.text()).toBe(true);
+    }
+
+    const amounts = page.getByRole("region", { name: "إجماليات الطلب" }).getByRole("definition");
+    await test.step("the order shows the discount, its code and each line's share", async () => {
+      await page.goto(`/ar${path}`);
+      await expect(amounts).toHaveText(
+        [1500, -300, 50, 1250, 1250].map(
+          (amount) => (amount < 0 ? "−" : "") + formatMoney(Math.abs(amount), "ar"),
+        ),
+      );
+      await expect(page.getByText(`الخصم (${code})`)).toBeVisible();
+      for (const [piece, share] of [
+        ["فستان سهرة", 120],
+        ["عباية سوداء", 180],
+      ] as const)
+        await expect(page.getByRole("listitem").filter({ hasText: piece })).toContainText(
+          `الخصم −${formatMoney(share, "ar")}`,
+        );
+    });
+
+    await test.step("the return takes 480 off, not 600", async () => {
+      await page.getByRole("button", { name: "إجراءات الطلب" }).click();
+      await page.getByRole("button", { name: "إرجاع قطع" }).click();
+      const dialog = page.getByRole("dialog");
+      await dialog.getByRole("checkbox", { name: /فستان سهرة/ }).check();
+      await expect(dialog.getByText(formatMoney(770, "ar"))).toBeVisible();
+      await dialog.getByRole("button", { name: "تأكيد الإرجاع" }).click();
+      await expect(amounts.last()).toHaveText(formatMoney(770, "ar"));
+      expect(await orderOf(customer, number)).toMatchObject({
+        discount: 300,
+        amountToCollect: 770,
+      });
+    });
+
+    await test.step("the invoice has the discount, the slip only what to collect", async () => {
+      await page.goto(`/ar/print${path}/invoice`);
+      await expect(page.getByText(`الخصم (${code})`)).toBeVisible();
+      await expect(page.getByRole("definition").last()).toHaveText(formatMoney(770, "ar"));
+      await page.goto(`/ar/print${path}/slip`);
+      await expect(page.getByRole("definition")).toHaveText([formatMoney(770, "ar")]);
+    });
+  } finally {
+    await Promise.all([customer.close(), admin.close()]);
     await shop.close();
   }
 });

@@ -4,7 +4,7 @@ namespace DarKhadija.Application.Abstractions;
 
 /// <summary>
 /// Reads an order with its lines and holds its row until the transaction ends, so her cancelling and an admin's
-/// change take turns. Locks are always taken in the order customer, order, variants (011).
+/// change take turns. Locks are always taken in the order customer, order, variants, coupon (011, 012).
 /// </summary>
 public interface IOrderLocks
 {

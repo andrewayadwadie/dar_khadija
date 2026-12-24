@@ -12,12 +12,12 @@ internal sealed class GuestLists(
     AppDbContext db, SqlCartStore carts, IClock clock, IConnectionMultiplexer redis, IOptions<RedisCacheOptions> options)
     : IGuestLists
 {
-    public async Task SaveMergedCartAsync(int customerId, IReadOnlyList<CartLine> merged, CancellationToken cancellationToken)
+    public async Task SaveMergedCartAsync(int customerId, StoredCart merged, CancellationToken cancellationToken)
     {
         var cart = await carts.GetOrCreateAsync(customerId, cancellationToken);
         var items = await db.Set<CartItem>().Where(item => item.Cart.CustomerId == customerId)
             .ToDictionaryAsync(item => item.VariantId, cancellationToken);
-        foreach (var line in merged)
+        foreach (var line in merged.Lines)
         {
             if (items.TryGetValue(line.VariantId, out var item))
             {
@@ -29,6 +29,7 @@ internal sealed class GuestLists(
             }
         }
 
+        cart.UseCoupon(merged.CouponCode);
         cart.Changed(clock.UtcNow);
         await db.SaveChangesAsync(cancellationToken);
     }

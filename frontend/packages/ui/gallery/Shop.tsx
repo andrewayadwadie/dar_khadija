@@ -9,10 +9,12 @@ import {
   Accordion,
   Button,
   CartItem,
+  Chip,
   DataTable,
   type DataTableColumn,
   Drawer,
   FreeShippingProgress,
+  Icon,
   IconButton,
   OrderSummary,
   Price,
@@ -276,24 +278,75 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
       </Example>
       <Example name="OrderSummary" className="grid gap-6 md:grid-cols-2">
         <div className="max-w-drawer">
-          <OrderSummary lines={[{ label: text.summary.subtotal, value: 2185 }]} />
+          <OrderSummary
+            lines={[{ label: text.summary.subtotal, value: 2185 }]}
+            promo={
+              <Button variant="link" className="justify-self-start">
+                {text.coupon.open}
+              </Button>
+            }
+          />
+        </div>
+        <div className="max-w-drawer">
+          <OrderSummary
+            lines={[{ label: text.summary.subtotal, value: 2185 }]}
+            promo={
+              <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                <TextField
+                  label={text.coupon.label}
+                  dir="ltr"
+                  defaultValue="EID2"
+                  error={text.coupon.invalid}
+                />
+                <Button variant="secondary" className="mt-6.5 min-h-12">
+                  {text.coupon.apply}
+                </Button>
+              </div>
+            }
+          />
+        </div>
+        <div className="max-w-drawer">
+          <OrderSummary
+            lines={[{ label: text.summary.subtotal, value: 900 }]}
+            promo={
+              <div className="grid gap-2">
+                <Chip className="justify-self-start" onRemove={() => {}}>
+                  <bdi dir="ltr">EID20</bdi>
+                </Chip>
+                <p className="flex items-center gap-1 text-body-sm text-warning">
+                  <Icon name="alert" size={16} />
+                  {text.coupon.waiting(money(100))}
+                </p>
+              </div>
+            }
+          />
         </div>
         <div className="max-w-drawer">
           <OrderSummary
             lines={[
               { label: text.summary.subtotal, value: 2185 },
-              { label: text.summary.discount, value: -200, tone: "discount" },
+              {
+                key: "discount",
+                label: (
+                  <>
+                    {text.summary.discount} (<bdi dir="ltr">EID20</bdi>)
+                  </>
+                ),
+                value: -200,
+                tone: "discount",
+                appear: true,
+              },
               { label: text.summary.delivery, value: text.summary.free, tone: "success" },
             ]}
             total={1985}
             onCheckout={() => {}}
             note={text.summaryNote}
             promo={
-              <div className="flex items-end gap-2">
-                <div className="min-w-0 flex-1">
-                  <TextField label={text.coupon} dir="ltr" />
-                </div>
-                <Button variant="secondary">{text.apply}</Button>
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                <Chip onRemove={() => {}}>
+                  <bdi dir="ltr">EID20</bdi>
+                </Chip>
+                <span className="text-body-sm text-ink-muted">{text.coupon.title}</span>
               </div>
             }
           />

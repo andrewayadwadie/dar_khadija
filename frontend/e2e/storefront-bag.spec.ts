@@ -1,6 +1,7 @@
 import { devices, expect, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { api, makeCategory, makeProduct, read } from "./support/catalog";
+import { makeCoupon } from "./support/coupons";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { inStore } from "./support/storefront";
 
@@ -414,6 +415,100 @@ for (const device of ["Desktop Chrome", "Pixel 7"] as const) {
       });
       expect(restored.ok()).toBe(true);
     }
+  });
+}
+
+for (const device of ["Desktop Chrome", "Pixel 7"] as const) {
+  test(`she uses a discount code in her bag on ${device} (012, US2)`, async ({
+    browser,
+    page: owner,
+  }) => {
+    test.slow();
+    await signIn(owner);
+    const code = await makeCoupon(owner, { minSubtotal: 1500 });
+
+    const context = await browser.newContext({ ...devices[device], colorScheme: "light" });
+    const page = await context.newPage();
+    await openShelf(page);
+    // 1,200 and 3 × 100.
+    for (const [index, quantity] of [
+      [0, 1],
+      [2, 3],
+    ] as const) {
+      const added = await page.request.post(`${storefront}/api/v1/cart/items`, {
+        data: { variantId: products[index]?.variantId, quantity },
+      });
+      expect(added.ok(), await added.text()).toBe(true);
+    }
+
+    const drawer = page.getByRole("dialog", { name: "حقيبتكِ" });
+    const bagPage = page.getByRole("main");
+    type Bag = typeof drawer;
+    const amount = (bag: Bag, label: string) => bag.locator("dl > div").filter({ hasText: label });
+    const opener = (bag: Bag) => bag.getByRole("button", { name: "عندكِ كود خصم؟" });
+    const field = (bag: Bag) => bag.getByRole("textbox", { name: "كود الخصم" });
+    const remove = (bag: Bag) => bag.getByRole("button", { name: `إزالة الكود ${code}` });
+    const discounted = async (bag: Bag) => {
+      await expect(amount(bag, "المجموع الفرعي")).toContainText("١٬٥٠٠ ج.م");
+      await expect(amount(bag, `الخصم (${code})`)).toContainText("−٣٠٠ ج.م");
+      await expect(amount(bag, "المجموع بعد الخصم")).toContainText("١٬٢٠٠ ج.م");
+      await expect(bag.getByText("عرض العيد")).toBeVisible();
+    };
+
+    await test.step("a wrong code says so in the drawer and stays in the field", async () => {
+      await bagIcon(page).click();
+      await opener(drawer).click();
+      await expect(field(drawer)).toBeFocused();
+      await field(drawer).fill("WRONG-1");
+      await drawer.getByRole("button", { name: "تطبيق" }).click();
+      await expect(field(drawer)).toHaveAccessibleDescription("الكود غير صالح");
+      await expect(field(drawer)).toHaveValue("WRONG-1");
+      await expect(amount(drawer, "المجموع بعد الخصم")).toHaveCount(0);
+    });
+
+    await test.step("the right one takes 300 off", async () => {
+      await field(drawer).fill(code.toLowerCase());
+      await drawer.getByRole("button", { name: "تطبيق" }).click();
+      await discounted(drawer);
+      await expect(field(drawer)).toHaveCount(0);
+    });
+
+    await test.step("the bag page shows the same, also after a reload", async () => {
+      await drawer.getByRole("link", { name: "عرض الحقيبة" }).click();
+      await expect(page).toHaveURL(`${storefront}/ar/cart`);
+      await expect(drawer).toBeHidden();
+      await discounted(bagPage);
+      await page.reload();
+      await discounted(bagPage);
+    });
+
+    await test.step("a smaller bag makes it wait, and the discount comes back by itself", async () => {
+      const line = bagPage.getByRole("listitem").filter({ hasText: names.accessory });
+      await line.getByRole("button", { name: "إنقاص" }).click();
+      await expect(bagPage.getByText("أضيفي ١٠٠ ج.م لاستخدام الكود")).toBeVisible();
+      await expect(amount(bagPage, "المجموع الفرعي")).toContainText("١٬٤٠٠ ج.م");
+      await expect(amount(bagPage, `الخصم (${code})`)).toHaveCount(0);
+      await expect(remove(bagPage)).toBeVisible();
+      await line.getByRole("button", { name: "زيادة" }).click();
+      await discounted(bagPage);
+    });
+
+    await test.step("with the keyboard alone she removes it and uses it again", async () => {
+      await remove(bagPage).focus();
+      await page.keyboard.press("Enter");
+      await expect(opener(bagPage)).toBeFocused();
+      await expect(amount(bagPage, `الخصم (${code})`)).toHaveCount(0);
+      await expect(amount(bagPage, "المجموع الفرعي")).toContainText("١٬٥٠٠ ج.م");
+      await page.keyboard.press("Enter");
+      await expect(field(bagPage)).toBeFocused();
+      await page.keyboard.type(code);
+      await page.keyboard.press("Enter");
+      await discounted(bagPage);
+      // The focus is on the chip, and its button is the next stop.
+      await page.keyboard.press("Tab");
+      await expect(remove(bagPage)).toBeFocused();
+    });
+    await context.close();
   });
 }
 

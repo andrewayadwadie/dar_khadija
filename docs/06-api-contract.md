@@ -62,8 +62,8 @@ Every answer is `no-store`. A signed-in customer's lists are her account's. With
 | GET | /favorites?lang=&page=&pageSize= | a page of `ProductCardView`, newest first, hidden products left out |
 | PUT | /favorites/{productId} | `saveFavorite` → 204, repeatable |
 | DELETE | /favorites/{productId} | `removeFavorite` → 204, repeatable |
-| POST | /cart/coupon?lang= | (012) `{ code }` → cart. Saved only when it gives something now; otherwise 409 with the reason and the bag stays as it was. After 10 unknown codes in 10 minutes `RATE_LIMITED` |
-| DELETE | /cart/coupon?lang= | (012) → cart; without a code it is fine too. Every cart has `discount`, `discountedSubtotal` and `coupon? { code, title?, description?, type, value?, status (APPLIED\|WAITING), problem?, remaining?, checkedAtCheckout }` |
+| POST | /cart/coupon?lang= | (012) `{ code }` → cart. Saved only when it gives something now; otherwise 409 with the reason and the bag stays as it was. `CART_EMPTY` for an empty bag, whatever the code. After 10 answers `COUPON_INVALID` in 10 minutes, or 100 from one address, `RATE_LIMITED`; other refusals do not count |
+| DELETE | /cart/coupon?lang= | (012) → cart; without a code it is fine too. Every cart has `discount`, `discountedSubtotal` and `coupon? { code, title?, description?, type?, value?, status (APPLIED\|WAITING), problem?, remaining?, checkedAtCheckout }`. A waiting coupon gives no discount, and one that is `COUPON_INVALID` has only its code. An empty bag shows none. `shipping.isFree` is true also by an applied free-shipping coupon; `freeShipping` compares the subtotal before the discount |
 
 ### Customer auth (010)
 Every answer is `no-store`. Signed in means the cookies `dk_access`, `dk_refresh` and `dk_session` are set; no token is in a body.
@@ -90,7 +90,7 @@ Every answer is `no-store`.
 | PUT/DELETE | /me/addresses/{id} | (010) PUT replaces the whole address and needs an active governorate, also when it stays the same; deleting the default makes the newest other one the default |
 | POST | /me/addresses/{id}/default | (010) make it the default |
 | GET | /me/orders?page | (011) `{ orderNumber, status, placedAt, total, itemsCount, images[] }`, newest first, 10 a page |
-| GET | /me/orders/{orderNumber} | (011) items, delivery, totals, `amountToCollect`, `timeline[{ status, at }]`, `canCancel` |
+| GET | /me/orders/{orderNumber} | (011) items, delivery, totals, `amountToCollect`, `timeline[{ status, at }]`, `canCancel`; 012 adds `discount`, `couponCode?`, `freeShippingByCoupon` and the `discount` of each item |
 | POST | /me/orders/{orderNumber}/cancel | (011) `{ reason }`, only while Pending → the order |
 | GET | /me/reviews | own reviews and their status |
 
@@ -98,7 +98,7 @@ Every answer is `no-store`.
 | Method | Path | Notes |
 |---|---|---|
 | GET | /checkout?governorateId=&lang= | (011) `{ lines[], leftOut[], itemsCount, subtotal, shipping?: { fee, isFree, deliveryDaysMin, deliveryDaysMax }, total?, freeShipping?, blockedBy?, maxTotal? }`. Lines as in `/cart`; `leftOut` cannot be bought and stays in the bag. 012 adds `discount` and `coupon?`; `total` is after the discount. No shipping and no total without a governorate. `blockedBy` is `TOO_MANY_OPEN_ORDERS` or `COD_LIMIT_EXCEEDED` |
-| POST | /checkout/place-order | (011) `{ addressId? or address?, recipient?: { name, phone }, note?, seen: { lines: [{ variantId, quantity, unitPrice }], shippingFee, total }, idempotencyKey }` → 201 `{ orderNumber, total }`. `seen` is what she was shown and is only compared; 012 adds its `discount` and `couponCode?`. The same key again answers 200 with the same order |
+| POST | /checkout/place-order | (011) `{ addressId? or address?, recipient?: { name, phone }, note?, seen: { lines: [{ variantId, quantity, unitPrice }], shippingFee, total }, idempotencyKey }` → 201 `{ orderNumber, total }`. `seen` is what she was shown and is only compared; 012 adds its `discount` and `couponCode?` (only when the coupon was applied): a coupon that gives nothing any more is refused with its own reason, another discount with `COUPON_CHANGED`. The same key again answers 200 with the same order |
 
 ## Dashboard (`/api/v1/admin`, admin JWT, role-checked)
 | Area | Endpoints |
@@ -110,7 +110,7 @@ Every answer is `no-store`.
 | Ordering | GET/PUT /admin/categories/{id}/products/order · GET/PUT /admin/best-sellers/order · PATCH /admin/products/{id}/best-seller `{ isBestSeller }` |
 | Lookups | GET/POST /admin/lookups/{kind} · PUT/DELETE /admin/lookups/{kind}/{id} · PUT /admin/lookups/{kind}/order (kind: product-types, age-groups, colors, sizes, tags, materials, occasions, seasons, fits) · GET/POST /admin/size-guides · GET/PUT/DELETE /admin/size-guides/{id} · GET /admin/size-guides/find?categoryId&productTypeId |
 | Stock | POST /admin/variants/{id}/stock-adjust `{ change, reason, note }` · GET /admin/variants/{id}/stock-history · GET /admin/stock/low?page&pageSize |
-| Orders | (011) POST /admin/orders/search `{ status?, late?, from?, to?, governorateId?, q?, page, pageSize }` (a read; names and phones must not be in an address) · GET /admin/orders/governorates (bilingual names for historical filters) · GET /admin/orders/counts `{ byStatus, late, newestId }` · GET /admin/orders/{id} · PATCH /admin/orders/{id}/status `{ status, cancelReason?, note?, version }` · POST /admin/orders/{id}/returns `{ lines: [{ itemId, restock }], note?, version }` · GET /admin/orders/{id}/delivery-quote?governorateId= · PUT /admin/orders/{id}/delivery `{ recipientName, recipientPhone, address, seenTotal, version }` · PUT /admin/orders/{id}/note · GET /admin/orders/{id}/print (with a QR code) · POST /admin/orders/export (the search body → CSV, at most 10,000 orders). Reads need `orders.read`, also the search and the export; changes need `orders.write` |
+| Orders | (011) POST /admin/orders/search `{ status?, late?, from?, to?, governorateId?, q?, page, pageSize }` (a read; names and phones must not be in an address) · GET /admin/orders/governorates (bilingual names for historical filters) · GET /admin/orders/counts `{ byStatus, late, newestId }` · GET /admin/orders/{id} · PATCH /admin/orders/{id}/status `{ status, cancelReason?, note?, version }` · POST /admin/orders/{id}/returns `{ lines: [{ itemId, restock }], note?, version }` · GET /admin/orders/{id}/delivery-quote?governorateId= · PUT /admin/orders/{id}/delivery `{ recipientName, recipientPhone, address, seenTotal, version }` · PUT /admin/orders/{id}/note · GET /admin/orders/{id}/print (with a QR code) · POST /admin/orders/export (the search body → CSV, at most 10,000 orders). 012 adds `discount`, `shippingDiscount`, `coupon? { id, code, type, value? }` and the `discount` of each item to the order and the print data, and the discount and the code to the CSV; `shippingFee` is what she pays. Reads need `orders.read`, also the search and the export; changes need `orders.write` |
 | Coupons | (012) GET /admin/coupons `?q&status&type&sort&page` · POST /admin/coupons (a `code`, or a `codePrefix` with `codesCount`) · GET/PUT/DELETE /admin/coupons/{id} (DELETE archives when used) · PATCH /admin/coupons/{id}/active · GET /admin/coupons/new-code · GET /admin/coupons/{id}/report · GET /admin/coupons/{id}/uses, /codes · POST /admin/coupons/{id}/uses/export, /codes/export · POST /admin/customers/search `{ q }` (a read, for choosing customers) |
 | Reviews | GET /admin/reviews?status= · PATCH /admin/reviews/{id} `{ status, isFeatured }` |
 | Customers | GET /admin/customers · GET /admin/customers/{id} · PATCH /admin/customers/{id}/block |
