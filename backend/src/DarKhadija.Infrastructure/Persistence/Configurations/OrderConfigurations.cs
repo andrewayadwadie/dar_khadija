@@ -3,6 +3,7 @@ using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.ValueObjects;
 using DarKhadija.Infrastructure.Persistence.Conventions;
@@ -18,6 +19,10 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(order => order.Number).HasMaxLength(OrderNumber.Length).IsUnicode(false);
         builder.Property(order => order.Subtotal).HasPrecision(18, 2);
         builder.Property(order => order.ShippingFee).HasPrecision(18, 2);
+        builder.Property(order => order.CouponCode).HasMaxLength(CouponCode.MaxLength);
+        builder.Property(order => order.CouponValue).HasPrecision(18, 2);
+        builder.Property(order => order.Discount).HasPrecision(18, 2);
+        builder.Property(order => order.ShippingDiscount).HasPrecision(18, 2);
         builder.Property(order => order.Total).HasPrecision(18, 2);
         builder.Property(order => order.AmountToCollect).HasPrecision(18, 2);
 
@@ -39,6 +44,7 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
 
         builder.HasOne<Customer>().WithMany().HasForeignKey(order => order.CustomerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Governorate>().WithMany().HasForeignKey(order => order.GovernorateId).OnDelete(DeleteBehavior.Restrict);
+        builder.HasOne<Coupon>().WithMany().HasForeignKey(order => order.CouponId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(order => order.Items).WithOne().HasForeignKey(item => item.OrderId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(order => order.History).WithOne().HasForeignKey(entry => entry.OrderId).OnDelete(DeleteBehavior.Restrict);
         builder.Navigation(order => order.Items).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -51,6 +57,24 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(order => new { order.Status, order.PlacedAt });
         builder.HasIndex(order => order.PlacedAt);
         builder.HasIndex(order => order.RecipientPhone);
+
+        // The uses of a coupon are counted from here, for everybody and for one customer.
+        builder.HasIndex(order => new { order.CouponId, order.CustomerId }).HasFilter("CouponId IS NOT NULL")
+            .IncludeProperties(order => new
+            {
+                order.Status,
+                order.CouponCode,
+                order.PlacedAt,
+                order.Discount,
+                order.ShippingDiscount,
+            });
+
+        builder.ToTable(table => table.HasCheckConstraint(
+            "CK_Orders_Discount",
+            "(CouponId IS NULL AND CouponCode IS NULL AND CouponType IS NULL AND CouponValue IS NULL"
+            + " AND Discount = 0 AND ShippingDiscount = 0)"
+            + " OR (CouponId IS NOT NULL AND CouponCode IS NOT NULL AND CouponType IS NOT NULL"
+            + " AND Discount >= 0 AND Discount <= Subtotal AND ShippingDiscount >= 0)"));
 
         // Nothing she needs for the delivery is missing, and nothing personal is left after she deleted her account.
         // The note of the staff is emptied then too, but they may write a new one, for example about a later return.
@@ -77,6 +101,8 @@ internal sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderIte
         builder.Property(item => item.UnitPrice).HasPrecision(18, 2);
         builder.Property(item => item.CompareAtPrice).HasPrecision(18, 2);
         builder.Property(item => item.LineTotal).HasPrecision(18, 2);
+        builder.Property(item => item.Discount).HasPrecision(18, 2);
+        builder.ToTable(table => table.HasCheckConstraint("CK_OrderItems_Discount", "Discount >= 0 AND Discount <= LineTotal"));
 
         // Deleted products are only marked, and a variant with stock movements is never removed.
         builder.HasOne<Product>().WithMany().HasForeignKey(item => item.ProductId).OnDelete(DeleteBehavior.Restrict);

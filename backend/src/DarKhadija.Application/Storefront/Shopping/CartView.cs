@@ -1,6 +1,9 @@
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Promotions;
+using DarKhadija.Application.Promotions.Storefront;
 using DarKhadija.Application.Storefront.Products;
 using DarKhadija.Domain.Catalog;
+using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.Shopping;
 using DarKhadija.Domain.ValueObjects;
@@ -11,17 +14,26 @@ namespace DarKhadija.Application.Storefront.Shopping;
 /// <summary>Her bag at current prices and stock. It has a subtotal and no total: the exact shipping fee comes at checkout.</summary>
 /// <param name="Lines">Newest first.</param>
 /// <param name="ItemsCount">The pieces of every line, also of those that can only be removed.</param>
+/// <param name="Subtotal">Before the discount.</param>
+/// <param name="Discount">What the coupon takes off; 0 without one, while it waits, and for free shipping.</param>
+/// <param name="FreeShipping">Compares the subtotal before the discount, so a coupon never makes delivery dearer.</param>
+/// <param name="Coupon">Null without a code, and in an empty bag, which has nothing to judge it by.</param>
 public sealed record CartView(
-    IReadOnlyList<CartLineView> Lines, int ItemsCount, decimal Subtotal,
-    CartShippingView? Shipping = null, FreeShippingProgress? FreeShipping = null)
+    IReadOnlyList<CartLineView> Lines, int ItemsCount, decimal Subtotal, decimal Discount, decimal DiscountedSubtotal,
+    CartShippingView? Shipping = null, FreeShippingProgress? FreeShipping = null, CartCouponView? Coupon = null)
 {
-    public static readonly CartView Empty = new([], 0, 0);
+    public static readonly CartView Empty = new([], 0, 0, 0, 0);
 
-    /// <summary>Reads the lines and prices them again. It never writes, so a refresh changes nothing.</summary>
+    /// <summary>Reads the bag, prices it and judges its coupon again. It never writes, so a refresh changes nothing.</summary>
     internal static async Task<CartView> ReadAsync(
-        IAppDbContext db, ICartStore carts, ShopperId shopper, Language language, CancellationToken cancellationToken)
+        IAppDbContext db, ICartStore carts, ShopperId shopper, Language language, DateTime now, CancellationToken cancellationToken) =>
+        await ShowAsync(db, await carts.ReadAsync(shopper, cancellationToken), shopper, language, now, cancellationToken);
+
+    /// <summary>What a bag with these lines and this code costs now, whether or not it is saved like that.</summary>
+    internal static async Task<CartView> ShowAsync(
+        IAppDbContext db, StoredCart stored, ShopperId shopper, Language language, DateTime now, CancellationToken cancellationToken)
     {
-        var lines = await carts.ReadAsync(shopper, cancellationToken);
+        var lines = stored.Lines;
         if (lines.Count == 0)
         {
             return Empty;
@@ -42,9 +54,21 @@ public sealed record CartView(
             db, [.. lines.Where(line => texts.ContainsKey(line.VariantId))], shipping.LowStockThreshold, cancellationToken);
         var estimate = ShippingEstimate.For(
             cart, rates.Select(rate => rate.Governorate).OfType<Governorate>(), shipping.FreeShippingThreshold);
+
+        CartCouponView? coupon = null;
+        CouponResult? given = null;
+        if (stored.CouponCode is { } code)
+        {
+            var check = await CouponChecks.ReadAsync(db, code, shopper.CustomerId, now, cancellationToken);
+            given = check.Judge(cart, estimate is { IsFree: true });
+            coupon = CartCouponView.For(code, check.Coupon, given, language);
+        }
+
+        var discount = given?.Discount ?? 0;
         return new CartView(
-            Show(cart.Lines, texts, language), cart.ItemsCount, cart.Subtotal,
-            estimate is null ? null : new CartShippingView(estimate.From, estimate.IsFree), estimate?.Progress);
+            Show(cart.Lines, texts, language), cart.ItemsCount, cart.Subtotal, discount, cart.Subtotal - discount,
+            estimate is null ? null : new CartShippingView(estimate.From, estimate.IsFree || given is { WaivesShipping: true }),
+            estimate?.Progress, coupon);
     }
 
     /// <summary>These lines at current prices and stock, straight from the database.</summary>
@@ -61,7 +85,7 @@ public sealed record CartView(
         List<int> ids = [.. lines.Select(line => line.VariantId)];
         var shown = await db.VariantsShoppersSee().Where(item => ids.Contains(item.Variant.Id)).ToListAsync(cancellationToken);
         var offers = shown.ToDictionary(
-            item => item.Variant.Id, item => new CartOffer(item.Variant, item.Price.Amount, IsShown: true));
+            item => item.Variant.Id, item => new CartOffer(item.Variant, item.Price.Amount, IsShown: true, item.Product));
         return CartPricing.Price(lines, offers, lowStockThreshold);
     }
 
@@ -111,6 +135,7 @@ public sealed record CartView(
 }
 
 /// <param name="From">The lowest active governorate fee, or null when shipping is calculated at checkout.</param>
+/// <param name="IsFree">From the shop's threshold on, or by her coupon.</param>
 public sealed record CartShippingView(decimal? From, bool IsFree);
 
 /// <param name="PreviousUnitPrice">The price she was last shown, with PRICE_CHANGED only.</param>

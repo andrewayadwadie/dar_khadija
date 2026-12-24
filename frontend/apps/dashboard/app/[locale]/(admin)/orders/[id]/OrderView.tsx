@@ -24,6 +24,7 @@ import { CopyButton } from "@/components/CopyButton";
 import { OrderAddress } from "@/components/OrderAddress";
 import { LoadError } from "@/components/PageGuard";
 import { PageHeader } from "@/components/PageHeader";
+import { useOrderAmounts } from "@/components/useOrderAmounts";
 import { usePermissions } from "@/lib/auth/use-permissions";
 import { useDialogState } from "@/lib/use-dialog-state";
 import { errorCode } from "@/lib/use-error-text";
@@ -156,16 +157,7 @@ export function OrderView({ id }: { id: number }) {
                 : undefined
             }
           />
-          <OrderSummary
-            title={t("totals")}
-            lines={[
-              { label: t("subtotal"), value: order.subtotal },
-              { label: t("shipping"), value: order.shippingFee },
-              { label: t("total"), value: order.total },
-            ]}
-            totalLabel={t("amountToCollect")}
-            total={order.amountToCollect}
-          />
+          <OrderTotals order={order} />
           <AdminNote
             key={order.version}
             order={order}
@@ -207,9 +199,21 @@ export function OrderView({ id }: { id: number }) {
   );
 }
 
+function OrderTotals({ order }: { order: Order }) {
+  const t = useTranslations("dashboard.orders");
+  return (
+    <OrderSummary
+      title={t("totals")}
+      lines={useOrderAmounts(order)}
+      totalLabel={t("amountToCollect")}
+      total={order.amountToCollect}
+    />
+  );
+}
+
 function OrderItems({ order }: { order: Order }) {
   const t = useTranslations("dashboard.orders");
-  const { lang, num } = useLocale();
+  const { lang, num, money } = useLocale();
   return (
     <Card title={t("items")}>
       <ul className="divide-y divide-line">
@@ -244,6 +248,11 @@ function OrderItems({ order }: { order: Order }) {
               </div>
               <div className="grid justify-items-end gap-1">
                 <Price amount={item.lineTotal} size="sm" />
+                {item.discount > 0 && (
+                  <span className="text-body-sm text-accent-text tabular-nums">
+                    {t("lineDiscount", { amount: money(item.discount) })}
+                  </span>
+                )}
                 {item.returnedAt && <Badge tone="danger">{t("returnedLine")}</Badge>}
               </div>
             </li>

@@ -13,6 +13,9 @@ const order = {
   delivery: { governorate: "Cairo" },
   itemsCount: 3,
   subtotal: 500,
+  discount: 0,
+  couponCode: null,
+  freeShippingByCoupon: false,
   shippingFee: 50,
   total: 550,
   amountToCollect: 550,
@@ -48,6 +51,17 @@ it("reads the order again, so a reload shows the same", async () => {
     "href",
     `/en/account/orders/${NUMBER}`,
   );
+});
+
+it("shows the discount with its code, and what she pays after it", async () => {
+  page.reply({ ...order, discount: 100, couponCode: "EID20", total: 450, amountToCollect: 450 });
+  open("ar");
+  const summary = within(await screen.findByRole("region", { name: "ملخص الطلب" }));
+  const texts = (role: string) => summary.getAllByRole(role).map((one) => one.textContent);
+  expect(texts("term")).toEqual(["المجموع الفرعي", "الخصم (EID20)", "الشحن", "الإجمالي"]);
+  expect(texts("definition")).toEqual(["٥٠٠ ج.م", "−١٠٠ ج.م", "٥٠ ج.م", "٤٥٠ ج.م"]);
+  expect(summary.getByText("EID20")).toHaveAttribute("dir", "ltr");
+  expect(screen.getByText(/٤٥٠ ج\.م نقداً/)).toBeVisible();
 });
 
 it("says that delivery was free", async () => {

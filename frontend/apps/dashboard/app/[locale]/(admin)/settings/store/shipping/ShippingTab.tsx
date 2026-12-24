@@ -11,6 +11,7 @@ import { Card } from "@/components/Card";
 import { FormError } from "@/components/FormError";
 import { LoadError } from "@/components/PageGuard";
 import { useToast } from "@/components/ToastProvider";
+import { latin } from "@/lib/latin";
 import { useSettingsForm } from "@/lib/use-settings-form";
 import { Conflict, type Difference } from "../Conflict";
 import { useReadOnly } from "../read-only";
@@ -20,7 +21,6 @@ import { OrderLimitsCard } from "./OrderLimitsCard";
 import {
   type AdminSettings,
   LIMITS,
-  latin,
   merge,
   shippingSchema,
   type ShippingValues,

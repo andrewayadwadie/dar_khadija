@@ -15,7 +15,9 @@ import {
   DateOfBirthField,
   Menu,
   PhoneField,
+  type PickerItem,
   QuantityStepper,
+  SearchPicker,
   SegmentedControl,
   Select,
   SizePicker,
@@ -70,6 +72,10 @@ export function Forms() {
           options={text.governorates}
           error={text.governorateEmpty}
         />
+      </Example>
+      <Example name="SearchPicker" className={fields}>
+        <SamplePicker />
+        <SamplePicker error={text.picker.error} chosen={0} />
       </Example>
       <Example name="Checkbox" className="grid justify-items-start gap-3">
         <Checkbox label={text.saveAddress} description={text.saveAddressHint} defaultChecked />
@@ -184,6 +190,30 @@ function SampleChoice({
         </ChoiceCard>
       ))}
     </div>
+  );
+}
+
+/** Finds the sample products by a part of their name. */
+function SamplePicker({ chosen: count = 2, error }: { chosen?: number; error?: string }) {
+  const { products, picker } = useSample();
+  const all: PickerItem[] = products.map(({ name, category }, id) => ({
+    id,
+    label: name,
+    detail: category,
+  }));
+  const [chosen, setChosen] = useState(all.slice(0, count));
+  const [text, setText] = useState("");
+  return (
+    <SearchPicker
+      label={picker.label}
+      placeholder={picker.placeholder}
+      error={error}
+      chosen={chosen}
+      onChange={setChosen}
+      onSearch={setText}
+      results={all.filter(({ label }) => label.toLowerCase().includes(text.toLowerCase()))}
+      max={12}
+    />
   );
 }
 

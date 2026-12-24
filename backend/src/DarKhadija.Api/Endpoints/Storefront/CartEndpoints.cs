@@ -2,6 +2,7 @@ using System.ComponentModel;
 using DarKhadija.Api.Middleware;
 using DarKhadija.Api.Shopping;
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Promotions.Storefront;
 using DarKhadija.Application.Storefront.Shopping;
 using Microsoft.AspNetCore.Mvc;
 
@@ -10,6 +11,9 @@ namespace DarKhadija.Api.Endpoints.Storefront;
 /// <param name="Quantity">The line's new total.</param>
 /// <param name="UnitPrice">The price the bag showed. Only compared: when it is still the current one, PRICE_CHANGED ends.</param>
 public sealed record UpdateCartLineBody(int Quantity, decimal? UnitPrice = null);
+
+/// <param name="Code">As she typed it: small letters, spaces and Arabic digits are fine.</param>
+public sealed record ApplyCouponBody(string? Code);
 
 internal sealed class CartEndpoints : IEndpointGroup
 {
@@ -30,7 +34,7 @@ internal sealed class CartEndpoints : IEndpointGroup
             .WithName("getCart")
             .WithTags("Storefront")
             .WithSummary("The bag at current prices and stock, newest line first")
-            .WithDescription("Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise. warnings say what changed since she was last shown the line, with the earlier price or quantity; reading never ends them, POST /cart/seen does.")
+            .WithDescription("Empty without a guest cookie, and then no guest is made. A line that cannot be bought any more has available false and is left out of the subtotal. maxQuantity is the low-stock count of a low variant and 10 otherwise. warnings say what changed since she was last shown the line, with the earlier price or quantity; reading never ends them, POST /cart/seen does. coupon is the code she applied, judged at this moment: APPLIED, or WAITING with the problem and without a discount, until it fits again or she takes it off.")
             .Produces<CartView>();
 
         api.MapPost("/cart/items", async (AddToCart body, IDispatcher dispatcher, CancellationToken token) =>
@@ -74,6 +78,32 @@ internal sealed class CartEndpoints : IEndpointGroup
             .WithSummary("Takes a line out of the bag and answers with the bag; one that is not there is fine")
             .Produces<CartView>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        api.MapPost("/cart/coupon", async (
+                    ApplyCouponBody body,
+                    [FromQuery, Description(LanguageHelp)] string? lang,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(new ApplyCoupon(body.Code, context.Language()), token)).ToHttpResult())
+            .ForShopper()
+            .WithMetadata(new RequestSizeLimitAttribute(MaxBodyBytes))
+            .WithName("applyCoupon")
+            .WithTags("Storefront")
+            .WithSummary("Puts a coupon code in the bag when it gives something now, and answers with the bag")
+            .WithDescription("It replaces an older code. Otherwise 409 with the reason, and the bag stays as it was: CART_EMPTY, whatever the code, COUPON_INVALID, COUPON_NOT_STARTED, COUPON_EXPIRED, COUPON_USED_UP, COUPON_NOT_APPLICABLE, COUPON_MIN_SUBTOTAL and COUPON_MIN_ITEMS with the remaining pounds or pieces, COUPON_DELIVERY_FREE, COUPON_NOT_FOR_YOU, COUPON_FIRST_ORDER_ONLY and COUPON_CUSTOMER_LIMIT. 429 RATE_LIMITED after 10 answers COUPON_INVALID in 10 minutes. For a guest the rules about the customer wait until she signs in, and checkedAtCheckout says so.")
+            .Produces<CartView>()
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status409Conflict)
+            .ProducesProblem(StatusCodes.Status429TooManyRequests);
+
+        api.MapDelete("/cart/coupon", async (
+                    [FromQuery, Description(LanguageHelp)] string? lang,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(new RemoveCoupon(context.Language()), token)).ToHttpResult())
+            .ForShopper()
+            .WithName("removeCoupon")
+            .WithTags("Storefront")
+            .WithSummary("Takes the coupon code out of the bag and answers with the bag; without one it is fine too")
+            .Produces<CartView>();
 
         api.MapPost("/cart/seen", async (MarkCartSeen body, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(body, token)).ToHttpResult())

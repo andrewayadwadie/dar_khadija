@@ -21,15 +21,14 @@ export function ReturnDialog({
   const [note, setNote] = useState("");
   const returns = useApi().useMutation("post", "/api/v1/admin/orders/{id}/returns");
   const available = order.items.filter(({ returnedAt }) => !returnedAt);
+  /** In piasters. What she pays for a line is its price without its share of the discount. */
+  const returning = available
+    .filter(({ id }) => selected.has(id))
+    .reduce((sum, item) => sum + Math.round((item.lineTotal - item.discount) * 100), 0);
   const remaining =
     available.length === selected.size
       ? 0
-      : (Math.round(order.amountToCollect * 100) -
-          available.reduce(
-            (sum, item) => sum + (selected.has(item.id) ? Math.round(item.lineTotal * 100) : 0),
-            0,
-          )) /
-        100;
+      : (Math.round(order.amountToCollect * 100) - returning) / 100;
 
   function toggle(id: number, checked: boolean) {
     const next = new Map(selected);

@@ -21,6 +21,8 @@ export class ApiError extends Error implements Problem {
 
   /** Only with OTP_INVALID. */
   readonly attemptsLeft?: Problem["attemptsLeft"];
+  /** Only with COUPON_MIN_SUBTOTAL and COUPON_MIN_ITEMS: the missing pounds or pieces. */
+  readonly remaining?: Problem["remaining"];
   /** With every 429 that ends by itself. */
   readonly retryAfterSeconds?: Problem["retryAfterSeconds"];
 
@@ -31,6 +33,7 @@ export class ApiError extends Error implements Problem {
     this.code = problem.code;
     this.traceId = problem.traceId;
     this.attemptsLeft = problem.attemptsLeft;
+    this.remaining = problem.remaining;
     this.retryAfterSeconds = problem.retryAfterSeconds;
     this.errors = problem.errors;
     this.lockoutEndsAt = problem.lockoutEndsAt;

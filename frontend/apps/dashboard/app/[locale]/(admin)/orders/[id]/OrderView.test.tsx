@@ -34,6 +34,7 @@ const order = {
       quantity: 1,
       unitPrice: 300,
       lineTotal: 300,
+      discount: 0,
     },
     {
       id: 2,
@@ -43,10 +44,14 @@ const order = {
       quantity: 1,
       unitPrice: 200,
       lineTotal: 200,
+      discount: 0,
     },
   ],
   subtotal: 500,
+  discount: 0,
   shippingFee: 50,
+  shippingDiscount: 0,
+  coupon: null,
   total: 550,
   amountToCollect: 550,
   history: [{ id: 1, kind: "Placed", toStatus: "Pending", createdAt: "2026-12-23T10:00:00Z" }],
@@ -183,4 +188,76 @@ it("hides write controls and contacts when the customer was erased", async () =>
   expect(screen.queryByRole("button", { name: "تأكيد الطلب" })).toBeNull();
   expect(screen.queryByRole("button", { name: "تصحيح بيانات التوصيل" })).toBeNull();
   expect(screen.queryByRole("link", { name: /واتساب/ })).toBeNull();
+});
+
+/** The example of the spec: 20% off a dress of 600 and an abaya of 900. */
+const [dress, abaya] = order.items;
+const discounted = {
+  items: [
+    { ...dress, unitPrice: 600, lineTotal: 600, discount: 120 },
+    { ...abaya, unitPrice: 900, lineTotal: 900, discount: 180 },
+  ],
+  subtotal: 1500,
+  discount: 300,
+  coupon: { id: 3, code: "EID20", type: "Percentage", value: 20 },
+  total: 1250,
+  amountToCollect: 1250,
+};
+const totals = async () => {
+  const card = within(await screen.findByRole("region", { name: "إجماليات الطلب" }));
+  const amounts = card.getAllByRole("definition").map((amount) => amount.textContent);
+  return card.getAllByRole("term").map((label, index) => [label.textContent, amounts[index]]);
+};
+
+it("shows the discount with its code, and each line's share under its price", async () => {
+  open({ changes: discounted });
+  expect(await totals()).toEqual([
+    ["المجموع الفرعي", "١٬٥٠٠ ج.م"],
+    ["الخصم (EID20)", "−٣٠٠ ج.م"],
+    ["رسوم التوصيل", "٥٠ ج.م"],
+    ["الإجمالي", "١٬٢٥٠ ج.م"],
+    ["المبلغ المطلوب تحصيله", "١٬٢٥٠ ج.م"],
+  ]);
+  expect(screen.getByText("EID20")).toHaveAttribute("dir", "ltr");
+  const shares = screen.getAllByText(/^الخصم −/).map((share) => share.textContent);
+  expect(shares).toEqual(["الخصم −١٢٠ ج.م", "الخصم −١٨٠ ج.م"]);
+});
+
+it("shows no discount on an order without a coupon", async () => {
+  open();
+  expect((await totals()).map(([label]) => label)).toEqual([
+    "المجموع الفرعي",
+    "رسوم التوصيل",
+    "الإجمالي",
+    "المبلغ المطلوب تحصيله",
+  ]);
+  expect(screen.queryByText(/الخصم/)).toBeNull();
+});
+
+it("names the code that paid the delivery", async () => {
+  open({
+    changes: {
+      shippingFee: 0,
+      shippingDiscount: 50,
+      coupon: { id: 4, code: "SHIP-FREE", type: "FreeShipping", value: null },
+      total: 500,
+      amountToCollect: 500,
+    },
+  });
+  expect(await totals()).toContainEqual(["رسوم التوصيل (SHIP-FREE)", "٠ ج.م"]);
+});
+
+it("takes only what she paid for a returned line off the amount to collect", async () => {
+  open({
+    changes: { ...discounted, status: "Shipped", allowedStatuses: ["Delivered"] },
+  });
+  fireEvent.click(await screen.findByRole("button", { name: "إجراءات الطلب" }));
+  fireEvent.click(screen.getByText("إرجاع قطع", { selector: "button" }));
+  const dialog = within(screen.getByRole("dialog"));
+  // 1,250 less 480 for the dress, not less its 600.
+  fireEvent.click(dialog.getByRole("checkbox", { name: /فستان/ }));
+  expect(dialog.getByText(/^٧٧٠/)).toBeVisible();
+  // With everything back there is nothing to collect, not even the delivery.
+  fireEvent.click(dialog.getByRole("checkbox", { name: /عباية/ }));
+  expect(dialog.getByText(/^٠/)).toBeVisible();
 });

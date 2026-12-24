@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 import { OrderAddress } from "@/components/OrderAddress";
 import { LoadError } from "@/components/PageGuard";
+import { useOrderAmounts } from "@/components/useOrderAmounts";
 import { usePermissions } from "@/lib/auth/use-permissions";
 import { errorCode } from "@/lib/use-error-text";
 
@@ -81,7 +82,8 @@ function PrintSheet({ order, qr, kind }: { order: Order; qr: string; kind: Kind 
     };
   }, [qr]);
 
-  const money = (amount: number) => formatMoney(amount, "ar");
+  const amounts = useOrderAmounts(order);
+  const money = (amount: number) => (amount < 0 ? "−" : "") + formatMoney(Math.abs(amount), "ar");
   const { customer, delivery } = order;
   const items = slip
     ? order.items.filter((item) => order.status !== "Cancelled" && !item.returnedAt)
@@ -187,15 +189,11 @@ function PrintSheet({ order, qr, kind }: { order: Order; qr: string; kind: Kind 
       </table>
       <dl className="print-keep-together grid gap-1 tabular-nums">
         {!slip &&
-          [
-            [t("subtotal"), order.subtotal],
-            [t("shipping"), order.shippingFee],
-            [t("total"), order.total],
-          ].map(([label, amount]) => (
-            <div key={label} className="flex justify-between gap-2">
+          amounts.map(({ key, label, value }) => (
+            <div key={key} className="flex justify-between gap-2">
               <dt>{label}</dt>
               <dd>
-                <bdi>{money(Number(amount))}</bdi>
+                <bdi>{money(value)}</bdi>
               </dd>
             </div>
           ))}

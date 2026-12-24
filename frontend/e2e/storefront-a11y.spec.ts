@@ -2,10 +2,11 @@ import AxeBuilder from "@axe-core/playwright";
 import { devices, expect, type Locator, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { addProductPicture, api, makeCategory, makeProduct, read } from "./support/catalog";
+import { putCode } from "./support/coupons";
 import { CODE, newPhone, NEXT_CODE, registerCustomer } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { checkTrap } from "./support/keyboard";
-import { fillBag, openShop, type Piece, saveAddress } from "./support/orders";
+import { fillBag, openShop, orderBag, type Piece, saveAddress } from "./support/orders";
 import { deliverToTwo } from "./support/shipping";
 import { inStore } from "./support/storefront";
 
@@ -1725,6 +1726,88 @@ async function checkOrders(page: Page, locale: "ar" | "en", number: string) {
   await expect(main.getByRole("button", { name: text.cancel, exact: true })).toBeFocused();
 }
 
+const codeText = {
+  ar: {
+    open: "عندكِ كود خصم؟",
+    field: "كود الخصم",
+    remove: /^إزالة الكود/,
+    applied: /^تم تطبيق الكود/,
+    tooLittle: /^أضيفي .+ لاستخدام الكود$/,
+    discount: /^الخصم \(/,
+    free: "شحن مجاني",
+    decrease: "إنقاص",
+  },
+  en: {
+    open: "Have a discount code?",
+    field: "Discount code",
+    remove: /^Remove code/,
+    applied: /^Code .+ is applied$/,
+    tooLittle: /^Add .+ to use this code$/,
+    discount: /^Discount \(/,
+    free: "Free shipping",
+    decrease: "Decrease",
+  },
+} as const;
+
+/**
+ * Her discount code (012) from the keyboard: the field opens, refuses one code, takes another, which waits when the bag gets
+ * smaller and is then removed. The focus is never lost.
+ * @param part The drawer or the page.
+ * @param whole Looks at everything around it while the code is applied.
+ */
+async function checkCode(
+  page: Page,
+  part: Locator,
+  scope: string,
+  locale: "ar" | "en",
+  codes: { refused: string; applied: string },
+  { whole, makeItWait }: { whole: () => Promise<void>; makeItWait: () => Promise<void> },
+) {
+  const text = codeText[locale];
+  const opener = part.getByRole("button", { name: text.open });
+  const field = part.getByRole("textbox", { name: text.field });
+  const remove = part.getByRole("button", { name: text.remove });
+  const discount = part.locator("dt").filter({ hasText: text.discount });
+  const clean = async () => {
+    await noSidewaysScroll(page);
+    expect(await violations(page, scope)).toEqual([]);
+  };
+
+  await opener.focus();
+  await page.keyboard.press("Enter");
+  await expect(field).toBeFocused();
+  await clean();
+
+  await page.keyboard.type(codes.refused);
+  await page.keyboard.press("Enter");
+  await expect(field).toHaveAccessibleDescription(text.tooLittle);
+  await expect(field).toHaveValue(codes.refused);
+  await expect(field).toBeFocused();
+  await clean();
+
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type(codes.applied);
+  await page.keyboard.press("Enter");
+  await expect(discount).toBeVisible();
+  const chip = part
+    .locator("[data-coupon-focus]")
+    .filter({ has: page.getByRole("button", { name: text.remove }) });
+  await expect(chip).toBeFocused();
+  await expect(chip).not.toHaveCSS("outline-style", "none");
+  await expect(part.getByRole("status").filter({ hasText: text.applied })).toHaveCount(1);
+  await clean();
+  await whole();
+
+  await makeItWait();
+  await expect(part.getByRole("status").filter({ hasText: text.tooLittle })).toBeVisible();
+  await expect(discount).toHaveCount(0);
+  await clean();
+  await remove.focus();
+  await page.keyboard.press("Enter");
+  await expect(opener).toBeFocused();
+  await expect(opener).not.toHaveCSS("outline-style", "none");
+}
+
 test.describe("the checkout and her orders", () => {
   let shop: Awaited<ReturnType<typeof openShop>>;
   let bag: [Piece, number][];
@@ -1813,6 +1896,120 @@ test.describe("the checkout and her orders", () => {
         await expect(main.getByRole("heading", { level: 2, name: text.progress })).toBeFocused();
         await expect(page.getByRole("status").filter({ hasText: text.cancelled })).toBeVisible();
         expect(await violations(page)).toEqual([]);
+      });
+    });
+
+  for (const [locale, colorScheme] of [
+    ["ar", "light"],
+    ["en", "light"],
+    ["ar", "dark"],
+    ["en", "dark"],
+  ] as const)
+    test(`${locale} ${colorScheme}: a discount code works from the keyboard in the drawer, the bag and the checkout`, async ({
+      page,
+      context,
+    }) => {
+      test.setTimeout(300_000);
+      const { main } = inMain(page, locale);
+      const text = codeText[locale];
+      // The bag comes to 1800. A guest is told that the rule about the customer is checked later.
+      const codes = {
+        applied: await shop.makeCoupon({ minSubtotal: 1800, perCustomerLimit: 1 }),
+        refused: await shop.makeCoupon({ minSubtotal: 5000 }),
+      };
+      const free = await shop.makeCoupon({ type: "FreeShipping", value: null });
+      const scarf = shop.piece("وشاح حرير");
+      const scarves = async (quantity: number) => {
+        const saved = await context.request.patch(
+          `${storefront}/api/v1/cart/items/${scarf.variantId}`,
+          { data: { quantity } },
+        );
+        expect(saved.ok(), await saved.text()).toBe(true);
+      };
+      // The narrowest and a usual phone, the narrowest page with the summary beside the lines, and a wide one.
+      const layouts = [320, 390, 1024, 1440];
+      await page.emulateMedia({ colorScheme });
+      await fillBag(context, bag);
+
+      for (const width of layouts)
+        await test.step(`a guest at ${width}px`, async () => {
+          await page.setViewportSize({ width, height: 844 });
+          const drawer = page.getByRole("dialog", { name: bagText[locale].bag });
+          /** The scarves were added last, so they are the first line. */
+          const oneLess = (part: Locator) => async () => {
+            await part.getByRole("button", { name: text.decrease }).first().focus();
+            await page.keyboard.press("Enter");
+          };
+          await test.step("the drawer", async () => {
+            await page.goto(`${storefront}/${locale}`);
+            await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+            const icon = page.getByRole("banner").getByRole("link", { name: bagText[locale].icon });
+            await expect(icon).toHaveAccessibleName(/[3٣]/);
+            await icon.focus();
+            await page.keyboard.press("Enter");
+            await expect(drawer.locator("[data-line]")).toHaveCount(2);
+            await checkCode(page, drawer, "dialog[open]", locale, codes, {
+              whole: () => checkTrap(page, drawer, 12),
+              makeItWait: oneLess(drawer),
+            });
+          });
+          await scarves(2);
+          await test.step("the bag's page", async () => {
+            await page.goto(`${storefront}/${locale}/cart`);
+            await expect(main.locator("[data-line]")).toHaveCount(2);
+            await checkCode(page, main, "main", locale, codes, {
+              whole: () => checkWholePage(page, 2, true),
+              makeItWait: oneLess(main),
+            });
+          });
+          await scarves(2);
+        });
+
+      await registerCustomer(context, newPhone(), "مريم أحمد");
+      await saveAddress(context, "المنزل");
+      const checkout = async () => {
+        await page.goto(`${storefront}/${locale}/checkout`);
+        await expect(main.getByRole("radio", { name: "المنزل" })).toBeChecked();
+      };
+      for (const width of layouts)
+        await test.step(`the checkout at ${width}px`, async () => {
+          await page.setViewportSize({ width, height: 844 });
+          await checkout();
+          await checkCode(page, main, "main", locale, codes, {
+            whole: () => checkWholePage(page, 0, true),
+            makeItWait: async () => {
+              await scarves(1);
+              await checkout();
+            },
+          });
+          await scarves(2);
+        });
+
+      await test.step("a code for free delivery", async () => {
+        await putCode(context, free);
+        for (const width of [320, 1440]) {
+          await page.setViewportSize({ width, height: 844 });
+          for (const path of ["cart", "checkout"]) {
+            await page.goto(`${storefront}/${locale}/${path}`);
+            await expect(main.locator("dd").filter({ hasText: text.free })).toBeVisible();
+            await noSidewaysScroll(page);
+            expect(await violations(page, "main")).toEqual([]);
+          }
+        }
+      });
+
+      await test.step("an order with a discount", async () => {
+        await putCode(context, codes.applied);
+        const number = await orderBag(context);
+        for (const width of [320, 1440]) {
+          await page.setViewportSize({ width, height: 844 });
+          for (const path of [`checkout/success/${number}`, `account/orders/${number}`]) {
+            await page.goto(`${storefront}/${locale}/${path}`);
+            await expect(main.locator("dt").filter({ hasText: text.discount })).toBeVisible();
+            await noSidewaysScroll(page);
+            expect(await violations(page)).toEqual([]);
+          }
+        }
       });
     });
 });

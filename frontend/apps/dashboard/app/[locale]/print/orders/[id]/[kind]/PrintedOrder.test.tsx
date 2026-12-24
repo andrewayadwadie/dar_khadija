@@ -30,6 +30,7 @@ const fixture = {
       quantity: 1,
       unitPrice: 300,
       lineTotal: 300,
+      discount: 0,
       returnedAt: "2026-12-25T10:00:00Z",
     },
     {
@@ -40,22 +41,26 @@ const fixture = {
       quantity: 1,
       unitPrice: 200,
       lineTotal: 200,
+      discount: 0,
     },
   ],
   subtotal: 500,
+  discount: 0,
   shippingFee: 50,
+  shippingDiscount: 0,
+  coupon: null,
   total: 550,
   amountToCollect: 250,
   qrCode: "data:image/png;base64,AAAA",
 };
 
-function open(kind: "invoice" | "slip", allowed = true) {
+function open(kind: "invoice" | "slip", { allowed = true, changes = {} } = {}) {
   const print = vi.spyOn(window, "print").mockImplementation(() => {});
   const request = vi.fn(async (call: Request) => {
     if (new URL(call.url).pathname.endsWith("/auth/me")) {
       return Response.json({ id: 1, permissions: allowed ? ["orders.read"] : [] });
     }
-    return Response.json({ order: fixture, qrCode: fixture.qrCode });
+    return Response.json({ order: { ...fixture, ...changes }, qrCode: fixture.qrCode });
   });
   showOrders(<PrintedOrder id={7} kind={kind} />, request);
   return { print, request };
@@ -114,8 +119,40 @@ it("puts the other recipient, delivery details and payable amount on the A6 slip
   expect(screen.queryByText("فستان")).toBeNull();
 });
 
+const discounted = {
+  items: fixture.items.map((item) => ({ ...item, discount: item.lineTotal / 5 })),
+  discount: 100,
+  coupon: { id: 3, code: "EID20", type: "Percentage", value: 20 },
+  total: 450,
+  amountToCollect: 210,
+};
+const amounts = () => {
+  const values = screen.getAllByRole("definition").map((amount) => amount.textContent);
+  return screen.getAllByRole("term").map((label, index) => [label.textContent, values[index]]);
+};
+
+it("prints the discount with its code on the invoice", async () => {
+  open("invoice", { changes: discounted });
+  await screen.findByRole("heading", { name: "فاتورة" });
+  expect(amounts()).toEqual([
+    ["المجموع الفرعي", "٥٠٠ ج.م"],
+    ["الخصم (EID20)", "−١٠٠ ج.م"],
+    ["رسوم التوصيل", "٥٠ ج.م"],
+    ["الإجمالي", "٤٥٠ ج.م"],
+    ["المبلغ المطلوب تحصيله", "٢١٠ ج.م"],
+  ]);
+  expect(screen.getByText("EID20")).toHaveAttribute("dir", "ltr");
+});
+
+it("prints only the lower amount on the slip", async () => {
+  open("slip", { changes: discounted });
+  await screen.findByRole("heading", { name: "بطاقة الشحن" });
+  expect(amounts()).toEqual([["المبلغ المطلوب تحصيله", "٢١٠ ج.م"]]);
+  expect(screen.queryByText(/EID20/)).toBeNull();
+});
+
 it("checks read permission before requesting or displaying the order", async () => {
-  const { request, print } = open("invoice", false);
+  const { request, print } = open("invoice", { allowed: false });
   expect(
     await screen.findByRole("heading", { name: "ليس لديك صلاحية لفتح هذه الصفحة" }),
   ).toBeVisible();

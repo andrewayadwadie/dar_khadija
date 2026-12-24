@@ -9,7 +9,7 @@ Read-only query handlers with SQL aggregates (indexed views avoided; plain group
 
 ## Technical Context
 **Primary Dependencies**: EF Core projections, raw SQL for time-bucketed aggregates (`DATETRUNC` in SQL Server 2022+ with `AT TIME ZONE 'Egypt Standard Time'`), CsvHelper; dashboard: Recharts (or visx), TanStack Table, date-range picker
-**Storage**: existing tables; new index Order (PlacedAt) include (Status, Total, DiscountTotal, ShipToGovernorateId)
+**Storage**: existing tables; new index Order (PlacedAt) include (Status, Total, Discount, ShipToGovernorateId)
 
 ## Constitution Check
 VIII (role filtering of KPIs; Owner-only PII export; audit for block) ✓ · X (reconciliation tests) ✓

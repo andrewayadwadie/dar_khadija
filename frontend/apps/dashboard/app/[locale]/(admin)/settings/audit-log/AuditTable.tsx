@@ -13,6 +13,8 @@ const tones: Record<string, BadgeProps["tone"]> = {
   Created: "success",
   Updated: "brand",
   OrdersExported: "brand",
+  CouponUsesExported: "brand",
+  CouponCodesExported: "brand",
   Deleted: "danger",
   SignInFailed: "warning",
   LockedOut: "danger",

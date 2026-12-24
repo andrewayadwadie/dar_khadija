@@ -30,8 +30,28 @@ internal static class OpenApiSetup
                 document.Servers = []; // The address depends on the machine; clients set their own.
                 return Task.CompletedTask;
             });
+            options.AddDocumentTransformer((document, _, _) =>
+            {
+                RemoveNullFromEnums(document);
+                return Task.CompletedTask;
+            });
             options.AddOperationTransformer(DescribeErrorsAsync);
         });
+    }
+
+    /// <summary>
+    /// A field that may be null says so itself. Were null also one of the enum's values, every other field with that enum
+    /// would seem to allow it.
+    /// </summary>
+    private static void RemoveNullFromEnums(OpenApiDocument document)
+    {
+        foreach (var schema in document.Components?.Schemas?.Values.OfType<OpenApiSchema>() ?? [])
+        {
+            if (schema.Enum is { Count: > 0 } values)
+            {
+                schema.Enum = [.. values.Where(value => value is not null && !value.IsJsonNullSentinel())];
+            }
+        }
     }
 
     /// <summary>Every /api/v1 operation can fail with a <see cref="Problem"/>.</summary>

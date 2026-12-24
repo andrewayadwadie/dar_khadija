@@ -8,6 +8,7 @@ using DarKhadija.Infrastructure.Content;
 using DarKhadija.Infrastructure.Customers;
 using DarKhadija.Infrastructure.Health;
 using DarKhadija.Infrastructure.Orders;
+using DarKhadija.Infrastructure.Promotions;
 using DarKhadija.Infrastructure.Persistence;
 using DarKhadija.Infrastructure.Persistence.Interceptors;
 using DarKhadija.Infrastructure.Persistence.Seeding;
@@ -55,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<Shopping.SqlFavoritesStore>();
         services.AddScoped<IFavoritesStore, Shopping.ShopperFavoritesStore>();
         services.AddSingleton<INewGuestLimit, Shopping.NewGuestLimit>();
+        services.AddSingleton<ICouponTryLimits, CouponTryLimits>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: HealthTimeout)
@@ -118,6 +120,7 @@ public static class DependencyInjection
         services.AddScoped<IAdminLocks, AdminLocks>();
         services.AddScoped<IVariantLock, VariantLock>();
         services.AddScoped<IOrderLocks, OrderLocks>();
+        services.AddScoped<ICouponLocks, CouponLocks>();
         services.AddScoped<ISecurityJournal, SecurityJournal>();
         services.TryAddSingleton<ICurrentAdmin, NoCurrentAdmin>(); // The API adds the one that reads the request.
         services.AddHostedService<AuditCleanupService>();

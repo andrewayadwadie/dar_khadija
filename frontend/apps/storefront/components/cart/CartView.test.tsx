@@ -7,15 +7,19 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ar from "../../../../packages/i18n/src/messages/ar.json";
 import en from "../../../../packages/i18n/src/messages/en.json";
 import { fakeLine, fakeShopApi, refusals } from "@/lib/shop/fakeShopApi";
+import { useBagClosed } from "@/lib/shop/bagClosed";
 import { ShopProvider, useCartCount } from "@/lib/shop/ShopProvider";
 import { CartView } from "./CartView";
 
 let api: ReturnType<typeof fakeShopApi>;
+/** What the page behind the drawer does when it is closed. */
+const closed = vi.fn();
 
 /** `setOpen(false)` closes the drawer around the bag; `leave` goes to another page. */
 function show(locale: "ar" | "en" = "en") {
   const query = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   function Count() {
+    useBagClosed(closed);
     return <output aria-label="Bag count">{useCartCount()}</output>;
   }
   const page = (open: boolean) => (
@@ -53,6 +57,7 @@ const removeButton = (name: string) =>
 
 beforeEach(() => {
   api = fakeShopApi({ cart: { 1: 1, 2: 2 } });
+  closed.mockReset();
 });
 afterEach(() => {
   vi.restoreAllMocks();
@@ -334,4 +339,93 @@ it("sends nothing when no notice could end", async () => {
   user.leave();
   await new Promise((resolve) => setTimeout(resolve, 20));
   expect(seenCalls()).toEqual([]);
+});
+
+const applyButton = () => screen.getByRole("button", { name: "Apply" });
+const amounts = () => screen.getAllByRole("definition").map((value) => value.textContent);
+
+/** Opens the field and sends a code. */
+async function useCode(user: ReturnType<typeof show>, code: string) {
+  await screen.findByRole("heading", { name: "Piece 1" });
+  await user.click(screen.getByRole("button", { name: "Have a discount code?" }));
+  await user.type(screen.getByRole("textbox", { name: "Discount code" }), code);
+  await user.click(applyButton());
+}
+
+it("takes a code off the bag and gives the subtotal back when she removes it", async () => {
+  const user = show();
+  const release = api.hold("POST /cart/coupon");
+  await useCode(user, "eid20");
+  // The checkout would still show the old price.
+  expect(checkout()).toHaveAttribute("aria-disabled", "true");
+  release();
+  expect(await screen.findByText("Code EID20 is applied")).toBeInTheDocument();
+  expect(amounts()).toEqual(["300 EGP", "−60 EGP", "240 EGP"]);
+  expect(checkout()).not.toHaveAttribute("aria-disabled");
+
+  await user.click(screen.getByRole("button", { name: "Remove code EID20" }));
+  await waitFor(() => expect(amounts()).toEqual(["300 EGP"]));
+  expect(api.saved.coupon).toBeNull();
+});
+
+it("keeps the code while the bag is too small for it, and brings the discount back", async () => {
+  api = fakeShopApi({ cart: { 1: 1, 2: 2 }, coupon: "EID20" });
+  const user = show();
+  await screen.findByRole("heading", { name: "Piece 2" });
+  expect(amounts()).toEqual(["300 EGP", "−60 EGP", "240 EGP"]);
+  await user.click(within(row("Piece 2")).getByRole("button", { name: "Decrease" }));
+  expect(await screen.findByText("Add 100 EGP to use this code")).toBeVisible();
+  expect(amounts()).toEqual(["200 EGP"]);
+  expect(screen.getByRole("button", { name: "Remove code EID20" })).toBeVisible();
+  await user.click(more("Piece 2"));
+  await waitFor(() => expect(amounts()).toEqual(["300 EGP", "−60 EGP", "240 EGP"]));
+});
+
+it("keeps the bag and what she typed when a code is refused", async () => {
+  const user = show();
+  await useCode(user, "NOPE");
+  const field = screen.getByRole("textbox", { name: "Discount code" });
+  await waitFor(() => expect(field).toHaveAccessibleDescription("This code isn't valid"));
+  expect(field).toHaveValue("NOPE");
+  expect(amounts()).toEqual(["300 EGP"]);
+  // Coming back to the page reads the bag again and leaves the field alone.
+  const reads = api.log().filter((call) => call === "GET /cart").length;
+  window.dispatchEvent(new Event("visibilitychange"));
+  await waitFor(() =>
+    expect(api.log().filter((call) => call === "GET /cart")).toHaveLength(reads + 1),
+  );
+  expect(field).toHaveValue("NOPE");
+});
+
+it("reads the bag again when another tab emptied it before the code arrived", async () => {
+  const user = show();
+  await screen.findByRole("heading", { name: "Piece 1" });
+  api.saved.cart.clear();
+  api.refuse("POST /cart/coupon", refusals.bagEmpty);
+  await useCode(user, "EID20");
+  expect(await screen.findByRole("heading", { name: "Your bag is empty" })).toBeVisible();
+});
+
+it("says when the code could not be removed", async () => {
+  api = fakeShopApi({ cart: { 1: 3 }, coupon: "EID20" });
+  api.refuse("DELETE /cart/coupon", "offline");
+  const user = show();
+  await user.click(await screen.findByRole("button", { name: "Remove code EID20" }));
+  expect(await screen.findByText("Could not save the change. Try again")).toBeVisible();
+  expect(amounts()).toEqual(["300 EGP", "−60 EGP", "240 EGP"]);
+});
+
+it("tells the page behind it once it is closed and her last change has its answer", async () => {
+  const user = show();
+  await screen.findByRole("heading", { name: "Piece 2" });
+  expect(closed).not.toHaveBeenCalled();
+  user.setOpen(false);
+  await waitFor(() => expect(closed).toHaveBeenCalledOnce());
+
+  user.setOpen(true);
+  await user.click(more("Piece 2"));
+  user.setOpen(false);
+  expect(closed).toHaveBeenCalledOnce();
+  await waitFor(() => expect(closed).toHaveBeenCalledTimes(2));
+  expect(api.saved.cart.get(2)).toBe(3);
 });

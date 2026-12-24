@@ -1,6 +1,7 @@
 using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.Shopping;
@@ -19,7 +20,11 @@ public sealed record OrderRequest(string Number, Guid IdempotencyKey, string? No
 public sealed record ReturnedLine(int ItemId, bool Restock);
 
 /// <summary>What the order would cost with this delivery.</summary>
-public sealed record DeliveryQuote(decimal ShippingFee, decimal Total);
+public sealed record DeliveryQuote(decimal ShippingFee, decimal Total)
+{
+    /// <summary>The fee she would not pay because of a free-shipping coupon. Only the order itself needs it.</summary>
+    internal decimal ShippingDiscount { get; init; }
+}
 
 /// <summary>
 /// A cash-on-delivery order (011). It owns its statuses, its amounts and its history; stock is moved by the use case.
@@ -55,10 +60,27 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
     /// <summary>A return never changes it, also when what is left would not ship free.</summary>
     public decimal ShippingFee { get; private set; }
 
-    /// <summary>What was ordered, with shipping.</summary>
+    /// <summary>The coupon that took something off (012), or null. This and what follows are copies, like everything here.</summary>
+    public int? CouponId { get; private set; }
+
+    /// <summary>The code she typed. Of a batch it is one of many.</summary>
+    public string? CouponCode { get; private set; }
+
+    public CouponType? CouponType { get; private set; }
+
+    /// <summary>The percentage or the pounds. Free shipping has none.</summary>
+    public decimal? CouponValue { get; private set; }
+
+    /// <summary>What the coupon took off the lines, split over them in <see cref="OrderItem.Discount"/>.</summary>
+    public decimal Discount { get; private set; }
+
+    /// <summary>The fee she does not pay because of a free-shipping coupon.</summary>
+    public decimal ShippingDiscount { get; private set; }
+
+    /// <summary>What was ordered, with shipping and less the discount.</summary>
     public decimal Total { get; private set; }
 
-    /// <summary>What the courier takes: the total less each returned line, and 0 once cancelled or returned (FR-007a).</summary>
+    /// <summary>What the courier takes: the total less what she would have paid for each returned line, and 0 once cancelled or returned (FR-007a).</summary>
     public decimal AmountToCollect { get; private set; }
 
     [AuditedWithoutValue]
@@ -166,6 +188,8 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
             PaymentMethod = PaymentMethod.CashOnDelivery,
             Subtotal = quote.Subtotal,
             ShippingFee = shipping.Fee,
+            Discount = quote.Discount,
+            ShippingDiscount = quote.ShippingDiscount,
             Total = total,
             AmountToCollect = total,
             CustomerNote = note.Value,
@@ -173,11 +197,20 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
             IdempotencyKey = request.IdempotencyKey,
             PlacedAt = now,
         };
+        if (quote.Coupon is { Result.IsApplied: true, Coupon: { } coupon } applied)
+        {
+            order.CouponId = coupon.Id;
+            order.CouponCode = applied.Code;
+            order.CouponType = coupon.Type;
+            order.CouponValue = coupon.Value;
+        }
+
         order.DeliverTo(delivery, customer);
         foreach (var line in quote.Lines)
         {
-            order._items.Add(new OrderItem(line, products.GetValueOrDefault(line.VariantId)
-                ?? throw new InvalidOperationException($"Variant {line.VariantId} was ordered without its product.")));
+            var product = products.GetValueOrDefault(line.VariantId)
+                ?? throw new InvalidOperationException($"Variant {line.VariantId} was ordered without its product.");
+            order._items.Add(new OrderItem(line, product, quote.Coupon?.Result.Shares.GetValueOrDefault(line.VariantId) ?? 0));
         }
 
         order.Record(OrderEventKind.Placed, from: null, OrderActor.Customer, note: null, now);
@@ -267,7 +300,7 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
         {
             var item = held[line.ItemId];
             item.Return(line.Restock, now);
-            AmountToCollect -= item.LineTotal;
+            AmountToCollect -= item.LineTotal - item.Discount;
         }
 
         var from = Status;
@@ -292,7 +325,8 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
 
     /// <summary>
     /// What the order costs when it goes to this governorate. The order's own one keeps its fee, also when the shop
-    /// no longer delivers there; another one gets today's.
+    /// no longer delivers there; another one gets today's. The discount stays, and with a free-shipping coupon the
+    /// delivery stays free everywhere (012).
     /// </summary>
     /// <param name="freeShippingThreshold">The shop's setting.</param>
     public Result<DeliveryQuote> QuoteDelivery(Governorate governorate, Money? freeShippingThreshold)
@@ -305,11 +339,18 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
 
         if (governorate.Id == GovernorateId)
         {
-            return new DeliveryQuote(ShippingFee, Total);
+            return new DeliveryQuote(ShippingFee, Total) { ShippingDiscount = ShippingDiscount };
         }
 
         var fee = governorate.ShippingFor(Money.Create(Subtotal).Value, freeShippingThreshold);
-        return fee.IsFailure ? fee.Error : new DeliveryQuote(fee.Value.Amount, Subtotal + fee.Value.Amount);
+        if (fee.IsFailure)
+        {
+            return fee.Error;
+        }
+
+        var waived = CouponType is Promotions.CouponType.FreeShipping ? fee.Value.Amount : 0;
+        var paid = fee.Value.Amount - waived;
+        return new DeliveryQuote(paid, Subtotal - Discount + paid) { ShippingDiscount = waived };
     }
 
     /// <summary>
@@ -345,6 +386,7 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
 
         DeliverTo(delivery, customer);
         ShippingFee = quote.Value.ShippingFee;
+        ShippingDiscount = quote.Value.ShippingDiscount;
         Total = quote.Value.Total;
         AmountToCollect = Total; // Nothing can have come back yet.
         Record(OrderEventKind.DeliveryCorrected, Status, actor, note: null, now, string.Join(',', changed));

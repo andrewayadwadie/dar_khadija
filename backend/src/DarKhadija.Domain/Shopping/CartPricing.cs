@@ -49,7 +49,7 @@ public static class CartPricing
 
         return new PricedLine(
             line.VariantId, offer.Price, newPrice ? line.PriceSeen : null, quantity, reduced ? line.Quantity : null,
-            BagLineQuantity.Limit(offer.Variant, threshold), offer.Price * quantity, IsAvailable: true, warnings);
+            BagLineQuantity.Limit(offer.Variant, threshold), offer.Price * quantity, IsAvailable: true, warnings, offer.Product);
     }
 
     private static PricedLine OnlyToRemove(CartLine line, CartOffer? offer, CartWarning why) =>

@@ -1,9 +1,12 @@
 import type { components } from "@dar-khadija/api-client";
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import en from "../../../../packages/i18n/src/messages/en.json";
 import type { Address } from "@/lib/auth/useAddresses";
-import { fakeLine } from "@/lib/shop/fakeShopApi";
+import { bagClosed } from "@/lib/shop/bagClosed";
+import { fakeCoupon, fakeLine, fakeShopApi, refusals } from "@/lib/shop/fakeShopApi";
+import { ShopProvider } from "@/lib/shop/ShopProvider";
 import { accountPage, governorates, home, old, press } from "../account/accountPage";
 import { CheckoutView } from "./CheckoutView";
 
@@ -30,6 +33,8 @@ const bag: Quote = {
   leftOut: [],
   itemsCount: 3,
   subtotal: 500,
+  discount: 0,
+  coupon: null,
   shipping: null,
   total: null,
   freeShipping: null,
@@ -39,10 +44,14 @@ const bag: Quote = {
 const delivered = (quote: Quote, fee = 50): Quote => ({
   ...quote,
   shipping: { fee, deliveryDaysMin: 1, deliveryDaysMax: 3, isFree: fee === 0 },
-  total: quote.subtotal + fee,
+  total: quote.subtotal - quote.discount + fee,
 });
+/** 20% off her 500, with the code EID20. */
+const discounted: Quote = { ...bag, discount: 100, coupon: fakeCoupon() };
 
 let page: ReturnType<typeof accountPage>;
+/** Her bag, which has a client of its own. */
+let shop: ReturnType<typeof fakeShopApi>;
 const replace = vi.fn();
 
 /** What GET /checkout says from now on, with the delivery once she has chosen where. */
@@ -53,6 +62,7 @@ const quoteIs = (quote: Quote, fee?: number) =>
 
 beforeEach(() => {
   page = accountPage();
+  shop = fakeShopApi({ cart: { 1: 2, 2: 1 } });
   page.always(ADDRESSES, [home, work, old]);
   page.always("GET /api/v1/governorates", governorates);
   quoteIs(bag);
@@ -61,11 +71,18 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+const load = (whatsApp: string | null = WHATSAPP, locale: "ar" | "en" = "en") =>
+  page.open(
+    <ShopProvider>
+      <CheckoutView locale={locale} whatsApp={whatsApp} />
+    </ShopProvider>,
+    locale,
+  );
 async function open({
   whatsApp = WHATSAPP,
   locale = "en",
 }: { whatsApp?: string | null; locale?: "ar" | "en" } = {}) {
-  page.open(<CheckoutView locale={locale} whatsApp={whatsApp} />, locale);
+  load(whatsApp, locale);
   await waitFor(() => expect(screen.queryByText(/Loading your order|جاري تحميل/)).toBeNull());
 }
 const address = (name: string) => screen.getByRole("radio", { name });
@@ -118,6 +135,8 @@ it("needs one tap when she has a default address", async () => {
         { variantId: 1, quantity: 2, unitPrice: 100 },
         { variantId: 2, quantity: 1, unitPrice: 300 },
       ],
+      discount: 0,
+      couponCode: null,
       shippingFee: 50,
       total: 550,
     },
@@ -587,7 +606,7 @@ it("offers a retry when the page cannot be loaded", async () => {
       Response.json({ title: "x", status: 400, code: "BAD_REQUEST" }, { status: 400 }),
     ),
   );
-  page.open(<CheckoutView locale="en" whatsApp={null} />);
+  load(null);
   expect(await screen.findByRole("alert")).toHaveTextContent("We couldn’t load your order.");
   await press("Try again");
   expect(await screen.findByRole("button", { name: "Place order" })).toBeVisible();
@@ -599,4 +618,192 @@ it("speaks Arabic, with Arabic digits", async () => {
   expect(screen.getByText("يصلكِ خلال ١ إلى ٣ أيام")).toBeVisible();
   expect(screen.getByRole("button", { name: "تأكيد الطلب" })).toBeVisible();
   expect(screen.getByText("الدفع عند الاستلام")).toBeVisible();
+});
+
+const quotes = () =>
+  page.network.mock.calls.filter(([request]) => request.url.includes("/api/v1/checkout?")).length;
+const codeField = () => screen.getByRole("textbox", { name: "Discount code" });
+const removeCode = () => screen.getByRole("button", { name: "Remove code EID20" });
+async function useCode(code: string) {
+  await press("Have a discount code?");
+  await userEvent.type(codeField(), `${code}{Enter}`);
+}
+
+it("takes a code at the checkout, and she agrees to the total after it", async () => {
+  await open();
+  await isReady();
+  quoteIs(discounted);
+  await useCode("eid20");
+  await waitFor(() => expect(removeCode()).toBeVisible());
+  await isReady();
+  expect(shop.log()).toContain("POST /cart/coupon");
+  expect(screen.getAllByRole("term").map((label) => label.textContent)).toEqual([
+    "Subtotal",
+    "Discount (EID20)",
+    "Shipping",
+    "Total",
+  ]);
+  expect(totals()).toEqual(["500 EGP", "−100 EGP", "50 EGP", "450 EGP"]);
+  // She changed it herself, so there is nothing to explain, and the focus is where the field was.
+  expect(messageNow()).toBeNull();
+  expect(screen.queryByText(/^Discount changed/)).toBeNull();
+  expect(document.activeElement).toContainElement(removeCode());
+
+  placed();
+  await place();
+  await waitFor(() => expect(replace).toHaveBeenCalledOnce());
+  expect(await sent()).toMatchObject({
+    seen: { discount: 100, couponCode: "EID20", shippingFee: 50, total: 450 },
+  });
+});
+
+it("says at the field why a code is refused, and changes nothing", async () => {
+  await open();
+  await isReady();
+  const before = quotes();
+  await useCode("WRONG");
+  await waitFor(() => expect(codeField()).toHaveAccessibleDescription("This code isn't valid"));
+  expect(codeField()).toHaveValue("WRONG");
+  expect(quotes()).toBe(before);
+  expect(placeButton()).not.toHaveAttribute("aria-busy", "true");
+});
+
+it("shows the empty bag when another tab emptied it before she used her code", async () => {
+  await open();
+  await isReady();
+  quoteIs({ ...bag, lines: [], itemsCount: 0, subtotal: 0 });
+  shop.refuse("POST /cart/coupon", refusals.bagEmpty);
+  await useCode("EID20");
+  expect(await screen.findByRole("heading", { name: "Your bag is empty" })).toBeVisible();
+});
+
+it("cannot place the order while a code is on its way", async () => {
+  await open();
+  await isReady();
+  const release = shop.hold("POST /cart/coupon");
+  await useCode("EID20");
+  expect(placeButton()).toHaveAttribute("aria-busy", "true");
+  await userEvent.click(placeButton());
+  expect(await page.bodies(PLACE)).toEqual([]);
+  release();
+  await isReady();
+});
+
+it("takes the code out again, with the full total", async () => {
+  quoteIs(discounted);
+  await open();
+  await isReady();
+  quoteIs(bag);
+  await userEvent.click(removeCode());
+  await waitFor(() => expect(totals()).toEqual(["500 EGP", "50 EGP", "550 EGP"]));
+  expect(shop.log()).toContain("DELETE /cart/coupon");
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "Have a discount code?" })).toHaveFocus(),
+  );
+});
+
+it("keeps the discount and says so when the code could not be taken out", async () => {
+  quoteIs(discounted);
+  await open();
+  await isReady();
+  shop.refuse("DELETE /cart/coupon", refusals.down);
+  await userEvent.click(removeCode());
+  expect(await message()).toHaveTextContent(en.storefront.cart.changeFailed);
+  expect(totals()).toEqual(["500 EGP", "−100 EGP", "50 EGP", "450 EGP"]);
+});
+
+it("says why a code in the bag gives nothing here", async () => {
+  quoteIs({
+    ...bag,
+    coupon: fakeCoupon({ status: "WAITING", problem: "COUPON_FIRST_ORDER_ONLY" }),
+  });
+  await open();
+  await isReady();
+  expect(screen.getByText("This code is for first orders only")).toBeVisible();
+  expect(totals()).toEqual(["500 EGP", "50 EGP", "550 EGP"]);
+  placed();
+  await place();
+  await waitFor(async () =>
+    expect(await sent()).toMatchObject({ seen: { discount: 0, couponCode: null } }),
+  );
+});
+
+it("shows free delivery by a code, and asks for nothing more to reach it", async () => {
+  const freeShipping = { threshold: 1500, remaining: 1000 };
+  quoteIs({ ...bag, freeShipping });
+  await open();
+  await isReady();
+  expect(screen.getByRole("progressbar")).toBeVisible();
+  quoteIs({ ...bag, freeShipping, coupon: fakeCoupon({ type: "FreeShipping", value: null }) }, 0);
+  await useCode("EID20");
+  await waitFor(() => expect(totals()).toEqual(["500 EGP", "Free shipping", "500 EGP"]));
+  expect(screen.queryByRole("progressbar")).toBeNull();
+});
+
+const ends = "Check the total, then place the order again.";
+it.each([
+  ["COUPON_CHANGED", "The discount changed."],
+  ["COUPON_INVALID", "This code isn't valid."],
+  ["COUPON_NOT_STARTED", "This code hasn't started yet."],
+  ["COUPON_EXPIRED", "This code has expired."],
+  ["COUPON_USED_UP", "This code has been fully used."],
+  ["COUPON_NOT_APPLICABLE", "This code doesn't apply to items in your bag."],
+  ["COUPON_MIN_SUBTOTAL", "Add 200 EGP to use this code."],
+  ["COUPON_MIN_ITEMS", "Add 200 more pieces to use this code."],
+  ["COUPON_DELIVERY_FREE", "Shipping is already free."],
+  ["COUPON_NOT_FOR_YOU", "This code isn't available for your account."],
+  ["COUPON_FIRST_ORDER_ONLY", "This code is for first orders only."],
+  ["COUPON_CUSTOMER_LIMIT", "You've used this offer as often as allowed."],
+])(
+  "explains a discount that is gone when she orders, with the new total: %s",
+  async (code, why) => {
+    quoteIs(discounted);
+    await open();
+    await isReady();
+    quoteIs(bag);
+    page.refuse(409, { code, remaining: 200 });
+    await place();
+    expect(await message()).toHaveTextContent(`${why} ${ends}`);
+    expect(await message()).toHaveFocus();
+    expect(totals()).toEqual(["500 EGP", "50 EGP", "550 EGP"]);
+    expect(screen.getByText("Discount changed: 0 EGP, it was 100 EGP")).toBeVisible();
+    expect(screen.getByText("Total changed: 550 EGP, it was 450 EGP")).toBeVisible();
+    expect(replace).not.toHaveBeenCalled();
+  },
+);
+
+it("says it in Arabic too", async () => {
+  quoteIs(discounted);
+  await open({ locale: "ar" });
+  const button = screen.getByRole("button", { name: "تأكيد الطلب" });
+  await waitFor(() => expect(button).not.toHaveAttribute("aria-busy", "true"));
+  quoteIs(bag);
+  page.refuse(409, { code: "COUPON_EXPIRED" });
+  await userEvent.click(button);
+  expect(await message()).toHaveTextContent("انتهت صلاحية الكود. راجعي الإجمالي ثم أكّدي مرة أخرى.");
+  expect(screen.getByText("تغيّر الخصم: ٠ ج.م بدلًا من ١٠٠ ج.م")).toBeVisible();
+});
+
+it("reads the quote again when she closes the bag over the page", async () => {
+  await open();
+  await isReady();
+  quoteIs(dearer);
+  page.refuse(409, { code: "PRICE_CHANGED" });
+  await place();
+  await message();
+
+  quoteIs(discounted);
+  act(() => bagClosed());
+  await waitFor(() => expect(totals()).toEqual(["500 EGP", "−100 EGP", "50 EGP", "450 EGP"]));
+  // What was said was about the bag before.
+  expect(messageNow()).toBeNull();
+  expect(screen.queryByText(/^Total changed/)).toBeNull();
+});
+
+it("says so when the quote cannot be read after she closes the bag", async () => {
+  await open();
+  await isReady();
+  page.refuse(429, { code: "RATE_LIMITED" });
+  act(() => bagClosed());
+  expect(await message()).toHaveTextContent(en.storefront.checkout.failed);
 });

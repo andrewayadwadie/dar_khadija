@@ -3,6 +3,7 @@ using Amazon.Runtime;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Promotions;
 using Microsoft.Data.SqlClient;
 using Microsoft.EntityFrameworkCore;
 using StackExchange.Redis;
@@ -30,6 +31,9 @@ internal sealed class ExceptionTranslator : IExceptionTranslator
                 case SqlException { Number: 2601 or 2627 } duplicate
                     when duplicate.Message.Contains("IX_Customers_PhoneE164", StringComparison.Ordinal):
                     return CustomerErrors.PhoneTaken;
+                case SqlException { Number: 2601 or 2627 } duplicate
+                    when duplicate.Message.Contains("IX_CouponCodes_Code", StringComparison.Ordinal):
+                    return CouponErrors.CodeTaken;
                 case SqlException { Number: 2601 or 2627 }: // Someone else took a unique value first.
                     return Conflict;
                 case SqlException sql when IsConnectionFailure(sql):

@@ -108,6 +108,19 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["PUT /orders/{id:int}/note"] = SignedIn,
         ["GET /orders/{id:int}/print"] = SignedIn,
         ["POST /orders/export"] = SignedIn,
+        ["GET /coupons"] = ManagerUp,
+        ["POST /coupons"] = ManagerUp,
+        ["GET /coupons/new-code"] = ManagerUp,
+        ["GET /coupons/{id:int}"] = ManagerUp,
+        ["PUT /coupons/{id:int}"] = ManagerUp,
+        ["PATCH /coupons/{id:int}/active"] = ManagerUp,
+        ["DELETE /coupons/{id:int}"] = ManagerUp,
+        ["GET /coupons/{id:int}/report"] = ManagerUp,
+        ["GET /coupons/{id:int}/uses"] = ManagerUp,
+        ["POST /coupons/{id:int}/uses/export"] = ManagerUp,
+        ["GET /coupons/{id:int}/codes"] = ManagerUp,
+        ["POST /coupons/{id:int}/codes/export"] = ManagerUp,
+        ["POST /customers/search"] = SignedIn,
     };
 
     [Fact]

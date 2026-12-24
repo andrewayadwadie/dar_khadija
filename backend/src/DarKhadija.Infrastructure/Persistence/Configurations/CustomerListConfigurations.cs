@@ -1,4 +1,5 @@
 using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Shopping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -11,6 +12,9 @@ internal sealed class CartConfiguration : IEntityTypeConfiguration<Cart>
     {
         builder.ToTable("Carts");
         builder.HasIndex(c => c.CustomerId).IsUnique();
+
+        // No key to the coupon: a code that is gone waits in the bag and says so (012).
+        builder.Property(c => c.CouponCode).HasMaxLength(CouponCode.MaxLength);
         builder.HasOne<Customer>().WithOne().HasForeignKey<Cart>(c => c.CustomerId);
     }
 }

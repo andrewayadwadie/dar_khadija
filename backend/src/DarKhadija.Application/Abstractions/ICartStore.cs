@@ -8,8 +8,7 @@ namespace DarKhadija.Application.Abstractions;
 /// </summary>
 public interface ICartStore
 {
-    /// <summary>Newest line first.</summary>
-    Task<IReadOnlyList<CartLine>> ReadAsync(ShopperId shopper, CancellationToken cancellationToken);
+    Task<StoredCart> ReadAsync(ShopperId shopper, CancellationToken cancellationToken);
 
     Task<CartLine?> FindAsync(ShopperId shopper, int variantId, CancellationToken cancellationToken);
 
@@ -22,8 +21,18 @@ public interface ICartStore
     /// <summary>One or more lines at once. A missing one is fine.</summary>
     Task RemoveAsync(ShopperId shopper, IReadOnlyCollection<int> variantIds, CancellationToken cancellationToken);
 
+    /// <summary>Changes only the code of her bag. A customer who has never had a line has no bag to put it in.</summary>
+    /// <param name="code">Null takes it off.</param>
+    Task SaveCouponAsync(ShopperId shopper, string? code, CancellationToken cancellationToken);
+
     Task KeepAsync(ShopperId shopper, CancellationToken cancellationToken);
 }
+
+/// <param name="Lines">Newest first.</param>
+/// <param name="CouponCode">
+/// The code she applied (012), also while the bag is empty or the coupon gives nothing. Whoever shows the bag judges it.
+/// </param>
+public sealed record StoredCart(IReadOnlyList<CartLine> Lines, string? CouponCode);
 
 public enum CartSaveOutcome
 {

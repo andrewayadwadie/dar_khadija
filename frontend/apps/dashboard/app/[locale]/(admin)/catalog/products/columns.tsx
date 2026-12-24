@@ -7,6 +7,7 @@ import { Copy, EllipsisVertical, Pencil, Trophy } from "lucide-react";
 import { useTranslations } from "next-intl";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { ProductCover } from "@/components/catalog/ProductCover";
 import type { Column } from "@/components/DataTable";
 import { useToast } from "@/components/ToastProvider";
 import { useErrorText } from "@/lib/use-error-text";
@@ -37,7 +38,7 @@ export function useColumns({
       header: t("columns.name"),
       cell: (product) => (
         <div className="flex min-w-64 items-center gap-3">
-          <Cover product={product} />
+          <ProductCover cover={product.cover} />
           <div className="grid gap-0.5">
             <Link
               href={`${path}/${product.id}/edit`}
@@ -112,40 +113,6 @@ export function useColumns({
 function LangText({ ar, en }: { ar: string; en: string }) {
   const { lang } = useLocale();
   return lang === "ar" ? ar : en;
-}
-
-/** In CSS pixels. */
-const COVER = 56;
-
-/** A fixed box, so a picture that arrives late does not move the row. */
-function Cover({ product: { cover } }: { product: Product }) {
-  const box =
-    "grid size-14 flex-none place-items-center overflow-hidden rounded-sm bg-surface-sunken";
-  if (!cover) {
-    return (
-      <span className={box}>
-        <Icon name="hanger" size={20} className="text-ink-muted" />
-      </span>
-    );
-  }
-  // Sharp on a screen with two pixels to a point.
-  const width = Math.min(...cover.widths.filter((w) => w >= 2 * COVER), Math.max(...cover.widths));
-  return (
-    <span
-      className={box}
-      style={{ backgroundImage: `url(${cover.lqip})`, backgroundSize: "cover" }}
-    >
-      {/* eslint-disable-next-line @next/next/no-img-element -- the API already made the sizes */}
-      <img
-        src={cover.url.replace(/-\d+\.webp$/, `-${width}.webp`)}
-        alt=""
-        width={COVER}
-        height={COVER}
-        loading="lazy"
-        className="size-full object-cover"
-      />
-    </span>
-  );
 }
 
 function Actions({

@@ -297,9 +297,9 @@ public sealed class PlaceOrderTests(Backing backing) : IAsyncLifetime
         await InvalidAsync(buyer, "address", () => buyer.SendAsync(new { seen, idempotencyKey = key }));
         await InvalidAsync(buyer, "address", () => buyer.SendAsync(new { addressId = buyer.AddressId, address = typed, seen, idempotencyKey = key }));
         await InvalidAsync(buyer, "idempotencyKey", () => buyer.PlaceAsync(seen, Guid.Empty));
-        await InvalidAsync(buyer, "seen.lines[0]", () => buyer.PlaceAsync(new { lines = new object?[] { null }, shippingFee = 50, total = 1250 }));
+        await InvalidAsync(buyer, "seen.lines[0]", () => buyer.PlaceAsync(new { lines = new object?[] { null }, discount = 0, shippingFee = 50, total = 1250 }));
         await RefusedAsync(
-            buyer, () => buyer.PlaceAsync(new { lines = (object?)null, shippingFee = 50, total = 1250 }),
+            buyer, () => buyer.PlaceAsync(new { lines = (object?)null, discount = 0, shippingFee = 50, total = 1250 }),
             HttpStatusCode.BadRequest, "VALIDATION_FAILED");
         await RefusedAsync(
             buyer, () => buyer.SendAsync(new { addressId = buyer.AddressId, idempotencyKey = key }),

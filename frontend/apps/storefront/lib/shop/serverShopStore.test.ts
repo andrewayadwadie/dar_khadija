@@ -380,3 +380,31 @@ it("shows the guest's own lists once her sign-in is over", async () => {
   expect(shop.favourites.ids()).toEqual([3]);
   expect(shop.cart.count()).toBe(0);
 });
+
+it("puts a code in the bag and takes it out again", async () => {
+  const api = fakeShopApi({ cart: { 8: 3 } });
+  const { shop } = open();
+  const applied = await shop.cart.applyCoupon(" eid20", "ar");
+  expect(applied).toMatchObject({ cart: { discount: 60, coupon: { code: "EID20" } } });
+  expect(shop.cart.count()).toBe(3);
+  expect(await shop.cart.removeCoupon("ar")).toMatchObject({ cart: { discount: 0, coupon: null } });
+  // As she typed it: the server knows what a code looks like.
+  expect(api.calls.slice(-2)).toEqual([
+    { method: "POST", path: "/cart/coupon", body: { code: " eid20" } },
+    { method: "DELETE", path: "/cart/coupon", body: undefined },
+  ]);
+});
+
+it("says why a code was refused, and what is missing", async () => {
+  const api = fakeShopApi({ cart: { 8: 1 } });
+  const { shop } = open();
+  expect(await shop.cart.applyCoupon("NOPE", "en")).toEqual({ problem: "COUPON_INVALID" });
+  expect(await shop.cart.applyCoupon("EID20", "en")).toEqual({
+    problem: "COUPON_MIN_SUBTOTAL",
+    remaining: 200,
+  });
+  api.refuse("POST /cart/coupon", "offline");
+  expect(await shop.cart.applyCoupon("EID20", "en")).toEqual({ problem: "NETWORK_ERROR" });
+  api.refuse("DELETE /cart/coupon", "offline");
+  expect(await shop.cart.removeCoupon("en")).toEqual({ problem: "failed" });
+});

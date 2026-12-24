@@ -10,11 +10,11 @@ import { Choices } from "@/components/Choices";
 import { SortableList } from "@/components/SortableList";
 import { useToast } from "@/components/ToastProvider";
 import { useReadOnly } from "../read-only";
+import { latin } from "@/lib/latin";
 import {
   FIRST_ROWS,
   type GovernorateRow,
   LIMITS,
-  latin,
   missingForActive,
   reorderWithin,
   type ShippingValues,

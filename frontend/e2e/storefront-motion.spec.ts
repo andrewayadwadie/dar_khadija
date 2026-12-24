@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { api, makeCategory, makeProduct, read } from "./support/catalog";
+import { putCode } from "./support/coupons";
 import { CODE, newPhone, registerCustomer } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { fillBag, openShop, orderBag, type Piece, saveAddress } from "./support/orders";
@@ -213,9 +214,11 @@ async function watchMoves(page: Page) {
       "transitionrun",
       ({ target, propertyName }) => {
         if (!(target instanceof Element)) return;
-        const row = target.closest("[role=option]");
-        const panel = target.matches("dialog");
-        if (row || panel) moves.push(`${row ? "row" : "panel"}: ${propertyName}`);
+        let part;
+        if (target.closest("[role=option]")) part = "row";
+        else if (target.matches("dialog")) part = "panel";
+        else if (target.matches("dl > div, div[data-coupon-focus]")) part = "line";
+        if (part) moves.push(`${part}: ${propertyName}`);
       },
       true,
     );
@@ -774,6 +777,129 @@ test("ordering and following the order shift nothing, and only fade on request",
           expect(moves.filter((move) => /translate|transform|scale/.test(move))).toEqual([]);
         await dialog.getByRole("button", { name: "أبقي الطلب" }).click();
         await expect(dialog).toBeHidden();
+        await context.close();
+      });
+  } finally {
+    await shop.close();
+  }
+});
+
+test("the discount joins the totals once, only fades on request, and shifts nothing", async ({
+  browser,
+}) => {
+  test.slow();
+  const shop = await openShop(browser, { "فستان سهرة من الساتان": 1200, "وشاح حرير": 300 });
+  const code = await shop.makeCoupon();
+  const bag: [Piece, number][] = [
+    [shop.piece("فستان سهرة من الساتان"), 1],
+    [shop.piece("وشاح حرير"), 1],
+  ];
+  const guest = async (options: Parameters<typeof browser.newContext>[0]) => {
+    const context = await browser.newContext({ locale: "ar-EG", ...options });
+    await fillBag(context, bag);
+    return { context, page: await context.newPage() };
+  };
+  const discount = (part: Locator) => part.locator("dl > div").filter({ hasText: `(${code})` });
+  const apply = async (part: Locator) => {
+    await part.getByRole("button", { name: "عندكِ كود خصم؟" }).click();
+    await part.getByRole("textbox", { name: "كود الخصم" }).fill(code);
+    await part.getByRole("button", { name: "تطبيق" }).click();
+    await expect(discount(part)).toContainText("−٣٠٠ ج.م");
+  };
+
+  try {
+    for (const reducedMotion of ["no-preference", "reduce"] as const)
+      await test.step(`the chip and the line with ${reducedMotion}`, async () => {
+        const { context, page } = await guest({
+          viewport: { width: 390, height: 844 },
+          reducedMotion,
+        });
+        const main = page.getByRole("main");
+        await page.goto(`${home}/cart`);
+        await expect(main.locator("[data-line]")).toHaveCount(2);
+        await watchMoves(page);
+        await apply(main);
+        await page.waitForTimeout(500);
+        const moves = await movesOf(page);
+        expect(moves).toContain("line: opacity");
+        if (reducedMotion === "reduce")
+          expect(moves.filter((move) => /translate|transform|scale/.test(move))).toEqual([]);
+        else expect(moves).toContain("line: translate");
+
+        // Another amount takes the place of the old one, and the line stays where it is.
+        await main.getByRole("button", { name: "زيادة" }).first().click();
+        await expect(discount(main)).toContainText("−٣٦٠ ج.م");
+        await page.waitForTimeout(500);
+        expect(await movesOf(page)).toEqual([]);
+        expect(await movement(page)).toEqual({ moved: [], loops: [] });
+        await context.close();
+      });
+
+    for (const width of [390, 1440])
+      await test.step(`nothing shifts at ${width}px`, async () => {
+        // The browser does not count what moves within half a second of a press, so the places are compared too.
+        const { context, page } = await guest({ viewport: { width, height: 844 } });
+        await watchShifts(page);
+        const main = page.getByRole("main");
+        const drawer = page.getByRole("dialog", { name: "حقيبتكِ" });
+        const places = (part: Locator, selectors: string[]) =>
+          part.evaluate(
+            (element, inside) =>
+              inside.map((selector) => {
+                const box = element.querySelector(selector)?.getBoundingClientRect();
+                return box && [box.left, box.top + scrollY, box.width].map(Math.round);
+              }),
+            selectors,
+          );
+        await page.goto(`${home}/cart`);
+        await expect(main.locator("[data-line]")).toHaveCount(2);
+        await page.evaluate(() => document.fonts.ready);
+        await page.waitForTimeout(500);
+        // The totals only grow downwards.
+        const parts = ["h1", "[data-line]", "section:has(> dl)", "section > dl > div"];
+        const before = await places(main, parts);
+        expect(before).not.toContain(undefined);
+        await apply(main);
+        await page.waitForTimeout(700);
+        expect(await places(main, parts)).toEqual(before);
+        await main.getByRole("button", { name: `إزالة الكود ${code}` }).click();
+        await expect(discount(main)).toHaveCount(0);
+
+        await page.goto(home);
+        await page
+          .getByRole("banner")
+          .getByRole("link", { name: /^الحقيبة [٠-٩]/ })
+          .click();
+        await expect(drawer.locator("[data-line]")).toHaveCount(2);
+        await page.waitForTimeout(700);
+        const inDrawer = await places(drawer, ["h2", "[data-line]"]);
+        expect(inDrawer).not.toContain(undefined);
+        await apply(drawer);
+        await page.waitForTimeout(700);
+        expect(await places(drawer, ["h2", "[data-line]"])).toEqual(inDrawer);
+        await expectNoShifts(page, "applying the code");
+
+        // Each page that loads with the discount.
+        await registerCustomer(context, newPhone(), "مريم أحمد");
+        await saveAddress(context, "المنزل");
+        const number = await orderBag(context);
+        await fillBag(context, bag);
+        await putCode(context, code);
+        await page.route(/\/api\/v1\/(me|cart|checkout|governorates)\b/, async (route) => {
+          await new Promise((done) => setTimeout(done, 1200));
+          await route.continue();
+        });
+        for (const path of [
+          "cart",
+          "checkout",
+          `checkout/success/${number}`,
+          `account/orders/${number}`,
+        ]) {
+          await page.goto(`${home}/${path}`);
+          await expect(discount(main)).toHaveCount(0);
+          await expect(discount(main)).toBeVisible();
+          await expectNoShifts(page, path.replace(number, "…"));
+        }
         await context.close();
       });
   } finally {

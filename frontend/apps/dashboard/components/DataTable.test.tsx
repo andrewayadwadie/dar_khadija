@@ -137,7 +137,7 @@ it("clears the page's rows when all of them are selected", async () => {
 
 it("pages with links and counts in Arabic-Indic digits", () => {
   show({ paging: { page: 1, pageSize: 2, total: 30, href: (page) => `/ar/catalog?page=${page}` } });
-  const pages = screen.getByRole("navigation", { name: t.pages });
+  const pages = screen.getByRole("navigation", { name: "صفحات جدول: المنتجات" });
   expect(within(pages).getByText("عرض ١–٢ من ٣٠")).toBeVisible();
   expect(within(pages).getByRole("button", { name: t.previous })).toBeDisabled();
   expect(within(pages).getByRole("link", { name: t.next })).toHaveAttribute(

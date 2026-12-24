@@ -57,6 +57,7 @@ internal sealed class DeleteAccountHandler(
             // The tokens go too, not only their validity: they know her addresses and browsers.
             await db.CustomerRefreshTokens.Where(row => row.CustomerId == id).ExecuteDeleteAsync(token);
             await db.CustomerAddresses.Where(row => row.CustomerId == id).ExecuteDeleteAsync(token);
+            await db.CouponCustomers.Where(row => row.CustomerId == id).ExecuteDeleteAsync(token);
             await lists.DeleteAsync(id, token);
             customer.Delete(now);
             await db.SaveChangesAsync(token);

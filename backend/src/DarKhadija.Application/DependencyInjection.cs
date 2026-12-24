@@ -5,6 +5,7 @@ using DarKhadija.Application.Admins.Auth;
 using DarKhadija.Application.Behaviors;
 using DarKhadija.Application.Customers.Addresses;
 using DarKhadija.Application.Customers.Auth;
+using DarKhadija.Application.Promotions.Admin;
 using DarKhadija.Application.Storefront.Shopping;
 using FluentValidation;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<CustomerSessionCheck>();
         services.AddScoped<GuestMerge>();
         services.AddScoped<AddressBook>();
+        services.AddScoped<CouponFiles>();
 
         return services;
     }

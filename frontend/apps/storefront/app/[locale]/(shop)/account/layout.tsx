@@ -14,13 +14,26 @@ export default async function AccountLayout({
   setRequestLocale(locale);
   const { storefront } = await getMessages({ locale });
   const { code, errors, profile } = storefront.login;
+  const { subtotal, shipping, shippingFree, coupon } = storefront.cart;
 
   return (
     // The footer starts below the screen, so it does not move when the placeholders make way.
     <div className="mx-auto grid min-h-dvh max-w-max grid-cols-1 content-start gap-6 px-4 pt-8 pb-16 md:px-6 lg:grid-cols-[14rem_minmax(0,1fr)] lg:gap-10 lg:pb-24">
       <NextIntlClientProvider
         locale={locale}
-        messages={{ storefront: { account: storefront.account, login: { code, errors, profile } } }}
+        messages={{
+          storefront: {
+            account: storefront.account,
+            // The totals of an order read as those of the bag.
+            cart: {
+              subtotal,
+              shipping,
+              shippingFree,
+              coupon: { discount: coupon.discount, shipping: coupon.shipping },
+            },
+            login: { code, errors, profile },
+          },
+        }}
       >
         <AccountFrame locale={locale}>{children}</AccountFrame>
       </NextIntlClientProvider>

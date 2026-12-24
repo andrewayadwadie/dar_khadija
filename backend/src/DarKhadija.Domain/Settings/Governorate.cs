@@ -81,24 +81,24 @@ public sealed class Governorate : AuditableEntity<int>, IAudited, IOrdered
     }
 
     /// <summary>
-    /// What delivery here costs. Free from exactly the threshold, compared with the subtotal after discounts;
-    /// never free when there is no threshold. Checkout (011) recomputes this on the server for every order.
+    /// What delivery here costs. Free from exactly the threshold, compared with the subtotal before discounts, so a
+    /// coupon never adds a fee (012); never free when there is no threshold. Checkout (011) recomputes this on the server for every order.
     /// </summary>
-    public Result<Money> ShippingFor(Money subtotalAfterDiscounts, Money? freeShippingThreshold)
+    public Result<Money> ShippingFor(Money subtotal, Money? freeShippingThreshold)
     {
-        ArgumentNullException.ThrowIfNull(subtotalAfterDiscounts);
+        ArgumentNullException.ThrowIfNull(subtotal);
         if (!IsActive || ShippingFee is null)
         {
             return SettingsErrors.GovernorateNotServed;
         }
 
-        return ReachesFreeShipping(subtotalAfterDiscounts.Amount, freeShippingThreshold)
+        return ReachesFreeShipping(subtotal.Amount, freeShippingThreshold)
             ? Money.Create(0).Value
             : ShippingFee;
     }
 
-    internal static bool ReachesFreeShipping(decimal subtotalAfterDiscounts, Money? threshold) =>
-        threshold is not null && subtotalAfterDiscounts >= threshold.Amount;
+    internal static bool ReachesFreeShipping(decimal subtotal, Money? threshold) =>
+        threshold is not null && subtotal >= threshold.Amount;
 
     public void MoveTo(int position) => DisplayOrder = position;
 

@@ -190,6 +190,41 @@ it.each(catalogEntities)("names the catalogue entity %s", (entity) =>
   expect(texts().entity(entity)).not.toBe(entity),
 );
 
+/** Every field a coupon writes to the log (012). */
+const couponFields =
+  "name code codePrefix codesCount titleAr titleEn descriptionAr descriptionEn type value maxDiscount minSubtotal minItems startsAt endsAt usageLimit perCustomerLimit firstOrderOnly excludeSaleItems scope categoryIds productIds excludedProductIds onlyChosenCustomers customersChangedAt isActive archivedAt".split(
+    " ",
+  );
+
+describe("coupons", () => {
+  it.each(couponFields)("names %s in both languages", (field) => {
+    expect(texts().entity("Coupon")).toBe("كوبون");
+    for (const locale of ["ar", "en"] as const)
+      expect(texts(locale).field(field, "Coupon")).not.toBe(field);
+  });
+
+  it("says what a coupon gives and when, in words", () => {
+    const { value } = texts();
+    expect(value("type", "FreeShipping", "Coupon")).toBe("شحن مجاني");
+    expect(value("scope", "Categories", "Coupon")).toBe("أقسام محددة");
+    expect(value("isActive", true, "Coupon")).toBe("مفعّل");
+    expect(value("isActive", false, "Coupon")).toBe("موقوف");
+    expect(value("firstOrderOnly", true, "Coupon")).toBe("نعم");
+    expect(value("perCustomerLimit", null, "Coupon")).toBe("—");
+    expect(value("maxDiscount", 300, "Coupon")).toMatch(/^٣٠٠\sج.م$/);
+    expect(texts("en").value("startsAt", "2026-03-31T22:00:00Z", "Coupon")).toBe(
+      "1 April 2026 12:00 am",
+    );
+  });
+
+  it("lists what was chosen", () => {
+    expect(texts().value("productIds", "[12,15]", "Coupon")).toBe("١٢، ١٥");
+    expect(texts("en").value("categoryIds", "[3]", "Coupon")).toBe("3");
+    expect(texts().value("excludedProductIds", "[]", "Coupon")).toBe("—");
+    expect(texts().isLatin("code")).toBe(true);
+  });
+});
+
 describe("catalogue values", () => {
   it("shows prices with their currency and the status in words", () => {
     const { value } = texts("en");

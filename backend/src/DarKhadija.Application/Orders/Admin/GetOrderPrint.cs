@@ -12,7 +12,8 @@ public sealed record OrderPrintView(PrintableOrder Order, string QrCode);
 
 public sealed record PrintableOrder(
     string Number, OrderStatus Status, DateTime PlacedAt, PrintCustomer? Customer, PrintDelivery Delivery, IReadOnlyList<PrintItem> Items,
-    decimal Subtotal, decimal ShippingFee, decimal Total, decimal AmountToCollect);
+    decimal Subtotal, decimal ShippingFee, decimal Total, decimal AmountToCollect, decimal Discount, decimal ShippingDiscount,
+    AdminOrderCoupon? Coupon);
 
 public sealed record PrintCustomer(string? Name, string? Phone);
 
@@ -22,7 +23,7 @@ public sealed record PrintDelivery(
 
 public sealed record PrintItem(
     int Id, string ProductNameAr, string Sku, string? ColorNameAr, string? SizeCode, int Quantity,
-    decimal UnitPrice, decimal LineTotal, DateTime? ReturnedAt);
+    decimal UnitPrice, decimal LineTotal, DateTime? ReturnedAt, decimal Discount);
 
 internal sealed class GetOrderPrintValidator : AbstractValidator<GetOrderPrint>
 {
@@ -63,8 +64,9 @@ internal sealed class GetOrderPrintHandler(IAppDbContext db, IQrCodes qrCodes)
             order.Number, order.Status, order.PlacedAt, customer, delivery,
             [.. order.Items.OrderBy(item => item.Id).Select(item => new PrintItem(
                 item.Id, item.ProductName.Ar, item.Sku, item.ColorNameAr, item.SizeCode, item.Quantity,
-                item.UnitPrice, item.LineTotal, item.ReturnedAt))],
-            order.Subtotal, order.ShippingFee, order.Total, order.AmountToCollect);
+                item.UnitPrice, item.LineTotal, item.ReturnedAt, item.Discount))],
+            order.Subtotal, order.ShippingFee, order.Total, order.AmountToCollect, order.Discount, order.ShippingDiscount,
+            AdminOrderCoupon.Of(order));
         return new OrderPrintView(sheet, qrCodes.PngDataUrl(order.Number));
     }
 }

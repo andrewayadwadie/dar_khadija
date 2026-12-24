@@ -52,6 +52,7 @@ public sealed class ErrorShapeTests : IAsyncLifetime
         {
             Fields = new Dictionary<string, string[]> { ["phone"] = ["Required."] },
         }));
+        _app.MapGet("/missing-pounds", () => ToHttp(new Error("COUPON_MIN_SUBTOTAL", "Too little.", ErrorType.Conflict) { Remaining = 250.5m }));
         _app.MapPost("/body", (Body body) => body.Count);
         _app.MapGet("/status/{code:int}", (int code) => Results.StatusCode(code));
         _app.MapGet("/crash", string () => throw new InvalidOperationException(Secret));
@@ -92,6 +93,16 @@ public sealed class ErrorShapeTests : IAsyncLifetime
         var problem = await AssertProblemAsync(await GetAsync("/invalid"), 400, "VALIDATION_FAILED");
 
         Assert.Equal("Required.", problem.GetProperty("errors").GetProperty("phone")[0].GetString());
+    }
+
+    [Fact]
+    public async Task A_minimum_says_what_is_missing()
+    {
+        var problem = await AssertProblemAsync(await GetAsync("/missing-pounds"), 409, "COUPON_MIN_SUBTOTAL");
+        var other = await AssertProblemAsync(await GetAsync("/invalid"), 400, "VALIDATION_FAILED");
+
+        Assert.Equal(250.5m, problem.GetProperty("remaining").GetDecimal());
+        Assert.False(other.TryGetProperty("remaining", out _));
     }
 
     [Theory]

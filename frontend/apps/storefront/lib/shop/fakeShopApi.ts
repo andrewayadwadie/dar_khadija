@@ -1,5 +1,5 @@
 import { vi } from "vitest";
-import type { CartLine } from "./shopStore";
+import type { Cart, CartCoupon, CartLine } from "./shopStore";
 
 /** A line of the bag as the API sends it. */
 export const fakeLine = (
@@ -25,8 +25,22 @@ export const fakeLine = (
   ...other,
 });
 
+/** A code in the bag as the API sends it: 20% off, and she may use it. */
+export const fakeCoupon = (other: Partial<CartCoupon> = {}): CartCoupon => ({
+  code: "EID20",
+  title: null,
+  description: null,
+  type: "Percentage",
+  value: 20,
+  status: "APPLIED",
+  problem: null,
+  remaining: null,
+  checkedAtCheckout: false,
+  ...other,
+});
+
 /** One refusal of the shop's API, by its code; "offline" is a lost connection. */
-export type Refusal = { status: number; code: string } | "offline";
+export type Refusal = { status: number; code: string; remaining?: number } | "offline";
 
 export const refusals = {
   outOfStock: { status: 409, code: "OUT_OF_STOCK" },
@@ -37,6 +51,8 @@ export const refusals = {
   busy: { status: 409, code: "CONCURRENCY_CONFLICT" },
   tooMany: { status: 429, code: "RATE_LIMITED" },
   lineGone: { status: 404, code: "CART_LINE_NOT_FOUND" },
+  badCode: { status: 409, code: "COUPON_INVALID" },
+  bagEmpty: { status: 409, code: "CART_EMPTY" },
   down: { status: 503, code: "SERVICE_UNAVAILABLE" },
   /** Her access token has ended, or with POST /auth/refresh her whole sign-in. */
   sessionEnded: { status: 401, code: "SESSION_ENDED" },
@@ -52,19 +68,22 @@ interface Call {
  * For tests: one shopper's lists behind `fetch`, as the API keeps them. `refuse` makes the next calls whose
  * "METHOD /path" starts with the given text fail, `answer` gives them another answer, and `hold` keeps their answer back until it is released.
  * `other` answers what is not about her lists, such as a product's availability. Renewing her session works.
+ * It knows one discount code, EID20: 20% off a bag of 300 pounds or more.
  */
 export function fakeShopApi({
   favourites = [],
   cart = {},
+  coupon = null,
   isCustomer = false,
   other,
 }: {
   favourites?: number[];
   cart?: Record<number, number>;
+  coupon?: "EID20" | null;
   isCustomer?: boolean;
   other?: (request: Request) => unknown;
 } = {}) {
-  const saved = { favourites: [...favourites], cart: new Map(entries(cart)) };
+  const saved = { favourites: [...favourites], cart: new Map(entries(cart)), coupon };
   const calls: Call[] = [];
   const refused: { call: string; refusal: Refusal }[] = [];
   const answers: { call: string; body: unknown }[] = [];
@@ -72,11 +91,26 @@ export function fakeShopApi({
 
   const count = () => [...saved.cart.values()].reduce((sum, quantity) => sum + quantity, 0);
   /** Every piece costs 100, and every product is there. */
-  const bag = () => ({
-    lines: [...saved.cart].reverse().map(([variantId, quantity]) => fakeLine(variantId, quantity)),
-    itemsCount: count(),
-    subtotal: count() * 100,
-  });
+  const bag = (): Cart => {
+    const subtotal = count() * 100;
+    const missing = 300 - subtotal;
+    const discount = saved.coupon && missing <= 0 ? subtotal * 0.2 : 0;
+    const waits = {
+      status: "WAITING",
+      problem: "COUPON_MIN_SUBTOTAL",
+      remaining: missing,
+    } as const;
+    return {
+      lines: [...saved.cart]
+        .reverse()
+        .map(([variantId, quantity]) => fakeLine(variantId, quantity)),
+      itemsCount: count(),
+      subtotal,
+      discount,
+      discountedSubtotal: subtotal - discount,
+      coupon: saved.coupon && subtotal > 0 ? fakeCoupon(missing > 0 ? waits : {}) : null,
+    };
+  };
   const state = () => ({
     favorites: saved.favourites,
     cart: [...saved.cart].map(([variantId, quantity]) => ({ variantId, quantity })),
@@ -96,14 +130,16 @@ export function fakeShopApi({
     const list = /^\/(shopper|cart|favorites)\b/.test(path);
     if (list) calls.push({ method, path, body: text ? JSON.parse(text) : undefined });
 
-    await take(held, call)?.until;
-    const refusal = take(refused, call)?.refusal;
-    if (refusal === "offline") throw new TypeError("Failed to fetch");
-    if (refusal)
-      return Response.json(
+    const refuseWith = (refusal: Exclude<Refusal, "offline">) =>
+      Response.json(
         { title: "Refused", traceId: "t", ...refusal },
         { status: refusal.status, headers: { "Content-Type": "application/problem+json" } },
       );
+
+    await take(held, call)?.until;
+    const refusal = take(refused, call)?.refusal;
+    if (refusal === "offline") throw new TypeError("Failed to fetch");
+    if (refusal) return refuseWith(refusal);
 
     const answer = take(answers, call);
     if (answer) return Response.json(answer.body);
@@ -130,6 +166,24 @@ export function fakeShopApi({
     }
     if (call === "GET /cart") return Response.json(bag());
     if (call === "POST /cart/seen") return new Response(null, { status: 204 });
+    if (call === "DELETE /cart/coupon") {
+      saved.coupon = null;
+      return Response.json(bag());
+    }
+    if (call === "POST /cart/coupon") {
+      const { code } = JSON.parse(text) as { code: string };
+      if (code.trim().toUpperCase() !== "EID20") return refuseWith(refusals.badCode);
+      const before = saved.coupon;
+      saved.coupon = "EID20";
+      const { coupon, ...rest } = bag();
+      if (coupon?.status === "APPLIED") return Response.json({ ...rest, coupon });
+      saved.coupon = before;
+      return refuseWith({
+        status: 409,
+        code: "COUPON_MIN_SUBTOTAL",
+        remaining: coupon?.remaining ?? 0,
+      });
+    }
     const id = Number(path.split("/").at(-1));
     if (path.startsWith("/cart/items/")) {
       if (method === "DELETE") saved.cart.delete(id);

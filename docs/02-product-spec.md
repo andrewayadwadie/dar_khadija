@@ -120,9 +120,10 @@ Registration fields: **full name, phone number (verified by WhatsApp OTP), date 
 - Footer and contact page show social links, address, phone numbers and WhatsApp from settings.
 
 ### 2.12 Coupons **[A]** (added 15 Dec 2026)
-- Dashboard: create, edit, duplicate, activate/deactivate, delete (archive when used), batch-generate single-use codes, per-coupon report and CSV export.
+- Dashboard: create, edit, duplicate, activate/deactivate, delete (archive when used), a batch of up to 1,000 single-use codes as one coupon, per-coupon report and CSV export.
 - Settings per coupon: code, internal name, public title/description ar/en, type (percentage / fixed amount / free shipping), value, max discount (percentage), min order subtotal, min items, start/end date-time, total usage limit, per-customer limit, first order only, exclude sale items, scope (all / categories / products) + excluded products, eligibility (all / specific customers), active.
-- Storefront: apply one code in the bag or at checkout; specific reason when it can't apply; server re-validates at order placement; usage counted atomically; cancelled orders give the use back.
+- Storefront: apply one code in the bag or at checkout; a specific reason when it cannot apply. A code that stops fitting stays in the bag without a discount, says why, and comes back by itself. The server judges it again when the order is placed; cancelled orders give the use back.
+- Money: a percentage is rounded up to a whole pound (cash on delivery). The free-shipping threshold looks at the bag before the discount, so a coupon never makes an order dearer. A returned line takes off what she paid for it.
 
 ### 2.11 Animation and motion **[A]**
 Every section animates in, there are transitions between sections, and text, titles and buttons react to scroll and mouse hover. Full motion spec in `03-design-system.md` §8.

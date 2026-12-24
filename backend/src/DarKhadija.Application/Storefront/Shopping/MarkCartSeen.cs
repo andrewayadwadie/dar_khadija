@@ -36,7 +36,7 @@ internal sealed class MarkCartSeenHandler(IAppDbContext db, ICartStore carts, IS
 
         var seen = command.Lines.Select(line => (line.VariantId, line.UnitPrice, line.Quantity)).ToHashSet();
         var ids = seen.Select(line => line.VariantId).ToHashSet();
-        List<CartLine> held = [.. (await carts.ReadAsync(guest, cancellationToken)).Where(line => ids.Contains(line.VariantId))];
+        List<CartLine> held = [.. (await carts.ReadAsync(guest, cancellationToken)).Lines.Where(line => ids.Contains(line.VariantId))];
         if (held.Count == 0)
         {
             return new Unit();

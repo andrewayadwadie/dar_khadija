@@ -3,13 +3,17 @@ using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Domain.Shopping;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Scrutor;
 using StackExchange.Redis;
 
 namespace DarKhadija.Api.IntegrationTests.Customers;
 
-/// <summary>T024 (US1a, FR-005): a guest's lists move into her account. How they are joined is in ListMergeTests.</summary>
+/// <summary>
+/// T024 (US1a, FR-005): a guest's lists move into her account, and T021 of 012 her coupon with them. How the lists are
+/// joined is in ListMergeTests.
+/// </summary>
 public sealed class GuestMergeTests(Backing backing) : IAsyncLifetime
 {
     private readonly FakeOtpSender _messages = new();
@@ -143,6 +147,66 @@ public sealed class GuestMergeTests(Backing backing) : IAsyncLifetime
         Assert.Equal([(variant, 2)], await shopper.CartAsync());
     }
 
+    [Fact]
+    public async Task The_code_she_typed_last_goes_into_her_account()
+    {
+        var (_, variant) = await _catalog.StockedAsync(20);
+        await _api.SaveCouponAsync(_api.Terms(), "EID20");
+        await _api.SaveCouponAsync(_api.Terms() with { Value = 10 }, "SUMMER");
+        var phone = new Shopper(_api);
+        (await phone.AddAsync(variant)).Ok();
+        (await phone.ApplyCouponAsync("EID20")).Ok();
+        await phone.SignInAsync(_api, _messages); // Her account has no bag yet.
+        Assert.Equal(("EID20", "APPLIED"), await CouponAsync(phone));
+
+        var withoutCode = new Shopper(_api);
+        (await withoutCode.AddAsync(variant)).Ok();
+        await withoutCode.SignInAsync(_api, _messages);
+        Assert.Equal(("EID20", "APPLIED"), await CouponAsync(phone));
+
+        var laptop = new Shopper(_api);
+        (await laptop.AddAsync(variant)).Ok();
+        (await laptop.ApplyCouponAsync("SUMMER")).Ok();
+        await laptop.SignInAsync(_api, _messages);
+        Assert.Equal(("SUMMER", "APPLIED"), await CouponAsync(phone));
+        Assert.Equal([(variant, 3)], await phone.CartAsync());
+
+        // The code comes along also when her guest bag has no lines any more.
+        var emptied = new Shopper(_api);
+        (await emptied.AddAsync(variant)).Ok();
+        (await emptied.ApplyCouponAsync("EID20")).Ok();
+        (await emptied.RemoveAsync(variant)).Ok();
+        await emptied.SignInAsync(_api, _messages);
+        Assert.Equal(("EID20", "APPLIED"), await CouponAsync(phone));
+        Assert.Equal([(variant, 3)], await phone.CartAsync());
+    }
+
+    [Fact]
+    public async Task A_code_that_is_for_others_waits_once_she_is_signed_in()
+    {
+        var (_, variant) = await _catalog.StockedAsync(20);
+        await new Shopper(_api).SignInAsync(_api, _messages, "01234567890");
+        var sara = await _api.WithDbAsync(db => db.Customers.Select(customer => customer.Id).SingleAsync(TestContext.Current.CancellationToken));
+        await _api.SaveCouponAsync(_api.Terms() with { OnlyChosenCustomers = true, CustomerIds = [sara] }, "CHOSEN");
+        var shopper = new Shopper(_api);
+        (await shopper.AddAsync(variant)).Ok();
+        (await shopper.ApplyCouponAsync("CHOSEN")).Ok();
+        Assert.Equal(("CHOSEN", "APPLIED"), await CouponAsync(shopper));
+
+        await shopper.SignInAsync(_api, _messages);
+
+        var bag = (await shopper.BagAsync()).Ok().Json;
+        Assert.Equal(("CHOSEN", "WAITING"), await CouponAsync(shopper));
+        Assert.Equal("COUPON_NOT_FOR_YOU", bag.GetProperty("coupon").GetProperty("problem").GetString());
+        Assert.Equal((0m, 1200m), (bag.GetProperty("discount").GetDecimal(), bag.GetProperty("discountedSubtotal").GetDecimal()));
+    }
+
+    private static async Task<(string?, string?)> CouponAsync(Shopper shopper)
+    {
+        var coupon = (await shopper.BagAsync()).Ok().Json.GetProperty("coupon");
+        return (coupon.GetProperty("code").GetString(), coupon.GetProperty("status").GetString());
+    }
+
     private async Task StartAsync(Action<IServiceCollection>? services = null)
     {
         _api = await AdminApi.StartAsync(backing, services: all =>
@@ -155,7 +219,7 @@ public sealed class GuestMergeTests(Backing backing) : IAsyncLifetime
 
     private sealed class ListsThatStay(IGuestLists inner) : IGuestLists
     {
-        public Task SaveMergedCartAsync(int customerId, IReadOnlyList<CartLine> merged, CancellationToken cancellationToken) =>
+        public Task SaveMergedCartAsync(int customerId, StoredCart merged, CancellationToken cancellationToken) =>
             inner.SaveMergedCartAsync(customerId, merged, cancellationToken);
 
         public Task DeleteAsync(ShopperId guest) => throw new TimeoutException("Redis did not answer.");

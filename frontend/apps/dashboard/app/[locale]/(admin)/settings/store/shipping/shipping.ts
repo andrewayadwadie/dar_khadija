@@ -1,6 +1,7 @@
 import type { components } from "@dar-khadija/api-client";
 import type { useTranslations } from "next-intl";
 import { z } from "zod";
+import { latin } from "@/lib/latin";
 import { mergeFields, mergeRows } from "@/lib/use-settings-form";
 
 type Schemas = components["schemas"];
@@ -40,15 +41,7 @@ export interface ShippingValues {
   governorates: GovernorateRow[];
 }
 
-/** Latin digits and a dot, without spaces or thousands separators. */
-export const latin = (typed: string) =>
-  typed
-    .trim()
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x660))
-    .replace(/[٫,]/g, (mark) => (mark === "٫" ? "." : ""))
-    .replace(/[\s٬]/g, "");
-
-/** The other way: how a saved number is shown in Arabic. */
+/** The other way than `latin`: how a saved number is shown in Arabic. */
 export const shown = (value: number | null | undefined, lang: string) => {
   if (value === null || value === undefined) return "";
   const text = String(value);

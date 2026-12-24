@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Security.Cryptography;
 using System.Text;
 
@@ -6,10 +7,13 @@ namespace DarKhadija.Api.Middleware;
 
 /// <summary>
 /// The address limits count a shopper by. Pages drawn on the storefront's server ask for many shoppers from one
-/// address, so the storefront names the shopper in a header, believed only with the secret both know.
+/// address, so the storefront names the shopper in a header, believed only with the secret both know. Of an IPv6
+/// address only the network counts: whoever has one address of a /64 has all of them.
 /// </summary>
 internal static class ShopperAddress
 {
+    private const int NetworkBytes = 8;
+
     public const string AddressHeader = "X-Dk-Shopper-Address";
 
     public const string SecretHeader = "X-Dk-Storefront-Secret";
@@ -25,8 +29,16 @@ internal static class ShopperAddress
         {
             null => "unknown",
             { IsIPv4MappedToIPv6: true } => address.MapToIPv4().ToString(),
+            { AddressFamily: AddressFamily.InterNetworkV6 } => NetworkOf(address).ToString(),
             _ => address.ToString(),
         };
+    }
+
+    private static IPAddress NetworkOf(IPAddress address)
+    {
+        var bytes = address.GetAddressBytes();
+        Array.Clear(bytes, NetworkBytes, bytes.Length - NetworkBytes);
+        return new IPAddress(bytes);
     }
 
     private static bool IsStorefront(HttpContext context)

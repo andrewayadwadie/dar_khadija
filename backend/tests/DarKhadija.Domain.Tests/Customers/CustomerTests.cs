@@ -137,6 +137,19 @@ public class CustomerTests
     }
 
     [Fact]
+    public void Her_name_is_found_however_it_is_written()
+    {
+        var customer = Register(agreed: true).Value;
+        Assert.Equal("mona ali", customer.SearchName);
+
+        customer.Change(CustomerDetails.Create("مُنى  عليّ", Born, Gender.Female, null, Today).Value, Language.Ar);
+        Assert.Equal("مني علي", customer.SearchName);
+
+        customer.Change(CustomerDetails.Create(new string('ﷺ', 100), Born, Gender.Female, null, Today).Value, Language.Ar);
+        Assert.Equal(Customer.MaxSearchNameLength, customer.SearchName!.Length);
+    }
+
+    [Fact]
     public void A_new_phone_is_proven_now()
     {
         var customer = Register(agreed: true).Value;
@@ -155,6 +168,7 @@ public class CustomerTests
         customer.Delete(Now.AddDays(1));
 
         Assert.Null(customer.FullName);
+        Assert.Null(customer.SearchName);
         Assert.Null(customer.Phone);
         Assert.Null(customer.DateOfBirth);
         Assert.Null(customer.Gender);

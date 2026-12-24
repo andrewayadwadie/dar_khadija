@@ -14,7 +14,7 @@ namespace DarKhadija.Application.Settings;
 /// <param name="WhatsApp">The primary WhatsApp number. Null hides the floating button.</param>
 /// <param name="PublishedPages">The keys of the content pages that shoppers can open.</param>
 /// <param name="Announcement">Null when the bar is off, or outside its dates.</param>
-/// <param name="FreeShippingThreshold">From this subtotal after discounts, shipping is free. Null: never.</param>
+/// <param name="FreeShippingThreshold">From this subtotal before discounts, shipping is free. Null: never.</param>
 /// <param name="LowStockThreshold">Stock below this is shown as low.</param>
 public sealed record PublicSettings(
     string BrandName,

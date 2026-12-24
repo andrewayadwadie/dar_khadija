@@ -35,6 +35,17 @@ public sealed class CartPricingTests
     }
 
     [Fact]
+    public void Only_a_line_that_can_be_bought_says_what_a_coupon_asks()
+    {
+        var dress = new LineProduct(7, 20, 2, IsOnSale: true);
+
+        var cart = Price([Line(1, 1), Line(2, 1)], (1, Offer(5, 100) with { Product = dress }), (2, Offer(0, 100) with { Product = dress }));
+
+        Assert.Equal([(1, dress), (2, null)],
+            cart.Lines.OrderBy(line => line.VariantId).Select(line => (line.VariantId, line.Product)));
+    }
+
+    [Fact]
     public void The_newest_line_comes_first()
     {
         var cart = Price(

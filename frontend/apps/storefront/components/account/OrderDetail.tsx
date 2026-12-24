@@ -7,7 +7,6 @@ import {
   Button,
   CartItem,
   OrderSummary,
-  type OrderSummaryProps,
   Skeleton,
   Timeline,
   Toast,
@@ -24,6 +23,7 @@ import { AccountCard } from "./AccountCard";
 import { AddressLines } from "./AddressLines";
 import { CancelOrder } from "./CancelOrder";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+import { useOrderLines } from "./useOrderLines";
 
 const way: OrderStatus[] = ["Pending", "Confirmed", "Preparing", "Shipped", "Delivered"];
 
@@ -198,15 +198,10 @@ function Progress({ order: { status, timeline }, locale }: { order: Order; local
 function Totals({ order, locale }: { order: Order; locale: Locale }) {
   const t = useTranslations("storefront.account.orders.order");
   const { money } = useLocale(locale);
-  const { status, subtotal, shippingFee, total, amountToCollect } = order;
+  const { status, total, amountToCollect } = order;
   const isNothingToPay = status === "Cancelled" || status === "Returned";
   const returned = isNothingToPay ? 0 : total - amountToCollect;
-  const lines: OrderSummaryProps["lines"] = [
-    { label: t("subtotal"), value: subtotal },
-    shippingFee === 0
-      ? { label: t("shipping"), value: t("free"), tone: "success" }
-      : { label: t("shipping"), value: shippingFee },
-  ];
+  const lines = useOrderLines(order);
   if (returned > 0) lines.push({ label: t("returnedPieces"), value: -returned, tone: "discount" });
 
   return (

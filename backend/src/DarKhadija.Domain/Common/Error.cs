@@ -42,6 +42,9 @@ public sealed partial record Error
     /// <summary>How many tries a code still has. Only OTP_INVALID has it.</summary>
     public int? AttemptsLeft { get; init; }
 
+    /// <summary>The pounds or pieces a bag still needs. Only COUPON_MIN_SUBTOTAL and COUPON_MIN_ITEMS have it.</summary>
+    public decimal? Remaining { get; init; }
+
     [GeneratedRegex(@"\A[A-Z][A-Z0-9]*(_[A-Z0-9]+)*\z")]
     private static partial Regex CodePattern();
 }

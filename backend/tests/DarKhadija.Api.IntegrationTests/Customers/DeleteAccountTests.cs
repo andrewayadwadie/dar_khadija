@@ -65,6 +65,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         Assert.Empty(await ColumnsWithAsync(HerDigits));
         var gone = await _api.WithDbAsync(db => db.Customers.AsNoTracking().SingleAsync(customer => customer.DeletedAt != null, Token));
         Assert.Equal((_api.Clock.UtcNow, null, null, null), (gone.DeletedAt, gone.DateOfBirth, gone.Gender, gone.Email));
+        Assert.Equal((null, null), (gone.FullName, gone.SearchName));
         Assert.Equal((0, 0, 0, 0), await RowsOfAsync(gone.Id));
 
         // Nobody else lost anything.
@@ -87,6 +88,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         var her = ShopperId.Customer(id);
         var saved = await scope.ServiceProvider.GetRequiredService<ICartStore>()
             .SaveAsync(her, new CartLine(variant, 1, 100, _api.Clock.UtcNow), 0, Token);
+        await scope.ServiceProvider.GetRequiredService<ICartStore>().SaveCouponAsync(her, "EID20", Token);
         await scope.ServiceProvider.GetRequiredService<IFavoritesStore>().SaveAsync(her, [product], _api.Clock.UtcNow, Token);
 
         Assert.NotEqual(CartSaveOutcome.Saved, saved.Outcome);

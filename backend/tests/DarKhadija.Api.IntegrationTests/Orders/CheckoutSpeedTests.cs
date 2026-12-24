@@ -8,6 +8,7 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.Shopping;
 using DarKhadija.Domain.ValueObjects;
@@ -188,7 +189,7 @@ public sealed class CheckoutSpeedTests(Backing backing, ITestOutputHelper output
         }
     }
 
-    private static async Task<double> TimeOrderAsync(Buyer buyer, object seen)
+    internal static async Task<double> TimeOrderAsync(Buyer buyer, object seen)
     {
         var start = Stopwatch.GetTimestamp();
         var answer = await buyer.ConfirmAsync(seen);
@@ -199,8 +200,10 @@ public sealed class CheckoutSpeedTests(Backing backing, ITestOutputHelper output
 
     private static string Phone(string network, int number) => string.Create(CultureInfo.InvariantCulture, $"{network}{number:00000000}");
 
-    /// <summary>Orders of the last 500 days, most of them closed. One in four goes to somebody else.</summary>
-    private static async Task FillOrdersAsync(OrderSetup shop)
+    /// <summary>Orders of the last days, 100 a day and most of them closed. One in four goes to somebody else, one in ten is cancelled.</summary>
+    /// <param name="orders">A multiple of 500.</param>
+    /// <param name="coupon">Every order has it (012).</param>
+    internal static async Task FillOrdersAsync(OrderSetup shop, int orders = Orders, Coupon? coupon = null)
     {
         var now = shop.Api.Clock.UtcNow;
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(shop.Api.ConnectionString, sql => sql.EnableRetryOnFailure()).Options;
@@ -209,6 +212,8 @@ public sealed class CheckoutSpeedTests(Backing backing, ITestOutputHelper output
             .Where(variant => variant.StockQuantity == 8).OrderByDescending(variant => variant.Id).Take(Batch).ToListAsync(Token));
         var cairo = await shop.Api.WithDbAsync(db => db.Governorates.AsNoTracking().SingleAsync(found => found.Id == shop.Cairo, Token));
 
+        // Whoever is there already is measured later, some with a coupon for a first order.
+        var known = await shop.Api.WithDbAsync(db => db.Customers.MaxAsync(customer => (int?)customer.Id, Token)) ?? 0;
         await Parallel.ForEachAsync(Batches(Customers), AFewAtATime, async (from, token) =>
         {
             await using var db = new AppDbContext(options);
@@ -223,29 +228,32 @@ public sealed class CheckoutSpeedTests(Backing backing, ITestOutputHelper output
 
             await db.SaveChangesAsync(token);
         });
-        var customers = await shop.Api.WithDbAsync(db => db.Customers.AsNoTracking().OrderBy(customer => customer.Id).ToListAsync(Token));
+        var customers = await shop.Api.WithDbAsync(db => db.Customers.AsNoTracking()
+            .Where(customer => customer.Id > known).OrderBy(customer => customer.Id).ToListAsync(Token));
 
-        await Parallel.ForEachAsync(Batches(Orders), AFewAtATime, async (from, token) =>
+        await Parallel.ForEachAsync(Batches(orders), AFewAtATime, async (from, token) =>
         {
             await using var db = new AppDbContext(options);
             db.ChangeTracker.AutoDetectChangesEnabled = false;
             for (var n = from; n < from + Batch; n++)
             {
-                db.Orders.Add(Make(n, customers[n * 7 % customers.Count], cairo, variants, admin, now));
+                db.Orders.Add(Make(n, customers[n * 7 % customers.Count], cairo, variants, admin, now, coupon));
             }
 
             await db.SaveChangesAsync(token);
         });
     }
 
-    private static Order Make(int n, Customer customer, Governorate cairo, List<ProductVariant> variants, int admin, DateTime now)
+    private static Order Make(int n, Customer customer, Governorate cairo, List<ProductVariant> variants, int admin, DateTime now, Coupon? coupon)
     {
         var placed = now.AddDays(-n / PerDay).AddMinutes(-(n % PerDay) - 1);
         var number = string.Create(CultureInfo.InvariantCulture, $"DK-{CairoTime.DateAt(placed):yyMMdd}-{n % PerDay * 97:0000}");
         var (first, second) = (variants[n % variants.Count], variants[(n + 1) % variants.Count]);
         var bag = CartPricing.Price(
             [new CartLine(first.Id, 1, 900, placed), new CartLine(second.Id, 2, 250, placed)],
-            new Dictionary<int, CartOffer> { [first.Id] = new(first, 900, true), [second.Id] = new(second, 250, true) },
+            new[] { (Variant: first, Price: 900m), (Variant: second, Price: 250m) }.ToDictionary(
+                sold => sold.Variant.Id,
+                sold => new CartOffer(sold.Variant, sold.Price, true, new LineProduct(sold.Variant.ProductId, 1, null, false))),
             threshold: 5);
         var address = AddressDetails.Create(
             null, cairo.Id, "القاهرة", "مدينة نصر", "شارع عباس العقاد", $"{n % 200}", "3", "5", "بجوار المسجد", null).Value;
@@ -255,7 +263,7 @@ public sealed class CheckoutSpeedTests(Backing backing, ITestOutputHelper output
         var name = LocalizedText.Create("فستان سهرة", "Evening dress", Product.MaxNameLength).Value;
         var order = Order.Place(
             new OrderRequest(number, Guid.NewGuid(), null, Language.Ar), customer, delivery.Value,
-            CheckoutQuote.For(bag, cairo, null).Value,
+            CheckoutQuote.For(bag, cairo, null, coupon is null ? null : new CouponCheck(coupon.Code!, coupon, new CouponUsage(0), now)).Value,
             new[] { first, second }.ToDictionary(
                 variant => variant.Id, variant => new OrderedProduct(variant.ProductId, variant.Sku!, name, null, "M", null, null)),
             placed).Value;

@@ -83,6 +83,11 @@ const ar = {
       { name: "بيت العائلة", about: "سموحة، الإسكندرية", off: "لا نوصّل إلى الإسكندرية حالياً." },
     ],
   },
+  picker: {
+    label: "المنتجات",
+    placeholder: "ابحثي باسم المنتج",
+    error: "اختاري منتجاً واحداً على الأقل.",
+  },
   size: "المقاس",
   sizeGuide: "دليل المقاسات",
   color: "اللون",
@@ -107,6 +112,13 @@ const ar = {
     { id: "size", label: "المقاس والقصة", content: "قصة واسعة، ومتاح من S إلى XL." },
     { id: "delivery", label: "التوصيل والاسترجاع", content: "بيوصل في خلال ٣ أيام." },
   ],
+  chart: {
+    label: "الاستخدام كل يوم",
+    columns: ["اليوم", "مرات الاستخدام"],
+    days: ["١ أبريل", "٢ أبريل", "٣ أبريل", "٤ أبريل", "٥ أبريل", "٦ أبريل", "٧ أبريل"],
+    emptyLabel: "الاستخدام في مايو",
+    empty: "لم يُستخدم الكوبون في هذه الفترة.",
+  },
   timeline: {
     label: "حالة الطلب",
     steps: [
@@ -169,8 +181,14 @@ const ar = {
   },
   summary: { subtotal: "المجموع", discount: "الخصم", delivery: "الشحن", free: "مجاني" },
   summaryNote: "الدفع عند الاستلام",
-  coupon: "كود الخصم",
-  apply: "تطبيق",
+  coupon: {
+    open: "عندكِ كود خصم؟",
+    label: "كود الخصم",
+    apply: "تطبيق",
+    invalid: "الكود غير صالح",
+    waiting: (amount: string) => `أضيفي ${amount} لاستخدام الكود`,
+    title: "عرض العيد",
+  },
   table: {
     caption: "الأكثر مبيعاً",
     product: "المنتج",
@@ -266,6 +284,11 @@ const en: Sample = {
       },
     ],
   },
+  picker: {
+    label: "Products",
+    placeholder: "Search by product name",
+    error: "Choose at least one product.",
+  },
   size: "Size",
   sizeGuide: "Size guide",
   color: "Colour",
@@ -290,6 +313,13 @@ const en: Sample = {
     { id: "size", label: "Size and fit", content: "Loose fit, from S to XL." },
     { id: "delivery", label: "Delivery and returns", content: "Arrives within 3 days." },
   ],
+  chart: {
+    label: "Uses per day",
+    columns: ["Day", "Uses"],
+    days: ["1 April", "2 April", "3 April", "4 April", "5 April", "6 April", "7 April"],
+    emptyLabel: "Uses in May",
+    empty: "The coupon was not used in this period.",
+  },
   timeline: {
     label: "Order status",
     steps: [
@@ -357,8 +387,14 @@ const en: Sample = {
   },
   summary: { subtotal: "Subtotal", discount: "Discount", delivery: "Delivery", free: "Free" },
   summaryNote: "Cash on delivery",
-  coupon: "Coupon code",
-  apply: "Apply",
+  coupon: {
+    open: "Have a discount code?",
+    label: "Discount code",
+    apply: "Apply",
+    invalid: "This code isn't valid",
+    waiting: (amount) => `Add ${amount} to use this code`,
+    title: "Eid offer",
+  },
   table: {
     caption: "Best sellers",
     product: "Product",

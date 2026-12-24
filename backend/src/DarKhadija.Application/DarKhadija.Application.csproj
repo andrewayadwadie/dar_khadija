@@ -3,6 +3,9 @@
     <ProjectReference Include="../DarKhadija.Domain/DarKhadija.Domain.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <InternalsVisibleTo Include="DarKhadija.Api.IntegrationTests" />
+  </ItemGroup>
+  <ItemGroup>
     <PackageReference Include="FluentValidation.DependencyInjectionExtensions" />
     <PackageReference Include="Microsoft.EntityFrameworkCore" />
     <PackageReference Include="Scrutor" />

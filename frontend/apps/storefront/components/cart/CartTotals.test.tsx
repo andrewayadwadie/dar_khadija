@@ -3,9 +3,20 @@ import { NextIntlClientProvider } from "next-intl";
 import { expect, it } from "vitest";
 import ar from "../../../../packages/i18n/src/messages/ar.json";
 import en from "../../../../packages/i18n/src/messages/en.json";
+import { fakeCoupon } from "@/lib/shop/fakeShopApi";
 import { CartTotals } from "./CartTotals";
 
-function show(cart: Parameters<typeof CartTotals>[0]["cart"], locale: "ar" | "en" = "ar") {
+type Totals = Parameters<typeof CartTotals>[0]["cart"];
+
+function show(
+  {
+    subtotal,
+    discount = 0,
+    ...other
+  }: Pick<Totals, "subtotal" | "shipping" | "freeShipping"> & Partial<Totals>,
+  locale: "ar" | "en" = "ar",
+) {
+  const cart = { ...other, subtotal, discount, discountedSubtotal: subtotal - discount };
   return render(
     <NextIntlClientProvider
       locale={locale}
@@ -57,5 +68,53 @@ it("displays a configured zero fee without treating it as missing", () => {
   show({ subtotal: 1300, shipping: { from: 0, isFree: false }, freeShipping: null }, "en");
 
   expect(screen.getByText("From 0 EGP")).toBeVisible();
+  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+});
+
+/** The lines of the summary, as "label: value". */
+const lines = () =>
+  screen
+    .getAllByRole("term")
+    .map(
+      ({ textContent, nextElementSibling }) => `${textContent}: ${nextElementSibling?.textContent}`,
+    );
+
+it("shows the discount with its code and what is left before shipping", () => {
+  const eid = {
+    subtotal: 1500,
+    discount: 300,
+    shipping: { from: 50, isFree: false },
+    freeShipping: { threshold: 2000, remaining: 500 },
+    coupon: fakeCoupon(),
+  };
+  show(eid);
+  expect(lines()).toEqual([
+    "المجموع الفرعي: ١٬٥٠٠ ج.م",
+    "الخصم (EID20): −٣٠٠ ج.م",
+    "المجموع بعد الخصم: ١٬٢٠٠ ج.م",
+    "الشحن: يبدأ من ٥٠ ج.م",
+  ]);
+  expect(screen.getByText("EID20")).toHaveAttribute("dir", "ltr");
+  expect(screen.getByText("−٣٠٠ ج.م")).toHaveClass("text-accent-text");
+});
+
+it("shows no discount while the code waits", () => {
+  const coupon = fakeCoupon({ status: "WAITING", problem: "COUPON_EXPIRED" });
+  show({ subtotal: 1500, shipping: null, freeShipping: null, coupon }, "en");
+  expect(lines()).toEqual(["Subtotal: 1,500 EGP"]);
+});
+
+it("says that a free-shipping code pays the shipping, and asks for no more pounds", () => {
+  const coupon = fakeCoupon({ type: "FreeShipping", value: null });
+  show(
+    {
+      subtotal: 1300,
+      shipping: { from: 50, isFree: true },
+      freeShipping: { threshold: 1500, remaining: 200 },
+      coupon,
+    },
+    "en",
+  );
+  expect(lines()).toEqual(["Subtotal: 1,300 EGP", "Shipping: Free shipping"]);
   expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
 });

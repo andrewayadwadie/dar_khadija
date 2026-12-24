@@ -5,9 +5,20 @@ import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
 import { Button } from "./Button";
 
+type SummaryLine = {
+  value: number | string;
+  tone?: "discount" | "success";
+  /** The line fades in when it joins the others. Its number never moves. */
+  appear?: boolean;
+} & (
+  | { label: string; key?: string }
+  /** Such as a label with a code, which stands in a `<bdi dir="ltr">`. */
+  | { label: ReactNode; key: string }
+);
+
 export interface OrderSummaryProps {
   /** Numbers are shown as money in the page's language, negative ones with a minus. */
-  lines: { label: string; value: number | string; tone?: "discount" | "success" }[];
+  lines: SummaryLine[];
   /** As the server worked it out: it is shown, never calculated here. Without it there is only a subtotal. */
   total?: number;
   title?: string;
@@ -57,8 +68,15 @@ export function OrderSummary({
         {title ?? t("orderSummary")}
       </h3>
       <dl className="grid gap-2">
-        {lines.map(({ label, value, tone }) => (
-          <div key={label} className="flex justify-between gap-4">
+        {lines.map(({ label, key = label as string, value, tone, appear }) => (
+          <div
+            key={key}
+            className={cx(
+              "flex justify-between gap-4",
+              appear &&
+                "transition-[opacity,translate] duration-base ease-out starting:opacity-0 motion-safe:starting:translate-y-2",
+            )}
+          >
             <dt className="text-ink-muted">{label}</dt>
             <dd className={cx(number, "font-medium", tone && tones[tone])}>{show(value)}</dd>
           </div>

@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { type Browser, type BrowserContext, expect } from "@playwright/test";
 import type { components } from "../../packages/api-client/src/schema";
 import { api, makeCategory, makeProduct, read } from "./catalog";
+import { makeCoupon } from "./coupons";
 import { storefront } from "./customer";
 import { dashboardUrl, signIn } from "./dashboard";
 import { deliverToTwo } from "./shipping";
@@ -49,11 +50,13 @@ export async function openShop(browser: Browser, prices: Record<string, number>)
   };
   return {
     piece: pieceOf,
-    async setPrice(name: string, price: number) {
+    /** Another price, or a higher one that it had before, which puts it on sale. */
+    async change(name: string, changes: Partial<Pick<ProductView, "price" | "compareAtPrice">>) {
       const product = await read<ProductView>(owner, `/products/${pieceOf(name).id}`);
-      const saved = await api(owner, "PUT", `/products/${product.id}`, { ...product, price });
+      const saved = await api(owner, "PUT", `/products/${product.id}`, { ...product, ...changes });
       expect(saved.ok(), await saved.text()).toBe(true);
     },
+    makeCoupon: (changes?: Parameters<typeof makeCoupon>[1]) => makeCoupon(owner, changes),
     async stock(name: string) {
       const { variants } = await read<ProductView>(owner, `/products/${pieceOf(name).id}`);
       return variants[0]?.stockQuantity;
@@ -103,7 +106,7 @@ export async function orderBag(context: BrowserContext) {
   ).json()) as components["schemas"]["AddressView"][];
   const address = addresses.find(({ isDefault }) => isDefault);
   if (!address) throw new Error("She has no address");
-  const { lines, shipping, total } = (await (
+  const { lines, discount, coupon, shipping, total } = (await (
     await request.get(`${storefront}/api/v1/checkout?governorateId=${address.governorateId}`)
   ).json()) as components["schemas"]["CheckoutView"];
   const placed = await request.post(`${storefront}/api/v1/checkout/place-order?lang=ar`, {
@@ -115,9 +118,11 @@ export async function orderBag(context: BrowserContext) {
           quantity,
           unitPrice,
         })),
-        shippingFee: shipping?.fee,
-        total,
-      },
+        discount,
+        couponCode: coupon?.status === "APPLIED" ? coupon.code : null,
+        shippingFee: shipping?.fee ?? 0,
+        total: total ?? 0,
+      } satisfies components["schemas"]["SeenQuote"],
       idempotencyKey: randomUUID(),
     },
   });

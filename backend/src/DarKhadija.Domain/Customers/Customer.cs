@@ -1,4 +1,5 @@
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Search;
 using DarKhadija.Domain.ValueObjects;
 
 namespace DarKhadija.Domain.Customers;
@@ -13,11 +14,17 @@ public sealed record Agreement(bool IsNeeded, bool IsGiven);
 /// </summary>
 public sealed class Customer : AuditableEntity<int>, IAggregateRoot
 {
+    /// <summary>Some signs become several letters when they are folded.</summary>
+    public const int MaxSearchNameLength = 150;
+
     private Customer()
     {
     }
 
     public string? FullName { get; private set; }
+
+    /// <summary>Her name as the staff's search compares it (012), whichever way it is written.</summary>
+    public string? SearchName { get; private set; }
 
     public PhoneNumber? Phone { get; private set; }
 
@@ -54,6 +61,7 @@ public sealed class Customer : AuditableEntity<int>, IAggregateRoot
         return new Customer
         {
             FullName = details.FullName,
+            SearchName = SearchNameOf(details.FullName),
             Phone = phone,
             PhoneVerifiedAt = now,
             DateOfBirth = details.DateOfBirth,
@@ -70,6 +78,7 @@ public sealed class Customer : AuditableEntity<int>, IAggregateRoot
     public void Change(CustomerDetails details, Language locale)
     {
         FullName = details.FullName;
+        SearchName = SearchNameOf(details.FullName);
         DateOfBirth = details.DateOfBirth;
         Gender = details.Gender;
         Email = details.Email;
@@ -87,10 +96,17 @@ public sealed class Customer : AuditableEntity<int>, IAggregateRoot
     public void Delete(DateTime now)
     {
         FullName = null;
+        SearchName = null;
         Phone = null;
         DateOfBirth = null;
         Gender = null;
         Email = null;
         DeletedAt = now;
+    }
+
+    private static string SearchNameOf(string name)
+    {
+        var folded = ArabicTextNormalizer.Normalize(name);
+        return folded.Length > MaxSearchNameLength ? folded[..MaxSearchNameLength] : folded;
     }
 }

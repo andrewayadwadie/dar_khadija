@@ -1,8 +1,9 @@
 import type { Locale } from "@dar-khadija/i18n";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { bagClosed } from "./bagClosed";
 import { useBag } from "./ShopProvider";
-import type { Cart, CartChange, CartLine, CartProblem } from "./shopStore";
+import type { Cart, CartChange, CartLine, CartProblem, CouponRefusal } from "./shopStore";
 
 /** Each opening reads the bag again, so an old price is never on the screen while the new one is on its way. */
 let openings = 0;
@@ -31,7 +32,21 @@ export function useCart(locale: Locale, open = true) {
   const latest = useRef(new Map<number, number>());
   const [wanted, setWanted] = useState<ReadonlyMap<number, number>>(new Map());
   const [removing, setRemoving] = useState<ReadonlySet<number>>(new Set());
+  /** Her code is being put in the bag or taken out. */
+  const [couponChanging, setCouponChanging] = useState(false);
   const [problem, setProblem] = useState<CartProblem | null>(null);
+  /** The totals are of the bag before her last change. */
+  const settling = wanted.size > 0 || removing.size > 0 || couponChanging;
+
+  /** The page behind the drawer hears that it is closed only once her last change has its answer. */
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    if (open) wasOpen.current = true;
+    else if (wasOpen.current && !settling) {
+      wasOpen.current = false;
+      bagClosed();
+    }
+  }, [open, settling]);
 
   /** What is on the screen, so that a change she was not shown is still said next time. */
   const shown = useRef<Cart>(undefined);
@@ -83,6 +98,28 @@ export function useCart(locale: Locale, open = true) {
     return !change.problem;
   }
 
+  /** Undefined once the code is in the bag, otherwise why it is not. */
+  async function applyCoupon(code: string): Promise<CouponRefusal | undefined> {
+    setProblem(null);
+    setCouponChanging(true);
+    const change = await bag.applyCoupon(code, locale);
+    if ("cart" in change) settle(change);
+    // Another tab emptied the bag, or she ordered it.
+    else if (change.problem === "CART_EMPTY") void query.refetch();
+    setCouponChanging(false);
+    return "cart" in change ? undefined : change;
+  }
+
+  /** True once the code is gone. */
+  async function removeCoupon() {
+    setProblem(null);
+    setCouponChanging(true);
+    const change = await bag.removeCoupon(locale);
+    settle(change);
+    setCouponChanging(false);
+    return !change.problem;
+  }
+
   return {
     cart: query.data,
     /** The first read failed; a later one leaves what she sees. */
@@ -90,10 +127,11 @@ export function useCart(locale: Locale, open = true) {
     retry: () => void query.refetch(),
     quantityOf: (line: CartLine) => wanted.get(line.variantId) ?? line.quantity,
     isRemoving: (line: CartLine) => removing.has(line.variantId),
-    /** The totals are of the bag before her last change. */
-    settling: wanted.size > 0 || removing.size > 0,
+    settling,
     changeQuantity,
     remove,
+    applyCoupon,
+    removeCoupon,
     problem,
     dismissProblem: () => setProblem(null),
   };

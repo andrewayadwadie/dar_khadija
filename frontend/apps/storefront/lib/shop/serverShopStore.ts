@@ -6,6 +6,7 @@ import type {
   Cart,
   CartChange,
   CartProblem,
+  CouponRefusal,
   FavouriteProblem,
   ShopStore,
 } from "./shopStore";
@@ -35,6 +36,12 @@ const favouriteRefusals: Partial<Record<string, FavouriteProblem>> = {
 function reason<T>(error: unknown, refusals: Partial<Record<string, T>>) {
   return (error instanceof ApiError && refusals[error.code]) || "failed";
 }
+const lineProblem = (error: unknown): CartChange => ({ problem: reason(error, lineRefusals) });
+/** The API's own code: only the code field, which most pages never load, knows the words for it. */
+const couponProblem = (error: unknown): CouponRefusal =>
+  error instanceof ApiError
+    ? { problem: error.code, remaining: error.remaining }
+    : { problem: "failed" };
 
 /** Taps on a stepper this close together become one call. */
 const STEP_MS = 300;
@@ -125,15 +132,18 @@ export function createServerShopStore(
 
   const steps = new Map<number, Step>();
 
-  /** Sends a change to one line and shows the bag that comes back. */
-  async function changeLine(send: (api: Api) => Promise<{ data?: Cart }>): Promise<CartChange> {
+  /** Sends a change of the bag and shows the bag that comes back. */
+  async function changeBag<Refused>(
+    send: (api: Api) => Promise<{ data?: Cart }>,
+    refused: (error: unknown) => Refused,
+  ) {
     try {
       const { data } = await inTurn(send);
-      if (!data) return { problem: "failed" };
+      if (!data) return refused(undefined);
       show(data);
       return { cart: data };
     } catch (error) {
-      return { problem: reason(error, lineRefusals) };
+      return refused(error);
     }
   }
 
@@ -228,7 +238,9 @@ export function createServerShopStore(
           steps.delete(variantId);
           const params = { path: { variantId }, query: { lang: locale } };
           const request = { params, body: { quantity, unitPrice }, keepalive: true };
-          join(changeLine((api) => api.PATCH("/api/v1/cart/items/{variantId}", request)));
+          join(
+            changeBag((api) => api.PATCH("/api/v1/cart/items/{variantId}", request), lineProblem),
+          );
         };
         const step: Step = { timer: browser.setTimeout(send, STEP_MS), send, join };
         steps.set(variantId, step);
@@ -237,8 +249,9 @@ export function createServerShopStore(
       },
       async remove(variantId, locale) {
         const params = { path: { variantId }, query: { lang: locale } };
-        const removing = changeLine((api) =>
-          api.DELETE("/api/v1/cart/items/{variantId}", { params, keepalive: true }),
+        const removing = changeBag(
+          (api) => api.DELETE("/api/v1/cart/items/{variantId}", { params, keepalive: true }),
+          lineProblem,
         );
         // A new total for a line that goes away is not sent any more.
         const waiting = steps.get(variantId);
@@ -246,6 +259,14 @@ export function createServerShopStore(
         steps.delete(variantId);
         waiting?.join(removing);
         return removing;
+      },
+      applyCoupon(code, lang) {
+        const request = { params: { query: { lang } }, body: { code } };
+        return changeBag((api) => api.POST("/api/v1/cart/coupon", request), couponProblem);
+      },
+      removeCoupon(lang) {
+        const request = { params: { query: { lang } }, keepalive: true };
+        return changeBag((api) => api.DELETE("/api/v1/cart/coupon", request), lineProblem);
       },
       seen(lines) {
         // In turn, so a bag that is opened right after is read without the notices.

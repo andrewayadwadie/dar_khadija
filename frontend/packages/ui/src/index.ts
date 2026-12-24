@@ -3,6 +3,7 @@ export { Alert, AlertPanel, type AlertProps } from "./components/Alert";
 export { AnnouncementBar, type AnnouncementBarProps } from "./components/AnnouncementBar";
 export { Avatar, type AvatarProps } from "./components/Avatar";
 export { Badge, type BadgeProps } from "./components/Badge";
+export { type Bar, BarChart, type BarChartProps } from "./components/BarChart";
 export { Breadcrumbs, type BreadcrumbsProps } from "./components/Breadcrumbs";
 export { Button, type ButtonProps } from "./components/Button";
 export { CartItem, type CartItemProps } from "./components/CartItem";
@@ -18,6 +19,7 @@ export {
 export { DataTable, type DataTableColumn, type DataTableProps } from "./components/DataTable";
 export { DateOfBirthField, type DateOfBirthFieldProps } from "./components/DateOfBirthField";
 export { Drawer, type DrawerProps } from "./components/Drawer";
+export { fieldAria, FieldMessage } from "./components/Field";
 export { Footer, type FooterContact, type FooterProps } from "./components/Footer";
 export {
   FreeShippingProgress,
@@ -51,6 +53,7 @@ export type {
 } from "./components/ProductLightbox";
 export { QuantityStepper, type QuantityStepperProps } from "./components/QuantityStepper";
 export { Rating, type RatingProps } from "./components/Rating";
+export { type PickerItem, SearchPicker, type SearchPickerProps } from "./components/SearchPicker";
 export { SegmentedControl, type SegmentedControlProps } from "./components/SegmentedControl";
 export { Select, type SelectProps } from "./components/Select";
 export { SizePicker, type SizePickerProps } from "./components/SizePicker";

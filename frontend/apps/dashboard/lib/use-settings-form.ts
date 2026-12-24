@@ -32,6 +32,8 @@ interface Options<Values extends FieldValues, Saved, V extends Version> {
   onSaved: (saved: Saved, done: boolean) => void;
   /** The field of the form that the API means, if it has another name there. */
   fieldOf?: (field: string) => string;
+  /** What to say at a field that the API refused, when there is more to say than that it is not accepted. */
+  messageOf?: (code: string) => string | undefined;
   /**
    * Brings a field with a mistake into view. Without it, the first one gets the focus. Fields are named by
    * their whole path, such as "sections.3.itemCount", whether the form or the API found the mistake.
@@ -53,6 +55,7 @@ export function useSettingsForm<Values extends FieldValues, Saved, V extends Ver
   merge,
   onSaved,
   fieldOf = formPath,
+  messageOf,
   onMistakes,
 }: Options<Values, Saved, V>) {
   const t = useTranslations("dashboard.store");
@@ -127,8 +130,9 @@ export function useSettingsForm<Values extends FieldValues, Saved, V extends Ver
       return;
     }
     const fields = Object.keys((failure instanceof ApiError && failure.errors) || {}).map(fieldOf);
+    const message = messageOf?.(errorCode(failure)) ?? t("invalid");
     for (const field of fields) {
-      form.setError(field as Path<Values>, { type: "server", message: t("invalid") });
+      form.setError(field as Path<Values>, { type: "server", message });
     }
     if (fields.length === 0) setError(failure);
     else onMistakes?.(fields);

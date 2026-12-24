@@ -15,6 +15,7 @@ const dress = {
   unitPrice: 300,
   quantity: 1,
   lineTotal: 300,
+  discount: 0,
   returned: false,
 };
 const scarf = {
@@ -48,6 +49,9 @@ const pending = {
   },
   itemsCount: 3,
   subtotal: 500,
+  discount: 0,
+  couponCode: null,
+  freeShippingByCoupon: false,
   shippingFee: 50,
   total: 550,
   amountToCollect: 550,
@@ -102,10 +106,12 @@ const steps = () =>
   within(screen.getByRole("list", { name: "Order status" }))
     .getAllByRole("listitem")
     .map((step) => step.textContent);
-const totals = () =>
+const summary = (role: "term" | "definition") =>
   within(screen.getByRole("region", { name: "Order summary" }))
-    .getAllByRole("definition")
-    .map((value) => value.textContent);
+    .getAllByRole(role)
+    .map((part) => part.textContent);
+const terms = () => summary("term");
+const totals = () => summary("definition");
 const chooseReason = (reason: string) =>
   userEvent.selectOptions(
     screen.getByRole("combobox", { name: "Why are you cancelling?" }),
@@ -141,6 +147,47 @@ it("takes a returned line off what she pays", async () => {
   expect(totals()).toEqual(["500 EGP", "50 EGP", "−200 EGP", "350 EGP"]);
   expect(screen.getByText("Total after the return")).toBeVisible();
   expect(screen.queryByText(/in cash when it arrives/)).toBeNull();
+});
+
+const discounted = {
+  ...delivered,
+  items: [
+    { ...dress, discount: 60 },
+    { ...scarf, discount: 40 },
+  ],
+  discount: 100,
+  couponCode: "EID20",
+  total: 450,
+  amountToCollect: 450,
+};
+
+it("shows the discount of her code in the totals", async () => {
+  await open(discounted);
+  expect(terms()).toEqual(["Subtotal", "Discount (EID20)", "Shipping", "Total"]);
+  expect(totals()).toEqual(["500 EGP", "−100 EGP", "50 EGP", "450 EGP"]);
+});
+
+it("takes only what she paid for a returned line off, not its price before the discount", async () => {
+  const [first, second] = discounted.items;
+  await open({
+    ...discounted,
+    items: [first, { ...second, returned: true }],
+    amountToCollect: 290,
+  });
+  expect(totals()).toEqual(["500 EGP", "−100 EGP", "50 EGP", "−160 EGP", "290 EGP"]);
+});
+
+it("names the code that paid the delivery", async () => {
+  await open({
+    ...pending,
+    couponCode: "EID20",
+    freeShippingByCoupon: true,
+    shippingFee: 0,
+    total: 500,
+    amountToCollect: 500,
+  });
+  expect(terms()).toEqual(["Subtotal", "Shipping (EID20)", "Total"]);
+  expect(totals()).toEqual(["500 EGP", "Free", "500 EGP"]);
 });
 
 it("ends the steps where a cancelled order ended, with nothing to pay", async () => {

@@ -11,6 +11,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
     public void Configure(EntityTypeBuilder<Customer> builder)
     {
         builder.Property(customer => customer.FullName).HasMaxLength(CustomerDetails.MaxNameLength);
+        builder.Property(customer => customer.SearchName).HasMaxLength(Customer.MaxSearchNameLength);
         builder.Property(customer => customer.Phone).HasColumnName("PhoneE164");
         builder.HasIndex(customer => customer.Phone).IsUnique().HasFilter("[PhoneE164] IS NOT NULL");
         builder.Property(customer => customer.PreferredLocale).HasConversion<LanguageConverter>().HasMaxLength(2).IsUnicode(false);
@@ -19,7 +20,7 @@ internal sealed class CustomerConfiguration : IEntityTypeConfiguration<Customer>
         builder.ToTable(table => table.HasCheckConstraint(
             "CK_Customers_Deleted",
             "(DeletedAt IS NULL AND FullName IS NOT NULL AND PhoneE164 IS NOT NULL AND DateOfBirth IS NOT NULL AND Gender IS NOT NULL)"
-            + " OR (DeletedAt IS NOT NULL AND FullName IS NULL AND PhoneE164 IS NULL AND DateOfBirth IS NULL AND Gender IS NULL AND Email IS NULL)"));
+            + " OR (DeletedAt IS NOT NULL AND FullName IS NULL AND SearchName IS NULL AND PhoneE164 IS NULL AND DateOfBirth IS NULL AND Gender IS NULL AND Email IS NULL)"));
     }
 }
 
