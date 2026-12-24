@@ -3,7 +3,7 @@ import { type BrowserContext, expect, type Locator, test } from "@playwright/tes
 import type { components } from "../packages/api-client/src/schema";
 import { expectAccessible, expectToFitEveryWidth } from "./support/admins";
 import { api, read } from "./support/catalog";
-import { useCode } from "./support/coupons";
+import { putCode } from "./support/coupons";
 import { newPhone, registerCustomer, storefront } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { checkTrap, tabStops } from "./support/keyboard";
@@ -158,7 +158,7 @@ test("returns one line of a discounted order at what she paid for it (012, US3)"
       [shop.piece("فستان سهرة"), 1],
       [shop.piece("عباية سوداء"), 1],
     ]);
-    await useCode(customer, code);
+    await putCode(customer, code);
     const number = await orderBag(customer);
     await admin.addInitScript(() => (window.print = () => {}));
     const page = await admin.newPage();

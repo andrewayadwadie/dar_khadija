@@ -1,5 +1,5 @@
 import { type Browser, devices, expect, type Page, test } from "@playwright/test";
-import { useCode } from "./support/coupons";
+import { putCode } from "./support/coupons";
 import { lists, newPhone, registerCustomer, storefront } from "./support/customer";
 import { fillBag, openShop, orderBag, orderOf, saveAddress } from "./support/orders";
 
@@ -279,7 +279,7 @@ test("a code that changes or ends while she is at the checkout is said before an
 
   await test.step("a piece goes on sale, which the code leaves out", async () => {
     await fillBag(context, both);
-    await useCode(context, await shop.makeCoupon({ excludeSaleItems: true }));
+    await putCode(context, await shop.makeCoupon({ excludeSaleItems: true }));
     await page.goto("/ar/checkout");
     await expect(amounts(page)).toHaveText(["١٬٥٠٠ ج.م", "−٣٠٠ ج.م", "٥٠ ج.م", "١٬٢٥٠ ج.م"]);
     await shop.change(names.scarf, { compareAtPrice: 400 });
@@ -300,14 +300,14 @@ test("a code that changes or ends while she is at the checkout is said before an
   await test.step("someone else uses the code for the last time", async () => {
     const code = await shop.makeCoupon({ usageLimit: 1 });
     await fillBag(context, both);
-    await useCode(context, code);
+    await putCode(context, code);
     await page.goto("/ar/checkout");
     await expect(amounts(page)).toHaveText(["١٬٥٠٠ ج.م", "−٣٠٠ ج.م", "٥٠ ج.م", "١٬٢٥٠ ج.م"]);
 
     const other = await customer(browser, "Desktop Chrome", "سلمى نبيل");
     await saveAddress(other.context, "المنزل");
     await fillBag(other.context, [[shop.piece(names.scarf), 1]]);
-    await useCode(other.context, code);
+    await putCode(other.context, code);
     await orderBag(other.context);
     await other.context.close();
 

@@ -141,12 +141,14 @@ Andrew approves from screenshots in T060: Arabic, light, mobile and desktop wher
 | What | Status |
 |---|---|
 | The words on this page | Approved by Andrew, 2026-12-24 |
-| Words added in Phase 7: the shipping line of a placed order, "تغيّر الخصم", and in the dashboard "الخصم −{amount}" under a line and "رسوم التوصيل ({code})" | Waiting (T060) |
-| Words added in Phases 8 to 10: the rows of the dashboard table from "List: type, order" to "Report: sections" | Waiting (T060) |
-| Coupon field in the drawer, on the bag page and at checkout: applied, waiting, refused, free shipping | Waiting (T060) |
-| Confirmation and her order page | Waiting (T060) |
-| Dashboard order page with the return dialog | Waiting (T060) |
-| Invoice and packing slip | Waiting (T060) |
-| Coupons list and delete dialog | Waiting (T060) |
-| Coupon form: one code, batch, chosen customers, locked | Waiting (T060) |
-| Report | Waiting (T060) |
+| Words added in Phase 7, "الخصم −{amount}" under a line | Approved by Andrew, 2026-12-25 |
+| Words added in Phase 7 that the screenshots did not show: "الشحن ({code}) · مجاني" on a placed order, "تغيّر الخصم: {to} بدلًا من {from}", and in the dashboard "رسوم التوصيل ({code})" | Approved by Andrew from the text, 2026-12-25 |
+| Words added in Phases 8 to 10, the rows of the dashboard table from "List: type, order" to "Report: sections", as far as the screenshots showed them | Approved by Andrew, 2026-12-25 |
+| Of these, not in the screenshots: the order "الأقرب انتهاءً · الأكثر استخداماً", the row menu, the copy of one code, "Archived coupon", "Deleted category or product", "Limit below the uses", "تم إنشاء ٥٠ كوداً", "Report: under the figures" and "Audit log" | Approved by Andrew from the text, 2026-12-25 |
+| Coupon field in the drawer, on the bag page and at checkout: applied, waiting, refused, free shipping | Approved by Andrew, 2026-12-25 |
+| Confirmation and her order page | Approved by Andrew, 2026-12-25 |
+| Dashboard order page with the return dialog | Approved by Andrew, 2026-12-25 |
+| Invoice and packing slip | Approved by Andrew, 2026-12-25 |
+| Coupons list and delete dialog | Approved by Andrew, 2026-12-25 |
+| Coupon form: one code, batch, chosen customers, locked | Approved by Andrew, 2026-12-25 |
+| Report | Approved by Andrew, 2026-12-25 |

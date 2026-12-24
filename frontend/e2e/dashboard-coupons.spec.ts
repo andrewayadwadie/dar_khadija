@@ -1,10 +1,12 @@
 import { readFile } from "node:fs/promises";
 import { type BrowserContext, expect, type Page, test } from "@playwright/test";
 import { expectAccessible, expectToFitEveryWidth, toast } from "./support/admins";
-import { api, makeCategory, makeProduct } from "./support/catalog";
-import { useCode } from "./support/coupons";
+import type { components } from "../packages/api-client/src/schema";
+import { api, makeCategory, makeProduct, read } from "./support/catalog";
+import { putCode } from "./support/coupons";
 import { newPhone, registerCustomer, storefront } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { checkTrap, tabStops } from "./support/keyboard";
 import { fillBag, openShop, orderBag, saveAddress } from "./support/orders";
 
 /** One code per run: a code can never be used twice, not even after its coupon is gone. */
@@ -221,7 +223,7 @@ test.describe("with shoppers", () => {
     const code = await shop.makeCoupon({ name: coupon });
     const context = await browser.newContext({ baseURL: storefront });
     await fill(context);
-    await useCode(context, code);
+    await putCode(context, code);
     const { page: shopper, bag, discount } = await bagOf(context);
     await expect(discount(code)).toContainText("−١٠٠ ج.م");
 
@@ -250,7 +252,7 @@ test.describe("with shoppers", () => {
     const coupon = `تقرير ${run}`;
     const code = await shop.makeCoupon({ name: coupon });
     await fill(hers);
-    await useCode(hers, code);
+    await putCode(hers, code);
     const number = await orderBag(hers);
 
     await signIn(page);
@@ -343,7 +345,7 @@ test.describe("with shoppers", () => {
     const [code = ""] = all;
 
     await fill(hers);
-    await useCode(hers, code);
+    await putCode(hers, code);
     const number = await orderBag(hers);
     const context = await browser.newContext({ baseURL: storefront });
     await fill(context);
@@ -390,7 +392,7 @@ test.describe("with shoppers", () => {
     await expect(toast(page, `حُفظ الكوبون ${code}.`)).toBeVisible();
 
     await fill(hers);
-    await useCode(hers, code);
+    await putCode(hers, code);
     const mine = await bagOf(hers);
     await expect(mine.discount(code)).toContainText("−١٠٠ ج.م");
 
@@ -404,5 +406,152 @@ test.describe("with shoppers", () => {
     await bag.getByRole("button", { name: "تطبيق" }).click();
     await expect(box).toHaveAccessibleDescription("الكود غير متاح لحسابكِ");
     await context.close();
+  });
+
+  test.describe("every page", () => {
+    const names = { used: `عرض مستخدم ${run}`, batch: `أكواد مستخدمة ${run}` };
+    let usedId = 0;
+    let batchId = 0;
+
+    test.beforeAll(async ({ browser }) => {
+      const page = await browser.newPage({ baseURL: dashboardUrl });
+      await signIn(page);
+      type Rows = components["schemas"]["PagedListOfCouponRow"];
+      const idOf = async (coupon: string) =>
+        (await read<Rows>(page, `/coupons?q=${encodeURIComponent(coupon)}`)).items[0]?.id ?? 0;
+      const usedCode = await shop.makeCoupon({ name: names.used, usageLimit: 500 });
+      await shop.makeCoupon({
+        name: names.batch,
+        code: null,
+        codePrefix: `A${run}`,
+        codesCount: 30,
+      });
+      usedId = await idOf(names.used);
+      batchId = await idOf(names.batch);
+      const { items } = await read<components["schemas"]["PagedListOfCouponCodeRow"]>(
+        page,
+        `/coupons/${batchId}/codes`,
+      );
+      for (const each of [usedCode, items[0]?.code ?? ""]) {
+        const context = await browser.newContext({ baseURL: storefront });
+        await registerCustomer(context, newPhone(), "سلمى عادل");
+        await saveAddress(context, "المنزل");
+        await fill(context);
+        await putCode(context, each);
+        await orderBag(context);
+        await context.close();
+      }
+      await page.close();
+    });
+
+    // Arabic and light first, as everywhere; then English, then dark.
+    for (const [locale, colorScheme] of [
+      ["ar", "light"],
+      ["en", "light"],
+      ["ar", "dark"],
+      ["en", "dark"],
+    ] as const)
+      test(`is accessible and fits, ${locale} ${colorScheme}`, async ({ page }) => {
+        test.setTimeout(180_000);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await signIn(page);
+        for (const screen of [
+          `?q=${run}`,
+          "/new",
+          `/new?from=${batchId}`,
+          `/${usedId}`,
+          `/${batchId}`,
+          `/${usedId}/report`,
+          `/${batchId}/report`,
+        ])
+          await test.step(screen, async () => {
+            await page.setViewportSize({ width: 1280, height: 900 });
+            await page.goto(`/${locale}/coupons${screen}`);
+            await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+            await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+            await expect(
+              page.getByRole("status").filter({ hasText: /^(Loading|جارٍ)/ }),
+            ).toHaveCount(0);
+            await expectAccessible(page);
+            await expectToFitEveryWidth(page);
+            await page.setViewportSize({ width: 390, height: 844 });
+            await expectAccessible(page);
+          });
+      });
+
+    test("works from the keyboard alone", async ({ page }) => {
+      test.slow();
+      const typed = `لوحة المفاتيح ${run}`;
+      const own = `KEY-${run}`;
+      const press = async (role: "link" | "button", label: string, key = "Enter") => {
+        await page.getByRole(role, { name: label, exact: true }).focus();
+        await page.keyboard.press(key);
+      };
+      await signIn(page);
+
+      await test.step("she fills in the form and saves it", async () => {
+        await page.goto("/ar/coupons");
+        await press("link", "كوبون جديد");
+        await expect(page.getByRole("heading", { level: 1, name: "كوبون جديد" })).toBeVisible();
+        // Every control is in reach, in the order of the page.
+        await field(page, "الكود").focus();
+        const stops = (await tabStops(page, 60)).join(" | ");
+        for (const name of ["اسم الكوبون", "نسبة الخصم", "منتجات مستثناة", "حفظ الكوبون"])
+          expect(stops).toContain(name);
+
+        await field(page, "الكود").focus();
+        await page.keyboard.type(own);
+        await field(page, "اسم الكوبون").focus();
+        await page.keyboard.type(typed);
+        await field(page, "نسبة الخصم (٪)").focus();
+        await page.keyboard.type("15");
+        await press("button", "حفظ الكوبون");
+        await expect(toast(page, `حُفظ الكوبون ${own}.`)).toBeVisible();
+      });
+
+      await test.step("she switches it off", async () => {
+        await page.goto(`/ar/coupons?q=${own}`);
+        const active = page.getByRole("switch", { name: `تفعيل ${typed}` });
+        await active.focus();
+        await page.keyboard.press("Space");
+        await expect(toast(page, `تم إيقاف ${typed}.`)).toBeVisible();
+        await expect(active).not.toBeChecked();
+        await expect(active).toBeFocused();
+      });
+
+      await test.step("she opens its report from the menu, comes back, and deletes it", async () => {
+        const more = `المزيد عن ${typed}`;
+        const inMenu = async (action: string) => {
+          await press("button", more);
+          const entry = page.getByRole("listitem").getByText(action, { exact: true });
+          await expect(entry).toBeVisible();
+          for (let step = 0; step < 4; step++) {
+            await page.keyboard.press("Tab");
+            if (await entry.evaluate((element) => element.contains(document.activeElement))) break;
+          }
+          await expect(entry).toBeFocused();
+          await page.keyboard.press("Enter");
+        };
+        await inMenu("التقرير");
+        await expect(page.getByRole("heading", { level: 1, name: `تقرير ${typed}` })).toBeVisible();
+        await page.goBack();
+
+        const dialog = page.getByRole("dialog", { name: `حذف ${typed}؟` });
+        await inMenu("حذف");
+        await expect(dialog).toBeVisible();
+        await expectAccessible(page);
+        await checkTrap(page, dialog, 4);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        await expect(page.getByRole("button", { name: more })).toBeFocused();
+        await inMenu("حذف");
+        const confirm = dialog.getByRole("button", { name: "حذف الكوبون" });
+        await expect(confirm).toBeEnabled();
+        await confirm.focus();
+        await page.keyboard.press("Enter");
+        await expect(toast(page, `حُذف ${typed}.`)).toBeVisible();
+        await expect(row(page, typed)).toHaveCount(0);
+      });
+    });
   });
 });

@@ -116,7 +116,7 @@ function Figures({ report }: { report: Report | undefined }) {
           className="grid content-start gap-1 rounded-lg border border-line bg-surface-raised p-5"
         >
           <dt className="text-label text-ink-muted">{name}</dt>
-          <dd className="font-display text-heading-2 text-ink-heading tabular-nums">
+          <dd className="font-display text-heading-2 text-ink-heading tabular-nums xl:text-heading-3">
             {value ?? <Skeleton className="h-9 w-24" />}
           </dd>
           {notes.map(

@@ -188,8 +188,10 @@ function ActiveSwitch({ coupon: { id, name, isActive, version } }: { coupon: Cou
     <Switch
       label={<span className="sr-only">{t("activeLabel", { name })}</span>}
       checked={chosen ?? isActive}
-      disabled={chosen !== null}
+      // Not "disabled" while saving: the switch would lose the focus.
+      aria-disabled={chosen !== null || undefined}
       onChange={(event) => {
+        if (chosen !== null) return;
         setChosen(event.target.checked);
         change.mutate({
           params: { path: { id } },

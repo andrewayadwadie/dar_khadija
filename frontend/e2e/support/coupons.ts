@@ -33,7 +33,7 @@ export async function makeCoupon(owner: Page, changes: Partial<CreateCoupon> = {
 }
 
 /** Puts a code in this browser's bag without the screens. */
-export async function useCode(context: BrowserContext, code: string) {
+export async function putCode(context: BrowserContext, code: string) {
   const applied = await context.request.post(`${storefront}/api/v1/cart/coupon`, {
     data: { code },
   });

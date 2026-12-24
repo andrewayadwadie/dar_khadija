@@ -97,12 +97,7 @@ public sealed class CouponTryLimitTests(Backing backing) : IAsyncLifetime
     [Fact]
     public async Task An_address_has_a_hundred_tries_and_is_not_readable_in_redis()
     {
-        var guests = new List<Shopper>();
-        for (var guest = 0; guest < 10; guest++)
-        {
-            guests.Add(await GuestAsync());
-        }
-
+        var guests = await GuestsAsync(Enumerable.Repeat("10.1.0.1", 10));
         await Task.WhenAll(guests.Select(guest => TryAsync(guest, Tries)));
 
         await AssertWaitsAsync(await GuestAsync());
@@ -122,6 +117,28 @@ public sealed class CouponTryLimitTests(Backing backing) : IAsyncLifetime
             Assert.DoesNotContain("10.1.0.", key, StringComparison.Ordinal);
             Assert.DoesNotContain(guests, guest => key.Contains(guest.GuestId!, StringComparison.OrdinalIgnoreCase));
         });
+    }
+
+    [Fact]
+    public async Task Another_address_of_the_same_ipv6_network_has_no_tries_of_its_own()
+    {
+        // One line at home has all of a /64, so each guest has an address that nobody used before.
+        await Task.WhenAll((await GuestsAsync(Enumerable.Range(1, 10).Select(host => $"2001:db8:1:2::{host:x}")))
+            .Select(guest => TryAsync(guest, Tries)));
+
+        await AssertWaitsAsync(await GuestAsync("2001:db8:1:2:ffff:ffff:ffff:ffff"));
+        (await (await GuestAsync("2001:db8:1:3::1")).ApplyCouponAsync("EID20")).Ok();
+    }
+
+    private async Task<List<Shopper>> GuestsAsync(IEnumerable<string> addresses)
+    {
+        var guests = new List<Shopper>();
+        foreach (var address in addresses)
+        {
+            guests.Add(await GuestAsync(address));
+        }
+
+        return guests;
     }
 
     private static async Task TryAsync(Shopper shopper, int times)

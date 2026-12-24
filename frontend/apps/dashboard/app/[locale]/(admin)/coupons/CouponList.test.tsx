@@ -180,10 +180,15 @@ describe("the switch in a row", () => {
     });
     const flip = (await rowOf("عيد الفطر")).getByRole("switch", { name: "تفعيل عيد الفطر" });
     expect(flip).toBeChecked();
+    flip.focus();
     fireEvent.click(flip);
-    // It moves at once and stays there while the change is on its way.
-    expect(flip).toBeDisabled();
+    // It moves at once and stays there while the change is on its way, and so does the focus.
+    expect(flip).toHaveAttribute("aria-disabled", "true");
     expect(flip).not.toBeChecked();
+    fireEvent.click(flip);
+    expect(flip).not.toBeChecked();
+    expect(flip).toBeEnabled();
+    expect(flip).toHaveFocus();
     expect(await screen.findByText("تم إيقاف عيد الفطر.")).toBeInTheDocument();
     expect(sent).toEqual([{ isActive: false, version: "00000000000007D1" }]);
     await waitFor(() => expect(flip).not.toBeChecked());
