@@ -926,6 +926,8 @@
       "next": "Next",
       "actions": {
         "OrdersExported": "Orders exported",
+        "CouponUsesExported": "Coupon uses exported",
+        "CouponCodesExported": "Coupon codes exported",
         "Created": "Created",
         "Updated": "Updated",
         "Deleted": "Deleted",
@@ -1213,6 +1215,8 @@
       "EXPORT_TOO_LARGE": "Choose a shorter period to export at most 10,000 orders.",
       "COUPON_NOT_FOUND": "This coupon no longer exists.",
       "COUPON_CODE_TAKEN": "Code already exists.",
+      "COUPON_LOCKED": "An order used the coupon, so its code and type can no longer change. Reload the page.",
+      "COUPON_ARCHIVED": "This coupon is archived and can’t be changed.",
       "UNEXPECTED_ERROR": "Something went wrong. Try again.",
       "NETWORK_ERROR": "The server could not be reached. Check your connection and try again.",
       "SERVICE_UNAVAILABLE": "The service is not available right now. Try again shortly.",
@@ -1774,17 +1778,28 @@
       "search": "Search",
       "searchPlaceholder": "Search by code or name",
       "filters": "Filter coupons",
+      "typeFilter": "Type of discount",
+      "allTypes": "All types",
+      "sort": "Sort by",
+      "sorts": {
+        "Newest": "Newest",
+        "EndsSoon": "Ending soon",
+        "MostUsed": "Most used"
+      },
       "empty": "No coupons match.",
       "emptyFirst": "No coupons yet. Make the first one with “New coupon”.",
       "copyCode": "Copy the code {code}",
       "codes": "{count, plural, one {One code} other {{shown} codes}}",
       "columns": {
-        "code": "Code",
-        "name": "Name",
+        "coupon": "Coupon",
         "discount": "Discount",
         "status": "Status",
         "validity": "Validity",
-        "uses": "Uses"
+        "uses": "Uses",
+        "given": "Discount given",
+        "revenue": "Revenue",
+        "active": "On",
+        "actions": "Actions"
       },
       "types": {
         "Percentage": "Percentage",
@@ -1811,10 +1826,39 @@
       "noEnd": "No end date",
       "usesOf": "{uses} of {limit}",
       "noLimit": "No limit",
+      "activeLabel": "Switch {name} on",
+      "activated": "{name} is on.",
+      "deactivated": "{name} is off.",
+      "more": "More for {name}",
+      "edit": "Edit",
+      "view": "View",
+      "duplicate": "Duplicate",
+      "reportLink": "Report",
+      "remove": {
+        "title": "Delete {name}?",
+        "unused": "The coupon will be deleted for good.",
+        "used": "The coupon will be archived and stays in orders and reports. Its code can’t be used again.",
+        "delete": "Delete coupon",
+        "archive": "Archive coupon",
+        "menu": "Delete",
+        "Deleted": "{name} was deleted.",
+        "Archived": "{name} was archived."
+      },
       "form": {
         "newLead": "Shoppers can use the code from its start on.",
         "code": "Code",
         "codeLead": "What the shopper types in the bag.",
+        "codes": "Codes",
+        "codesKinds": {
+          "One": "One code",
+          "Many": "Many single-use codes"
+        },
+        "codePrefix": "Code prefix",
+        "codePrefixHint": "For example RMD, for codes like RMD-4H7K2P.",
+        "codesCount": "Number of codes",
+        "codesCountHint": "Up to 1,000. The number can’t change after saving.",
+        "codesFixed": "The codes can’t change once they are made.",
+        "used": "Used in orders, so the code and the type can’t change.",
         "codeHint": "3 to 30 letters, digits and hyphens. Capitals make no difference.",
         "generate": "Generate",
         "generated": "The code {code} was generated",
@@ -1845,6 +1889,13 @@
         "chosenCategoriesHint": "A main category takes its subcategories with it.",
         "chosenProducts": "Included products",
         "excludedProducts": "Excluded products (optional)",
+        "customers": "Customers",
+        "audience": "Who can use it",
+        "audiences": {
+          "All": "All customers",
+          "Chosen": "Chosen customers"
+        },
+        "chosenCustomers": "Chosen customers",
         "dates": "Dates and limits",
         "startsAt": "Starts",
         "endsAt": "Ends (optional)",
@@ -1858,12 +1909,23 @@
         "notSaved": "The coupon is not saved yet",
         "cancel": "Cancel",
         "save": "Save coupon",
-        "created": "The coupon {code} was saved."
+        "created": "The coupon {code} was saved.",
+        "createdMany": "{count, plural, one {One code was} other {{shown} codes were}} made.",
+        "saved": "The changes to {name} were saved.",
+        "copyLead": "A copy of {name}. Give it a new code, and switch it on when it is ready.",
+        "copyManyLead": "A copy of {name}. It gets new codes when you save it. Switch it on when it is ready.",
+        "archivedTitle": "This coupon is archived",
+        "archivedText": "It can’t be changed and its code can’t be used again. You can duplicate it.",
+        "deletedTitle": "Some of what the coupon applies to was deleted",
+        "deletedText": "The coupon no longer applies to: {names}.",
+        "notFound": "This coupon does not exist",
+        "back": "Back to coupons"
       },
       "errors": {
         "codeNeeded": "Type a code or press Generate.",
         "codeFormat": "3 to 30 letters, digits and hyphens only.",
         "codeTaken": "Code already exists.",
+        "prefixFormat": "2 to 15 letters, digits and hyphens only.",
         "nameNeeded": "Give the coupon a name.",
         "tooLong": "The text is longer than {max} characters.",
         "bothLanguages": "Write it in both languages, or leave both empty.",
@@ -1874,6 +1936,8 @@
         "endBeforeStart": "Choose an end after the start.",
         "categoryNeeded": "Choose at least one category.",
         "productNeeded": "Choose at least one product.",
+        "customerNeeded": "Choose at least one customer.",
+        "belowUses": "The coupon was already used more often than this.",
         "tooMany": "At most {max}."
       },
       "summary": {
@@ -1897,14 +1961,56 @@
         "since": "from {from}",
         "perCustomer": "{count, plural, =1 {once} =2 {twice} other {{shown} times}} per customer",
         "perCustomerAny": "any number of times per customer",
+        "chosenCustomers": "for {count, plural, one {one chosen customer} other {{shown} chosen customers}}",
+        "batch": "with {count, plural, one {one code} other {{shown} codes}}, each for one order",
         "limit": "first {count, plural, one {order} other {{shown} orders}} only",
         "off": "The coupon is off for now."
+      },
+      "report": {
+        "title": "Report: {name}",
+        "crumb": "Report",
+        "figures": "The coupon’s figures",
+        "uses": "Uses",
+        "customers": "Customers",
+        "discountTotal": "Discount given",
+        "shippingPart": "Free shipping in it: {amount}",
+        "revenue": "Revenue",
+        "revenueNote": "After the discount, without shipping and returns.",
+        "averageOrder": "Average order",
+        "cancelled": "Cancelled orders, not counted: {shown}",
+        "returned": "Returned orders: {shown}",
+        "perDay": "Uses per day",
+        "day": "Day",
+        "noUses": "The coupon was not used in this period.",
+        "orders": "Orders with the coupon",
+        "ordersEmpty": "The coupon has not been used yet.",
+        "columns": {
+          "order": "Order",
+          "customer": "Customer",
+          "placedAt": "Date",
+          "code": "Code",
+          "discount": "Discount",
+          "status": "Order status"
+        },
+        "freeShipping": "Free shipping",
+        "export": "Export CSV",
+        "tooLarge": "A file has room for 10,000 orders, and this coupon has more.",
+        "codes": "Codes",
+        "codesLead": "Each code works once.",
+        "codeColumns": {
+          "code": "Code",
+          "order": "Used in order"
+        },
+        "notUsed": "Not used"
       }
     },
     "pickers": {
       "product": {
         "placeholder": "Search by product name or code",
         "deleted": "{name} (deleted)"
+      },
+      "customer": {
+        "placeholder": "Search by name or the whole mobile number"
       }
     },
     "catalog": {
@@ -2710,7 +2816,7 @@
       "selectAll": "Select every row on this page",
       "selectRow": "Select {name}",
       "range": "Showing {from}–{to} of {total}",
-      "pages": "Table pages",
+      "pages": "Pages of the table: {table}",
       "previous": "Previous",
       "next": "Next",
       "page": "Page {page}"

@@ -79,6 +79,7 @@ frontend/apps/dashboard/lib/download-csv.ts (taken out of ExportButton)
 | Carts + | CouponCode? |
 | Orders + | CouponId?, CouponCode?, CouponType?, CouponValue?, Discount (0), ShippingDiscount (0) |
 | OrderItems + | Discount (0) |
+| Customers + | SearchName? (her name, normalised as in the product search; an own migration, `AddCustomerSearchName`, because databases that already have the coupon tables exist) |
 
 Unique: `CouponCodes.Code`. Indexes: CouponCodes (CouponId) · CouponCustomers (CustomerId) · Orders (CouponId, CustomerId) including Status, CouponCode, PlacedAt, Discount, ShippingDiscount, where CouponId is not null.
 
@@ -115,7 +116,7 @@ Admin, reads need `coupons.read` and writes `coupons.write`. `version` is the ro
 | PATCH | /admin/coupons/{id}/active | `{ isActive, version }` → the coupon |
 | DELETE | /admin/coupons/{id} | → `{ result: "Deleted" \| "Archived" }` |
 | GET | /admin/coupons/new-code | → `{ code }`, one that is free |
-| GET | /admin/coupons/{id}/report | `?from&to` → `{ uses, customers, discountTotal, shippingDiscountTotal, revenue, averageOrder, cancelledOrders, returnedOrders, usesPerDay: [{ date, uses }] }`. The period (92 days at most, 30 by default) is only that of `usesPerDay` |
+| GET | /admin/coupons/{id}/report | `?from&to` → `{ uses, customers, discountTotal, shippingDiscountTotal, revenue, averageOrder, cancelledOrders, returnedOrders, usesPerDay: [{ date, uses }] }`. The period (both days or neither, 92 days at most; by default the last 30, or the last 30 of the coupon's own life when it is over) is only that of `usesPerDay`. `discountTotal` includes `shippingDiscountTotal`. `averageOrder` is the revenue of one order that did not come back whole, null without any |
 | GET | /admin/coupons/{id}/uses | `?page` → `{ orderId, orderNumber, customerName?, placedAt, code, discount, shippingDiscount, orderStatus }`, also cancelled ones |
 | GET | /admin/coupons/{id}/codes | `?page` → `{ code, orderId?, orderNumber? }` |
 | POST | /admin/coupons/{id}/uses/export · /codes/export | → CSV. POST, because each leaves an audit entry |

@@ -282,7 +282,7 @@ export function DataTable<Row extends RowData>({
           <tbody className="divide-y divide-line">{body}</tbody>
         </table>
       </div>
-      {paging && !error && !loading && <Pages {...paging} shown={rows.length} />}
+      {paging && !error && !loading && <Pages table={caption} {...paging} shown={rows.length} />}
     </div>
   );
 }
@@ -337,7 +337,14 @@ export function pageList(page: number, last: number): (number | null)[] {
   });
 }
 
-function Pages({ page, pageSize, total, href, shown }: Paging & { shown: number }) {
+function Pages({
+  table,
+  page,
+  pageSize,
+  total,
+  href,
+  shown,
+}: Paging & { table: string; shown: number }) {
   const t = useTranslations("dashboard.table");
   const { num, dir } = useLocale();
   const before = (page - 1) * pageSize;
@@ -347,7 +354,10 @@ function Pages({ page, pageSize, total, href, shown }: Paging & { shown: number 
     "grid size-10 place-items-center rounded-full text-label text-ink hover:bg-surface-sunken focus-visible:outline-2 focus-visible:outline-focus";
 
   return (
-    <nav aria-label={t("pages")} className="flex flex-wrap items-center justify-between gap-4">
+    <nav
+      aria-label={t("pages", { table })}
+      className="flex flex-wrap items-center justify-between gap-4"
+    >
       <p role="status" className="text-body-sm text-ink-muted">
         {shown > 0 &&
           t("range", { from: num(before + 1), to: num(before + shown), total: num(total) })}

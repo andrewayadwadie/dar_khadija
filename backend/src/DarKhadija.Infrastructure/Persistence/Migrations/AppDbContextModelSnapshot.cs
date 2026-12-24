@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224125402_Coupons";
+    public override string LastMigrationId => "20261224212233_AddCustomerSearchName";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1404,6 +1404,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnicode(false)
                     .HasColumnType("varchar(2)");
 
+                b.Property<string>("SearchName")
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
                 b.Property<DateTime?>("TermsAgreedAt")
                     .HasColumnType("datetime2");
 
@@ -1418,7 +1422,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("Customers", t =>
                     {
-                        t.HasCheckConstraint("CK_Customers_Deleted", "(DeletedAt IS NULL AND FullName IS NOT NULL AND PhoneE164 IS NOT NULL AND DateOfBirth IS NOT NULL AND Gender IS NOT NULL) OR (DeletedAt IS NOT NULL AND FullName IS NULL AND PhoneE164 IS NULL AND DateOfBirth IS NULL AND Gender IS NULL AND Email IS NULL)");
+                        t.HasCheckConstraint("CK_Customers_Deleted", "(DeletedAt IS NULL AND FullName IS NOT NULL AND PhoneE164 IS NOT NULL AND DateOfBirth IS NOT NULL AND Gender IS NOT NULL) OR (DeletedAt IS NOT NULL AND FullName IS NULL AND SearchName IS NULL AND PhoneE164 IS NULL AND DateOfBirth IS NULL AND Gender IS NULL AND Email IS NULL)");
                     });
             });
 

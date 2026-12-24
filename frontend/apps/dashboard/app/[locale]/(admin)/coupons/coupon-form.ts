@@ -9,10 +9,13 @@ export type CouponView = Schemas["CouponView"];
 export type CouponType = Schemas["CouponType"];
 export type CouponScope = Schemas["CouponScope"];
 export type ChosenProduct = Schemas["ChosenProduct"];
+export type ChosenCustomer = Schemas["ChosenCustomer"];
 type T = ReturnType<typeof useTranslations<"dashboard.coupons.errors">>;
 
 export const couponTypes = ["Percentage", "FixedAmount", "FreeShipping"] as const;
 export const couponScopes = ["All", "Categories", "Products"] as const;
+/** One code that many can use, or a batch of codes that work once each. */
+export const codesKinds = ["One", "Many"] as const;
 
 /** The limits of the API (Coupon). */
 export const MAX = {
@@ -22,11 +25,17 @@ export const MAX = {
   number: 1_000_000,
   categories: 100,
   products: 200,
+  codes: 1000,
+  customers: 200,
 };
 
 /** The form's fields in the order she reads them. Numbers and dates are kept as she typed them. */
 export interface CouponValues {
+  /** Only a new coupon has the choice. */
+  codes: (typeof codesKinds)[number];
   code: string;
+  codePrefix: string;
+  codesCount: string;
   name: string;
   titleAr: string;
   titleEn: string;
@@ -44,6 +53,8 @@ export interface CouponValues {
   categoryIds: number[];
   products: ChosenProduct[];
   excludedProducts: ChosenProduct[];
+  onlyChosenCustomers: boolean;
+  customers: ChosenCustomer[];
   /** Cairo's wall clock, as a datetime-local field holds it. */
   startsAt: string;
   endsAt: string;
@@ -53,7 +64,10 @@ export interface CouponValues {
 }
 
 export const emptyCoupon = (now: Date): CouponValues => ({
+  codes: "One",
   code: "",
+  codePrefix: "",
+  codesCount: "",
   name: "",
   titleAr: "",
   titleEn: "",
@@ -70,6 +84,8 @@ export const emptyCoupon = (now: Date): CouponValues => ({
   categoryIds: [],
   products: [],
   excludedProducts: [],
+  onlyChosenCustomers: false,
+  customers: [],
   startsAt: toCairoInput(now),
   endsAt: "",
   usageLimit: "",
@@ -92,7 +108,8 @@ export function wholeNumber(typed: string, most = MAX.number) {
   return number >= 1 && number <= most ? number : null;
 }
 
-/** What the form shows and sends depends on the type and the scope; the rest waits, in case she goes back. */
+/** What the form shows and sends depends on the codes, the type and the scope; the rest waits, in case she goes back. */
+export const isBatch = ({ codes }: Pick<CouponValues, "codes">) => codes === "Many";
 export const hasMaximum = ({ type }: Pick<CouponValues, "type">) => type === "Percentage";
 export const hasValue = ({ type }: Pick<CouponValues, "type">) => type !== "FreeShipping";
 export const canExclude = ({ scope }: Pick<CouponValues, "scope">) => scope !== "Products";
@@ -109,9 +126,16 @@ export function couponSchema(t: T, num: (value: number) => string) {
     const pounds = t("pounds", { max: num(MAX.number) });
     const count = t("count", { max: num(MAX.number) });
 
-    const code = cleanCode(values.code);
-    if (!code) say("code", t("codeNeeded"));
-    else if (!/^[A-Z0-9-]{3,30}$/.test(code)) say("code", t("codeFormat"));
+    if (isBatch(values)) {
+      if (!/^[A-Z0-9-]{2,15}$/.test(cleanCode(values.codePrefix)))
+        say("codePrefix", t("prefixFormat"));
+      if (wholeNumber(values.codesCount, MAX.codes) === null)
+        say("codesCount", t("count", { max: num(MAX.codes) }));
+    } else {
+      const code = cleanCode(values.code);
+      if (!code) say("code", t("codeNeeded"));
+      else if (!/^[A-Z0-9-]{3,30}$/.test(code)) say("code", t("codeFormat"));
+    }
 
     if (!values.name.trim()) say("name", t("nameNeeded"));
     else if (values.name.trim().length > MAX.name)
@@ -144,12 +168,15 @@ export function couponSchema(t: T, num: (value: number) => string) {
     }
     if (values.scope === "Products" && values.products.length === 0)
       say("products", t("productNeeded"));
+    if (values.onlyChosenCustomers && values.customers.length === 0)
+      say("customers", t("customerNeeded"));
 
     if (!values.startsAt) say("startsAt", t("startNeeded"));
     // The same format on both sides, so the text compares as the time does.
     else if (values.endsAt && values.endsAt <= values.startsAt) say("endsAt", t("endBeforeStart"));
 
-    optional("usageLimit", count);
+    // A batch is used up when its codes are.
+    if (!isBatch(values)) optional("usageLimit", count);
     optional("perCustomerLimit", count);
   });
 }
@@ -160,7 +187,10 @@ const typedNumber = (value: number | null) => (value === null ? "" : String(valu
 export function toValues(saved: CouponView | null, now: Date): CouponValues {
   if (!saved) return emptyCoupon(now);
   return {
+    codes: saved.codePrefix === null ? "One" : "Many",
     code: saved.code ?? "",
+    codePrefix: saved.codePrefix ?? "",
+    codesCount: saved.codePrefix === null ? "" : String(saved.codesCount),
     name: saved.name,
     titleAr: saved.titleAr ?? "",
     titleEn: saved.titleEn ?? "",
@@ -177,6 +207,8 @@ export function toValues(saved: CouponView | null, now: Date): CouponValues {
     categoryIds: saved.categories.map(({ id }) => id),
     products: saved.products,
     excludedProducts: saved.excludedProducts,
+    onlyChosenCustomers: saved.onlyChosenCustomers,
+    customers: saved.customers,
     startsAt: toCairoInput(saved.startsAt),
     endsAt: toCairoInput(saved.endsAt),
     usageLimit: typedNumber(saved.usageLimit),
@@ -185,11 +217,27 @@ export function toValues(saved: CouponView | null, now: Date): CouponValues {
   };
 }
 
-const idsOf = (products: ChosenProduct[]) => products.map(({ id }) => id);
+/**
+ * A new coupon with the rules of another one (US4). It needs its own code and waits until she switches it on;
+ * a batch gets new codes from the same prefix. What was deleted meanwhile cannot be chosen again.
+ */
+export function toCopy(original: CouponView, now: Date): CouponValues {
+  const exists = ({ isDeleted }: { isDeleted: boolean }) => !isDeleted;
+  return {
+    ...toValues(original, now),
+    code: "",
+    isActive: false,
+    categoryIds: original.categories.filter(exists).map(({ id }) => id),
+    products: original.products.filter(exists),
+    excludedProducts: original.excludedProducts.filter(exists),
+  };
+}
+
+const idsOf = (chosen: { id: number }[]) => chosen.map(({ id }) => id);
 
 /** Only what the form shows: a maximum she typed before she chose a fixed amount is not sent. */
-export const toBody = (values: CouponValues): Schemas["CreateCoupon"] => ({
-  code: cleanCode(values.code),
+export const toTerms = (values: CouponValues) => ({
+  code: isBatch(values) ? null : cleanCode(values.code),
   name: values.name.trim(),
   titleAr: text(values.titleAr),
   titleEn: text(values.titleEn),
@@ -206,14 +254,24 @@ export const toBody = (values: CouponValues): Schemas["CreateCoupon"] => ({
   categoryIds: values.scope === "Categories" ? values.categoryIds : [],
   productIds: values.scope === "Products" ? idsOf(values.products) : [],
   excludedProductIds: canExclude(values) ? idsOf(values.excludedProducts) : [],
+  onlyChosenCustomers: values.onlyChosenCustomers,
+  customerIds: values.onlyChosenCustomers ? idsOf(values.customers) : [],
   // The rules have checked it; an unreadable date is refused by the API.
   startsAt: fromCairoInput(values.startsAt) ?? "",
   endsAt: fromCairoInput(values.endsAt),
-  usageLimit: wholeNumber(values.usageLimit),
+  usageLimit: isBatch(values) ? null : wholeNumber(values.usageLimit),
   perCustomerLimit: wholeNumber(values.perCustomerLimit),
   isActive: values.isActive,
 });
 
+export const toBody = (values: CouponValues): Schemas["CreateCoupon"] => ({
+  ...toTerms(values),
+  ...(isBatch(values) && {
+    codePrefix: cleanCode(values.codePrefix),
+    codesCount: wholeNumber(values.codesCount, MAX.codes),
+  }),
+});
+
 /** The API names what was chosen by its ids. */
 export const fieldOf = (field: string) =>
-  field.replace(/\[\d+\]$/, "").replace(/^(excludedProduct|product)Ids$/, "$1s");
+  field.replace(/\[\d+\]$/, "").replace(/^(excludedProduct|product|customer)Ids$/, "$1s");

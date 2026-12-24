@@ -65,6 +65,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         Assert.Empty(await ColumnsWithAsync(HerDigits));
         var gone = await _api.WithDbAsync(db => db.Customers.AsNoTracking().SingleAsync(customer => customer.DeletedAt != null, Token));
         Assert.Equal((_api.Clock.UtcNow, null, null, null), (gone.DeletedAt, gone.DateOfBirth, gone.Gender, gone.Email));
+        Assert.Equal((null, null), (gone.FullName, gone.SearchName));
         Assert.Equal((0, 0, 0, 0), await RowsOfAsync(gone.Id));
 
         // Nobody else lost anything.

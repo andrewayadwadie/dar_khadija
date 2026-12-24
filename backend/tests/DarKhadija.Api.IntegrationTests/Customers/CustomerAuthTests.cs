@@ -127,7 +127,7 @@ public sealed class CustomerAuthTests(Backing backing) : IAsyncLifetime
 
     [Theory]
     [InlineData("UPDATE Customers SET IsBlocked = 1")]
-    [InlineData("UPDATE Customers SET DeletedAt = SYSUTCDATETIME(), FullName = NULL, PhoneE164 = NULL, DateOfBirth = NULL, Gender = NULL, Email = NULL")]
+    [InlineData("UPDATE Customers SET DeletedAt = SYSUTCDATETIME(), FullName = NULL, SearchName = NULL, PhoneE164 = NULL, DateOfBirth = NULL, Gender = NULL, Email = NULL")]
     [InlineData("UPDATE CustomerRefreshTokens SET RevokedAt = SYSUTCDATETIME()")]
     [InlineData("DELETE CustomerRefreshTokens")]
     public async Task Blocking_deleting_and_signing_out_work_at_once(string change)

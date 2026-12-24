@@ -926,6 +926,8 @@
       "next": "التالي",
       "actions": {
         "OrdersExported": "تم تصدير الطلبات",
+        "CouponUsesExported": "تم تصدير استخدامات كوبون",
+        "CouponCodesExported": "تم تصدير أكواد كوبون",
         "Created": "إنشاء",
         "Updated": "تعديل",
         "Deleted": "حذف",
@@ -1213,6 +1215,8 @@
       "EXPORT_TOO_LARGE": "اختاري فترة أقصر لتصدير ما يصل إلى ١٠٬٠٠٠ طلب.",
       "COUPON_NOT_FOUND": "هذا الكوبون لم يعد موجوداً.",
       "COUPON_CODE_TAKEN": "الكود مستخدم بالفعل.",
+      "COUPON_LOCKED": "استُخدم الكوبون في طلب، فلم يعد الكود ولا نوع الخصم يتغيّران. حدّثي الصفحة.",
+      "COUPON_ARCHIVED": "هذا الكوبون مؤرشف، فلا يمكن تعديله.",
       "UNEXPECTED_ERROR": "حدث خطأ غير متوقع. حاولي مرة أخرى.",
       "NETWORK_ERROR": "تعذّر الاتصال بالخادم. تأكدي من الإنترنت وحاولي مرة أخرى.",
       "SERVICE_UNAVAILABLE": "الخدمة غير متاحة الآن. حاولي بعد قليل.",
@@ -1774,17 +1778,28 @@
       "search": "بحث",
       "searchPlaceholder": "ابحثي بالكود أو الاسم",
       "filters": "تصفية الكوبونات",
+      "typeFilter": "نوع الخصم",
+      "allTypes": "كل الأنواع",
+      "sort": "الترتيب",
+      "sorts": {
+        "Newest": "الأحدث",
+        "EndsSoon": "الأقرب انتهاءً",
+        "MostUsed": "الأكثر استخداماً"
+      },
       "empty": "لا توجد كوبونات مطابقة.",
       "emptyFirst": "لا توجد كوبونات بعد. أنشئي أول كوبون من زر «كوبون جديد».",
       "copyCode": "نسخ الكود {code}",
       "codes": "{count, plural, one {كود واحد} two {كودان} few {{shown} أكواد} many {{shown} كوداً} other {{shown} كود}}",
       "columns": {
-        "code": "الكود",
-        "name": "الاسم",
+        "coupon": "الكوبون",
         "discount": "الخصم",
         "status": "الحالة",
         "validity": "الصلاحية",
-        "uses": "مرات الاستخدام"
+        "uses": "مرات الاستخدام",
+        "given": "الخصم الممنوح",
+        "revenue": "المبيعات",
+        "active": "مفعّل",
+        "actions": "إجراءات"
       },
       "types": {
         "Percentage": "نسبة مئوية",
@@ -1811,10 +1826,39 @@
       "noEnd": "بدون تاريخ نهاية",
       "usesOf": "{uses} من {limit}",
       "noLimit": "بدون حد",
+      "activeLabel": "تفعيل {name}",
+      "activated": "تم تفعيل {name}.",
+      "deactivated": "تم إيقاف {name}.",
+      "more": "المزيد عن {name}",
+      "edit": "تعديل",
+      "view": "عرض",
+      "duplicate": "عمل نسخة",
+      "reportLink": "التقرير",
+      "remove": {
+        "title": "حذف {name}؟",
+        "unused": "سيُحذف الكوبون نهائياً.",
+        "used": "سيُؤرشف الكوبون ويبقى في الطلبات والتقارير. لا يمكن استخدام الكود مرة أخرى.",
+        "delete": "حذف الكوبون",
+        "archive": "أرشفة الكوبون",
+        "menu": "حذف",
+        "Deleted": "حُذف {name}.",
+        "Archived": "أُرشف {name}."
+      },
       "form": {
         "newLead": "يمكن للعميلات استخدام الكود من موعد البداية.",
         "code": "الكود",
         "codeLead": "ما تكتبه العميلة في الحقيبة.",
+        "codes": "الأكواد",
+        "codesKinds": {
+          "One": "كود واحد",
+          "Many": "أكواد كثيرة، كل كود لمرة واحدة"
+        },
+        "codePrefix": "بداية الأكواد",
+        "codePrefixHint": "مثل RMD، فتكون الأكواد مثل RMD-4H7K2P.",
+        "codesCount": "عدد الأكواد",
+        "codesCountHint": "حتى ١٬٠٠٠ كود. لا يتغيّر العدد بعد الحفظ.",
+        "codesFixed": "لا تتغيّر الأكواد بعد إنشائها.",
+        "used": "مستخدم في طلبات، لذلك لا يتغيّر الكود ولا نوع الخصم.",
         "codeHint": "حروف إنجليزية وأرقام وشرطات، من ٣ إلى ٣٠. لا فرق بين الحروف الكبيرة والصغيرة.",
         "generate": "إنشاء كود",
         "generated": "تم إنشاء الكود {code}",
@@ -1845,6 +1889,13 @@
         "chosenCategoriesHint": "اختيار قسم رئيسي يشمل أقسامه الفرعية.",
         "chosenProducts": "المنتجات المشمولة",
         "excludedProducts": "منتجات مستثناة (اختياري)",
+        "customers": "العميلات",
+        "audience": "لمن الكوبون",
+        "audiences": {
+          "All": "كل العميلات",
+          "Chosen": "عميلات محددات"
+        },
+        "chosenCustomers": "العميلات المختارات",
         "dates": "المواعيد والحدود",
         "startsAt": "يبدأ في",
         "endsAt": "ينتهي في (اختياري)",
@@ -1858,12 +1909,23 @@
         "notSaved": "لم يُحفظ الكوبون بعد",
         "cancel": "إلغاء",
         "save": "حفظ الكوبون",
-        "created": "حُفظ الكوبون {code}."
+        "created": "حُفظ الكوبون {code}.",
+        "createdMany": "تم إنشاء {count, plural, one {كود واحد} two {كودين} few {{shown} أكواد} many {{shown} كوداً} other {{shown} كود}}.",
+        "saved": "حُفظت تغييرات {name}.",
+        "copyLead": "نسخة من {name}. اكتبي كوداً جديداً، ثم فعّلي الكوبون عندما يكون جاهزاً.",
+        "copyManyLead": "نسخة من {name}. تُنشأ أكواد جديدة عند الحفظ، ثم فعّلي الكوبون عندما يكون جاهزاً.",
+        "archivedTitle": "هذا الكوبون مؤرشف",
+        "archivedText": "لا يمكن تعديله ولا استخدام الكود مرة أخرى. يمكنك عمل نسخة منه.",
+        "deletedTitle": "بعض ما ينطبق عليه الكوبون حُذف",
+        "deletedText": "لم يعد الكوبون ينطبق على: {names}.",
+        "notFound": "هذا الكوبون غير موجود",
+        "back": "العودة إلى الكوبونات"
       },
       "errors": {
         "codeNeeded": "اكتبي الكود أو اضغطي «إنشاء كود».",
         "codeFormat": "من ٣ إلى ٣٠: حروف إنجليزية وأرقام وشرطات فقط.",
         "codeTaken": "الكود مستخدم بالفعل.",
+        "prefixFormat": "من ٢ إلى ١٥: حروف إنجليزية وأرقام وشرطات فقط.",
         "nameNeeded": "اكتبي اسماً للكوبون.",
         "tooLong": "النص أطول من {max} حرفاً.",
         "bothLanguages": "اكتبيه باللغتين، أو اتركيه فارغاً فيهما.",
@@ -1874,6 +1936,8 @@
         "endBeforeStart": "اختاري نهاية بعد البداية.",
         "categoryNeeded": "اختاري قسماً واحداً على الأقل.",
         "productNeeded": "اختاري منتجاً واحداً على الأقل.",
+        "customerNeeded": "اختاري عميلة واحدة على الأقل.",
+        "belowUses": "استُخدم الكوبون أكثر من هذا العدد بالفعل.",
         "tooMany": "الحد الأقصى {max}."
       },
       "summary": {
@@ -1897,14 +1961,56 @@
         "since": "ابتداءً من {from}",
         "perCustomer": "{count, plural, one {مرة واحدة} two {مرتين} few {{shown} مرات} many {{shown} مرة} other {{shown} مرة}} لكل عميلة",
         "perCustomerAny": "لأي عدد من المرات لكل عميلة",
+        "chosenCustomers": "{count, plural, one {لعميلة محددة} two {لعميلتين محددتين} few {لـ{shown} عميلات محددات} many {لـ{shown} عميلة محددة} other {لـ{shown} عميلة محددة}}",
+        "batch": "{count, plural, one {بكود واحد} two {بكودين} few {بـ{shown} أكواد} many {بـ{shown} كوداً} other {بـ{shown} كود}}، كل كود لمرة واحدة",
         "limit": "وأول {count, plural, one {طلب} two {طلبين} few {{shown} طلبات} many {{shown} طلباً} other {{shown} طلب}} فقط",
         "off": "الكوبون موقوف الآن."
+      },
+      "report": {
+        "title": "تقرير {name}",
+        "crumb": "التقرير",
+        "figures": "أرقام الكوبون",
+        "uses": "مرات الاستخدام",
+        "customers": "عدد العميلات",
+        "discountTotal": "الخصم الممنوح",
+        "shippingPart": "منه شحن مجاني: {amount}",
+        "revenue": "المبيعات",
+        "revenueNote": "بعد الخصم، بدون الشحن والمرتجعات.",
+        "averageOrder": "متوسط الطلب",
+        "cancelled": "طلبات ملغية غير محسوبة: {shown}",
+        "returned": "طلبات مرتجعة: {shown}",
+        "perDay": "الاستخدام كل يوم",
+        "day": "اليوم",
+        "noUses": "لم يُستخدم الكوبون في هذه الفترة.",
+        "orders": "الطلبات بالكوبون",
+        "ordersEmpty": "لم يُستخدم الكوبون بعد.",
+        "columns": {
+          "order": "الطلب",
+          "customer": "العميلة",
+          "placedAt": "التاريخ",
+          "code": "الكود",
+          "discount": "الخصم",
+          "status": "حالة الطلب"
+        },
+        "freeShipping": "شحن مجاني",
+        "export": "تصدير CSV",
+        "tooLarge": "يتسع الملف لـ١٠٬٠٠٠ طلب، وطلبات هذا الكوبون أكثر.",
+        "codes": "الأكواد",
+        "codesLead": "كل كود لمرة واحدة.",
+        "codeColumns": {
+          "code": "الكود",
+          "order": "استُخدم في الطلب"
+        },
+        "notUsed": "لم يُستخدم"
       }
     },
     "pickers": {
       "product": {
         "placeholder": "ابحثي باسم المنتج أو الكود",
         "deleted": "{name} (محذوف)"
+      },
+      "customer": {
+        "placeholder": "ابحثي بالاسم أو برقم الموبايل كاملاً"
       }
     },
     "catalog": {
@@ -2710,7 +2816,7 @@
       "selectAll": "تحديد كل صفوف الصفحة",
       "selectRow": "تحديد {name}",
       "range": "عرض {from}–{to} من {total}",
-      "pages": "صفحات الجدول",
+      "pages": "صفحات جدول: {table}",
       "previous": "السابق",
       "next": "التالي",
       "page": "الصفحة {page}"

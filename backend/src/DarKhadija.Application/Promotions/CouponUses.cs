@@ -13,6 +13,17 @@ internal sealed class CountedCoupon
     public required int Uses { get; init; }
 }
 
+/// <summary>What a coupon cost and brought, without the orders that were cancelled and the lines that came back (012, FR-006).</summary>
+/// <param name="LineDiscount">The shares of the lines she kept.</param>
+/// <param name="ShippingDiscount">The delivery that the shop paid for, unless the whole order came back.</param>
+/// <param name="Revenue">What the lines she kept cost after the discount, without delivery.</param>
+internal sealed record CouponFigures(decimal LineDiscount, decimal ShippingDiscount, decimal Revenue)
+{
+    public static readonly CouponFigures None = new(0, 0, 0);
+
+    public decimal DiscountTotal => LineDiscount + ShippingDiscount;
+}
+
 /// <summary>
 /// The only place that counts what orders did with a coupon (012). A use is an order that was not cancelled: it is
 /// stored nowhere else, so cancelling gives it back by itself.
@@ -29,6 +40,40 @@ internal static class CouponUses
             Coupon = coupon,
             Uses = db.Orders.Count(order => order.CouponId == coupon.Id && order.Status != OrderStatus.Cancelled),
         });
+
+    /// <summary>What decides whether a coupon may still change or be deleted. Only with its row held is it still true when that is saved.</summary>
+    public static async Task<CouponUse> UseOfAsync(IAppDbContext db, int couponId, CancellationToken cancellationToken) => new(
+        await db.Orders.AnyAsync(order => order.CouponId == couponId, cancellationToken),
+        await db.Orders.UsesOf(couponId).CountAsync(cancellationToken));
+
+    /// <summary>A coupon without any use has no entry.</summary>
+    public static async Task<IReadOnlyDictionary<int, CouponFigures>> FiguresAsync(
+        IAppDbContext db, IReadOnlyCollection<int> couponIds, CancellationToken cancellationToken)
+    {
+        if (couponIds.Count == 0)
+        {
+            return new Dictionary<int, CouponFigures>();
+        }
+
+        var uses = db.Orders.AsNoTracking()
+            .Where(order => order.CouponId != null && couponIds.Contains(order.CouponId.Value) && order.Status != OrderStatus.Cancelled);
+        var kept = await uses
+            .SelectMany(order => order.Items, (order, item) => new { order.CouponId, item.LineTotal, item.Discount, item.ReturnedAt })
+            .Where(line => line.ReturnedAt == null)
+            .GroupBy(line => line.CouponId)
+            .Select(lines => new { CouponId = lines.Key!.Value, Total = lines.Sum(line => line.LineTotal), Discount = lines.Sum(line => line.Discount) })
+            .ToDictionaryAsync(lines => lines.CouponId, cancellationToken);
+        var waived = await uses
+            .Where(order => order.Status != OrderStatus.Returned && order.ShippingDiscount > 0)
+            .GroupBy(order => order.CouponId)
+            .Select(orders => new { CouponId = orders.Key!.Value, Fees = orders.Sum(order => order.ShippingDiscount) })
+            .ToDictionaryAsync(orders => orders.CouponId, orders => orders.Fees, cancellationToken);
+
+        // Free delivery is waived only for an order with lines, so nothing is in the second alone.
+        return kept.ToDictionary(
+            entry => entry.Key,
+            entry => new CouponFigures(entry.Value.Discount, waived.GetValueOrDefault(entry.Key), entry.Value.Total - entry.Value.Discount));
+    }
 
     /// <summary>What <see cref="CouponCheck"/> asks about, and only what this coupon has a rule for.</summary>
     /// <param name="code">The one she typed. It matters only for a batch.</param>

@@ -1,9 +1,10 @@
 import { isLocale } from "@dar-khadija/i18n";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { Main } from "@/components/Page";
 import { titled } from "@/lib/metadata";
-import { CouponForm } from "../CouponForm";
+import { NewCoupon } from "../CouponEditor";
 
 export const generateMetadata = titled((t) => `${t.coupons.new} | ${t.coupons.title}`);
 
@@ -14,7 +15,10 @@ export default async function NewCouponPage({ params }: PageProps<"/[locale]/cou
 
   return (
     <Main>
-      <CouponForm />
+      {/* What to copy is in the address, which is only known in the browser. */}
+      <Suspense>
+        <NewCoupon />
+      </Suspense>
     </Main>
   );
 }

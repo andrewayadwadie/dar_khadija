@@ -60,6 +60,11 @@ public abstract record CouponFields
 
     public IReadOnlyList<int>? ExcludedProductIds { get; init; }
 
+    public bool OnlyChosenCustomers { get; init; }
+
+    /// <summary>Used only with <see cref="OnlyChosenCustomers"/>.</summary>
+    public IReadOnlyList<int>? CustomerIds { get; init; }
+
     public bool IsActive { get; init; }
 
     internal CouponTerms ToTerms() => new()
@@ -84,6 +89,8 @@ public abstract record CouponFields
         CategoryIds = CategoryIds ?? [],
         ProductIds = ProductIds ?? [],
         ExcludedProductIds = ExcludedProductIds ?? [],
+        OnlyChosenCustomers = OnlyChosenCustomers,
+        CustomerIds = CustomerIds ?? [],
         IsActive = IsActive,
     };
 }
@@ -95,27 +102,47 @@ internal abstract class CouponFieldsValidator<T> : AbstractValidator<T>
     protected CouponFieldsValidator() => RuleFor(command => command.StartsAt).NotEmpty().WithMessage("Say when it starts.");
 }
 
-internal static class CouponChoices
+/// <summary>What a coupon was limited to.</summary>
+internal sealed record CouponChoices(
+    IReadOnlyList<int> Categories, IReadOnlyList<int> Products, IReadOnlyList<int> ExcludedProducts, IReadOnlyList<int> Customers)
 {
-    /// <summary>Everything a new coupon chose exists and was not deleted.</summary>
-    public static async Task<Result> CheckAsync(IAppDbContext db, Coupon coupon, CancellationToken cancellationToken)
+    public static readonly CouponChoices None = new([], [], [], []);
+
+    /// <param name="coupon">With its customers.</param>
+    public static CouponChoices Of(Coupon coupon) => new(
+        coupon.CategoryIds, coupon.ProductIds, coupon.ExcludedProductIds, [.. coupon.Customers.Select(customer => customer.CustomerId)]);
+
+    /// <summary>
+    /// Everything that was added to <paramref name="before"/> exists and was not deleted. What was in it may stay: one
+    /// that was deleted since counts for nothing.
+    /// </summary>
+    public async Task<Result> CheckAsync(IAppDbContext db, CouponChoices before, CancellationToken cancellationToken)
     {
-        if (!await ExistAsync(db.Categories, coupon.CategoryIds, cancellationToken))
+        if (!await ExistAsync(db.Categories, Categories, before.Categories, cancellationToken))
         {
             return CatalogErrors.Invalid("categoryIds", "There is no such category.");
         }
 
-        if (!await ExistAsync(db.Products, coupon.ProductIds, cancellationToken))
+        if (!await ExistAsync(db.Products, Products, before.Products, cancellationToken))
         {
             return CatalogErrors.Invalid("productIds", "There is no such product.");
         }
 
-        return await ExistAsync(db.Products, coupon.ExcludedProductIds, cancellationToken)
+        if (!await ExistAsync(db.Products, ExcludedProducts, before.ExcludedProducts, cancellationToken))
+        {
+            return CatalogErrors.Invalid("excludedProductIds", "There is no such product.");
+        }
+
+        return await ExistAsync(db.Customers.Where(customer => customer.DeletedAt == null), Customers, before.Customers, cancellationToken)
             ? Result.Success()
-            : CatalogErrors.Invalid("excludedProductIds", "There is no such product.");
+            : CatalogErrors.Invalid("customerIds", "There is no such customer.");
     }
 
-    private static async Task<bool> ExistAsync<T>(IQueryable<T> rows, IReadOnlyList<int> ids, CancellationToken cancellationToken)
-        where T : Entity<int> =>
-        ids.Count == 0 || await rows.CountAsync(row => ids.Contains(row.Id), cancellationToken) == ids.Count;
+    private static async Task<bool> ExistAsync<T>(
+        IQueryable<T> rows, IReadOnlyList<int> chosen, IReadOnlyList<int> before, CancellationToken cancellationToken)
+        where T : Entity<int>
+    {
+        var added = chosen.Except(before).ToList();
+        return added.Count == 0 || await rows.CountAsync(row => added.Contains(row.Id), cancellationToken) == added.Count;
+    }
 }

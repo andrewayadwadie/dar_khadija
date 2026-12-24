@@ -8,6 +8,7 @@ import pattern from "../brand/pattern-background.png";
 import {
   Accordion,
   Button,
+  BarChart,
   CartItem,
   Chip,
   DataTable,
@@ -370,6 +371,25 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
         <DataTable {...table} caption={text.table.caption} rows={sales} />
         <DataTable {...table} caption={text.table.empty} rows={[]} />
         <DataTable {...table} caption={text.table.loading} rows={[]} loading />
+      </Example>
+      <Example name="BarChart" className="grid grid-cols-1 gap-6">
+        <BarChart
+          label={text.chart.label}
+          columns={[text.chart.columns[0] ?? "", text.chart.columns[1] ?? ""]}
+          bars={[2, 5, 0, 12, 9, 4, 1].map((value, day) => ({
+            id: String(day),
+            label: text.chart.days[day] ?? "",
+            value,
+            text: num(value),
+          }))}
+          empty={text.chart.empty}
+        />
+        <BarChart
+          label={text.chart.emptyLabel}
+          columns={["", ""]}
+          bars={[]}
+          empty={text.chart.empty}
+        />
       </Example>
     </Group>
   );

@@ -9,6 +9,7 @@ import {
   emptyCoupon,
   fieldOf,
   toBody,
+  toCopy,
   toValues,
 } from "./coupon-form";
 
@@ -115,6 +116,31 @@ describe("the rules of the server", () => {
     expect(mistakes({ scope: "Products", products: [product(1)] })).toEqual({});
   });
 
+  it("asks for a prefix and a number of codes instead of a code", () => {
+    const batch = { codes: "Many", code: "", codePrefix: "rmd", codesCount: "٥٠" } as const;
+    expect(mistakes(batch)).toEqual({});
+    for (const codePrefix of ["", "R", "رمضان", "R".repeat(16)]) {
+      expect(mistakes({ ...batch, codePrefix }), codePrefix).toEqual({
+        codePrefix: "من ٢ إلى ١٥: حروف إنجليزية وأرقام وشرطات فقط.",
+      });
+    }
+    for (const codesCount of ["", "0", "1001"]) {
+      expect(mistakes({ ...batch, codesCount }), codesCount).toEqual({
+        codesCount: "اكتبي رقماً من ١ إلى ١٬٠٠٠.",
+      });
+    }
+    // The limit of a batch is its number of codes; what she typed for one code is not looked at.
+    expect(mistakes({ ...batch, usageLimit: "0" })).toEqual({});
+  });
+
+  it("wants someone chosen when only chosen customers may use it", () => {
+    expect(mistakes({ onlyChosenCustomers: true })).toEqual({
+      customers: "اختاري عميلة واحدة على الأقل.",
+    });
+    const customers = [{ id: 5, name: "منى" }];
+    expect(mistakes({ onlyChosenCustomers: true, customers })).toEqual({});
+  });
+
   it("takes a title and a description in both languages or in neither", () => {
     expect(mistakes({ titleAr: "عيد سعيد", descriptionEn: "On everything" })).toEqual({
       titleEn: "اكتبيه باللغتين، أو اتركيه فارغاً فيهما.",
@@ -180,50 +206,71 @@ describe("what is sent", () => {
       productIds: [1],
       excludedProductIds: [],
     });
+    const customers = [{ id: 5, name: "منى" }];
+    expect(toBody({ ...good, customers })).toMatchObject({
+      onlyChosenCustomers: false,
+      customerIds: [],
+    });
+    expect(toBody({ ...good, onlyChosenCustomers: true, customers }).customerIds).toEqual([5]);
+  });
+
+  it("sends either one code, or a prefix and how many", () => {
+    const typed = { ...good, codePrefix: " rmd ", codesCount: "٥٠", usageLimit: "10" };
+    expect(toBody(typed)).toMatchObject({ code: "EID20", usageLimit: 10 });
+    expect(toBody(typed)).not.toHaveProperty("codePrefix");
+    expect(toBody({ ...typed, codes: "Many" })).toMatchObject({
+      code: null,
+      codePrefix: "RMD",
+      codesCount: 50,
+      usageLimit: null,
+    });
   });
 });
 
+const view: CouponView = {
+  id: 7,
+  name: "عيد",
+  code: "EID20",
+  codePrefix: null,
+  codesCount: 1,
+  titleAr: null,
+  titleEn: null,
+  descriptionAr: null,
+  descriptionEn: null,
+  type: "Percentage",
+  value: 20,
+  maxDiscount: 300,
+  minSubtotal: null,
+  minItems: null,
+  startsAt: "2026-03-31T22:00:00Z",
+  endsAt: "2026-05-05T20:59:00Z",
+  usageLimit: 500,
+  perCustomerLimit: null,
+  firstOrderOnly: true,
+  excludeSaleItems: false,
+  scope: "Categories",
+  categories: [
+    {
+      id: 3,
+      nameAr: "فساتين",
+      nameEn: "Dresses",
+      parentNameAr: null,
+      parentNameEn: null,
+      isDeleted: false,
+    },
+  ],
+  products: [],
+  excludedProducts: [product(2)],
+  onlyChosenCustomers: false,
+  customers: [],
+  isActive: true,
+  status: "Scheduled",
+  uses: 0,
+  isUsed: false,
+  version: "00000000000007D1",
+};
+
 it("shows a saved coupon as she typed it, with Cairo's clock", () => {
-  const view: CouponView = {
-    id: 7,
-    name: "عيد",
-    code: "EID20",
-    codePrefix: null,
-    codesCount: 1,
-    titleAr: null,
-    titleEn: null,
-    descriptionAr: null,
-    descriptionEn: null,
-    type: "Percentage",
-    value: 20,
-    maxDiscount: 300,
-    minSubtotal: null,
-    minItems: null,
-    startsAt: "2026-03-31T22:00:00Z",
-    endsAt: "2026-05-05T20:59:00Z",
-    usageLimit: 500,
-    perCustomerLimit: null,
-    firstOrderOnly: true,
-    excludeSaleItems: false,
-    scope: "Categories",
-    categories: [
-      {
-        id: 3,
-        nameAr: "فساتين",
-        nameEn: "Dresses",
-        parentNameAr: null,
-        parentNameEn: null,
-        isDeleted: false,
-      },
-    ],
-    products: [],
-    excludedProducts: [product(2)],
-    isActive: true,
-    status: "Scheduled",
-    uses: 0,
-    isUsed: false,
-    version: "AAAAAAAAB9E=",
-  };
   const values = toValues(view, opened);
   expect(values).toMatchObject({
     value: "20",
@@ -241,9 +288,43 @@ it("shows a saved coupon as she typed it, with Cairo's clock", () => {
   expect(toValues(null, opened)).toEqual(emptyCoupon(opened));
 });
 
+describe("a copy", () => {
+  it("has every rule, but no code, and is switched off", () => {
+    expect(toCopy(view, opened)).toEqual({ ...toValues(view, opened), code: "", isActive: false });
+  });
+
+  it("of a batch keeps the prefix and the number", () => {
+    const batch = { ...view, code: null, codePrefix: "RMD", codesCount: 50, usageLimit: null };
+    expect(toCopy(batch, opened)).toMatchObject({
+      codes: "Many",
+      codePrefix: "RMD",
+      codesCount: "50",
+      isActive: false,
+    });
+  });
+
+  it("leaves out what was deleted, which the server would refuse", () => {
+    const [category] = view.categories;
+    const gone = { ...product(9), isDeleted: true };
+    const copy = toCopy(
+      {
+        ...view,
+        categories: category ? [category, { ...category, id: 4, isDeleted: true }] : [],
+        products: [gone],
+        excludedProducts: [product(2), gone],
+      },
+      opened,
+    );
+    expect(copy.categoryIds).toEqual([3]);
+    expect(copy.products).toEqual([]);
+    expect(copy.excludedProducts).toEqual([product(2)]);
+  });
+});
+
 it("finds the field that the server means", () => {
   expect(fieldOf("productIds")).toBe("products");
   expect(fieldOf("excludedProductIds")).toBe("excludedProducts");
+  expect(fieldOf("customerIds")).toBe("customers");
   expect(fieldOf("categoryIds[0]")).toBe("categoryIds");
   expect(fieldOf("endsAt")).toBe("endsAt");
 });

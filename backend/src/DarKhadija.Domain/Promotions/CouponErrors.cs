@@ -23,6 +23,10 @@ public static class CouponErrors
 
     public static readonly Error Archived = new("COUPON_ARCHIVED", "An archived coupon cannot be changed.", ErrorType.Conflict);
 
+    /// <summary>A colleague saved the coupon after this admin read it.</summary>
+    public static readonly Error OldVersion = new(
+        "CONCURRENCY_CONFLICT", "Someone changed this coupon after you opened it.", ErrorType.Conflict);
+
     /// <summary>Only when an order is placed. She looks at the new total and confirms again.</summary>
     public static readonly Error Changed = new("COUPON_CHANGED", "The discount is not the one she saw.", ErrorType.Conflict);
 

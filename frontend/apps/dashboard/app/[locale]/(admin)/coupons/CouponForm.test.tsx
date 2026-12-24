@@ -22,6 +22,8 @@ function open(create: (body: Record<string, unknown>) => Response = saved) {
     const { pathname } = new URL(request.url);
     if (pathname.endsWith("/coupons/new-code")) return Response.json({ code: "DK-7KQ4M2" });
     if (pathname.endsWith("/categories")) return Response.json([category]);
+    if (pathname.endsWith("/customers/search"))
+      return Response.json([{ id: 5, name: "منى أحمد", phone: "+201001234567" }]);
     if (pathname.endsWith("/coupons") && request.method === "POST") {
       const body = (await request.json()) as Record<string, unknown>;
       sent.push(body);
@@ -34,7 +36,17 @@ function open(create: (body: Record<string, unknown>) => Response = saved) {
 
 const saved = (body: Record<string, unknown>) =>
   Response.json(
-    { ...body, id: 7, categories: [], products: [], excludedProducts: [], version: "AAE=" },
+    {
+      codePrefix: null,
+      codesCount: 1,
+      ...body,
+      id: 7,
+      categories: [],
+      products: [],
+      excludedProducts: [],
+      customers: [],
+      version: "00000000000007D1",
+    },
     { status: 201 },
   );
 const problem = (status: number, code: string, errors: Record<string, string[]>) =>
@@ -134,6 +146,81 @@ it("opens the language that has the mistake", async () => {
   expect(await screen.findByText(t.errors.bothLanguages)).toBeInTheDocument();
   expect(screen.getByRole("tab", { name: /English/ })).toHaveAttribute("aria-selected", "true");
   expect(field(t.form.titleText)).toHaveFocus();
+});
+
+describe("a batch of codes", () => {
+  const many = () => fireEvent.click(screen.getByRole("radio", { name: t.form.codesKinds.Many }));
+
+  it("asks for a prefix and a number instead of a code and a limit", async () => {
+    const sent = open();
+    expect(field(t.form.usageLimit)).toBeInTheDocument();
+    many();
+    expect(screen.queryByRole("button", { name: t.form.generate })).not.toBeInTheDocument();
+    expect(screen.queryByRole("textbox", { name: t.form.usageLimit })).not.toBeInTheDocument();
+    fill(t.form.codePrefix, "rmd");
+    fireEvent.blur(field(t.form.codePrefix));
+    expect(field(t.form.codePrefix)).toHaveValue("RMD");
+    fill(t.form.codesCount, "٥٠");
+    fill(t.form.name, "حملة رمضان");
+    fill(t.form.percentage, "20");
+    expect(screen.getByTestId("coupon-summary")).toHaveTextContent("بـ٥٠ كوداً، كل كود لمرة واحدة.");
+    save();
+    // Its codes are in the report.
+    await waitFor(() => expect(push).toHaveBeenCalledExactlyOnceWith("/ar/coupons/7/report"));
+    expect(sent).toEqual([
+      expect.objectContaining({ code: null, codePrefix: "RMD", codesCount: 50, usageLimit: null }),
+    ]);
+    expect(await screen.findByText("تم إنشاء ٥٠ كوداً.")).toBeInTheDocument();
+  });
+
+  it("goes to the first mistake, and forgets it with the other choice", async () => {
+    const sent = open();
+    many();
+    fill(t.form.name, "حملة");
+    fill(t.form.percentage, "20");
+    fill(t.form.codesCount, "1001");
+    save();
+    expect(await screen.findByText(t.errors.prefixFormat)).toBeInTheDocument();
+    expect(field(t.form.codePrefix)).toHaveFocus();
+    expect(field(t.form.codesCount)).toHaveAccessibleDescription("اكتبي رقماً من ١ إلى ١٬٠٠٠.");
+    expect(sent).toEqual([]);
+    fireEvent.click(screen.getByRole("radio", { name: t.form.codesKinds.One }));
+    many();
+    await waitFor(() => expect(screen.queryByText(t.errors.prefixFormat)).not.toBeInTheDocument());
+  });
+});
+
+describe("chosen customers", () => {
+  const chosen = () =>
+    fireEvent.click(screen.getByRole("radio", { name: t.form.audiences.Chosen }));
+
+  it("sends the ones she found", async () => {
+    const sent = open();
+    expect(screen.getByRole("radio", { name: t.form.audiences.All })).toBeChecked();
+    chosen();
+    await userEvent.type(screen.getByRole("combobox", { name: t.form.chosenCustomers }), "منى");
+    fireEvent.click(await screen.findByRole("option", { name: /منى أحمد/ }));
+    fill(t.form.code, "SORRY");
+    fill(t.form.name, "اعتذار");
+    fill(t.form.percentage, "20");
+    expect(screen.getByTestId("coupon-summary")).toHaveTextContent("لعميلة محددة");
+    save();
+    await waitFor(() => expect(sent).toHaveLength(1));
+    expect(sent[0]).toMatchObject({ onlyChosenCustomers: true, customerIds: [5] });
+  });
+
+  it("asks for at least one", async () => {
+    const sent = open();
+    fill(t.form.code, "SORRY");
+    fill(t.form.name, "اعتذار");
+    fill(t.form.percentage, "20");
+    chosen();
+    save();
+    const picker = screen.getByRole("combobox", { name: t.form.chosenCustomers });
+    await waitFor(() => expect(picker).toHaveAccessibleDescription(t.errors.customerNeeded));
+    expect(picker).toHaveFocus();
+    expect(sent).toEqual([]);
+  });
 });
 
 describe("what the server refuses", () => {

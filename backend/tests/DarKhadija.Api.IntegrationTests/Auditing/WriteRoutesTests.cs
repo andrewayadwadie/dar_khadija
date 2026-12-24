@@ -21,6 +21,7 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
         "POST /auth/refresh", // The same session goes on.
         "POST /auth/2fa/setup", // Nothing is on until it is confirmed.
         "POST /orders/search", // A read: names and phones must not be in an address (011).
+        "POST /customers/search", // The same (012).
     ];
 
     private const string StaffNote = "Her neighbour opens the door";
@@ -312,6 +313,32 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 () => _owner.PutAsync("/popular-searches", PopularAbaya))),
             ["POST /coupons"] = (AuditActions.Created, () => Task.FromResult(
                 () => _owner.PostAsync("/coupons", new CouponBody(_api.Clock.UtcNow)))),
+            ["PUT /coupons/{id:int}"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await CouponAsync();
+                return () => _owner.PutAsync(
+                    $"/coupons/{id}", new CouponBody(_api.Clock.UtcNow) { Code = $"NEW-{id}", Name = "Renamed", Version = version });
+            }),
+            ["PATCH /coupons/{id:int}/active"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await CouponAsync();
+                return () => _owner.PatchAsync($"/coupons/{id}/active", new { isActive = false, version });
+            }),
+            ["DELETE /coupons/{id:int}"] = (AuditActions.Deleted, async () =>
+            {
+                var (id, _) = await CouponAsync();
+                return () => _owner.DeleteAsync($"/coupons/{id}");
+            }),
+            ["POST /coupons/{id:int}/uses/export"] = (AuditActions.CouponUsesExported, async () =>
+            {
+                var (id, _) = await CouponAsync();
+                return () => _owner.PostAsync($"/coupons/{id}/uses/export");
+            }),
+            ["POST /coupons/{id:int}/codes/export"] = (AuditActions.CouponCodesExported, async () =>
+            {
+                var (id, _) = await CouponAsync(isBatch: true);
+                return () => _owner.PostAsync($"/coupons/{id}/codes/export");
+            }),
             ["POST /search-synonyms"] = (AuditActions.Created, () => Task.FromResult(
                 () => _owner.PostAsync("/search-synonyms", GroupOf("عباية", "abaya")))),
             ["PUT /search-synonyms/{id:int}"] = (AuditActions.Created, async () =>
@@ -402,6 +429,15 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
     {
         var catalog = await CatalogAsync();
         return (catalog, await catalog.CreateAsync(catalog.Body($"Dress {++_people}")));
+    }
+
+    private async Task<(int Id, string Version)> CouponAsync(bool isBatch = false)
+    {
+        var body = new CouponBody(_api.Clock.UtcNow);
+        var created = (await _owner.PostAsync("/coupons", isBatch
+            ? body with { Code = null, CodePrefix = "RMD", CodesCount = 2 }
+            : body with { Code = $"CODE-{++_people}" })).Created();
+        return (CatalogSetup.Id(created.Json), created.Text("version")!);
     }
 
     /// <summary>An order as a customer placed it, then taken through these steps.</summary>

@@ -112,6 +112,20 @@ The tones of `Badge`, always with the word.
 | Used coupon | مستخدم في طلبات، لذلك لا يتغيّر الكود ولا نوع الخصم | Used in orders, so the code and the type can't change |
 | Deleting, never used | سيُحذف الكوبون نهائيًا | The coupon will be deleted for good |
 | Deleting, used | سيُؤرشف الكوبون ويبقى في الطلبات والتقارير. لا يمكن استخدام الكود مرة أخرى | The coupon will be archived and stays in orders and reports. Its code can't be used again |
+| List: type, order | كل الأنواع · الأحدث · الأقرب انتهاءً · الأكثر استخداماً | All types · Newest · Ending soon · Most used |
+| List: columns | الكوبون · الخصم الممنوح · المبيعات · مفعّل | Coupon · Discount given · Revenue · On |
+| Row menu | تعديل (عرض) · عمل نسخة · التقرير · حذف | Edit (View) · Duplicate · Report · Delete |
+| Delete dialog, buttons | حذف الكوبون · أرشفة الكوبون | Delete coupon · Archive coupon |
+| Copy | نسخة من {name}. اكتبي كوداً جديداً، ثم فعّلي الكوبون عندما يكون جاهزاً. | A copy of {name}. Give it a new code, and switch it on when it is ready. |
+| Copy of a batch | نسخة من {name}. تُنشأ أكواد جديدة عند الحفظ، ثم فعّلي الكوبون عندما يكون جاهزاً. | A copy of {name}. It gets new codes when you save it. Switch it on when it is ready. |
+| Archived coupon | هذا الكوبون مؤرشف. لا يمكن تعديله ولا استخدام الكود مرة أخرى. يمكنك عمل نسخة منه. | This coupon is archived. It can't be changed and its code can't be used again. You can duplicate it. |
+| Deleted category or product | بعض ما ينطبق عليه الكوبون حُذف. لم يعد الكوبون ينطبق على: {names}. | Some of what the coupon applies to was deleted. The coupon no longer applies to: {names}. |
+| Limit below the uses | استُخدم الكوبون أكثر من هذا العدد بالفعل. | The coupon was already used more often than this. |
+| Batch | بداية الأكواد · عدد الأكواد · لا تتغيّر الأكواد بعد إنشائها. · تم إنشاء ٥٠ كوداً. | Code prefix · Number of codes · The codes can't change once they are made. · 50 codes were made. |
+| Customers | لمن الكوبون · العميلات المختارات · ابحثي بالاسم أو برقم الموبايل كاملاً | Who can use it · Chosen customers · Search by name or the whole mobile number |
+| Report: figures | مرات الاستخدام · عدد العميلات · الخصم الممنوح · المبيعات (بعد الخصم، بدون الشحن والمرتجعات) · متوسط الطلب | Uses · Customers · Discount given · Revenue (after the discount, without shipping and returns) · Average order |
+| Report: under the figures | طلبات ملغية غير محسوبة: {n} · طلبات مرتجعة: {n} · منه شحن مجاني: {amount} | Cancelled orders, not counted: {n} · Returned orders: {n} · Free shipping in it: {amount} |
+| Report: sections | الاستخدام كل يوم · الطلبات بالكوبون · الأكواد (كل كود لمرة واحدة) · لم يُستخدم · تصدير CSV | Uses per day · Orders with the coupon · Codes (each code works once) · Not used · Export CSV |
 | Audit log | تم تصدير استخدامات كوبون · تم تصدير أكواد كوبون | Coupon uses exported · Coupon codes exported |
 
 `CouponSummary` reads the rules back, for example: "خصم ٢٠٪ بحد أقصى ٣٠٠ ج.م على كل المنتجات، للطلبات من ١٬٠٠٠ ج.م، من ١ أبريل إلى ٥ أبريل، مرة واحدة لكل عميلة، وأول ٥٠٠ طلب فقط." / "20% off, up to 300 EGP, on all products, for orders from 1,000 EGP, from 1 April to 5 April, once per customer, first 500 orders only."
@@ -128,6 +142,7 @@ Andrew approves from screenshots in T060: Arabic, light, mobile and desktop wher
 |---|---|
 | The words on this page | Approved by Andrew, 2026-12-24 |
 | Words added in Phase 7: the shipping line of a placed order, "تغيّر الخصم", and in the dashboard "الخصم −{amount}" under a line and "رسوم التوصيل ({code})" | Waiting (T060) |
+| Words added in Phases 8 to 10: the rows of the dashboard table from "List: type, order" to "Report: sections" | Waiting (T060) |
 | Coupon field in the drawer, on the bag page and at checkout: applied, waiting, refused, free shipping | Waiting (T060) |
 | Confirmation and her order page | Waiting (T060) |
 | Dashboard order page with the return dialog | Waiting (T060) |

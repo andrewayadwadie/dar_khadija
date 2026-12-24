@@ -5,7 +5,15 @@ import { useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { Card } from "@/components/Card";
 import { fromCairoInput } from "@/lib/cairo-time";
-import { canExclude, type CouponValues, hasMaximum, hasValue, wholeNumber } from "./coupon-form";
+import {
+  canExclude,
+  type CouponValues,
+  hasMaximum,
+  hasValue,
+  isBatch,
+  MAX,
+  wholeNumber,
+} from "./coupon-form";
 
 /** What the coupon does, in one sentence, while she fills in the form. */
 export function CouponSummary({ values }: { values: CouponValues }) {
@@ -68,7 +76,9 @@ function useCouponSentence() {
     const minSubtotal = wholeNumber(values.minSubtotal);
     const minItems = wholeNumber(values.minItems);
     const perCustomer = wholeNumber(values.perCustomerLimit);
-    const limit = wholeNumber(values.usageLimit);
+    const limit = isBatch(values) ? null : wholeNumber(values.usageLimit);
+    const codes = isBatch(values) ? wholeNumber(values.codesCount, MAX.codes) : null;
+    const customers = values.onlyChosenCustomers ? values.customers.length : 0;
     const except = canExclude(values) ? values.excludedProducts.length : 0;
 
     const separator = lang === "ar" ? "، " : ", ";
@@ -80,11 +90,13 @@ function useCouponSentence() {
       minSubtotal !== null && t("minSubtotal", { amount: money(minSubtotal) }),
       minItems !== null && t("minItems", counted(minItems)),
       values.firstOrderOnly && t("firstOrder"),
+      customers > 0 && t("chosenCustomers", counted(customers)),
       ...dates(values),
       perCustomer !== null
         ? t("perCustomer", counted(perCustomer))
         : values.perCustomerLimit.trim() === "" && t("perCustomerAny"),
       limit !== null && t("limit", counted(limit)),
+      codes !== null && t("batch", counted(codes)),
     ].filter((part) => part !== false);
     return `${parts.join(separator)}.${values.isActive ? "" : ` ${t("off")}`}`;
   };

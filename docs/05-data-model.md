@@ -30,7 +30,7 @@ As built in 004 (20 Dec 2026).
 **SlugRedirect** — Id, Owner (Category, Product), OldSlug (unique per owner), EntityId. It leads to the owner, so an old address always reaches the newest slug in one step.
 
 ## Customers
-**Customer** (010) — Id, FullName? (2 to 100), PhoneE164? (unique where not null), PhoneVerifiedAt, DateOfBirth? date, Gender? tinyint (Female, Male), Email?, PreferredLocale (ar/en), TermsAgreedAt? (null while neither the terms nor the privacy page was published), IsBlocked, LastLoginAt, DeletedAt?. FullName, PhoneE164, DateOfBirth, Gender and Email are cleared when she deletes the account; a check constraint requires the first four without DeletedAt and allows none of the five with it. Not `IAudited`: the audit log is for admins.
+**Customer** (010) — Id, FullName? (2 to 100), SearchName? (012, the name as the admins' search compares it), PhoneE164? (unique where not null), PhoneVerifiedAt, DateOfBirth? date, Gender? tinyint (Female, Male), Email?, PreferredLocale (ar/en), TermsAgreedAt? (null while neither the terms nor the privacy page was published), IsBlocked, LastLoginAt, DeletedAt?. FullName, SearchName, PhoneE164, DateOfBirth, Gender and Email are cleared when she deletes the account; a check constraint requires the name, the phone, the birth date and the gender without DeletedAt and allows none of the six with it. Not `IAudited`: the audit log is for admins.
 
 **CustomerAddress** (010) — Id, CustomerId, Label? (30), GovernorateId, City (100), Area? (100), Street (100), Building (20), Floor? (20), Apartment? (20), Landmark? (200), ExtraPhoneE164?, IsDefault; unique (CustomerId) where IsDefault. At most 10 per customer.
 

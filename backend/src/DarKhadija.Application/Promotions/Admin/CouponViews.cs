@@ -12,6 +12,9 @@ public sealed record ChosenCategory(int Id, string NameAr, string NameEn, string
 /// <inheritdoc cref="ChosenCategory"/>
 public sealed record ChosenProduct(int Id, string? NameAr, string? NameEn, bool IsDeleted);
 
+/// <summary>One who deleted her account is no longer chosen.</summary>
+public sealed record ChosenCustomer(int Id, string Name);
+
 /// <summary>Everything about one coupon, for the form.</summary>
 /// <param name="Code">Null for a batch, which has a prefix instead.</param>
 /// <param name="Status">Worked out now, never stored.</param>
@@ -24,7 +27,8 @@ public sealed record CouponView(
     CouponType Type, decimal? Value, decimal? MaxDiscount, decimal? MinSubtotal, int? MinItems,
     DateTime StartsAt, DateTime? EndsAt, int? UsageLimit, int? PerCustomerLimit, bool FirstOrderOnly, bool ExcludeSaleItems,
     CouponScope Scope, IReadOnlyList<ChosenCategory> Categories, IReadOnlyList<ChosenProduct> Products,
-    IReadOnlyList<ChosenProduct> ExcludedProducts, bool IsActive, CouponStatus Status, int Uses, bool IsUsed, string Version);
+    IReadOnlyList<ChosenProduct> ExcludedProducts, bool OnlyChosenCustomers, IReadOnlyList<ChosenCustomer> Customers,
+    bool IsActive, CouponStatus Status, int Uses, bool IsUsed, string Version);
 
 internal static class CouponViews
 {
@@ -46,6 +50,7 @@ internal static class CouponViews
             coupon.Scope, await CategoriesAsync(db, coupon.CategoryIds, cancellationToken),
             await ProductsAsync(db, coupon.ProductIds, cancellationToken),
             await ProductsAsync(db, coupon.ExcludedProductIds, cancellationToken),
+            coupon.OnlyChosenCustomers, coupon.OnlyChosenCustomers ? await CustomersAsync(db, id, cancellationToken) : [],
             coupon.IsActive, coupon.StatusAt(now, row.Uses), row.Uses,
             row.Uses > 0 || await db.Orders.AnyAsync(order => order.CouponId == id, cancellationToken),
             Convert.ToHexString(coupon.RowVersion));
@@ -71,4 +76,12 @@ internal static class CouponViews
             .Where(product => ids.Contains(product.Id)).OrderBy(product => product.Id)
             .Select(product => new ChosenProduct(product.Id, product.NameAr, product.NameEn, product.IsDeleted))
             .ToListAsync(cancellationToken);
+
+    private static async Task<IReadOnlyList<ChosenCustomer>> CustomersAsync(
+        IAppDbContext db, int couponId, CancellationToken cancellationToken) => await (
+            from chosen in db.CouponCustomers.AsNoTracking()
+            join customer in db.Customers on chosen.CustomerId equals customer.Id
+            where chosen.CouponId == couponId && customer.DeletedAt == null
+            orderby customer.FullName, customer.Id
+            select new ChosenCustomer(customer.Id, customer.FullName!)).ToListAsync(cancellationToken);
 }

@@ -167,17 +167,17 @@
 
 ### Tests
 
-- [ ] T042 [P] [US4] Extend `API_TESTS/Promotions/ManageCouponsTests.cs`: editing with a version, a used coupon refuses another code or type and a limit below its uses, an old version, switching on and off, deleting an unused coupon, archiving a used one (also one with only a cancelled order) whose code stays taken, an archived one cannot change; the filters and the three orders of the list; a deleted category or product named as a warning
-- [ ] T043 [P] [US4] Write failing integration tests in `API_TESTS/Promotions/CouponReportTests.cs`: the figures against the orders with cancelled, partly and wholly returned ones (SC-005), days in Cairo around midnight, the uses list without phones and with a deleted customer, the CSV and its audit entry
-- [ ] T044 [P] [US4] Write failing component tests for the row menu, the switch, the locked fields, the filled form of a copy (empty code, switched off; a batch keeps prefix and number) and the report in `COUPONS/*.test.tsx`, and for `BarChart` in `UI/BarChart.test.tsx` (right to left, a table for screen readers, no bars without numbers)
+- [X] T042 [P] [US4] Write `API_TESTS/Promotions/ChangeCouponsTests.cs` (beside `ManageCouponsTests.cs`, which has the creating): editing with a version, a used coupon refuses another code or type and a limit below its uses, an old version, switching on and off, deleting an unused coupon, archiving a used one (also one with only a cancelled order) whose code stays taken, an archived one cannot change; the filters and the three orders of the list; a deleted category or product named as a warning
+- [X] T043 [P] [US4] Write failing integration tests in `API_TESTS/Promotions/CouponReportTests.cs`: the figures against the orders with cancelled, partly and wholly returned ones (SC-005), days in Cairo around midnight, the uses list without phones and with a deleted customer, the CSV and its audit entry
+- [X] T044 [P] [US4] Write failing component tests for the row menu, the switch, the locked fields, the filled form of a copy (empty code, switched off; a batch keeps prefix and number) and the report in `COUPONS/*.test.tsx`, and for `BarChart` in `UI/BarChart.test.tsx` (right to left, a table for screen readers, no bars without numbers)
 
 ### Implementation
 
-- [ ] T045 [US4] Implement `UpdateCoupon`, `SetCouponActive` and `DeleteCoupon` in `APP/Promotions/Admin/`, all through `ICouponLocks`, and the filters, orders and figures of `ListCoupons` (T042)
-- [ ] T046 [US4] Implement `GetCouponReport`, `ListCouponUses` and `ExportCouponUses` on `CouponUses`, with the new action in `D/Auditing/AuditActions.cs`; run `gen:api` (T043, after T045)
-- [ ] T047 [P] [US4] Build `UI/BarChart.tsx` with its gallery entry and `docs/03-design-system.md`, and take `downloadCsv` out of `DASH/app/[locale]/(admin)/orders/ExportButton.tsx` into `DASH/lib/download-csv.ts`
-- [ ] T048 [US4] Finish the list (type, sorting, discount given, revenue, switch, row menu, delete dialog that says "deleted" or "archived") and build `COUPONS/[id]/page.tsx` with the locks, the conflict message and `new?from={id}` (T044, after T045)
-- [ ] T049 [US4] Build `COUPONS/[id]/report/page.tsx`, `CouponReport.tsx` and `UsesTable.tsx`, and the texts of the export in the audit log; extend `frontend/e2e/dashboard-coupons.spec.ts`: switch off and see it wait in a shopper's bag, copy, archive, and one use in the report after an order (after T046, T047)
+- [X] T045 [US4] Implement `UpdateCoupon`, `SetCouponActive` and `DeleteCoupon` in `APP/Promotions/Admin/`, all through `ICouponLocks`, and the filters, orders and figures of `ListCoupons` (T042)
+- [X] T046 [US4] Implement `GetCouponReport`, `ListCouponUses` and `ExportCouponUses` on `CouponUses`, with the new action in `D/Auditing/AuditActions.cs`; run `gen:api` (T043, after T045)
+- [X] T047 [P] [US4] Build `UI/BarChart.tsx` with its gallery entry and `docs/03-design-system.md`, and take `downloadCsv` out of `DASH/app/[locale]/(admin)/orders/ExportButton.tsx` into `DASH/lib/download-csv.ts`
+- [X] T048 [US4] Finish the list (type, sorting, discount given, revenue, switch, row menu, delete dialog that says "deleted" or "archived") and build `COUPONS/[id]/page.tsx` with the locks, the conflict message and `new?from={id}` (T044, after T045)
+- [X] T049 [US4] Build `COUPONS/[id]/report/page.tsx`, `CouponReport.tsx` and `UsesTable.tsx`, and the texts of the export in the audit log; extend `frontend/e2e/dashboard-coupons.spec.ts`: switch off and see it wait in a shopper's bag, copy, archive, and one use in the report after an order (after T046, T047)
 
 **Checkpoint**: all P1 stories are complete.
 
@@ -187,9 +187,9 @@
 
 **Independent Test**: 50 codes with the prefix `RMD` are one row in the list; each works once, and the CSV has all 50.
 
-- [ ] T050 [P] [US5] Write failing tests: `API_TESTS/Promotions/CouponBatchTests.cs` (50 and 1,000 different codes with one audit entry, each works once, the per-customer limit over the batch, a search by one code finds the batch, switching off and archiving the whole, the codes list and its CSV) and the batch fields in `COUPONS/CouponForm.test.tsx`
-- [ ] T051 [US5] Accept `codePrefix` and `codesCount` in `CreateCoupon`, and implement `ListCouponCodes` and `ExportCouponCodes`; run `gen:api` (T050)
-- [ ] T052 [US5] Add "one code / many single-use codes" to `CouponForm.tsx`, the prefix and number to the list, and `CodesTable.tsx` with its CSV button to the report; extend `frontend/e2e/dashboard-coupons.spec.ts` (after T051)
+- [X] T050 [P] [US5] Write failing tests: `API_TESTS/Promotions/CouponBatchTests.cs` (50 and 1,000 different codes with one audit entry, each works once, the per-customer limit over the batch, a search by one code finds the batch, switching off and archiving the whole, the codes list and its CSV) and the batch fields in `COUPONS/CouponForm.test.tsx`
+- [X] T051 [US5] Accept `codePrefix` and `codesCount` in `CreateCoupon`, and implement `ListCouponCodes` and `ExportCouponCodes`; run `gen:api` (T050)
+- [X] T052 [US5] Add "one code / many single-use codes" to `CouponForm.tsx`, the prefix and number to the list, and `CodesTable.tsx` with its CSV button to the report; extend `frontend/e2e/dashboard-coupons.spec.ts` (after T051)
 
 **Checkpoint**: US5 works alone.
 
@@ -199,9 +199,9 @@
 
 **Independent Test**: a coupon for customer A; customer B reads "الكود غير متاح لحسابكِ / This code isn't available for your account".
 
-- [ ] T053 [P] [US6] Write failing tests: `API_TESTS/Customers/FindCustomersTests.cs` (by name and by phone typed in any usual way, at most 10, no deleted ones, `customers.read`, nothing typed in the log), the chosen customers in `ManageCouponsTests.cs` (none chosen refused, at most 200, the audit entry names no one) and in `CartCouponTests.cs`, and `CustomerPicker.test.tsx`
-- [ ] T054 [US6] Implement `FindCustomers` in `APP/Customers/Admin/` with `API/Endpoints/Admin/CustomersEndpoints.cs`, and the chosen customers in creating, reading and changing a coupon; run `gen:api` (T053)
-- [ ] T055 [US6] Build `DASH/components/pickers/CustomerPicker.tsx` on `SearchPicker` (the query key leaves the text out) and the Customers section of `CouponForm.tsx`; extend the e2e with customers A and B (after T054)
+- [X] T053 [P] [US6] Write failing tests: `API_TESTS/Customers/FindCustomersTests.cs` (by name and by phone typed in any usual way, at most 10, no deleted ones, `customers.read`, nothing typed in the log), the chosen customers in `ChangeCouponsTests.cs` (none chosen refused, at most 200, the audit entry names no one) and in `CartCouponTests.cs`, and `CustomerPicker.test.tsx`
+- [X] T054 [US6] Implement `FindCustomers` in `APP/Customers/Admin/` with `API/Endpoints/Admin/CustomersEndpoints.cs`, and the chosen customers in creating, reading and changing a coupon; run `gen:api` (T053)
+- [X] T055 [US6] Build `DASH/components/pickers/CustomerPicker.tsx` on `SearchPicker` (the query key leaves the text out) and the Customers section of `CouponForm.tsx`; extend the e2e with customers A and B (after T054)
 
 **Checkpoint**: every story is done.
 

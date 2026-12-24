@@ -9,8 +9,8 @@ const HOUR = 3_600_000;
 let made = 0;
 
 /**
- * Makes a coupon as the Owner and gives its code back: 20% off everything, unless told otherwise. A coupon cannot be
- * deleted yet, so each call has a code of its own, which ends by itself.
+ * Makes a coupon as the Owner and gives its code back: 20% off everything, unless told otherwise. The
+ * code of a used coupon is never free again, so each call has a code of its own, which ends by itself.
  */
 export async function makeCoupon(owner: Page, changes: Partial<CreateCoupon> = {}) {
   const code = `EID-${Date.now().toString(36)}${++made}`.toUpperCase();

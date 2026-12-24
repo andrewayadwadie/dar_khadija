@@ -112,6 +112,13 @@ const ar = {
     { id: "size", label: "المقاس والقصة", content: "قصة واسعة، ومتاح من S إلى XL." },
     { id: "delivery", label: "التوصيل والاسترجاع", content: "بيوصل في خلال ٣ أيام." },
   ],
+  chart: {
+    label: "الاستخدام كل يوم",
+    columns: ["اليوم", "مرات الاستخدام"],
+    days: ["١ أبريل", "٢ أبريل", "٣ أبريل", "٤ أبريل", "٥ أبريل", "٦ أبريل", "٧ أبريل"],
+    emptyLabel: "الاستخدام في مايو",
+    empty: "لم يُستخدم الكوبون في هذه الفترة.",
+  },
   timeline: {
     label: "حالة الطلب",
     steps: [
@@ -306,6 +313,13 @@ const en: Sample = {
     { id: "size", label: "Size and fit", content: "Loose fit, from S to XL." },
     { id: "delivery", label: "Delivery and returns", content: "Arrives within 3 days." },
   ],
+  chart: {
+    label: "Uses per day",
+    columns: ["Day", "Uses"],
+    days: ["1 April", "2 April", "3 April", "4 April", "5 April", "6 April", "7 April"],
+    emptyLabel: "Uses in May",
+    empty: "The coupon was not used in this period.",
+  },
   timeline: {
     label: "Order status",
     steps: [

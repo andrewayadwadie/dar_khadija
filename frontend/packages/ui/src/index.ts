@@ -3,6 +3,7 @@ export { Alert, AlertPanel, type AlertProps } from "./components/Alert";
 export { AnnouncementBar, type AnnouncementBarProps } from "./components/AnnouncementBar";
 export { Avatar, type AvatarProps } from "./components/Avatar";
 export { Badge, type BadgeProps } from "./components/Badge";
+export { type Bar, BarChart, type BarChartProps } from "./components/BarChart";
 export { Breadcrumbs, type BreadcrumbsProps } from "./components/Breadcrumbs";
 export { Button, type ButtonProps } from "./components/Button";
 export { CartItem, type CartItemProps } from "./components/CartItem";

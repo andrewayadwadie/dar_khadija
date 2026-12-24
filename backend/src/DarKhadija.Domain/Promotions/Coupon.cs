@@ -139,6 +139,10 @@ public sealed class Coupon : AuditableEntity<int>, IAggregateRoot, IAudited
         return coupon;
     }
 
+    /// <summary>Refused when the coupon changed since <paramref name="version"/> was read.</summary>
+    public Result CheckVersion(IReadOnlyList<byte> version) =>
+        version.SequenceEqual(RowVersion) ? Result.Success() : CouponErrors.OldVersion;
+
     /// <summary>
     /// Replaces the terms, and the code of a coupon with one. Needs the customers, and the code when it may change.
     /// Orders that have the coupon keep what they were placed with.
