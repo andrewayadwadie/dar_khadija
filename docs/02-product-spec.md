@@ -111,8 +111,10 @@ Registration fields: **full name, phone number (verified by WhatsApp OTP), date 
 - On the product, shoppers see **only the stars** (average + count). Comments are **not** shown on the product page.
 - Every comment goes to the dashboard **Reviews** inbox with status `Pending`. Admin sets `Approved`, `Declined` or `Pending`.
 - Approved reviews appear in the site section **"آراء عملائنا / What our customers say"** with comment, stars and display name.
-- Display name: the customer's name if logged in; otherwise a system name in sequence, e.g. "عميلة ٠٠٤٢ / Customer 0042".
-- **[S]** One review per product per customer/phone; guests limited by `guest_id` + rate limit; mark "Verified purchase" when the customer bought the product.
+- Display name: the customer's first name and initial if logged in ("سارة م."); otherwise a system name in sequence, e.g. "عميلة ٠٠٤٢ / Customer 0042". One guest keeps one number.
+- **[S]** One review per product per customer or guest. She can change it (a changed comment waits again) and delete it. Sending is limited per guest, customer and address. "Verified purchase" shows while she has a delivered order with the product that she did not return.
+- The home section shows featured reviews first, then the newest approved ones of 4 or 5 stars; `/reviews` lists all approved comments (013).
+- A delivered order links each product she kept to the rating form. A guest's reviews move into her account at sign-in and keep their generated name until she edits them. A deleted account leaves only the stars (013).
 
 ### 2.10 About us and contact **[A]**
 - **About us (من نحن)** page; **[S]** content (text + images, both languages) editable from the dashboard.
@@ -151,7 +153,7 @@ CRUD (name ar/en, slug, image, parent, active, products shown on home row), **dr
 All orders with status filters, search by number/phone/name, order details, change status (with note, logged in a timeline), print invoice/packing slip **[S]**, export CSV **[S]**. Staff can correct the delivery details until the order is shipped, never its items. An order that waits more than 24 hours for confirmation is marked as late; the system never cancels one by itself.
 
 ### 3.6 Reviews **[A]**
-Inbox of comments with product, stars, name, date; actions Approve / Decline / Pending; filter by status. **[S]** Pin/feature on home, reply (internal note).
+Inbox of comments with product, stars, name, date; actions Approve / Decline / Pending, one by one or many at once; filter by status, stars and product. A decision counts only for the text the admin saw. The menu shows how many are pending. **[S]** Pin/feature on home, internal note.
 
 ### 3.7 Customers **[S]**
 List, details, their orders and reviews, block customer.
