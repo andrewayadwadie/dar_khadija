@@ -18,7 +18,9 @@ vi.mock("next-intl/server", () => ({
 }));
 
 async function renderSummary(count: number, locale: Locale = "ar") {
-  return render(await RatingSummary({ locale, rating: { average: 4.3, count } }));
+  return render(
+    await RatingSummary({ locale, rating: { average: 4.3, count, stars: [0, 0, 0, 0, count] } }),
+  );
 }
 
 it.each([0, 1, 2])("renders no rating row for %i ratings", async (count) => {

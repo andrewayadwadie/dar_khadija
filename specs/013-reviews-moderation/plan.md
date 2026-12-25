@@ -78,7 +78,7 @@ frontend/apps/dashboard/
 | Products − | RatingAverage, RatingCount and the index on RatingAverage |
 | Sequence | `ReviewGuestNumbers`, int, from 1, the first sequence of the database |
 
-Unique, both filtered on not null: Reviews (ProductId, CustomerId), (ProductId, GuestKey). Indexes: Reviews (Status, SentAt desc, Id desc) including ProductId, Rating, FeaturedAt · (CustomerId, SentAt desc) where not null · (GuestKey) where not null. Foreign keys are `Restrict`; products and customers are never removed from the database.
+Unique, both filtered on not null: Reviews (ProductId, CustomerId), (ProductId, GuestKey). Indexes: Reviews (Status, SentAt desc, Id desc) including ProductId, Rating, FeaturedAt · (CustomerId, SentAt desc) where not null · (GuestKey) where not null. · (ProductId) including Rating, Status: the stars of one product are counted from it alone, because without it the count would read, and wait for, the reviews of products that others are rating at that moment. Foreign keys are `Restrict`; products and customers are never removed from the database.
 
 Check constraints: `CK_Reviews_Rating` (1 to 5) · `CK_Reviews_Pending` (Pending needs a comment) · `CK_Reviews_Featured` (FeaturedAt needs Approved and a comment) · `CK_Reviews_Owner` (never both CustomerId and GuestKey; with neither, also no DisplayName, GuestNumber, Comment, InternalNote: that is what a deleted account leaves) · `CK_Reviews_Name` (never both DisplayName and GuestNumber) · `CK_ProductRatings_Count` (Count is the sum of the five; Average is 0 exactly when Count is 0).
 

@@ -240,10 +240,12 @@ public sealed class SearchSpeedTests(Backing backing, ITestOutputHelper output)
             await db.SaveChangesAsync(token);
         });
 
-        // Written straight away like the ratings of FilterShop: reviews arrive in a later feature.
-        await api.WithDbAsync(db => db.Products.Where(product => product.Id % 3 == 0).ExecuteUpdateAsync(set => set
-            .SetProperty(product => product.RatingAverage, product => 3m + (product.Id % 5 * 0.5m))
-            .SetProperty(product => product.RatingCount, product => product.Id % 40), Token));
+        // Written straight away like the ratings of FilterShop: reviews of 20,000 products would take too long.
+        await api.WithDbAsync(db => db.ProductRatings.Where(rating => rating.ProductId % 3 == 0 && rating.ProductId % 40 != 0)
+            .ExecuteUpdateAsync(set => set
+                .SetProperty(rating => rating.Star5, rating => rating.ProductId % 40)
+                .SetProperty(rating => rating.Count, rating => rating.ProductId % 40)
+                .SetProperty(rating => rating.Average, rating => 3m + (rating.ProductId % 5 * 0.5m)), Token));
         return new Shop(types, colors, sizes);
     }
 

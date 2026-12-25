@@ -1,4 +1,5 @@
 using System.Text.Json;
+using DarKhadija.Domain.Reviews;
 using DarKhadija.Domain.Settings;
 using DarKhadija.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
@@ -30,6 +31,9 @@ internal sealed class WebAddressConverter() : ValueConverter<WebAddress, string>
 
 internal sealed class SiteLinkConverter() : ValueConverter<SiteLink, string>(
     link => link.Value, value => SiteLink.Create(value).Value);
+
+internal sealed class GuestKeyConverter() : ValueConverter<GuestKey, byte[]>(
+    key => key.ToBytes(), hash => GuestKey.FromBytes(hash));
 
 /// <summary>A home section's settings as JSON, with their kind first.</summary>
 internal sealed class HomeSectionConfigConverter() : ValueConverter<HomeSectionConfig, string>(

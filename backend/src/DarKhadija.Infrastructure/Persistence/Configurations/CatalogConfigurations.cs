@@ -2,6 +2,7 @@ using System.Text.Json;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Reviews;
 using DarKhadija.Domain.Search;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
@@ -112,7 +113,6 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(product => product.SearchText).HasMaxLength(Domain.Catalog.Services.SearchTextBuilder.MaxLength);
         builder.Property(product => product.SearchNameAr).HasMaxLength(Product.MaxSearchNameLength);
         builder.Property(product => product.SearchNameEn).HasMaxLength(Product.MaxSearchNameLength);
-        builder.Property(product => product.RatingAverage).HasPrecision(3, 2);
 
         builder.HasOne<Category>().WithMany().HasForeignKey(product => product.CategoryId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<ProductType>().WithMany().HasForeignKey(product => product.ProductTypeId).OnDelete(DeleteBehavior.Restrict);
@@ -120,6 +120,10 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasOne<Material>().WithMany().HasForeignKey(product => product.MaterialId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Fit>().WithMany().HasForeignKey(product => product.FitId).OnDelete(DeleteBehavior.Restrict);
         builder.HasOne<Season>().WithMany().HasForeignKey(product => product.SeasonId).OnDelete(DeleteBehavior.Restrict);
+
+        // Every product has its row, so reading it is a plain join.
+        builder.HasOne(product => product.Rating).WithOne().HasForeignKey<ProductRating>(rating => rating.ProductId).OnDelete(DeleteBehavior.Restrict);
+        builder.Navigation(product => product.Rating).IsRequired();
 
         builder.HasMany(product => product.Variants).WithOne().HasForeignKey(variant => variant.ProductId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(product => product.Variants).UsePropertyAccessMode(PropertyAccessMode.Field);
@@ -138,7 +142,6 @@ internal sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.HasIndex(product => product.Price);
         builder.HasIndex(product => product.PublishedAt);
         builder.HasIndex(product => product.SoldCount);
-        builder.HasIndex(product => product.RatingAverage);
         builder.ToTable(table =>
         {
             table.HasCheckConstraint("CK_Products_Price", "Price >= 0");

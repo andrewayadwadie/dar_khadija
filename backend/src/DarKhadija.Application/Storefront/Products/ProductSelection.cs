@@ -220,7 +220,7 @@ internal sealed class SelectedProducts(
         if (On(FilterGroup.Rating))
         {
             products = products.Where(product =>
-                product.RatingCount >= ProductFilter.MinRatings && product.RatingAverage >= filter.MinRating);
+                product.Rating.Count >= ProductFilter.MinRatings && product.Rating.Average >= filter.MinRating);
         }
 
         // The same rules as ProductBadges: Sale is an old price above the price, New lasts to the end of NewUntil in Cairo.

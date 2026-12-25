@@ -3967,6 +3967,7 @@ export interface components {
             average: number;
             /** Format: int32 */
             count: number;
+            stars: number[];
         };
         ProductSeo: {
             title: null | string;

@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261224212233_AddCustomerSearchName";
+    public override string LastMigrationId => "20261225003104_Reviews";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
         SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
+
+        modelBuilder.HasSequence<int>("ReviewGuestNumbers");
 
         modelBuilder.Entity("DarKhadija.Domain.Admins.AdminUser", b =>
             {
@@ -994,13 +996,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("PublishedAt")
                     .HasColumnType("datetime2");
 
-                b.Property<decimal>("RatingAverage")
-                    .HasPrecision(3, 2)
-                    .HasColumnType("decimal(3,2)");
-
-                b.Property<int>("RatingCount")
-                    .HasColumnType("int");
-
                 b.Property<int>("Revision")
                     .HasColumnType("int");
 
@@ -1095,8 +1090,6 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("ProductTypeId");
 
                 b.HasIndex("PublishedAt");
-
-                b.HasIndex("RatingAverage");
 
                 b.HasIndex("SeasonId");
 
@@ -2148,6 +2141,147 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("CouponCustomers");
             });
 
+        modelBuilder.Entity("DarKhadija.Domain.Reviews.ProductRating", b =>
+            {
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<decimal>("Average")
+                    .HasPrecision(3, 2)
+                    .HasColumnType("decimal(3,2)");
+
+                b.Property<int>("Count")
+                    .HasColumnType("int");
+
+                b.Property<int>("Star1")
+                    .HasColumnType("int");
+
+                b.Property<int>("Star2")
+                    .HasColumnType("int");
+
+                b.Property<int>("Star3")
+                    .HasColumnType("int");
+
+                b.Property<int>("Star4")
+                    .HasColumnType("int");
+
+                b.Property<int>("Star5")
+                    .HasColumnType("int");
+
+                b.HasKey("ProductId");
+
+                b.ToTable("ProductRatings", t =>
+                    {
+                        t.HasCheckConstraint("CK_ProductRatings_Count", "Count = Star1 + Star2 + Star3 + Star4 + Star5 AND ((Count = 0 AND Average = 0) OR (Count > 0 AND Average >= 1 AND Average <= 5))");
+                    });
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Reviews.Review", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<string>("Comment")
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("CustomerId")
+                    .HasColumnType("int");
+
+                b.Property<string>("DisplayName")
+                    .HasMaxLength(60)
+                    .HasColumnType("nvarchar(60)");
+
+                b.Property<DateTime?>("FeaturedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte[]>("GuestKey")
+                    .HasMaxLength(32)
+                    .HasColumnType("binary(32)")
+                    .IsFixedLength();
+
+                b.Property<int?>("GuestNumber")
+                    .HasColumnType("int");
+
+                b.Property<string>("InternalNote")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<DateTime?>("ModeratedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("ModeratedByAdminId")
+                    .HasColumnType("int");
+
+                b.Property<int>("ProductId")
+                    .HasColumnType("int");
+
+                b.Property<byte>("Rating")
+                    .HasColumnType("tinyint");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<DateTime>("SentAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte>("Status")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("GuestKey")
+                    .HasFilter("GuestKey IS NOT NULL");
+
+                b.HasIndex("ModeratedByAdminId");
+
+                var index = b.HasIndex("ProductId");
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index, new[] { "Rating", "Status" });
+
+                b.HasIndex("CustomerId", "SentAt")
+                    .IsDescending(false, true)
+                    .HasFilter("CustomerId IS NOT NULL");
+
+                b.HasIndex("ProductId", "CustomerId")
+                    .IsUnique()
+                    .HasFilter("CustomerId IS NOT NULL");
+
+                b.HasIndex("ProductId", "GuestKey")
+                    .IsUnique()
+                    .HasFilter("GuestKey IS NOT NULL");
+
+                var index0 = b.HasIndex("Status", "SentAt", "Id")
+                    .IsDescending(false, true, true);
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index0, new[] { "ProductId", "Rating", "FeaturedAt" });
+
+                b.ToTable("Reviews", t =>
+                    {
+                        t.HasCheckConstraint("CK_Reviews_Featured", "FeaturedAt IS NULL OR (Status = 2 AND Comment IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_Reviews_Name", "DisplayName IS NULL OR GuestNumber IS NULL");
+
+                        t.HasCheckConstraint("CK_Reviews_Owner", "(CustomerId IS NOT NULL AND GuestKey IS NULL) OR (CustomerId IS NULL AND GuestKey IS NOT NULL) OR (CustomerId IS NULL AND GuestKey IS NULL AND DisplayName IS NULL AND GuestNumber IS NULL AND Comment IS NULL AND InternalNote IS NULL)");
+
+                        t.HasCheckConstraint("CK_Reviews_Pending", "Status <> 1 OR Comment IS NOT NULL");
+
+                        t.HasCheckConstraint("CK_Reviews_Rating", "Rating >= 1 AND Rating <= 5");
+                    });
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Search.PopularSearch", b =>
             {
                 var id = b.Property<int>("Id")
@@ -3180,6 +3314,34 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsRequired();
             });
 
+        modelBuilder.Entity("DarKhadija.Domain.Reviews.ProductRating", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.Product", null)
+                    .WithOne("Rating")
+                    .HasForeignKey("DarKhadija.Domain.Reviews.ProductRating", "ProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Reviews.Review", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Customers.Customer", null)
+                    .WithMany()
+                    .HasForeignKey("CustomerId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("DarKhadija.Domain.Admins.AdminUser", null)
+                    .WithMany()
+                    .HasForeignKey("ModeratedByAdminId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("DarKhadija.Domain.Catalog.Product", null)
+                    .WithMany()
+                    .HasForeignKey("ProductId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Search.ProductSearchTerm", b =>
             {
                 b.HasOne("DarKhadija.Domain.Catalog.Product", null)
@@ -3230,6 +3392,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("DarKhadija.Domain.Catalog.Product", b =>
             {
                 b.Navigation("Images");
+
+                b.Navigation("Rating")
+                    .IsRequired();
 
                 b.Navigation("Variants");
 

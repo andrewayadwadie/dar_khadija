@@ -75,10 +75,13 @@ internal sealed class FilterShop(AdminApi api, Browser owner, CatalogSetup catal
         return Id(product);
     }
 
-    /// <summary>Reviews arrive in a later feature, so the totals are written straight to the table.</summary>
-    public Task<int> RateAsync(int product, decimal average, int count) => api.WithDbAsync(db => db.Products
-        .Where(row => row.Id == product)
-        .ExecuteUpdateAsync(set => set.SetProperty(row => row.RatingAverage, average).SetProperty(row => row.RatingCount, count)));
+    public Task<int> RateAsync(int product, decimal average, int count) => RateAsync(api, product, average, count);
+
+    /// <summary>Written straight to the table, so that a test can choose any average. Only the figures are right, not the single stars.</summary>
+    public static Task<int> RateAsync(AdminApi api, int product, decimal average, int count) => api.WithDbAsync(db => db.ProductRatings
+        .Where(row => row.ProductId == product)
+        .ExecuteUpdateAsync(set => set
+            .SetProperty(row => row.Star5, count).SetProperty(row => row.Count, count).SetProperty(row => row.Average, average)));
 
     public async Task BestSellerAsync(int product) =>
         (await owner.PatchAsync($"/products/{product}/best-seller", new { isBestSeller = true })).Ok();

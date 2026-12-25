@@ -8,6 +8,7 @@ using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Promotions;
+using DarKhadija.Domain.Reviews;
 using DarKhadija.Domain.Search;
 using DarKhadija.Domain.Settings;
 using FluentValidation;
@@ -307,6 +308,10 @@ public sealed class DispatcherTests : IDisposable
         public DbSet<CouponCode> CouponCodes => throw new NotSupportedException();
 
         public DbSet<CouponCustomer> CouponCustomers => throw new NotSupportedException();
+
+        public DbSet<Review> Reviews => throw new NotSupportedException();
+
+        public DbSet<ProductRating> ProductRatings => throw new NotSupportedException();
 
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(0);
 

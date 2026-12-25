@@ -40,7 +40,8 @@ public sealed record ProductDetailVariant(
 
 public sealed record ProductDetailTag(string Slug, string Name);
 
-public sealed record ProductRating(decimal Average, int Count);
+/// <param name="Stars">How many gave 1, 2, 3, 4 and 5 stars, in this order (013, FR-003).</param>
+public sealed record ProductRating(decimal Average, int Count, IReadOnlyList<int> Stars);
 
 /// <summary>The page's address in each language, as paths the storefront turns into full URLs.</summary>
 public sealed record ProductAlternates(string Ar, string En);
@@ -100,7 +101,7 @@ internal sealed class GetProductDetailHandler(IAppDbContext db, ICacheService ca
 
         var lang = query.Language == Language.En ? "en" : "ar";
         var found = await cache.GetOrCreateAsync(
-            FormattableString.Invariant($"product-detail:v2:{id}:{lang}"),
+            FormattableString.Invariant($"product-detail:v3:{id}:{lang}"),
             token => ReadAsync(id, query.Language, token),
             [CacheTags.Product(id), CacheTags.Catalog, CacheTags.Settings],
             cancellationToken);
@@ -131,6 +132,7 @@ internal sealed class GetProductDetailHandler(IAppDbContext db, ICacheService ca
     {
         var product = await db.Products.AsNoTracking().VisibleToShoppers(db.Categories)
             .Include(item => item.Variants)
+            .Include(item => item.Rating)
             .Include("_tags")
             .Include("_occasions")
             .SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
@@ -180,6 +182,7 @@ internal sealed class GetProductDetailHandler(IAppDbContext db, ICacheService ca
                 image.Url, image.Width, image.Height, image.Lqip, english ? image.AltEn : image.AltAr, image.ColorId))
             .ToListAsync(cancellationToken);
         var slug = product.Slug.Value;
+        var rating = product.Rating;
         List<CategoryCrumb> breadcrumbs = [.. new[] { parent, category }.OfType<Category>()
             .Select(item => new CategoryCrumb(item.Id, item.Slug.Value, item.Name.In(language)))];
 
@@ -210,7 +213,8 @@ internal sealed class GetProductDetailHandler(IAppDbContext db, ICacheService ca
             price, product.CompareAtPrice?.Amount, badges.DiscountPercent, "EGP",
             images, product.VideoUrl?.Value,
             colors, sizes, [.. sellable.Select(variant => Variant(variant, price, threshold))],
-            tags, new ProductRating(product.RatingAverage, product.RatingCount), product.IsBestSeller, product.NewUntil >= today,
+            tags, new ProductRating(rating.Average, rating.Count, [rating.Star1, rating.Star2, rating.Star3, rating.Star4, rating.Star5]),
+            product.IsBestSeller, product.NewUntil >= today,
             new ProductSeo(
                 Text(english ? product.SeoTitleEn : product.SeoTitleAr),
                 Text(english ? product.SeoDescriptionEn : product.SeoDescriptionAr),

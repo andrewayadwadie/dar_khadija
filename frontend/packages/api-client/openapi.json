@@ -15969,7 +15969,8 @@
       "ProductRating": {
         "required": [
           "average",
-          "count"
+          "count",
+          "stars"
         ],
         "type": "object",
         "properties": {
@@ -15980,6 +15981,13 @@
           "count": {
             "type": "integer",
             "format": "int32"
+          },
+          "stars": {
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "format": "int32"
+            }
           }
         }
       },
