@@ -425,6 +425,51 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Approved comments on visible products, the newest first, 12 a page
+         * @description rating is the average of every rating that counts, with and without a comment, and ignores the filter. The site shows it from 3 ratings on.
+         */
+        get: operations["listReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/products/{productId}/my-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The shopper's own review of a product, and how she would sign one
+         * @description review is null before she sent one, also for a product that does not exist. Reading never makes a guest.
+         */
+        get: operations["getMyReview"];
+        /**
+         * Rates a product, or replaces what she sent before
+         * @description The stars count at once; a new or changed comment waits for an admin. 400 REVIEW_COMMENT_HAS_LINK for a web or email address, 404 PRODUCT_NOT_FOUND for a hidden product, 429 RATE_LIMITED with Retry-After. A refusal changes nothing.
+         */
+        put: operations["sendMyReview"];
+        post?: never;
+        /** Deletes the shopper's own review with its stars; without one it is fine too */
+        delete: operations["deleteMyReview"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/search/suggest": {
         parameters: {
             query?: never;
@@ -843,6 +888,26 @@ export interface paths {
         put?: never;
         /** Erases her account at once and for good, and clears the cookies */
         post: operations["deleteAccount"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Her own reviews, the newest first, ten a page
+         * @description status is PENDING, PUBLISHED, NOT_PUBLISHED or COUNTED (stars without a comment). The product has a slug only while shoppers see it.
+         */
+        get: operations["listMyReviews"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1950,6 +2015,111 @@ export interface paths {
         patch: operations["describeProductImage"];
         trace?: never;
     };
+    "/api/v1/admin/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Reviews newest first, by status, stars and product; stars without a comment only when asked for */
+        get: operations["listReviewsForAdmins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many reviews each status has, with the same withComment as the list */
+        get: operations["countReviews"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One review as it is now, for a decision that was refused because it changed */
+        get: operations["getReviewForAdmins"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approves, declines or sends back 1 to 100 reviews
+         * @description Each review is decided on its own. One that no longer fits is left as it is and named in skipped: REVIEW_CHANGED when its version is an old one, REVIEW_NOT_FOUND when she deleted it, REVIEW_HAS_NO_COMMENT when stars alone are to wait for a decision.
+         */
+        post: operations["setReviewStatus"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{id}/featured": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Puts an approved comment first on the home page or takes it back (409 REVIEW_NOT_APPROVED, CONCURRENCY_CONFLICT) */
+        put: operations["featureReview"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reviews/{id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Saves a note of the staff on a review; empty takes it away (409 CONCURRENCY_CONFLICT) */
+        put: operations["saveReviewNote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/insights/search": {
         parameters: {
             query?: never;
@@ -2496,6 +2666,27 @@ export interface components {
             passwordChangedAt: null | string;
             preferredLocale: null | string;
             preferredTheme: null | string;
+        };
+        AdminReviewView: {
+            /** Format: int32 */
+            id: number;
+            version: string;
+            product: components["schemas"]["ReviewedProduct"];
+            /** Format: int32 */
+            rating: number;
+            comment: null | string;
+            nameAr: null | string;
+            nameEn: null | string;
+            isGuest: boolean;
+            isVerified: boolean;
+            status: components["schemas"]["ReviewStatus"];
+            isFeatured: boolean;
+            internalNote: null | string;
+            /** Format: date-time */
+            sentAt: string;
+            moderatedBy: null | string;
+            /** Format: date-time */
+            moderatedAt: null | string;
         };
         /** @enum {unknown} */
         AdminRole: "Owner" | "Manager" | "OrdersStaff";
@@ -3119,6 +3310,10 @@ export interface components {
             /** Format: int32 */
             count: number;
         };
+        FeatureReviewBody: {
+            isFeatured: boolean;
+            version: string;
+        };
         FindCustomers: {
             q: null | string;
         };
@@ -3207,6 +3402,7 @@ export interface components {
             products?: null | components["schemas"]["ProductCardView"][];
             rows?: null | components["schemas"]["HomeCategoryRow"][];
             tiles?: null | components["schemas"]["HomeCategoryTile"][];
+            reviews?: null | components["schemas"]["PublicReview"][];
         };
         HomeSectionInput: {
             /** Format: int32 */
@@ -3402,6 +3598,34 @@ export interface components {
             discount: number;
             couponCode: null | string;
             freeShippingByCoupon: boolean;
+            toRate: components["schemas"]["ProductToRate"][];
+        };
+        MyReviewedProduct: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            imageUrl: null | string;
+            slug: null | string;
+        };
+        MyReviewListItem: {
+            product: components["schemas"]["MyReviewedProduct"];
+            review: components["schemas"]["MyReviewView"];
+        };
+        MyReviewState: {
+            review: null | components["schemas"]["MyReviewView"];
+            name: null | string;
+        };
+        /** @enum {unknown} */
+        MyReviewStatus: "PENDING" | "PUBLISHED" | "NOT_PUBLISHED" | "COUNTED";
+        MyReviewView: {
+            /** Format: int32 */
+            rating: number;
+            comment: null | string;
+            status: components["schemas"]["MyReviewStatus"];
+            name: string;
+            /** Format: date-time */
+            sentAt: string;
+            isVerified: boolean;
         };
         NewRecoveryCodes: {
             recoveryCodes: string[];
@@ -3479,6 +3703,15 @@ export interface components {
             /** Format: int32 */
             total: number;
         };
+        PagedListOfAdminReviewView: {
+            items: components["schemas"]["AdminReviewView"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
         PagedListOfAuditEntry: {
             items: components["schemas"]["AuditEntry"][];
             /** Format: int32 */
@@ -3526,6 +3759,15 @@ export interface components {
         };
         PagedListOfMyOrderListItem: {
             items: components["schemas"]["MyOrderListItem"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
+        PagedListOfMyReviewListItem: {
+            items: components["schemas"]["MyReviewListItem"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -3990,6 +4232,15 @@ export interface components {
         ProductStatus: "Draft" | "Active" | "Archived";
         /** @enum {unknown} */
         ProductStockFilter: "Low" | "Out";
+        ProductToRate: {
+            /** Format: int32 */
+            productId: number;
+            slug: string;
+            name: string;
+            imageUrl: null | string;
+            /** Format: int32 */
+            rating: null | number;
+        };
         ProductVariantView: {
             /** Format: int32 */
             id: number;
@@ -4108,6 +4359,32 @@ export interface components {
             number: string;
             isWhatsApp: boolean;
         };
+        PublicReview: {
+            /** Format: int32 */
+            id: number;
+            /** Format: int32 */
+            rating: number;
+            comment: string;
+            name: string;
+            isVerified: boolean;
+            /** Format: date-time */
+            sentAt: string;
+            product: components["schemas"]["PublicReviewProduct"];
+        };
+        PublicReviewProduct: {
+            slug: string;
+            name: string;
+        };
+        PublicReviews: {
+            items: components["schemas"]["PublicReview"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+            rating: components["schemas"]["RatingFigures"];
+        };
         PublicSettings: {
             brandName: string;
             whatsApp: null | string;
@@ -4129,6 +4406,17 @@ export interface components {
             url: string;
         };
         PublishPageRequest: {
+            version: string;
+        };
+        RatingFigures: {
+            /** Format: double */
+            average: number;
+            /** Format: int32 */
+            count: number;
+        };
+        ReadReview: {
+            /** Format: int32 */
+            id: number;
             version: string;
         };
         RegenerateRecoveryCodes: {
@@ -4161,6 +4449,29 @@ export interface components {
             version: string;
             note?: null | string;
         };
+        ReviewCounts: {
+            /** Format: int32 */
+            pending: number;
+            /** Format: int32 */
+            approved: number;
+            /** Format: int32 */
+            declined: number;
+        };
+        ReviewedProduct: {
+            /** Format: int32 */
+            id: number;
+            nameAr: null | string;
+            nameEn: null | string;
+            cover: null | components["schemas"]["ProductImageView"];
+            isVisible: boolean;
+            isDeleted: boolean;
+        };
+        /** @enum {unknown} */
+        ReviewStatus: "Pending" | "Approved" | "Declined";
+        ReviewStatusResult: {
+            updated: number[];
+            skipped: components["schemas"]["SkippedReview"][];
+        };
         SavePageDraftRequest: {
             titleAr: null | string;
             titleEn: null | string;
@@ -4174,6 +4485,10 @@ export interface components {
             seoDescriptionAr: null | string;
             seoDescriptionEn: null | string;
             version: string;
+        };
+        SaveReviewNoteBody: {
+            version: string;
+            note?: null | string;
         };
         SaveVariantsBody: {
             rowVersion: null | string;
@@ -4249,6 +4564,15 @@ export interface components {
         SendPhoneCode: {
             newPhone: string;
         };
+        SendReviewBody: {
+            /** Format: int32 */
+            rating: number;
+            comment?: null | string;
+        };
+        SentReview: {
+            review: components["schemas"]["MyReviewView"];
+            rating: components["schemas"]["RatingFigures"];
+        };
         SeoDefaults: {
             title: null | string;
             description: null | string;
@@ -4272,6 +4596,10 @@ export interface components {
         SetCouponActiveBody: {
             isActive: boolean;
             version: string;
+        };
+        SetReviewStatus: {
+            reviews: components["schemas"]["ReadReview"][];
+            status: components["schemas"]["ReviewStatus"];
         };
         ShippingSettings: {
             /** Format: double */
@@ -4343,6 +4671,11 @@ export interface components {
             rows: string[][];
             notesAr: null | string;
             notesEn: null | string;
+        };
+        SkippedReview: {
+            /** Format: int32 */
+            id: number;
+            code: string;
         };
         SocialLinkInput: {
             /** Format: int32 */
@@ -5880,6 +6213,241 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReviews: {
+        parameters: {
+            query?: {
+                /** @description 1 to 5, exactly this many. Without it, all of them. */
+                stars?: number;
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PublicReviews"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMyReview: {
+        parameters: {
+            query?: {
+                /** @description ar or en, for a guest's name. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                productId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyReviewState"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sendMyReview: {
+        parameters: {
+            query?: {
+                /** @description ar or en, for a guest's name. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path: {
+                productId: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendReviewBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentReview"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    deleteMyReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                productId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7438,6 +8006,57 @@ export interface operations {
             };
             /** @description Too Many Requests */
             429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listMyReviews: {
+        parameters: {
+            query?: {
+                /** @description ar or en. Without it, Accept-Language decides. */
+                lang?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfMyReviewListItem"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -10348,6 +10967,288 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listReviewsForAdmins: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["ReviewStatus"];
+                stars?: number;
+                productId?: number;
+                withComment?: boolean;
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfAdminReviewView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    countReviews: {
+        parameters: {
+            query?: {
+                withComment?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewCounts"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getReviewForAdmins: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReviewView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setReviewStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetReviewStatus"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewStatusResult"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    featureReview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeatureReviewBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReviewView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveReviewNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveReviewNoteBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReviewView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Error */

@@ -90,6 +90,7 @@ export function Button({
         href={href}
         prefetch={prefetch}
         onClick={(loading ? ignore : onClick) as MouseEventHandler<HTMLAnchorElement> | undefined}
+        aria-label={rest["aria-label"]}
         aria-disabled={loading || undefined}
         aria-busy={loading || undefined}
         className={classes}

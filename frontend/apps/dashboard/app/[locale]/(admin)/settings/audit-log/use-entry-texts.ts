@@ -32,6 +32,7 @@ const dateFields = new Set([
   "startsAt",
   "endsAt",
   "archivedAt",
+  "featuredAt",
 ]);
 const htmlFields = /([bB]odyHtml|descriptionHtml)(Ar|En)$/;
 const isoDate = /^\d{4}-\d{2}-\d{2}(T|$)/;
@@ -150,6 +151,7 @@ export function useEntryTexts() {
     if (name === "status" && entity === "Product")
       return translated("catalog.products.statuses", text);
     if (name === "status" && entity === "Order") return translated("orders.statuses", text);
+    if (name === "status" && entity === "Review") return translated("reviews.statuses", text);
     if (name === "cancelReason" && entity === "Order") return translated("orders.reasons", text);
     if (name === "group" && entity === "Size") return translated("catalog.lookups.groups", text);
     if (name === "table" && entity === "SizeGuide") return table(text);

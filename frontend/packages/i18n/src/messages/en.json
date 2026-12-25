@@ -32,6 +32,7 @@
       "legal": "© {year} Dar Khadija. All rights reserved. • Cash on delivery only.",
       "new": "New in",
       "bestSellers": "Best sellers",
+      "reviews": "What our customers say",
       "favorites": "Favourites",
       "account": "My account",
       "policies": "Policies",
@@ -67,7 +68,23 @@
       "previous": "Previous review",
       "next": "Next review",
       "position": "Review {first} of {total}",
-      "range": "Reviews {first}–{last} of {total}"
+      "range": "Reviews {first}–{last} of {total}",
+      "description": "Dar Khadija customers on our pieces, in stars and in their own words.",
+      "verified": "Verified purchase",
+      "product": "Product: {name}",
+      "overall": "{average} out of 5 · {count, plural, one {from 1 rating} other {from {shown} ratings}} of all products",
+      "filter": "Filter by stars",
+      "all": "All",
+      "more": "Load more reviews",
+      "moreLoading": "Loading more reviews",
+      "moreFailed": "We couldn’t load more reviews. Check your connection and try again.",
+      "failed": "We couldn’t load the reviews. Check your connection and try again.",
+      "retry": "Try again",
+      "empty": "No reviews yet",
+      "emptyLead": "Have a look around, and rate what you like on its page.",
+      "browse": "See what’s new",
+      "noMatch": "No reviews with this many stars",
+      "showAll": "Show all reviews"
     },
     "bestSellers": {
       "title": "Best sellers",
@@ -344,6 +361,59 @@
         "categories": "Dar Khadija categories"
       }
     },
+    "rate": {
+      "title": "Ratings",
+      "average": "{average} out of 5 · {count, plural, one {1 rating} other {{shown} ratings}}",
+      "few": "Be among the first to rate this product.",
+      "row": "{stars}: {count, plural, one {1 rating} other {{shown} ratings}}",
+      "stars": {
+        "1": "1 star",
+        "2": "2 stars",
+        "3": "3 stars",
+        "4": "4 stars",
+        "5": "5 stars"
+      },
+      "open": "Rate this product",
+      "loading": "Opening the rating form",
+      "loadFailed": "We couldn’t open the rating form. Check your connection and try again.",
+      "yourStars": "Your rating",
+      "comment": "Your comment (optional)",
+      "counter": "{used} of 1,000 characters",
+      "signed": "Your comment appears as <name></name> in “What our customers say” once we have checked it.",
+      "signedLike": "Your comment appears under a name like “Customer 0042” in “What our customers say” once we have checked it.",
+      "send": "Send rating",
+      "save": "Save change",
+      "cancel": "Cancel",
+      "thanks": "Thanks for your rating",
+      "countedWithComment": "Your stars count now. Your comment appears once we have checked it.",
+      "counted": "Your stars count now.",
+      "untilThree": "The product’s stars show from 3 ratings on.",
+      "status": {
+        "PENDING": "Under review",
+        "PUBLISHED": "Published",
+        "NOT_PUBLISHED": "Not published"
+      },
+      "edit": "Change",
+      "editLabel": "Change your rating",
+      "delete": "Delete",
+      "deletion": {
+        "title": "Delete review",
+        "question": "Do you want to delete your review? Your stars and comment leave the site, and you can’t bring them back.",
+        "confirm": "Delete review",
+        "done": "Your review was deleted",
+        "failed": "We couldn’t delete the review. Check your connection and try again."
+      },
+      "errors": {
+        "noStars": "Choose a number of stars first.",
+        "link": "Links and email addresses can’t be published. Take them out of your comment, then send it again.",
+        "tooLong": "Your comment is longer than 1,000 characters. Shorten it a little.",
+        "waitMinutes": "Too many ratings in a short time. Try again in {count, plural, one {1 minute} other {{shown} minutes}}.",
+        "waitHours": "Too many ratings in a short time. Try again in {count, plural, one {1 hour} other {{shown} hours}}.",
+        "gone": "This product is no longer in the shop, so it can’t be rated.",
+        "noCookies": "Rating needs cookies. Turn them on in your browser, then try again.",
+        "failed": "We couldn’t send your rating. Check your connection and try again."
+      }
+    },
     "login": {
       "phone": {
         "title": "Sign in",
@@ -430,7 +500,7 @@
         "lead": "You can delete your account for good. We send you a code to confirm it first.",
         "start": "Delete account",
         "warningTitle": "This is final",
-        "warning": "We erase your details, addresses, bag and favourites at once, and they can’t be brought back. All your devices are signed out.",
+        "warning": "We erase your details, addresses, bag, favourites and comments at once, and they can’t be brought back. The stars you gave stay, without your name. All your devices are signed out.",
         "send": "Send the code",
         "confirm": "Delete my account for good"
       },
@@ -472,7 +542,14 @@
           "whatsAppText": "Hello, I’m asking about my order {number}",
           "gone": "We couldn’t find this order",
           "goneLead": "You’ll find all your orders in your account.",
-          "all": "My orders"
+          "all": "My orders",
+          "rate": {
+            "title": "Rate what you bought",
+            "start": "Rate this product",
+            "startNamed": "Rate {name}",
+            "edit": "Change",
+            "editNamed": "Change your rating of {name}"
+          }
         },
         "cancel": {
           "start": "Cancel order",
@@ -493,6 +570,20 @@
           "tooLate": "This order can no longer be cancelled here. Its status is up to date now.",
           "failed": "We couldn’t cancel the order. Check your connection and try again."
         }
+      },
+      "reviews": {
+        "title": "My reviews",
+        "sent": "Sent on {date}",
+        "gone": "This product is no longer in the shop.",
+        "editNamed": "Change your rating of {name}",
+        "deleteNamed": "Delete your review of {name}",
+        "empty": "No reviews yet",
+        "emptyLead": "Rate a piece on its page, and you’ll find your review here.",
+        "browse": "See what’s new",
+        "loading": "Loading your reviews",
+        "failed": "We couldn’t load your reviews. Check your connection and try again.",
+        "more": "Load more reviews",
+        "moreFailed": "We couldn’t load more reviews. Check your connection and try again."
       },
       "favorites": {
         "title": "Favourites"
@@ -689,6 +780,7 @@
       "search": "Search",
       "coupons": "Coupons",
       "reviews": "Reviews",
+      "pendingReviews": "{shown} pending",
       "customers": "Customers",
       "messages": "Messages",
       "management": "Management",
@@ -972,7 +1064,8 @@
         "SizeGuide": "Size guide",
         "PopularSearch": "Popular search",
         "SearchSynonym": "Search synonym",
-        "Coupon": "Coupon"
+        "Coupon": "Coupon",
+        "Review": "Review"
       },
       "fields": {
         "email": "Email",
@@ -1163,6 +1256,14 @@
           "customersChangedAt": "Chosen customers",
           "isActive": "Switched on",
           "archivedAt": "Archived on"
+        },
+        "Review": {
+          "status": "Status",
+          "rating": "Stars",
+          "comment": "Comment",
+          "displayName": "Name",
+          "featuredAt": "Featured since",
+          "internalNote": "Admin note"
         }
       },
       "inDraft": "{field} (draft)",
@@ -1217,6 +1318,9 @@
       "COUPON_CODE_TAKEN": "Code already exists.",
       "COUPON_LOCKED": "An order used the coupon, so its code and type can no longer change. Reload the page.",
       "COUPON_ARCHIVED": "This coupon is archived and can’t be changed.",
+      "REVIEW_NOT_APPROVED": "Approve the review first.",
+      "REVIEW_NOT_FOUND": "She deleted it.",
+      "REVIEW_HAS_NO_COMMENT": "It has no comment, so there is nothing to check.",
       "UNEXPECTED_ERROR": "Something went wrong. Try again.",
       "NETWORK_ERROR": "The server could not be reached. Check your connection and try again.",
       "SERVICE_UNAVAILABLE": "The service is not available right now. Try again shortly.",
@@ -1549,7 +1653,7 @@
           "BestSellers": "Products marked “Best seller” • {count}",
           "CategoryRows": "Each category sets its own product count",
           "NewIn": "The latest products added • {count}",
-          "CustomerReviews": "Approved reviews only • {count}",
+          "CustomerReviews": "Featured first, then the newest approved with 4 or 5 stars • {count}",
           "PromoBand": "Offer banner in the brand colour",
           "Newsletter": "Sign-up by mobile number"
         },
@@ -2002,6 +2106,72 @@
           "order": "Used in order"
         },
         "notUsed": "Not used"
+      }
+    },
+    "reviews": {
+      "title": "Reviews",
+      "lead": "A comment is not on the site until it is approved. Stars count as soon as they are sent.",
+      "readOnly": "You have view-only access to reviews.",
+      "statusFilter": "Review status",
+      "statuses": {
+        "Pending": "Pending",
+        "Approved": "Approved",
+        "Declined": "Declined",
+        "All": "All"
+      },
+      "filters": "Filter reviews",
+      "starsFilter": "Stars",
+      "allStars": "All stars",
+      "stars": "{count, plural, one {{shown} star} other {{shown} stars}}",
+      "product": "Product",
+      "withComment": "With a comment only",
+      "columns": {
+        "product": "Product",
+        "review": "Review",
+        "name": "Name",
+        "date": "Date",
+        "status": "Status"
+      },
+      "noComment": "No comment",
+      "deletedAccount": "Deleted account",
+      "notVisible": "Not in the shop",
+      "deletedProduct": "Deleted product",
+      "verified": "Verified purchase",
+      "featured": "Featured",
+      "rowName": "Review by {name}, {product}",
+      "bulk": "Actions for the selected reviews",
+      "clear": "Clear selection",
+      "selected": "{count, plural, one {{shown} review selected} other {{shown} reviews selected}}",
+      "actions": {
+        "Approved": "Approve",
+        "Declined": "Decline",
+        "Pending": "Back to pending"
+      },
+      "result": {
+        "Approved": "{count, plural, =0 {No reviews were changed.} one {{shown} review approved.} other {{shown} reviews approved.}}",
+        "Declined": "{count, plural, =0 {No reviews were changed.} one {{shown} review declined.} other {{shown} reviews declined.}}",
+        "Pending": "{count, plural, =0 {No reviews were changed.} one {{shown} review is pending again.} other {{shown} reviews are pending again.}}",
+        "skipped": "{count, plural, one {{shown} review was not changed:} other {{shown} reviews were not changed:}}"
+      },
+      "reasons": {
+        "REVIEW_CHANGED": "she changed it after you opened the list. Read it again before you decide",
+        "REVIEW_NOT_FOUND": "she deleted it",
+        "REVIEW_HAS_NO_COMMENT": "it has no comment, so there is nothing to check"
+      },
+      "emptyPending": "No comments are waiting",
+      "empty": "No matching reviews",
+      "drawer": {
+        "title": "Review by {name}",
+        "decision": "Decision: {status}, <admin></admin>, {date}",
+        "feature": "Feature on the home page",
+        "featureHint": "Featured reviews come first in “What our customers say”.",
+        "approveFirst": "Approve the review first.",
+        "note": "Admin note",
+        "notePrivate": "This note is visible only in the dashboard",
+        "saveNote": "Save note",
+        "noteSaved": "Note saved",
+        "stale": "This review changed. Reload it to read the current text before you decide.",
+        "reload": "Reload review"
       }
     },
     "pickers": {

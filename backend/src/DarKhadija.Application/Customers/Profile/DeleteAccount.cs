@@ -1,9 +1,11 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Application.Customers.Auth;
+using DarKhadija.Application.Reviews;
 using DarKhadija.Domain.Auth;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Shopping;
 using Microsoft.EntityFrameworkCore;
 
 namespace DarKhadija.Application.Customers.Profile;
@@ -11,14 +13,21 @@ namespace DarKhadija.Application.Customers.Profile;
 /// <summary>
 /// Erases her at once and for good, with a code sent to her phone (FR-009), but not while an order of hers is open
 /// (011, FR-014). The empty row stays for her orders, which lose everything about her, and the phone can register again.
+/// Of her reviews only the stars and dates stay, and they are nobody's (013, FR-011).
 /// </summary>
-public sealed record DeleteAccount(string ChallengeId, string Code) : ICommand<Unit>, IWithoutTransaction, ICodeAnswer;
+public sealed record DeleteAccount(string ChallengeId, string Code) : ICommand<Unit>, IWithoutTransaction, ICodeAnswer, IPublicChange
+{
+    /// <summary>Set by the handler: her comments leave the site.</summary>
+    internal IReadOnlyCollection<string> ChangedTags { get; set; } = [];
+
+    IReadOnlyCollection<string> IPublicChange.ChangedTags => ChangedTags;
+}
 
 internal sealed class DeleteAccountValidator : CodeAnswerValidator<DeleteAccount>;
 
 internal sealed class DeleteAccountHandler(
     IAppDbContext db, IOtpStore codes, ICurrentCustomer caller, ICustomerLocks locks, IOrderLocks orders, ICustomerLists lists,
-    IClock clock)
+    ReviewDesk desk, IClock clock)
     : ICommandHandler<DeleteAccount, Unit>
 {
     public async Task<Result<Unit>> HandleAsync(DeleteAccount command, CancellationToken cancellationToken)
@@ -59,6 +68,7 @@ internal sealed class DeleteAccountHandler(
             await db.CustomerAddresses.Where(row => row.CustomerId == id).ExecuteDeleteAsync(token);
             await db.CouponCustomers.Where(row => row.CustomerId == id).ExecuteDeleteAsync(token);
             await lists.DeleteAsync(id, token);
+            command.ChangedTags = await EraseReviewsAsync(id, token);
             customer.Delete(now);
             await db.SaveChangesAsync(token);
             return new Unit();
@@ -83,5 +93,28 @@ internal sealed class DeleteAccountHandler(
         }
 
         return Result.Success();
+    }
+
+    /// <summary>Last, because the ratings are locked after everything else. What counted still counts.</summary>
+    /// <returns>The tags of what shoppers see change.</returns>
+    private async Task<IReadOnlyCollection<string>> EraseReviewsAsync(int customerId, CancellationToken cancellationToken)
+    {
+        var her = ShopperId.Customer(customerId);
+        var products = await db.Reviews.Of(her).Select(review => review.ProductId).ToListAsync(cancellationToken);
+        if (products.Count == 0)
+        {
+            return [];
+        }
+
+        var erased = await desk.ChangeAsync(
+            products,
+            reviews => reviews.Of(her),
+            reviews =>
+            {
+                reviews.ForEach(review => review.Erase());
+                return Task.FromResult(Result.Success());
+            },
+            cancellationToken);
+        return erased.Value.Tags;
     }
 }

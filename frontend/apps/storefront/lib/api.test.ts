@@ -362,6 +362,55 @@ describe("a product listing", () => {
   });
 });
 
+describe("what customers say", () => {
+  const answerOf = (items: unknown[], page = 1) => ({
+    items,
+    page,
+    pageSize: 12,
+    total: 13,
+    rating: { average: 4.5, count: 20 },
+  });
+
+  it("is asked for in its language, by stars and page, and kept under the tags that change it", async () => {
+    network.mockImplementation(async () => Response.json(answerOf([{ id: 1 }])));
+    const { getReviews } = await open();
+    expect(await getReviews("ar", undefined, 1)).toEqual(answerOf([{ id: 1 }]));
+    await getReviews("en", 5, 2);
+
+    expect(network.mock.calls.map(([request]) => new URL(request.url).search)).toEqual([
+      "?lang=ar&page=1",
+      "?lang=en&stars=5&page=2",
+    ]);
+    expect(firstCall()[1]).toMatchObject({
+      next: { tags: ["reviews", "catalog"], revalidate: 25 },
+    });
+  });
+
+  it("stays when a refresh fails, and says so when it was never read", async () => {
+    const { getReviews } = await open();
+    network.mockResolvedValueOnce(Response.json(answerOf([{ id: 1 }])));
+    await getReviews("ar", undefined, 1);
+    network.mockRejectedValue(new TypeError("offline"));
+    expect(await getReviews("ar", undefined, 1)).toEqual(answerOf([{ id: 1 }]));
+    await expect(getReviews("ar", 5, 1)).rejects.toThrow("NETWORK_ERROR");
+  });
+
+  it("does not remember pages past the end, whose numbers anyone can make up", async () => {
+    const { getReviews } = await open();
+    network.mockResolvedValueOnce(Response.json(answerOf([], 900)));
+    await getReviews("ar", undefined, 900);
+    network.mockRejectedValue(new TypeError("offline"));
+    await expect(getReviews("ar", undefined, 900)).rejects.toThrow("NETWORK_ERROR");
+  });
+
+  it("is empty while building without an API, as CI does", async () => {
+    vi.stubEnv("NEXT_PHASE", "phase-production-build");
+    network.mockRejectedValue(new TypeError("offline"));
+    const { getReviews } = await open();
+    expect(await getReviews("ar", undefined, 1)).toMatchObject({ items: [], total: 0 });
+  });
+});
+
 describe("a list of what one shopper typed or chose", () => {
   const list = { items: [], page: 1, pageSize: 24, total: 0, didYouMean: "فستان" };
   const facets = { total: 0, colors: [] };

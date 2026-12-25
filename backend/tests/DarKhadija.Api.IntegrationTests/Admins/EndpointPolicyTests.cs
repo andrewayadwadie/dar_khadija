@@ -120,6 +120,12 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["POST /coupons/{id:int}/uses/export"] = ManagerUp,
         ["GET /coupons/{id:int}/codes"] = ManagerUp,
         ["POST /coupons/{id:int}/codes/export"] = ManagerUp,
+        ["GET /reviews"] = ManagerUp,
+        ["GET /reviews/counts"] = ManagerUp,
+        ["GET /reviews/{id:int}"] = ManagerUp,
+        ["POST /reviews/status"] = ManagerUp,
+        ["PUT /reviews/{id:int}/featured"] = ManagerUp,
+        ["PUT /reviews/{id:int}/note"] = ManagerUp,
         ["POST /customers/search"] = SignedIn,
     };
 

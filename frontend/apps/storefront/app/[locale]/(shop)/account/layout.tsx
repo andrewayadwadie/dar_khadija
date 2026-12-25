@@ -14,6 +14,7 @@ export default async function AccountLayout({
   setRequestLocale(locale);
   const { storefront } = await getMessages({ locale });
   const { code, errors, profile } = storefront.login;
+  const { status, edit, delete: remove, deletion } = storefront.rate;
   const { subtotal, shipping, shippingFree, coupon } = storefront.cart;
 
   return (
@@ -32,6 +33,8 @@ export default async function AccountLayout({
               coupon: { discount: coupon.discount, shipping: coupon.shipping },
             },
             login: { code, errors, profile },
+            // My reviews says and asks the same as the form on a product's page.
+            rate: { status, edit, delete: remove, deletion },
           },
         }}
       >

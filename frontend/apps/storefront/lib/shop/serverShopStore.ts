@@ -1,6 +1,6 @@
-import { type Api, ApiError, type components, createApi } from "@dar-khadija/api-client";
-import { sendWithRenewal } from "@/lib/auth/renewSession";
+import { type Api, ApiError, type components } from "@dar-khadija/api-client";
 import { handOver } from "./handOver";
+import { createTurns } from "./inTurn";
 import type {
   AddOutcome,
   Cart,
@@ -64,7 +64,6 @@ export function createServerShopStore(
   browser: Window | undefined = typeof window === "undefined" ? undefined : window,
 ): ShopStore {
   const listeners = new Set<() => void>();
-  let client: Api | undefined;
   /** What the server last said, newest first. */
   let saved: readonly number[] = [];
   let count = 0;
@@ -80,18 +79,7 @@ export function createServerShopStore(
     for (const listener of listeners) listener();
   }
 
-  /**
-   * One call at a time. A read therefore never brings back what a write has just changed, and the first two
-   * writes of a new visitor cannot make two guests, of which the browser would keep only the last.
-   */
-  let queue: Promise<unknown> = Promise.resolve();
-  function inTurn<T>(work: (api: Api) => Promise<T>): Promise<T> {
-    const run = queue.then(() =>
-      work((client ??= createApi(window.location.origin, sendWithRenewal(becameGuest)))),
-    );
-    queue = run.catch(() => undefined);
-    return run;
-  }
+  const inTurn = createTurns(becameGuest);
 
   /** How often the bag itself was read or changed. Its count is right where the plain lists only have what she asked for. */
   let bags = 0;
@@ -275,6 +263,7 @@ export function createServerShopStore(
         );
       },
     },
+    inTurn,
     isCustomer: () => isCustomer,
     subscribe(listener) {
       if (listeners.size === 0) {

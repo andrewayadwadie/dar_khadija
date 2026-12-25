@@ -84,6 +84,7 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
               links: [
                 { label: t("footer.new"), href: to("/new") },
                 { label: t("footer.bestSellers"), href: to("/best-sellers") },
+                { label: t("footer.reviews"), href: to("/reviews") },
                 { label: t("footer.favorites"), href: to("/favorites") },
               ],
             },

@@ -16,6 +16,7 @@ export function AccountFrame({ locale, children }: { locale: Locale; children: R
   const links = [
     { label: t("profile.title"), href: home, icon: "user" as const },
     { label: t("orders.title"), href: `${home}/orders`, icon: "bag" as const },
+    { label: t("reviews.title"), href: `${home}/reviews`, icon: "star" as const },
     { label: t("favorites.title"), href: `${home}/favorites`, icon: "heart" as const },
     { label: t("addresses.title"), href: `${home}/addresses`, icon: "pin" as const },
   ];

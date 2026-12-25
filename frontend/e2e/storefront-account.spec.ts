@@ -302,8 +302,8 @@ test("she saves her addresses and chooses the default", async ({ browser }) => {
 });
 
 for (const [locale, entries] of [
-  ["ar", ["بياناتي", "طلباتي", "مفضلتي", "عناويني"]],
-  ["en", ["Profile", "Orders", "Favourites", "Addresses"]],
+  ["ar", ["بياناتي", "طلباتي", "تقييماتي", "مفضلتي", "عناويني"]],
+  ["en", ["Profile", "Orders", "My reviews", "Favourites", "Addresses"]],
 ] as const) {
   test(`every entry of her account opens its page (${locale})`, async ({ browser }) => {
     const context = await mobile(browser);
@@ -312,7 +312,7 @@ for (const [locale, entries] of [
     const nav = page.getByRole("navigation", { name: { ar: "حسابي", en: "My account" }[locale] });
 
     await page.goto(`/${locale}/account`);
-    await expect(nav.getByRole("link")).toHaveText([...entries]); // Reviews join with 013.
+    await expect(nav.getByRole("link")).toHaveText([...entries]);
     for (const entry of entries) {
       await nav.getByRole("link", { name: entry }).click();
       await expect(page.getByRole("heading", { level: 1, name: entry })).toBeVisible();

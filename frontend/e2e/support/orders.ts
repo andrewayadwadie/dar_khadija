@@ -61,6 +61,29 @@ export async function openShop(browser: Browser, prices: Record<string, number>)
       const { variants } = await read<ProductView>(owner, `/products/${pieceOf(name).id}`);
       return variants[0]?.stockQuantity;
     },
+    /** Takes an order all the way to her door. */
+    async deliver(number: string) {
+      const found = await api(owner, "POST", "/orders/search", { q: number });
+      const { items } = (await found.json()) as components["schemas"]["PagedListOfAdminOrderRow"];
+      const path = `/orders/${items[0]?.id}`;
+      for (const status of ["Confirmed", "Preparing", "Shipped", "Delivered"]) {
+        const { version } = await read<components["schemas"]["AdminOrderView"]>(owner, path);
+        const moved = await api(owner, "PATCH", `${path}/status`, { status, version });
+        expect(moved.ok(), await moved.text()).toBe(true);
+      }
+    },
+    /** Decides on every comment about a piece, as the inbox does. */
+    async decide(name: string, status: components["schemas"]["ReviewStatus"]) {
+      const { items } = await read<components["schemas"]["PagedListOfAdminReviewView"]>(
+        owner,
+        `/reviews?productId=${pieceOf(name).id}`,
+      );
+      const decided = await api(owner, "POST", "/reviews/status", {
+        reviews: items.map(({ id, version }) => ({ id, version })),
+        status,
+      } satisfies components["schemas"]["SetReviewStatus"]);
+      expect(decided.ok(), await decided.text()).toBe(true);
+    },
     async close() {
       for (const { id } of pieces) await api(owner, "POST", `/products/${id}/archive`);
       // Or it would take a place in the header of every later test.

@@ -1,17 +1,12 @@
 "use client";
 
 import { directionOf, formatNumber, type Locale } from "@dar-khadija/i18n";
-import { IconButton, Rating } from "@dar-khadija/ui";
+import { IconButton } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
+import type { PublicReview } from "@/lib/reviews";
+import { ReviewCard } from "../reviews/ReviewCard";
 import { HomeSection } from "./HomeSection";
-
-export interface CarouselReview {
-  id: number;
-  name: string;
-  comment: string;
-  rating: number;
-}
 
 const stride = (track: HTMLUListElement) =>
   Math.abs(
@@ -20,12 +15,15 @@ const stride = (track: HTMLUListElement) =>
 
 export function ReviewsCarousel({
   title,
+  href,
   reviews,
   locale,
   first = false,
 }: {
   title: string;
-  reviews: CarouselReview[];
+  /** Where all of them are. */
+  href?: string;
+  reviews: PublicReview[];
   locale: Locale;
   first?: boolean;
 }) {
@@ -73,7 +71,7 @@ export function ReviewsCarousel({
   }
 
   return (
-    <HomeSection first={first} title={title} className="grid min-w-0 gap-4 md:gap-5">
+    <HomeSection first={first} title={title} href={href} className="grid min-w-0 gap-4 md:gap-5">
       <ul
         ref={track}
         id={trackId}
@@ -84,17 +82,8 @@ export function ReviewsCarousel({
         className="relative grid grid-flow-col auto-cols-[100%] snap-x snap-mandatory gap-3 overflow-x-auto scroll-px-1 px-1 pb-2 motion-safe:scroll-smooth lg:auto-cols-[calc((100%_-_3rem)/3)] lg:gap-6"
       >
         {reviews.map((review) => (
-          <li
-            key={review.id}
-            className="grid min-w-0 snap-start gap-4 rounded-lg bg-surface-raised p-5 shadow-sm md:p-6"
-          >
-            <Rating value={review.rating} locale={locale} />
-            <blockquote dir="auto" className="wrap-anywhere text-body">
-              {review.comment}
-            </blockquote>
-            <p className="border-t border-line pt-3 text-label">
-              <bdi>{review.name}</bdi>
-            </p>
+          <li key={review.id} className="min-w-0 snap-start">
+            <ReviewCard review={review} locale={locale} short />
           </li>
         ))}
       </ul>

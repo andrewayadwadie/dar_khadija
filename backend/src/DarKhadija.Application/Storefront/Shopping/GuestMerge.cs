@@ -1,4 +1,5 @@
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Reviews;
 using DarKhadija.Domain.Shopping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -8,16 +9,21 @@ namespace DarKhadija.Application.Storefront.Shopping;
 /// <summary>What she saved as a guest, read before the transaction that signs her in.</summary>
 internal sealed record GuestSnapshot(ShopperId Guest, StoredCart Cart, IReadOnlyList<int> Favorites);
 
+/// <param name="IsFull">Something did not fit.</param>
+/// <param name="ChangedTags">Of what shoppers see change: her reviews may have replaced others.</param>
+internal sealed record GuestMerged(bool IsFull, IReadOnlyCollection<string> ChangedTags);
+
 /// <summary>
-/// Moves a guest's bag and favourites into her account when she signs in or registers (010, FR-005). The code in the
-/// guest's bag replaces the account's, because she typed it last (012, FR-008b). The three steps stand around the
-/// caller's transaction: read, apply inside it, finish once it is committed.
+/// Moves a guest's bag, favourites and reviews into her account when she signs in or registers (010, FR-005; 013,
+/// FR-012). The code in the guest's bag replaces the account's, because she typed it last (012, FR-008b). The three steps
+/// stand around the caller's transaction: read, apply inside it, finish once it is committed.
 /// </summary>
 internal sealed partial class GuestMerge(
     IGuestCookie cookie,
     ICartStore carts,
     IFavoritesStore favorites,
     IGuestLists lists,
+    ReviewMerge reviews,
     IAppDbContext db,
     IClock clock,
     ILogger<GuestMerge> logger)
@@ -28,12 +34,12 @@ internal sealed partial class GuestMerge(
             guest, await carts.ReadAsync(guest, cancellationToken), await favorites.ReadAsync(guest, cancellationToken))
         : null;
 
-    /// <summary>True when something did not fit. The caller's transaction holds the customer's row.</summary>
-    public async Task<bool> ApplyAsync(GuestSnapshot? guest, int customerId, CancellationToken cancellationToken)
+    /// <summary>The caller's transaction holds the customer's row.</summary>
+    public async Task<GuestMerged> ApplyAsync(GuestSnapshot? guest, int customerId, CancellationToken cancellationToken)
     {
         if (guest is null)
         {
-            return false;
+            return new GuestMerged(false, []);
         }
 
         var customer = ShopperId.Customer(customerId);
@@ -58,7 +64,8 @@ internal sealed partial class GuestMerge(
             isFull = true;
         }
 
-        return isFull;
+        // Last, because the ratings are locked after everything else.
+        return new GuestMerged(isFull, await reviews.ApplyAsync(guest.Guest, customerId, cancellationToken));
     }
 
     /// <summary>

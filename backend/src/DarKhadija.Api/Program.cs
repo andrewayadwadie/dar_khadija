@@ -71,7 +71,7 @@ if (args is ["admin", .. var command])
     return await AdminCommands.RunAsync(app.Services, command, AdminConsole.Create());
 }
 
-app.Services.CheckSignInSettings();
+app.Services.CheckSettings();
 
 app.UseForwardedHeaders();
 app.UseCorrelationId();

@@ -18,7 +18,13 @@ public sealed record Register(
     Gender Gender,
     Language Locale,
     bool AgreedToTerms,
-    string? Email = null) : ICommand<CustomerSignInResult>, IWithoutTransaction;
+    string? Email = null) : ICommand<CustomerSignInResult>, IWithoutTransaction, IPublicChange
+{
+    /// <summary>Set by the handler: her reviews move along, and one of them may replace another.</summary>
+    internal IReadOnlyCollection<string> ChangedTags { get; set; } = [];
+
+    IReadOnlyCollection<string> IPublicChange.ChangedTags => ChangedTags;
+}
 
 /// <summary>What she says about herself is checked by <see cref="CustomerDetails"/>.</summary>
 internal sealed class RegisterValidator : AbstractValidator<Register>
@@ -84,10 +90,11 @@ internal sealed class RegisterHandler(
             db.Customers.Add(customer);
             await db.SaveChangesAsync(token); // Her lists and her session need her id.
 
-            var listsFull = await merge.ApplyAsync(guest, customer.Id, token);
+            var merged = await merge.ApplyAsync(guest, customer.Id, token);
+            command.ChangedTags = merged.ChangedTags;
             var session = sessions.Start(customer);
             await db.SaveChangesAsync(token);
-            return new CustomerSignInResult(session, null, listsFull);
+            return new CustomerSignInResult(session, null, merged.IsFull);
         }, cancellationToken);
         if (result.IsSuccess)
         {

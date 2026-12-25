@@ -1,5 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
-import { devices, expect, type Locator, type Page, test } from "@playwright/test";
+import {
+  type APIRequestContext,
+  devices,
+  expect,
+  type Locator,
+  type Page,
+  test,
+} from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { addProductPicture, api, makeCategory, makeProduct, read } from "./support/catalog";
 import { putCode } from "./support/coupons";
@@ -2009,6 +2016,258 @@ test.describe("the checkout and her orders", () => {
             await noSidewaysScroll(page);
             expect(await violations(page)).toEqual([]);
           }
+        }
+      });
+    });
+});
+
+const reviewText = {
+  ar: {
+    block: "تقييم المنتج",
+    open: "قيّمي المنتج",
+    firstStar: "نجمة واحدة",
+    noStars: "اختاري عدد النجوم أولاً.",
+    comment: "تعليقكِ (اختياري)",
+    link: /لا يمكن نشر روابط/,
+    send: "إرسال التقييم",
+    thanks: "شكراً لتقييمكِ",
+    erase: "حذف التقييم",
+    eraseNow: "احذفي التقييم",
+    erased: "تم حذف تقييمكِ",
+    all: "آراء عملائنا",
+    next: "التقييم التالي",
+    second: /^(التقييم ٢ من|التقييمات من ٢ إلى)/,
+    more: "اعرضي آراء أكثر",
+    showAll: "عرض كل الآراء",
+    mine: "تقييماتي",
+    eraseMine: /^حذف تقييم /,
+    noneYet: "لا توجد تقييمات بعد",
+  },
+  en: {
+    block: "Ratings",
+    open: "Rate this product",
+    firstStar: "1 star",
+    noStars: "Choose a number of stars first.",
+    comment: "Your comment (optional)",
+    link: /Links and email addresses can’t be published/,
+    send: "Send rating",
+    thanks: "Thanks for your rating",
+    erase: "Delete review",
+    eraseNow: "Delete review",
+    erased: "Your review was deleted",
+    all: "What our customers say",
+    next: "Next review",
+    second: /^(Review 2 of|Reviews 2–)/,
+    more: "Load more reviews",
+    showAll: "Show all reviews",
+    mine: "My reviews",
+    eraseMine: /^Delete your review of /,
+    noneYet: "No reviews yet",
+  },
+} as const;
+
+/** The different products that the page links to: `walkToFooter` meets each of them. */
+const linkedProducts = (page: Page) =>
+  page
+    .locator(pathToProduct)
+    .evaluateAll((links) => new Set(links.map((link) => link.getAttribute("href"))).size);
+
+/** The rating block (013) from the open form to the review that she deletes again, so the next width starts as this one did. */
+async function checkRating(page: Page, locale: "ar" | "en", path: string) {
+  const text = reviewText[locale];
+  const block = page.getByRole("region", { name: text.block });
+  const button = (name: string) => block.getByRole("button", { name, exact: true });
+  const comment = block.getByRole("textbox", { name: text.comment });
+  const press = async (name: string) => {
+    await button(name).focus();
+    await page.keyboard.press("Enter");
+  };
+  const clean = async () => {
+    await noSidewaysScroll(page);
+    expect(await violations(page, "main")).toEqual([]);
+  };
+  await page.goto(path);
+  await press(text.open);
+  const star = block.getByRole("radio", { name: text.firstStar });
+  await expect(star).toBeFocused();
+  await checkWholePage(page, await linkedProducts(page), true);
+
+  await press(text.send);
+  await expect(star).toBeFocused();
+  await expect(block.getByText(text.noStars)).toBeVisible();
+  await clean();
+
+  await page.keyboard.press("Space");
+  await expect(star).toBeChecked();
+  await comment.focus();
+  await page.keyboard.type("example.com");
+  await press(text.send);
+  await expect(comment).toBeFocused();
+  await expect(comment).toHaveAccessibleDescription(text.link);
+  await clean();
+
+  await page.keyboard.press("ControlOrMeta+A");
+  await page.keyboard.type("قماش ناعم");
+  await press(text.send);
+  await expect(block.getByText(text.thanks)).toBeVisible();
+  await expect(block.locator("[data-own-rating]")).toBeFocused();
+  await clean();
+
+  await press(text.erase);
+  const dialog = page.getByRole("dialog", { name: text.erase });
+  await expect(dialog).toBeVisible();
+  expect(await violations(page, "dialog[open]")).toEqual([]);
+  await checkTrap(page, dialog, 4);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(button(text.erase)).toBeFocused();
+  await page.keyboard.press("Enter");
+  await dialog.getByRole("button", { name: text.eraseNow, exact: true }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByText(text.erased)).toBeVisible();
+  await expect(button(text.open)).toBeFocused();
+}
+
+/** Everybody's comments: the list with its next page, a filter that finds nothing, and the section of the home page. */
+async function checkReviews(page: Page, locale: "ar" | "en") {
+  const text = reviewText[locale];
+  const main = page.getByRole("main");
+  const cards = main.getByRole("list", { name: text.all }).getByRole("article");
+  await page.goto(`${storefront}/${locale}/reviews`);
+  await expect(cards).toHaveCount(12);
+  await checkWholePage(page, await linkedProducts(page));
+  await main.getByRole("link", { name: text.more }).focus();
+  await page.keyboard.press("Enter");
+  await expect(cards.nth(12).locator(":focus")).toHaveCount(1);
+  await expect(cards.nth(12).locator(":focus")).not.toHaveCSS("outline-style", "none");
+  await noSidewaysScroll(page);
+  expect(await violations(page, "main")).toEqual([]);
+
+  // Nobody in these tests gives a published comment two stars.
+  await page.goto(`${storefront}/${locale}/reviews?stars=2`);
+  await expect(main.getByRole("link", { name: text.showAll })).toBeVisible();
+  await checkWholePage(page, 0);
+
+  await page.goto(`${storefront}/${locale}`);
+  const row = main.getByRole("list", { name: text.all });
+  const next = main.getByRole("button", { name: text.next });
+  // Until the script has measured the row, there is nothing to move.
+  await expect(next).toHaveAttribute("aria-disabled", "false");
+  await next.focus();
+  await page.keyboard.press("Enter");
+  await expect(main.getByRole("status").filter({ hasText: text.second })).toHaveCount(1);
+  await expect(next).toBeFocused();
+  await expect(row.getByRole("article").nth(1)).toBeInViewport();
+  await noSidewaysScroll(page);
+  expect(await violations(page, "main")).toEqual([]);
+}
+
+/** Her own, each with another state, and the question before deleting one. */
+async function checkMyReviews(page: Page, locale: "ar" | "en") {
+  const text = reviewText[locale];
+  const main = page.getByRole("main");
+  await page.goto(`${storefront}/${locale}/account/reviews`);
+  await expect(main.getByRole("list", { name: text.mine }).getByRole("article")).toHaveCount(4);
+  // Each has two: the page and the form on it.
+  await checkWholePage(page, 8);
+
+  const erase = main.getByRole("button", { name: text.eraseMine }).first();
+  await erase.focus();
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: text.erase });
+  await expect(dialog).toBeVisible();
+  expect(await violations(page, "dialog[open]")).toEqual([]);
+  await checkTrap(page, dialog, 4);
+  await page.keyboard.press("Escape");
+  await expect(dialog).toBeHidden();
+  await expect(erase).toBeFocused();
+}
+
+test.describe("rating and reading reviews", () => {
+  const [rated, published, declined, stars, waiting] = [
+    "عباية مقيّمة",
+    "فستان منشور",
+    "قميص غير منشور",
+    "تنورة بنجوم فقط",
+    "وشاح ينتظر",
+  ] as const;
+  let shop: Awaited<ReturnType<typeof openShop>>;
+
+  const send = async (request: APIRequestContext, piece: Piece, rating: number, said?: string) => {
+    const sent = await request.put(`${storefront}/api/v1/products/${piece.id}/my-review`, {
+      data: { rating, comment: said },
+    });
+    expect(sent.ok(), await sent.text()).toBe(true);
+  };
+
+  test.beforeAll(async ({ browser, playwright }) => {
+    test.setTimeout(120_000);
+    shop = await openShop(browser, {
+      [rated]: 900,
+      [published]: 1200,
+      [declined]: 400,
+      [stars]: 500,
+      [waiting]: 300,
+    });
+    // More than a page, short and long, in both languages.
+    for (let index = 0; index < 13; index++) {
+      const guest = await playwright.request.newContext();
+      const said = ["قماش ناعم", "Lovely fabric, and it fits as the size guide says. ".repeat(12)];
+      await send(guest, shop.piece(rated), index % 2 ? 5 : 4, said[index % 2]);
+      await guest.dispose();
+    }
+    await shop.decide(rated, "Approved");
+  });
+
+  test.afterAll(() => shop.close());
+
+  for (const [locale, colorScheme] of [
+    ["ar", "light"],
+    ["en", "light"],
+    ["ar", "dark"],
+    ["en", "dark"],
+  ] as const)
+    test(`${locale} ${colorScheme}: they work from the keyboard at every width`, async ({
+      page,
+    }) => {
+      test.setTimeout(240_000);
+      const text = reviewText[locale];
+      await page.emulateMedia({ colorScheme });
+      await registerCustomer(page.context(), newPhone(), "مريم أحمد");
+      await send(page.request, shop.piece(published), 5, "خياطة متقنة");
+      await send(page.request, shop.piece(declined), 1, "لا يعجبني");
+      await send(page.request, shop.piece(stars), 3);
+      await send(page.request, shop.piece(waiting), 4, "لون هادئ");
+      await shop.decide(published, "Approved");
+      await shop.decide(declined, "Declined");
+      const path = `${storefront}${shop.piece(rated).path.replace("/ar/", `/${locale}/`)}`;
+      await inStore(page, `${storefront}/${locale}`, async () => {
+        await expect(page.getByRole("list", { name: text.all })).toBeAttached({ timeout: 2000 });
+      });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+
+      for (const width of widths)
+        await test.step(`at ${width}px`, async () => {
+          await page.setViewportSize({ width, height: 844 });
+          await test.step("the rating block", () => checkRating(page, locale, path));
+          await test.step("everybody's reviews", () => checkReviews(page, locale));
+          await test.step("her own", () => checkMyReviews(page, locale));
+        });
+
+      await test.step("without any of her own", async () => {
+        for (const name of [published, declined, stars, waiting])
+          expect(
+            (
+              await page.request.delete(
+                `${storefront}/api/v1/products/${shop.piece(name).id}/my-review`,
+              )
+            ).ok(),
+          ).toBe(true);
+        for (const width of [320, 1280]) {
+          await page.setViewportSize({ width, height: 844 });
+          await page.goto(`${storefront}/${locale}/account/reviews`);
+          await expect(page.getByRole("heading", { name: text.noneYet })).toBeVisible();
+          await checkWholePage(page, 0);
         }
       });
     });

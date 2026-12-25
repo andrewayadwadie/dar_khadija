@@ -9,7 +9,14 @@ using Microsoft.EntityFrameworkCore;
 namespace DarKhadija.Application.Customers.Auth;
 
 /// <summary>Signs a customer in with the code she received. A phone without an account may register instead.</summary>
-public sealed record VerifyCode(string ChallengeId, string Code) : ICommand<CustomerSignInResult>, IWithoutTransaction, ICodeAnswer;
+public sealed record VerifyCode(string ChallengeId, string Code)
+    : ICommand<CustomerSignInResult>, IWithoutTransaction, ICodeAnswer, IPublicChange
+{
+    /// <summary>Set by the handler: her reviews move along, and one of them may replace another.</summary>
+    internal IReadOnlyCollection<string> ChangedTags { get; set; } = [];
+
+    IReadOnlyCollection<string> IPublicChange.ChangedTags => ChangedTags;
+}
 
 /// <param name="Session">Null when the phone has no account yet.</param>
 /// <param name="RegistrationToken">Then this lets her register with the phone she has just proven.</param>
@@ -61,10 +68,11 @@ internal sealed class VerifyCodeHandler(
             }
 
             customer.SignedIn(clock.UtcNow);
-            var listsFull = await merge.ApplyAsync(guest, customer.Id, token);
+            var merged = await merge.ApplyAsync(guest, customer.Id, token);
+            command.ChangedTags = merged.ChangedTags;
             var session = sessions.Start(customer);
             await db.SaveChangesAsync(token);
-            return new CustomerSignInResult(session, null, listsFull);
+            return new CustomerSignInResult(session, null, merged.IsFull);
         }, cancellationToken);
         if (result.IsSuccess)
         {

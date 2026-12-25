@@ -31,8 +31,8 @@ internal sealed class ReviewConfiguration : IEntityTypeConfiguration<Review>
         builder.HasIndex(review => new { review.ProductId, review.CustomerId }).IsUnique().HasFilter("CustomerId IS NOT NULL");
         builder.HasIndex(review => new { review.ProductId, review.GuestKey }).IsUnique().HasFilter("GuestKey IS NOT NULL");
 
-        // The stars of one product are counted from here alone. Reading other products' rows would wait for whoever is
-        // rating them at that moment.
+        // The stars of one product are counted from here alone. In a database without snapshot reads (EF Core turns them
+        // on in those it creates), reading other products' rows would also wait for whoever is rating them at that moment.
         builder.HasIndex(review => review.ProductId).IncludeProperties(review => new { review.Rating, review.Status });
 
         // The inbox and what the shop shows, newest first.

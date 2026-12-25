@@ -74,6 +74,12 @@ const ar = {
   gender: "النوع",
   genders: ["أنثى", "ذكر"],
   genderError: "اختاري النوع",
+  stars: {
+    label: "تقييمكِ",
+    names: ["نجمة واحدة", "نجمتان", "٣ نجوم", "٤ نجوم", "٥ نجوم"],
+    error: "اختاري عدد النجوم أولاً.",
+    row: (stars: string, count: string) => `${stars} من ٥: ${count}`,
+  },
   choices: {
     label: "عنوان التوصيل",
     badge: "العنوان الأساسي",
@@ -271,6 +277,12 @@ const en: Sample = {
   gender: "Gender",
   genders: ["Female", "Male"],
   genderError: "Choose one",
+  stars: {
+    label: "Your rating",
+    names: ["1 star", "2 stars", "3 stars", "4 stars", "5 stars"],
+    error: "Choose a number of stars first.",
+    row: (stars: string, count: string) => `${stars} out of 5: ${count}`,
+  },
   choices: {
     label: "Delivery address",
     badge: "Default address",

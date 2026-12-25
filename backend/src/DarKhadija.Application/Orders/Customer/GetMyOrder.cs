@@ -1,5 +1,6 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
+using DarKhadija.Application.Catalog;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
@@ -20,13 +21,15 @@ public sealed record GetMyOrder(string Number, Language Language) : IQuery<MyOrd
 /// <param name="Discount">What the coupon took off the lines; 0 without one and for free shipping.</param>
 /// <param name="CouponCode">Null when the order has no coupon.</param>
 /// <param name="FreeShippingByCoupon">Her coupon paid for the delivery.</param>
+/// <param name="ToRate">What she may rate: empty until the order was delivered (013, FR-013).</param>
 public sealed record MyOrderView(
     string OrderNumber, OrderStatus Status, DateTime PlacedAt, IReadOnlyList<MyOrderItem> Items, MyOrderDelivery Delivery,
     int ItemsCount, decimal Subtotal, decimal ShippingFee, decimal Total, decimal AmountToCollect, string? Note,
-    IReadOnlyList<MyOrderStep> Timeline, bool CanCancel, decimal Discount, string? CouponCode, bool FreeShippingByCoupon)
+    IReadOnlyList<MyOrderStep> Timeline, bool CanCancel, decimal Discount, string? CouponCode, bool FreeShippingByCoupon,
+    IReadOnlyList<ProductToRate> ToRate)
 {
     /// <summary>She is never told who changed it, a note of the staff, or their reason for cancelling.</summary>
-    internal static MyOrderView Of(Order order, Language language)
+    internal static MyOrderView Of(Order order, Language language, IReadOnlyList<ProductToRate> toRate)
     {
         var english = language == Language.En;
         return new MyOrderView(
@@ -47,7 +50,7 @@ public sealed record MyOrderView(
                     .Select(entry => new MyOrderStep(entry.ToStatus, entry.CreatedAt)),
             ],
             OrderTransitions.IsAllowed(order.Status, OrderStatus.Cancelled, OrderActorType.Customer),
-            order.Discount, order.CouponCode, order.CouponType is CouponType.FreeShipping);
+            order.Discount, order.CouponCode, order.CouponType is CouponType.FreeShipping, toRate);
     }
 }
 
@@ -66,6 +69,12 @@ public sealed record MyOrderDelivery(
 
 public sealed record MyOrderStep(OrderStatus Status, DateTime At);
 
+/// <summary>A product with a line that she kept, once however many sizes she has of it, and only while shoppers see it.</summary>
+/// <param name="Name">As she ordered it, like its line above.</param>
+/// <param name="ImageUrl">The picture of its first line.</param>
+/// <param name="Rating">Her stars. Null before she rated it.</param>
+public sealed record ProductToRate(int ProductId, string Slug, string Name, string? ImageUrl, int? Rating);
+
 internal sealed class GetMyOrderHandler(IAppDbContext db, ICurrentCustomer caller) : IQueryHandler<GetMyOrder, MyOrderView>
 {
     public async Task<Result<MyOrderView>> HandleAsync(GetMyOrder query, CancellationToken cancellationToken)
@@ -77,6 +86,34 @@ internal sealed class GetMyOrderHandler(IAppDbContext db, ICurrentCustomer calle
 
         var order = await db.Orders.AsNoTracking().Include(found => found.Items).Include(found => found.History)
             .SingleOrDefaultAsync(found => found.CustomerId == id && found.Number == query.Number, cancellationToken);
-        return order is null ? OrderErrors.NotFound : MyOrderView.Of(order, query.Language);
+        return order is null
+            ? OrderErrors.NotFound
+            : MyOrderView.Of(order, query.Language, await ToRateAsync(order, query.Language, cancellationToken));
+    }
+
+    private async Task<IReadOnlyList<ProductToRate>> ToRateAsync(Order order, Language language, CancellationToken cancellationToken)
+    {
+        if (order.Status != OrderStatus.Delivered)
+        {
+            return [];
+        }
+
+        var kept = order.Items.Where(item => item.ReturnedAt is null).OrderBy(item => item.Id).DistinctBy(item => item.ProductId).ToList();
+        var ids = kept.ConvertAll(item => item.ProductId);
+        var shown = await db.Products.AsNoTracking().VisibleToShoppers(db.Categories).Where(product => ids.Contains(product.Id))
+            .Select(product => new
+            {
+                product.Id,
+                product.Slug,
+                Rating = db.Reviews.Where(review => review.ProductId == product.Id && review.CustomerId == order.CustomerId)
+                    .Select(review => (int?)review.Rating).SingleOrDefault(),
+            })
+            .ToDictionaryAsync(product => product.Id, cancellationToken);
+        return
+        [
+            .. kept.Where(item => shown.ContainsKey(item.ProductId)).Select(item => new ProductToRate(
+                item.ProductId, shown[item.ProductId].Slug.Value, item.ProductName.In(language), item.ImageUrl,
+                shown[item.ProductId].Rating)),
+        ];
     }
 }

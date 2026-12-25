@@ -4,15 +4,17 @@ using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Reviews;
 using DarKhadija.Domain.Shopping;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using static DarKhadija.Api.IntegrationTests.Fixtures.CatalogSetup;
 
 namespace DarKhadija.Api.IntegrationTests.Customers;
 
 /// <summary>
 /// T036 (010, US3, FR-009): deleting her account takes effect at once and is final. T034 (011, FR-014): not while an
-/// order is open, and her orders keep only what was sold.
+/// order is open, and her orders keep only what was sold. T027 (013, FR-011): of her reviews only the stars and dates stay.
 /// </summary>
 public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
 {
@@ -49,6 +51,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         var other = await SignedInAsync();
         (await shopper.AddAsync(variant, 2)).Ok();
         (await shopper.SaveFavoriteAsync(product)).Ok();
+        (await shopper.RateAsync(product, 4)).Ok();
         (await SaveAddressAsync(shopper, CustomerSignIn.Mobile)).Ok();
         Assert.Contains("[dbo].[CustomerAddresses].[ExtraPhoneE164]", await ColumnsWithAsync(HerDigits));
 
@@ -66,7 +69,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         var gone = await _api.WithDbAsync(db => db.Customers.AsNoTracking().SingleAsync(customer => customer.DeletedAt != null, Token));
         Assert.Equal((_api.Clock.UtcNow, null, null, null), (gone.DeletedAt, gone.DateOfBirth, gone.Gender, gone.Email));
         Assert.Equal((null, null), (gone.FullName, gone.SearchName));
-        Assert.Equal((0, 0, 0, 0), await RowsOfAsync(gone.Id));
+        Assert.Equal((0, 0, 0, 0, 0), await RowsOfAsync(gone.Id));
 
         // Nobody else lost anything.
         (await neighbour.ProfileAsync()).Ok();
@@ -92,7 +95,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         await scope.ServiceProvider.GetRequiredService<IFavoritesStore>().SaveAsync(her, [product], _api.Clock.UtcNow, Token);
 
         Assert.NotEqual(CartSaveOutcome.Saved, saved.Outcome);
-        Assert.Equal((0, 0, 0, 0), await RowsOfAsync(id));
+        Assert.Equal((0, 0, 0, 0, 0), await RowsOfAsync(id));
     }
 
     [Fact]
@@ -206,6 +209,67 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         Assert.Equal((null, CustomerSignIn.Name, OrderSetup.Street), (other.ErasedAt, other.RecipientName, other.Street));
     }
 
+    [Fact]
+    public async Task Her_reviews_keep_the_stars_and_nothing_about_her()
+    {
+        List<int> products = [];
+        foreach (var name in new[] { "Dress", "Scarf", "Coat", "Skirt", "Blouse" })
+        {
+            products.Add(Id(await _catalog.PublishedAsync(_catalog.Body(name))));
+        }
+
+        // One was sent before she had an account, so it still has a guest's number.
+        var shopper = new Shopper(_api);
+        (await shopper.RateAsync(products[0], 3)).Ok();
+        var token = (await shopper.ProveAsync(_messages)).Text("registrationToken");
+        (await shopper.RegisterAsync(token, fullName: "Zeinab Shaker")).Ok();
+        foreach (var (product, stars) in products.Skip(1).Zip([5, 4, 1, 5]))
+        {
+            (await shopper.RateAsync(product, stars, "Zeinab wears it")).Ok();
+        }
+
+        var sent = await _api.ReviewsAsync(); // The second one waits for an admin.
+        await _api.DecideAsync(sent[2], ReviewStatus.Approved);
+        await _api.DecideAsync(sent[3], ReviewStatus.Declined);
+        await _api.DecideAsync(sent[4], ReviewStatus.Approved);
+        await _api.FeatureAsync(sent[4]);
+        await _api.NoteAsync(sent[4], "Zeinab said yes");
+        Assert.Equal(
+            ["Comment", "DisplayName", "InternalNote"],
+            (await ColumnsWithAsync("Zeinab")).Where(column => column.Contains("[Reviews]", StringComparison.Ordinal))
+                .Select(column => column.Split('[', ']')[^2]).Order());
+        var figures = await FiguresAsync();
+        var challenge = await SendAsync(shopper);
+
+        _shop.Storefront.Clear();
+        (await ConfirmAsync(shopper, challenge)).Ok();
+
+        Assert.Equal(["home", "reviews"], _shop.Storefront.Tags.Order()); // Two comments that shoppers read are gone.
+        Assert.Empty(await ColumnsWithAsync("Zeinab"));
+        var left = await _api.ReviewsAsync();
+        Assert.Equal(
+            sent.Select(review => (review.Id, review.ProductId, review.Rating, review.SentAt)),
+            left.Select(review => (review.Id, review.ProductId, review.Rating, review.SentAt)));
+        Assert.Equal(
+            [ReviewStatus.Approved, ReviewStatus.Approved, ReviewStatus.Approved, ReviewStatus.Declined, ReviewStatus.Approved],
+            left.Select(review => review.Status));
+        Assert.All(left, review => Assert.Equal((null, null, null, null, null, null, null), (
+            review.CustomerId, review.GuestKey, review.GuestNumber, review.DisplayName, review.Comment, review.InternalNote,
+            review.FeaturedAt)));
+        Assert.Equal(figures, await FiguresAsync());
+        await _api.AssertRatingsEqualReviewsAsync();
+
+        // The phone registers again, and what is left belongs to nobody.
+        await shopper.SignInAsync(_api, _messages);
+        Assert.Equal("Mona R.", (await shopper.MyReviewAsync(products[1])).Ok().Text("name"));
+        Assert.Equal(System.Text.Json.JsonValueKind.Null, (await shopper.MyReviewAsync(products[1])).Json.GetProperty("review").ValueKind);
+        (await shopper.RateAsync(products[1], 1)).Ok();
+        Assert.Equal((2, 3m), ((await _api.RatingAsync(products[1])).Count, (await _api.RatingAsync(products[1])).Average));
+    }
+
+    private Task<List<(int, int, decimal)>> FiguresAsync() => _api.WithDbAsync(async db => (await db.ProductRatings.AsNoTracking()
+        .OrderBy(row => row.ProductId).ToListAsync(Token)).ConvertAll(row => (row.ProductId, row.Count, row.Average)));
+
     private async Task<Shopper> SignedInAsync(string phone = CustomerSignIn.Mobile)
     {
         var shopper = new Shopper(_api);
@@ -226,11 +290,12 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
     private Task<Answer> SaveAddressAsync(Shopper shopper, string extraPhone) => shopper.SendAsync(
         HttpMethod.Post, "/me/addresses", new { governorateId = _shop.Cairo, city = "Nasr City", street = "Tayaran", building = "12", extraPhone });
 
-    private Task<(int Sessions, int Bags, int Favourites, int Addresses)> RowsOfAsync(int customerId) => _api.WithDbAsync(async db => (
+    private Task<(int Sessions, int Bags, int Favourites, int Addresses, int Reviews)> RowsOfAsync(int customerId) => _api.WithDbAsync(async db => (
         await db.CustomerRefreshTokens.CountAsync(row => row.CustomerId == customerId, Token),
         await db.Set<Cart>().CountAsync(row => row.CustomerId == customerId, Token),
         await db.Set<Favorite>().CountAsync(row => row.CustomerId == customerId, Token),
-        await db.CustomerAddresses.CountAsync(row => row.CustomerId == customerId, Token)));
+        await db.CustomerAddresses.CountAsync(row => row.CustomerId == customerId, Token),
+        await db.Reviews.CountAsync(row => row.CustomerId == customerId, Token)));
 
     /// <summary>Every text column of the whole database that holds this somewhere.</summary>
     /// <param name="text">Only words and digits of these tests, never user input.</param>

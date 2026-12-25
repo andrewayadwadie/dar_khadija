@@ -1,6 +1,9 @@
+import { NextIntlClientProvider } from "next-intl";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it } from "vitest";
+import ar from "../../../../packages/i18n/src/messages/ar.json";
 import type { HomeSectionContent } from "@/lib/api";
+import { reviewOf } from "../reviews/testing";
 import { HomeSection } from "./HomeSection";
 import { HomeSections } from "./HomeSections";
 
@@ -60,17 +63,41 @@ it("skips unknown sections, preserves dashboard order and localizes internal lin
   expect(sections[1]?.querySelector("a")).toHaveAttribute("href", "/ar/new");
 });
 
-it("omits the promo when it has no title and leaves reviews to the gallery", () => {
+it("omits the promo when it has no title and the reviews when there are none", () => {
   const root = html(
     <HomeSections
       locale="ar"
       sections={[
         { ...hero, type: "PromoBand", title: " " },
         { ...hero, type: "CustomerReviews" },
+        { ...hero, type: "CustomerReviews", reviews: [] },
       ]}
     />,
   );
   expect(root.querySelector("section")).toBeNull();
+});
+
+it("shows what customers say, with a title that leads to all of it", () => {
+  const root = html(
+    <NextIntlClientProvider locale="ar" messages={ar} timeZone="Africa/Cairo">
+      <HomeSections
+        locale="ar"
+        sections={[
+          hero,
+          {
+            ...hero,
+            type: "CustomerReviews",
+            title: "آراء عملائنا",
+            reviews: [reviewOf(1), reviewOf(2, { isVerified: true })],
+          },
+        ]}
+      />
+    </NextIntlClientProvider>,
+  );
+  const section = root.querySelectorAll("section")[1];
+  expect(section?.querySelector("h2 a")).toHaveAttribute("href", "/ar/reviews");
+  expect(section?.querySelector("h2")).toHaveTextContent("آراء عملائنا");
+  expect(section?.querySelectorAll("article")).toHaveLength(2);
 });
 
 it("renders a first hero and its picture without waiting on motion", () => {

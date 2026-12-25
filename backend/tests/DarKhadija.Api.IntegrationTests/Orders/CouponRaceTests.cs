@@ -2,7 +2,6 @@ using System.Net;
 using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Promotions;
-using DarKhadija.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 
 namespace DarKhadija.Api.IntegrationTests.Orders;
@@ -66,7 +65,7 @@ public sealed class CouponRaceTests(Backing backing) : IAsyncLifetime
         {
             await db.Database.ExecuteSqlAsync($"SELECT Id FROM Coupons WITH (UPDLOCK, ROWLOCK) WHERE Id = {coupon}", Token);
             all = AtOnceAsync(buyers);
-            await Eventually.TrueAsync(async () => await WaitingAsync(db) == buyers.Count, TimeSpan.FromSeconds(30));
+            await Eventually.TrueAsync(async () => await RowWaits.CountAsync(db) == buyers.Count, TimeSpan.FromSeconds(30));
             return true;
         });
         var answers = await all!;
@@ -126,7 +125,7 @@ public sealed class CouponRaceTests(Backing backing) : IAsyncLifetime
         {
             await db.Database.ExecuteSqlRawAsync(change, Token);
             late = Task.Run(() => buyer.PlaceAsync(seen, key), Token);
-            await Eventually.TrueAsync(async () => await WaitingAsync(db) == 1, TimeSpan.FromSeconds(30));
+            await Eventually.TrueAsync(async () => await RowWaits.CountAsync(db) == 1, TimeSpan.FromSeconds(30));
             return true;
         });
 
@@ -176,8 +175,4 @@ public sealed class CouponRaceTests(Backing backing) : IAsyncLifetime
 
         return await Task.WhenAll(calls.Select(call => Task.Run(call)));
     }
-
-    /// <summary>How many requests to this database wait for a row that another one holds.</summary>
-    private static Task<int> WaitingAsync(AppDbContext db) => db.Database.SqlQuery<int>(
-        $"SELECT COUNT(*) AS Value FROM sys.dm_exec_requests WHERE blocking_session_id <> 0 AND database_id = DB_ID()").SingleAsync(Token);
 }

@@ -23,6 +23,7 @@ import { AccountCard } from "./AccountCard";
 import { AddressLines } from "./AddressLines";
 import { CancelOrder } from "./CancelOrder";
 import { OrderStatusBadge } from "./OrderStatusBadge";
+import { RateOrderCard } from "./RateOrderCard";
 import { useOrderLines } from "./useOrderLines";
 
 const way: OrderStatus[] = ["Pending", "Confirmed", "Preparing", "Shipped", "Delivered"];
@@ -69,7 +70,7 @@ export function OrderDetail({
     );
   }
 
-  const { status, canCancel, delivery, items, note, placedAt } = order.data;
+  const { status, canCancel, delivery, items, note, placedAt, toRate } = order.data;
   return (
     <div className="grid grid-cols-1 gap-6">
       {/* What she pressed to cancel is gone afterwards, so the title takes the focus. */}
@@ -132,6 +133,7 @@ export function OrderDetail({
           ))}
         </ul>
       </AccountCard>
+      {toRate.length > 0 && <RateOrderCard locale={locale} products={toRate} />}
       <AccountCard title={t("order.delivery")}>
         <div className="grid gap-1 text-body break-words text-ink">
           {delivery.recipientName && (

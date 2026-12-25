@@ -15,6 +15,7 @@ import { ProductInfo } from "./_components/ProductInfo";
 import { ProductJsonLd } from "./_components/ProductJsonLd";
 import { ProductMessages } from "./_components/ProductMessages";
 import { ProductTags } from "./_components/ProductTags";
+import { RateProduct } from "./_components/RateProduct";
 import { RecentlyViewed } from "./_components/RecentlyViewed";
 import { ShareButton } from "./_components/ShareButton";
 import { SimilarProducts } from "./_components/SimilarProducts";
@@ -129,6 +130,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
               </div>
             </div>
           </LiveProductSelectionProvider>
+          <RateProduct locale={locale} productId={product.id} rating={product.rating} />
           {/* Under the columns (US6). The cards' browser parts use the same messages. */}
           <SimilarProducts locale={locale} productId={product.id} slug={product.slug} />
           <RecentlyViewed key={product.id} productId={product.id} locale={locale} />

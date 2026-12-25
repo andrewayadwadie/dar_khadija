@@ -14,6 +14,7 @@ import {
   type ProductPage,
   type ProductQuery,
 } from "./listing";
+import { type PublicReviews, REVIEWS_PAGE_SIZE, reviewsQuery, type Stars } from "./reviews";
 import type { PageKey, Tag } from "./tags";
 
 export type PublicSettings = components["schemas"]["PublicSettings"];
@@ -327,6 +328,40 @@ export const getSimilarProducts = cache(
         return [];
       }
       return lastGoodSimilar.get(name) ?? [];
+    }
+  },
+);
+
+const lastGoodReviews = new Map<string, PublicReviews>();
+
+/**
+ * One page of "What our customers say" (013). Throws when the API cannot say and there is no copy: the page
+ * then says so itself.
+ */
+export const getReviews = cache(
+  async (locale: Locale, stars: Stars | undefined, page: number): Promise<PublicReviews> => {
+    const query = reviewsQuery(locale, stars, page);
+    const name = JSON.stringify(query);
+    try {
+      const { data } = await api("reviews", "catalog").GET("/api/v1/reviews", {
+        params: { query },
+      });
+      if (!Array.isArray(data?.items)) throw new Error("The API sent no reviews.");
+      // As for products: a page past the end is empty, and anyone can make up its number.
+      if (data.page === 1 || data.items.length > 0) lastGoodReviews.set(name, data);
+      return data;
+    } catch (error) {
+      const known = lastGoodReviews.get(name);
+      if (known !== undefined) return known;
+      if (process.env.NEXT_PHASE === "phase-production-build")
+        return {
+          items: [],
+          page: 1,
+          pageSize: REVIEWS_PAGE_SIZE,
+          total: 0,
+          rating: { average: 0, count: 0 },
+        };
+      throw error;
     }
   },
 );

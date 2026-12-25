@@ -4,6 +4,7 @@ using DarKhadija.Domain.Admins;
 using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
+using DarKhadija.Domain.Reviews;
 using DarKhadija.Domain.Shopping;
 using DarKhadija.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -339,6 +340,21 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 var (id, _) = await CouponAsync(isBatch: true);
                 return () => _owner.PostAsync($"/coupons/{id}/codes/export");
             }),
+            ["POST /reviews/status"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await ReviewAsync();
+                return () => _owner.PostAsync("/reviews/status", new { reviews = new[] { new { id, version } }, status = "Approved" });
+            }),
+            ["PUT /reviews/{id:int}/featured"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await ReviewAsync(ReviewStatus.Approved);
+                return () => _owner.PutAsync($"/reviews/{id}/featured", new { isFeatured = true, version });
+            }),
+            ["PUT /reviews/{id:int}/note"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await ReviewAsync();
+                return () => _owner.PutAsync($"/reviews/{id}/note", new { note = StaffNote, version });
+            }),
             ["POST /search-synonyms"] = (AuditActions.Created, () => Task.FromResult(
                 () => _owner.PostAsync("/search-synonyms", GroupOf("عباية", "abaya")))),
             ["PUT /search-synonyms/{id:int}"] = (AuditActions.Created, async () =>
@@ -418,6 +434,7 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
         [
             AdminApi.Password, Temporary, "passwordHash", "twoFactorSecret", "recoveryCode", .. _ownerApp.RecoveryCodes,
             StaffNote, "Ordering Customer", "Ordered Street", "Corrected", "20105555", "1155555555", // Of an order (011).
+            "Reviewed in private", // Of a review (013).
         ];
         Assert.All((await _api.AuditAsync()).Where(entry => entry.ChangesJson is not null), entry => Assert.All(secrets,
             secret => Assert.DoesNotContain(secret, entry.ChangesJson, StringComparison.OrdinalIgnoreCase)));
@@ -438,6 +455,25 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             ? body with { Code = null, CodePrefix = "RMD", CodesCount = 2 }
             : body with { Code = $"CODE-{++_people}" })).Created();
         return (CatalogSetup.Id(created.Json), created.Text("version")!);
+    }
+
+    /// <summary>A guest's review with a comment.</summary>
+    private async Task<(int Id, string Version)> ReviewAsync(ReviewStatus status = ReviewStatus.Pending)
+    {
+        var (_, product) = await ProductAsync();
+        return await _api.SaveAsync(async db =>
+        {
+            var author = ReviewAuthor.Guest(GuestKey.Of(ShopperId.NewGuest()), ++_people);
+            var review = Review.Send(CatalogSetup.Id(product), author, 5, ReviewComment.Create("Reviewed in private").Value, _api.Clock.UtcNow);
+            if (status is not ReviewStatus.Pending)
+            {
+                Assert.True(review.Decide(status, await db.AdminUsers.Select(found => found.Id).FirstAsync(), _api.Clock.UtcNow).IsSuccess);
+            }
+
+            db.Reviews.Add(review);
+            await db.SaveChangesAsync();
+            return (review.Id, Convert.ToHexString(review.RowVersion));
+        });
     }
 
     /// <summary>An order as a customer placed it, then taken through these steps.</summary>

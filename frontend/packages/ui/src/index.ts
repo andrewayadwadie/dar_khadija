@@ -53,6 +53,7 @@ export type {
 } from "./components/ProductLightbox";
 export { QuantityStepper, type QuantityStepperProps } from "./components/QuantityStepper";
 export { Rating, type RatingProps } from "./components/Rating";
+export { RatingBars, type RatingBarsProps } from "./components/RatingBars";
 export { type PickerItem, SearchPicker, type SearchPickerProps } from "./components/SearchPicker";
 export { SegmentedControl, type SegmentedControlProps } from "./components/SegmentedControl";
 export { Select, type SelectProps } from "./components/Select";
@@ -66,6 +67,7 @@ export {
   socialPlatforms,
   useSocialName,
 } from "./components/SocialIcon";
+export { StarInput, type StarInputProps } from "./components/StarInput";
 export { SuccessMark } from "./components/SuccessMark";
 export { Timeline, type TimelineProps, type TimelineStep } from "./components/Timeline";
 export { Switch, type SwitchProps } from "./components/Switch";

@@ -113,7 +113,9 @@ it("lists the eight sections with what each shows, and which are hidden", () => 
   expect(names()).toEqual(Object.values(h.types));
   expect(within(row(h.types.NewIn)).getByText("أحدث المنتجات المضافة • ٨ منتجات")).toBeVisible();
   expect(
-    within(row(h.types.CustomerReviews)).getByText("التعليقات المعتمدة فقط • ٦ تعليقات"),
+    within(row(h.types.CustomerReviews)).getByText(
+      "المميّزة أولاً، ثم أحدث التعليقات المعتمدة بأربع أو خمس نجوم • ٦ تعليقات",
+    ),
   ).toBeVisible();
   expect(within(row(h.types.Newsletter)).getByText(h.hidden)).toBeVisible();
   expect(screen.getByRole("button", { name: `إظهار ${h.types.Newsletter}` })).toBeVisible();

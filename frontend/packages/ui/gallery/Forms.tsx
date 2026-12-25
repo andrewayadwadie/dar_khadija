@@ -21,6 +21,7 @@ import {
   SegmentedControl,
   Select,
   SizePicker,
+  StarInput,
   Switch,
   Tabs,
   TextField,
@@ -57,6 +58,10 @@ export function Forms() {
       <Example name="SegmentedControl" className={fields}>
         <SampleGender label={text.gender} options={text.genders} value="0" />
         <SampleGender label={text.gender} options={text.genders} error={text.genderError} />
+      </Example>
+      <Example name="StarInput" className={fields}>
+        <SampleStars value={4} />
+        <SampleStars error={text.stars.error} />
       </Example>
       <Example name="ChoiceCard">
         <SampleChoice {...text.choices} />
@@ -161,6 +166,12 @@ function SampleGender({
       onChange={setGender}
     />
   );
+}
+
+function SampleStars({ value = 0, error }: { value?: number; error?: string }) {
+  const { label, names } = useSample().stars;
+  const [stars, setStars] = useState(value);
+  return <StarInput label={label} names={names} value={stars} onChange={setStars} error={error} />;
 }
 
 function SampleChoice({

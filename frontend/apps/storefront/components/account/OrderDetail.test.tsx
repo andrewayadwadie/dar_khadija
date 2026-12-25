@@ -58,6 +58,7 @@ const pending = {
   note: "Ring twice",
   timeline: [{ status: "Pending", at: at(10) }],
   canCancel: true,
+  toRate: [] as object[],
 };
 const confirmed = {
   ...pending,
@@ -286,4 +287,27 @@ it("says when there is no such order of hers", async () => {
     "href",
     "/en/account/orders",
   );
+});
+
+it("asks her to rate what she kept, once the order was delivered", async () => {
+  await open({
+    ...delivered,
+    toRate: [
+      { productId: 7, slug: "evening-dress", name: "Evening dress", imageUrl: null, rating: null },
+    ],
+  });
+
+  expect(
+    screen.getAllByRole("heading", { level: 2 }).map((heading) => heading.textContent),
+  ).toEqual(["Order status", "Your pieces", "Rate what you bought", "Delivery"]);
+  expect(screen.getByRole("link", { name: "Rate Evening dress" })).toHaveAttribute(
+    "href",
+    "/en/p/evening-dress#rate",
+  );
+});
+
+it("asks nothing while there is nothing to rate", async () => {
+  await open(delivered);
+
+  expect(screen.queryByRole("heading", { name: "Rate what you bought" })).toBeNull();
 });

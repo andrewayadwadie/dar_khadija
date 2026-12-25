@@ -1,6 +1,6 @@
 namespace DarKhadija.Domain.Reviews;
 
-/// <summary>How many reviews gave each number of stars, without the declined ones.</summary>
+/// <summary>How many reviews gave each number of stars, without the declined ones: of one product, or of the whole shop.</summary>
 public sealed record StarCounts
 {
     public StarCounts(int one, int two, int three, int four, int five)
@@ -23,6 +23,13 @@ public sealed record StarCounts
     public int Four { get; }
 
     public int Five { get; }
+
+    public int Count => One + Two + Three + Four + Five;
+
+    /// <summary>With two places. 0 while there are no ratings.</summary>
+    public decimal Average => Count == 0
+        ? 0
+        : decimal.Round((One + (2m * Two) + (3m * Three) + (4m * Four) + (5m * Five)) / Count, 2, MidpointRounding.AwayFromZero);
 }
 
 /// <summary>
@@ -53,12 +60,17 @@ public sealed class ProductRating
     /// <summary>With two places. 0 while there are no ratings.</summary>
     public decimal Average { get; private set; }
 
-    public void Replace(StarCounts stars)
+    /// <returns>False when every number was right already.</returns>
+    public bool Replace(StarCounts stars)
     {
         ArgumentNullException.ThrowIfNull(stars);
+        if (stars == new StarCounts(Star1, Star2, Star3, Star4, Star5))
+        {
+            return false;
+        }
+
         (Star1, Star2, Star3, Star4, Star5) = (stars.One, stars.Two, stars.Three, stars.Four, stars.Five);
-        Count = Star1 + Star2 + Star3 + Star4 + Star5;
-        var sum = Star1 + (2m * Star2) + (3m * Star3) + (4m * Star4) + (5m * Star5);
-        Average = Count == 0 ? 0 : decimal.Round(sum / Count, 2, MidpointRounding.AwayFromZero);
+        (Count, Average) = (stars.Count, stars.Average);
+        return true;
     }
 }

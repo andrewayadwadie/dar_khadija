@@ -78,7 +78,7 @@ frontend/apps/dashboard/
 | Products − | RatingAverage, RatingCount and the index on RatingAverage |
 | Sequence | `ReviewGuestNumbers`, int, from 1, the first sequence of the database |
 
-Unique, both filtered on not null: Reviews (ProductId, CustomerId), (ProductId, GuestKey). Indexes: Reviews (Status, SentAt desc, Id desc) including ProductId, Rating, FeaturedAt · (CustomerId, SentAt desc) where not null · (GuestKey) where not null. · (ProductId) including Rating, Status: the stars of one product are counted from it alone, because without it the count would read, and wait for, the reviews of products that others are rating at that moment. Foreign keys are `Restrict`; products and customers are never removed from the database.
+Unique, both filtered on not null: Reviews (ProductId, CustomerId), (ProductId, GuestKey). Indexes: Reviews (Status, SentAt desc, Id desc) including ProductId, Rating, FeaturedAt · (CustomerId, SentAt desc) where not null · (GuestKey) where not null. · (ProductId) including Rating, Status: the stars of one product are counted from it alone, because without it the count would read the reviews of other products too, and wait for those that others are rating at that moment in a database without snapshot reads (EF Core turns them on in those it creates). Foreign keys are `Restrict`; products and customers are never removed from the database.
 
 Check constraints: `CK_Reviews_Rating` (1 to 5) · `CK_Reviews_Pending` (Pending needs a comment) · `CK_Reviews_Featured` (FeaturedAt needs Approved and a comment) · `CK_Reviews_Owner` (never both CustomerId and GuestKey; with neither, also no DisplayName, GuestNumber, Comment, InternalNote: that is what a deleted account leaves) · `CK_Reviews_Name` (never both DisplayName and GuestNumber) · `CK_ProductRatings_Count` (Count is the sum of the five; Average is 0 exactly when Count is 0).
 
@@ -125,13 +125,13 @@ A review counts when it is not Declined. `Review` answers this itself (`Counts`)
 **Tags after a commit**
 | What changed | Tags |
 |---|---|
-| the count or average of a product that has, or had, 3 ratings | `ProductTags.Of(id)`: catalog, product, best-sellers |
+| any number of the stars of a product that has, or had, 3 ratings (its bars can change while the rounded average stays) | `ProductTags.Of(id)`: catalog, product, best-sellers |
 | any number of a product's stars | `reviews` (the overall average) |
 | an approved comment appeared, changed or left, or featuring changed | `reviews`, `home` |
 
 Below 3 ratings nobody sees a difference, so the catalogue's cache stays.
 
-**Verified** (`ReviewSelection.IsVerified`): an order of the same customer with status Delivered and a line of this product with no `ReturnedAt`. `DeliveredAt` is not used: a fully returned order keeps it.
+**Verified** (`ReviewSelection.WithVerified`): an order of the same customer with status Delivered and a line of this product with no `ReturnedAt`. `DeliveredAt` is not used: a fully returned order keeps it.
 
 **Sign-in and registration** (010): inside their transaction `GuestMerge.ApplyAsync` calls `ReviewMerge` as its last step, after the bag and the favourites, because the rating rows are locked last; also when both lists are empty. Its answer carries the tags next to `isFull`, and the handlers pass them on. It locks the rating rows of the guest's products by id, then reads her reviews. Where the account has rated the product too, the one with the later `SentAt` stays and the other row is removed before the kept one moves; stars are counted again. `VerifyCode` and `Register` become `IPublicChange` with the tags the handler sets.
 
@@ -157,7 +157,8 @@ Admin, reads need `reviews.read` and writes `reviews.write` (Owner and Manager).
 
 | Method | Path | Body → answer |
 |---|---|---|
-| GET | /admin/reviews?status&stars&productId&withComment&page&pageSize | a page of `{ id, version, product: { id, name, imageUrl?, isVisible, isDeleted }, rating, comment?, name?, isGuest, isVerified, status, isFeatured, internalNote?, sentAt, moderatedBy?, moderatedAt? }`. `withComment` is true unless told otherwise; newest first |
+| GET | /admin/reviews?status&stars&productId&withComment&page&pageSize | a page of `{ id, version, product: { id, nameAr?, nameEn?, cover?, isVisible, isDeleted }, rating, comment?, nameAr?, nameEn?, isGuest, isVerified, status, isFeatured, internalNote?, sentAt, moderatedBy?, moderatedAt? }`. `withComment` is true unless told otherwise; newest first. Names come in both languages and the product with its `cover`, like every other answer of the dashboard |
+| GET | /admin/reviews/{id} | the same for one review: the drawer reads it again after a decision, when it has left the filtered list, and for "Reload review" |
 | GET | /admin/reviews/counts?withComment | `{ pending, approved, declined }`, with the same `withComment` as the list, so the chips fit what it shows. Pending is the same either way |
 | POST | /admin/reviews/status | `{ reviews: [{ id, version }], status }`, 1 to 100 → `{ updated, skipped: [{ id, code }] }` with `REVIEW_CHANGED`, `REVIEW_NOT_FOUND` or `REVIEW_HAS_NO_COMMENT` |
 | PUT | /admin/reviews/{id}/featured | `{ isFeatured, version }` → the review |
@@ -173,9 +174,9 @@ Admin, reads need `reviews.read` and writes `reviews.write` (Owner and Manager).
 - The card, listing, facet and product queries read `product.Rating` instead of the old columns. The meaning of `minRating`, `top_rated` and `rating4plus` does not change.
 
 ## Frontend design
-**Motion**: the rating block and the cards of `/reviews` and My reviews appear with `SectionTransition` and `Stagger`, titles with `RevealWords`, as on the pages of 005 and 006. Cards that Load more adds and the thank-you message fade in. Stars and figures never animate, except the fill of `StarInput` under the pointer.
+**Motion**: the cards of `/reviews` and My reviews appear with `SectionTransition` and `Stagger`, titles with `RevealWords`, as on the pages of 005 and 006. The rating block appears with `Reveal` and `RevealWords` like the other parts of the product page, which does not load `SectionTransition` and has no room in its script budget for it. Cards that Load more adds and the thank-you message fade in. Stars and figures never animate, except the fill of `StarInput` under the pointer.
 
-**Product page**: `RateProduct` is drawn on the server between the two columns and `SimilarProducts`, with `id="rate"` and a scroll margin for the sticky header: title, from 3 ratings on the average and `RatingBars`, and the secondary button "قيّمي المنتج". `RateLauncher` holds only the button: on a press, or when the address ends in `#rate`, it reserves the form's height with a skeleton and imports `RatingForm`. The form reads `my-review`, so nothing about her is asked on a normal visit. A failed import or read shows a retry. If the page passes 265 KB with the launcher, shared script is cut first, as in 007; only Andrew can raise the limit.
+**Product page**: `RateProduct` is drawn on the server between the two columns and `SimilarProducts`, with `id="rate"` and a scroll margin for the sticky header: title, from 3 ratings on the average and `RatingBars`, and the secondary button "قيّمي المنتج". `RateLauncher` holds only the button: on a press, or when the address ends in `#rate`, it reserves the form's height with a skeleton, imports `RatingForm` and reads `my-review` at the same time, so nothing about her is asked on a normal visit and she waits once. For `#rate` the height is kept from the first paint (`:target`), before the script runs. A failed import or read shows a retry. If the page passes 265 KB with the launcher, shared script is cut first, as in 007; only Andrew can raise the limit.
 - The form: `StarInput`, `TextArea` with the counter (announced from 900 on), "سيظهر تعليقكِ باسم سارة م. بعد مراجعته", and "إرسال التقييم" (secondary, because Add to bag is the primary button). Errors stand under their field, and what she typed stays.
 - After sending: "شكراً لتقييمكِ" takes the focus, with her stars, the state of her comment, "تعديل" and "حذف" (a `Modal` asks first). The figures above are the page's own and follow within a minute.
 - Calls go through the same queue as the bag (`inTurn`), so a new visitor's first two writes cannot make two guests.
