@@ -129,6 +129,9 @@ public sealed class Review : AuditableEntity<int>, IAggregateRoot, IAuditedForAd
         Sign(author, rating, now);
     }
 
+    /// <summary>False when it changed since <paramref name="version"/> was read: the staff speak of a text they have not seen.</summary>
+    public bool HasVersion(IReadOnlyList<byte> version) => version.SequenceEqual(RowVersion);
+
     /// <summary>Refused only when a review without a comment is to wait again.</summary>
     public Result Decide(ReviewStatus status, int adminId, DateTime now)
     {

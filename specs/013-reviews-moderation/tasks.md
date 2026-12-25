@@ -139,15 +139,15 @@
 
 ### Tests
 
-- [ ] T034 [P] [US2] Write failing integration tests in `API_TESTS/Reviews/ReviewInboxTests.cs`: each filter and their combination, `withComment` true by default, a deleted and a hidden product, a deleted account, no guest key or customer id beyond what plan.md names, counts with and without `withComment`, pages
-- [ ] T035 [P] [US2] Write failing integration tests in `API_TESTS/Reviews/ModerateReviewTests.cs`: 20 at once, 100 and 101; an old version, a review deleted meanwhile and Pending without a comment are skipped with their code while the rest change; leaving Approved ends featuring; featuring only Approved with a comment; notes; tags; one audit entry per review without its text; OrdersStaff refused; a shopper who changes her text while a decision waits for the lock
-- [ ] T036 [US2] Add decisions to the random run of T014 in `API_TESTS/Reviews/RatingCountTests.cs`
+- [X] T034 [P] [US2] Write failing integration tests in `API_TESTS/Reviews/ReviewInboxTests.cs`: each filter and their combination, `withComment` true by default, a deleted and a hidden product, a deleted account, no guest key or customer id beyond what plan.md names, counts with and without `withComment`, pages
+- [X] T035 [P] [US2] Write failing integration tests in `API_TESTS/Reviews/ModerateReviewTests.cs`: 20 at once, 100 and 101; an old version, a review deleted meanwhile and Pending without a comment are skipped with their code while the rest change; leaving Approved ends featuring; featuring only Approved with a comment; notes; tags; one audit entry per review without its text; OrdersStaff refused; a shopper who changes her text while a decision waits for the lock
+- [X] T036 [US2] Add decisions to the random run of T014 in `API_TESTS/Reviews/RatingCountTests.cs`
 
 ### Implementation
 
-- [ ] T037 [US2] Implement `ListReviewsForAdmins` and `CountReviews` with their validators in `APP/Reviews/Admin/` (T034)
-- [ ] T038 [US2] Implement `SetReviewStatus`, `FeatureReview` and `SaveReviewNote` with their validators in `APP/Reviews/Admin/` through `ReviewDesk` (T035, T036)
-- [ ] T039 [US2] Map the five routes in `API/Endpoints/Admin/ReviewsEndpoints.cs` with their rows in `EndpointPolicyTests.cs` and `WriteRoutesTests.cs`; run `gen:api` (T037, T038)
+- [X] T037 [US2] Implement `ListReviewsForAdmins` and `CountReviews` with their validators in `APP/Reviews/Admin/` (T034)
+- [X] T038 [US2] Implement `SetReviewStatus`, `FeatureReview` and `SaveReviewNote` with their validators in `APP/Reviews/Admin/` through `ReviewDesk` (T035, T036)
+- [X] T039 [US2] Map the five routes in `API/Endpoints/Admin/ReviewsEndpoints.cs` with their rows in `EndpointPolicyTests.cs` and `WriteRoutesTests.cs`; run `gen:api` (T037, T038)
 
 ---
 
@@ -157,11 +157,11 @@
 
 **Independent Test**: 50 pending reviews: select, approve and decline them all in under 5 minutes (SC-002).
 
-- [ ] T040 [P] [US2] Write failing component tests in `INBOX/ReviewList.test.tsx`, `BulkBar.test.tsx`, `ReviewDrawer.test.tsx` and `DASH/components/Sidebar.test.tsx`: 50 a page, filters in the address, the counts with and without the filter "with comment", the result with skipped reviews, focus after a row leaves, read-only without `reviews.write`, a conflict in the drawer, the count only with `reviews.read`
-- [ ] T041 [US2] Build `page.tsx`, `ReviewList.tsx`, `filters.ts`, `columns.tsx`, `BulkBar.tsx` and `reviews.ts` in `INBOX/` (T039, T040)
-- [ ] T042 [US2] Build `INBOX/ReviewDrawer.tsx` with the whole comment, the three decisions, featuring and the note (T041)
-- [ ] T043 [US2] Show the number of Pending reviews in `DASH/components/Sidebar.tsx` and `SidebarLink.tsx`, asked every 60 seconds and after each decision; add the entity `Review` with its texts to `settings/audit-log/` and the new hint of the reviews section to `settings/store/home-sections/` (T041)
-- [ ] T044 [US2] Write `frontend/e2e/dashboard-reviews.spec.ts`: filter, approve one, feature, note, a text that changed meanwhile, and 50 pending reviews decided from one page with two bulk decisions, timed against SC-002; add it to `withApi` (T042, T043)
+- [X] T040 [P] [US2] Write failing component tests in `INBOX/ReviewList.test.tsx`, `BulkBar.test.tsx`, `ReviewDrawer.test.tsx` and `DASH/components/Sidebar.test.tsx`: 50 a page, filters in the address, the counts with and without the filter "with comment", the result with skipped reviews, focus after a row leaves, read-only without `reviews.write`, a conflict in the drawer, the count only with `reviews.read`
+- [X] T041 [US2] Build `page.tsx`, `ReviewList.tsx`, `filters.ts`, `columns.tsx`, `BulkBar.tsx` and `reviews.ts` in `INBOX/` (T039, T040)
+- [X] T042 [US2] Build `INBOX/ReviewDrawer.tsx` with the whole comment, the three decisions, featuring and the note (T041)
+- [X] T043 [US2] Show the number of Pending reviews in `DASH/components/Sidebar.tsx` and `SidebarLink.tsx`, asked every 60 seconds and after each decision; add the entity `Review` with its texts to `settings/audit-log/` and the new hint of the reviews section to `settings/store/home-sections/` (T041)
+- [X] T044 [US2] Write `frontend/e2e/dashboard-reviews.spec.ts`: filter, approve one, feature, note, a text that changed meanwhile, and 50 pending reviews decided from one page with two bulk decisions, timed against SC-002; add it to `withApi` (T042, T043)
 
 **Checkpoint**: every comment can be decided.
 

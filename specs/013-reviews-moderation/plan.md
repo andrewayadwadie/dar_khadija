@@ -157,7 +157,8 @@ Admin, reads need `reviews.read` and writes `reviews.write` (Owner and Manager).
 
 | Method | Path | Body → answer |
 |---|---|---|
-| GET | /admin/reviews?status&stars&productId&withComment&page&pageSize | a page of `{ id, version, product: { id, name, imageUrl?, isVisible, isDeleted }, rating, comment?, name?, isGuest, isVerified, status, isFeatured, internalNote?, sentAt, moderatedBy?, moderatedAt? }`. `withComment` is true unless told otherwise; newest first |
+| GET | /admin/reviews?status&stars&productId&withComment&page&pageSize | a page of `{ id, version, product: { id, nameAr?, nameEn?, cover?, isVisible, isDeleted }, rating, comment?, nameAr?, nameEn?, isGuest, isVerified, status, isFeatured, internalNote?, sentAt, moderatedBy?, moderatedAt? }`. `withComment` is true unless told otherwise; newest first. Names come in both languages and the product with its `cover`, like every other answer of the dashboard |
+| GET | /admin/reviews/{id} | the same for one review: the drawer reads it again after a decision, when it has left the filtered list, and for "Reload review" |
 | GET | /admin/reviews/counts?withComment | `{ pending, approved, declined }`, with the same `withComment` as the list, so the chips fit what it shows. Pending is the same either way |
 | POST | /admin/reviews/status | `{ reviews: [{ id, version }], status }`, 1 to 100 → `{ updated, skipped: [{ id, code }] }` with `REVIEW_CHANGED`, `REVIEW_NOT_FOUND` or `REVIEW_HAS_NO_COMMENT` |
 | PUT | /admin/reviews/{id}/featured | `{ isFeatured, version }` → the review |

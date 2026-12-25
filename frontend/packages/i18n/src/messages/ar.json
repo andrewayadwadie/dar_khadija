@@ -749,6 +749,7 @@
       "search": "البحث",
       "coupons": "الكوبونات",
       "reviews": "التقييمات",
+      "pendingReviews": "{shown} بانتظار المراجعة",
       "customers": "العملاء",
       "messages": "الرسائل",
       "management": "الإدارة",
@@ -1032,7 +1033,8 @@
         "SizeGuide": "دليل مقاسات",
         "PopularSearch": "بحث شائع",
         "SearchSynonym": "مرادف للبحث",
-        "Coupon": "كوبون"
+        "Coupon": "كوبون",
+        "Review": "تقييم"
       },
       "fields": {
         "email": "البريد الإلكتروني",
@@ -1223,6 +1225,14 @@
           "customersChangedAt": "العميلات المحددات",
           "isActive": "التفعيل",
           "archivedAt": "تاريخ الأرشفة"
+        },
+        "Review": {
+          "status": "الحالة",
+          "rating": "النجوم",
+          "comment": "التعليق",
+          "displayName": "الاسم",
+          "featuredAt": "مميّز منذ",
+          "internalNote": "ملاحظة الإدارة"
         }
       },
       "inDraft": "{field} (المسودة)",
@@ -1277,6 +1287,9 @@
       "COUPON_CODE_TAKEN": "الكود مستخدم بالفعل.",
       "COUPON_LOCKED": "استُخدم الكوبون في طلب، فلم يعد الكود ولا نوع الخصم يتغيّران. حدّثي الصفحة.",
       "COUPON_ARCHIVED": "هذا الكوبون مؤرشف، فلا يمكن تعديله.",
+      "REVIEW_NOT_APPROVED": "اعتمدي التقييم أولاً.",
+      "REVIEW_NOT_FOUND": "حذفته صاحبته.",
+      "REVIEW_HAS_NO_COMMENT": "بدون تعليق، فلا يوجد ما يُراجع.",
       "UNEXPECTED_ERROR": "حدث خطأ غير متوقع. حاولي مرة أخرى.",
       "NETWORK_ERROR": "تعذّر الاتصال بالخادم. تأكدي من الإنترنت وحاولي مرة أخرى.",
       "SERVICE_UNAVAILABLE": "الخدمة غير متاحة الآن. حاولي بعد قليل.",
@@ -1609,7 +1622,7 @@
           "BestSellers": "المنتجات المعلّمة «الأكثر مبيعاً» • {count}",
           "CategoryRows": "لكل قسم عدد منتجات خاص به",
           "NewIn": "أحدث المنتجات المضافة • {count}",
-          "CustomerReviews": "التعليقات المعتمدة فقط • {count}",
+          "CustomerReviews": "المميّزة أولاً، ثم أحدث التعليقات المعتمدة بأربع أو خمس نجوم • {count}",
           "PromoBand": "بانر عرض بلون البراند",
           "Newsletter": "اشتراك برقم الموبايل"
         },
@@ -2062,6 +2075,72 @@
           "order": "استُخدم في الطلب"
         },
         "notUsed": "لم يُستخدم"
+      }
+    },
+    "reviews": {
+      "title": "التقييمات",
+      "lead": "التعليق لا يظهر في الموقع قبل اعتماده. النجوم محسوبة من لحظة الإرسال.",
+      "readOnly": "يمكنكِ عرض التقييمات فقط.",
+      "statusFilter": "حالة التقييم",
+      "statuses": {
+        "Pending": "بانتظار المراجعة",
+        "Approved": "معتمد",
+        "Declined": "مرفوض",
+        "All": "الكل"
+      },
+      "filters": "تصفية التقييمات",
+      "starsFilter": "النجوم",
+      "allStars": "كل النجوم",
+      "stars": "{count, plural, one {نجمة واحدة} two {نجمتان} few {{shown} نجوم} other {{shown} نجوم}}",
+      "product": "المنتج",
+      "withComment": "بتعليق فقط",
+      "columns": {
+        "product": "المنتج",
+        "review": "التقييم",
+        "name": "الاسم",
+        "date": "التاريخ",
+        "status": "الحالة"
+      },
+      "noComment": "بدون تعليق",
+      "deletedAccount": "حساب محذوف",
+      "notVisible": "غير معروض",
+      "deletedProduct": "منتج محذوف",
+      "verified": "شراء موثّق",
+      "featured": "مميّز",
+      "rowName": "تقييم {name}، {product}",
+      "bulk": "إجراءات على التقييمات المحددة",
+      "clear": "إلغاء التحديد",
+      "selected": "{count, plural, one {تقييم واحد محدد} two {تقييمان محددان} few {{shown} تقييمات محددة} many {{shown} تقييماً محدداً} other {{shown} تقييم محدد}}",
+      "actions": {
+        "Approved": "اعتماد",
+        "Declined": "رفض",
+        "Pending": "إعادة للمراجعة"
+      },
+      "result": {
+        "Approved": "{count, plural, =0 {لم يتغيّر أي تقييم.} one {تم اعتماد تقييم واحد.} two {تم اعتماد تقييمين.} few {تم اعتماد {shown} تقييمات.} many {تم اعتماد {shown} تقييماً.} other {تم اعتماد {shown} تقييم.}}",
+        "Declined": "{count, plural, =0 {لم يتغيّر أي تقييم.} one {تم رفض تقييم واحد.} two {تم رفض تقييمين.} few {تم رفض {shown} تقييمات.} many {تم رفض {shown} تقييماً.} other {تم رفض {shown} تقييم.}}",
+        "Pending": "{count, plural, =0 {لم يتغيّر أي تقييم.} one {عاد تقييم واحد للمراجعة.} two {عاد تقييمان للمراجعة.} few {عاد {shown} تقييمات للمراجعة.} many {عاد {shown} تقييماً للمراجعة.} other {عاد {shown} تقييم للمراجعة.}}",
+        "skipped": "{count, plural, one {تقييم واحد لم يتغيّر:} two {تقييمان لم يتغيّرا:} few {{shown} تقييمات لم تتغيّر:} many {{shown} تقييماً لم يتغيّر:} other {{shown} تقييم لم يتغيّر:}}"
+      },
+      "reasons": {
+        "REVIEW_CHANGED": "غيّرته صاحبته بعد فتح القائمة. اقرئيه مرة أخرى قبل القرار.",
+        "REVIEW_NOT_FOUND": "حذفته صاحبته.",
+        "REVIEW_HAS_NO_COMMENT": "بدون تعليق، فلا يوجد ما يُراجع."
+      },
+      "emptyPending": "لا توجد تعليقات بانتظار المراجعة",
+      "empty": "لا توجد تقييمات مطابقة",
+      "drawer": {
+        "title": "تقييم {name}",
+        "decision": "القرار: {status}، <admin></admin>، {date}",
+        "feature": "تمييز في الصفحة الرئيسية",
+        "featureHint": "تظهر التقييمات المميّزة أولاً في «آراء عملائنا».",
+        "approveFirst": "اعتمدي التقييم أولاً.",
+        "note": "ملاحظة الإدارة",
+        "notePrivate": "تظهر هذه الملاحظة في لوحة الإدارة فقط",
+        "saveNote": "حفظ الملاحظة",
+        "noteSaved": "تم حفظ الملاحظة",
+        "stale": "تغيّر هذا التقييم. أعيدي تحميله للاطلاع على النص الحالي قبل القرار.",
+        "reload": "إعادة تحميل التقييم"
       }
     },
     "pickers": {

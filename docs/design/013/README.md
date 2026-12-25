@@ -174,7 +174,7 @@ The tones of `Badge`, always with the word.
 | Drawer, featuring | تمييز في الصفحة الرئيسية | Feature on the home page |
 | Under it | تظهر التقييمات المميّزة أولاً في «آراء عملائنا». | Featured reviews come first in “What our customers say”. |
 | Under it, not approved yet, and `REVIEW_NOT_APPROVED` | اعتمدي التقييم أولاً. | Approve the review first. |
-| Drawer, note | ملاحظة الإدارة · تظهر هذه الملاحظة في لوحة الإدارة فقط · حفظ الملاحظة | Admin note · This note is visible only in the dashboard · Save note |
+| Drawer, note | ملاحظة الإدارة · تظهر هذه الملاحظة في لوحة الإدارة فقط · حفظ الملاحظة · تم حفظ الملاحظة | Admin note · This note is visible only in the dashboard · Save note · Note saved |
 | Drawer, changed meanwhile | تغيّر هذا التقييم. أعيدي تحميله للاطلاع على النص الحالي قبل القرار. · إعادة تحميل التقييم | This review changed. Reload it to read the current text before you decide. · Reload review |
 | Menu entry, spoken | {n} بانتظار المراجعة | {n} pending |
 | Home sections in the settings | المميّزة أولاً، ثم أحدث التعليقات المعتمدة بأربع أو خمس نجوم • {count} | Featured first, then the newest approved with 4 or 5 stars • {count} |

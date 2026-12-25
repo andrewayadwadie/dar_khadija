@@ -749,6 +749,7 @@
       "search": "Search",
       "coupons": "Coupons",
       "reviews": "Reviews",
+      "pendingReviews": "{shown} pending",
       "customers": "Customers",
       "messages": "Messages",
       "management": "Management",
@@ -1032,7 +1033,8 @@
         "SizeGuide": "Size guide",
         "PopularSearch": "Popular search",
         "SearchSynonym": "Search synonym",
-        "Coupon": "Coupon"
+        "Coupon": "Coupon",
+        "Review": "Review"
       },
       "fields": {
         "email": "Email",
@@ -1223,6 +1225,14 @@
           "customersChangedAt": "Chosen customers",
           "isActive": "Switched on",
           "archivedAt": "Archived on"
+        },
+        "Review": {
+          "status": "Status",
+          "rating": "Stars",
+          "comment": "Comment",
+          "displayName": "Name",
+          "featuredAt": "Featured since",
+          "internalNote": "Admin note"
         }
       },
       "inDraft": "{field} (draft)",
@@ -1277,6 +1287,9 @@
       "COUPON_CODE_TAKEN": "Code already exists.",
       "COUPON_LOCKED": "An order used the coupon, so its code and type can no longer change. Reload the page.",
       "COUPON_ARCHIVED": "This coupon is archived and can’t be changed.",
+      "REVIEW_NOT_APPROVED": "Approve the review first.",
+      "REVIEW_NOT_FOUND": "She deleted it.",
+      "REVIEW_HAS_NO_COMMENT": "It has no comment, so there is nothing to check.",
       "UNEXPECTED_ERROR": "Something went wrong. Try again.",
       "NETWORK_ERROR": "The server could not be reached. Check your connection and try again.",
       "SERVICE_UNAVAILABLE": "The service is not available right now. Try again shortly.",
@@ -1609,7 +1622,7 @@
           "BestSellers": "Products marked “Best seller” • {count}",
           "CategoryRows": "Each category sets its own product count",
           "NewIn": "The latest products added • {count}",
-          "CustomerReviews": "Approved reviews only • {count}",
+          "CustomerReviews": "Featured first, then the newest approved with 4 or 5 stars • {count}",
           "PromoBand": "Offer banner in the brand colour",
           "Newsletter": "Sign-up by mobile number"
         },
@@ -2062,6 +2075,72 @@
           "order": "Used in order"
         },
         "notUsed": "Not used"
+      }
+    },
+    "reviews": {
+      "title": "Reviews",
+      "lead": "A comment is not on the site until it is approved. Stars count as soon as they are sent.",
+      "readOnly": "You have view-only access to reviews.",
+      "statusFilter": "Review status",
+      "statuses": {
+        "Pending": "Pending",
+        "Approved": "Approved",
+        "Declined": "Declined",
+        "All": "All"
+      },
+      "filters": "Filter reviews",
+      "starsFilter": "Stars",
+      "allStars": "All stars",
+      "stars": "{count, plural, one {{shown} star} other {{shown} stars}}",
+      "product": "Product",
+      "withComment": "With a comment only",
+      "columns": {
+        "product": "Product",
+        "review": "Review",
+        "name": "Name",
+        "date": "Date",
+        "status": "Status"
+      },
+      "noComment": "No comment",
+      "deletedAccount": "Deleted account",
+      "notVisible": "Not in the shop",
+      "deletedProduct": "Deleted product",
+      "verified": "Verified purchase",
+      "featured": "Featured",
+      "rowName": "Review by {name}, {product}",
+      "bulk": "Actions for the selected reviews",
+      "clear": "Clear selection",
+      "selected": "{count, plural, one {{shown} review selected} other {{shown} reviews selected}}",
+      "actions": {
+        "Approved": "Approve",
+        "Declined": "Decline",
+        "Pending": "Back to pending"
+      },
+      "result": {
+        "Approved": "{count, plural, =0 {No reviews were changed.} one {{shown} review approved.} other {{shown} reviews approved.}}",
+        "Declined": "{count, plural, =0 {No reviews were changed.} one {{shown} review declined.} other {{shown} reviews declined.}}",
+        "Pending": "{count, plural, =0 {No reviews were changed.} one {{shown} review is pending again.} other {{shown} reviews are pending again.}}",
+        "skipped": "{count, plural, one {{shown} review was not changed:} other {{shown} reviews were not changed:}}"
+      },
+      "reasons": {
+        "REVIEW_CHANGED": "she changed it after you opened the list. Read it again before you decide",
+        "REVIEW_NOT_FOUND": "she deleted it",
+        "REVIEW_HAS_NO_COMMENT": "it has no comment, so there is nothing to check"
+      },
+      "emptyPending": "No comments are waiting",
+      "empty": "No matching reviews",
+      "drawer": {
+        "title": "Review by {name}",
+        "decision": "Decision: {status}, <admin></admin>, {date}",
+        "feature": "Feature on the home page",
+        "featureHint": "Featured reviews come first in “What our customers say”.",
+        "approveFirst": "Approve the review first.",
+        "note": "Admin note",
+        "notePrivate": "This note is visible only in the dashboard",
+        "saveNote": "Save note",
+        "noteSaved": "Note saved",
+        "stale": "This review changed. Reload it to read the current text before you decide.",
+        "reload": "Reload review"
       }
     },
     "pickers": {

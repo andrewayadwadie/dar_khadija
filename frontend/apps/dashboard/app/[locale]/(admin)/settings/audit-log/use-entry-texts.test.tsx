@@ -225,6 +225,27 @@ describe("coupons", () => {
   });
 });
 
+/** Every field a decision on a review writes to the log (013). Hers are named without their value. */
+describe("reviews", () => {
+  it.each(["status", "rating", "comment", "displayName", "featuredAt", "internalNote"])(
+    "names %s in both languages",
+    (field) => {
+      expect(texts().entity("Review")).toBe("تقييم");
+      for (const locale of ["ar", "en"] as const)
+        expect(texts(locale).field(field, "Review")).not.toBe(field);
+    },
+  );
+
+  it("says the decision, and since when it is featured, in words", () => {
+    expect(texts().value("status", "Declined", "Review")).toBe("مرفوض");
+    expect(texts("en").value("status", "Pending", "Review")).toBe("Pending");
+    expect(texts("en").value("featuredAt", "2026-12-25T10:00:00Z", "Review")).toBe(
+      "25 December 2026 12:00 pm",
+    );
+    expect(texts().value("featuredAt", null, "Review")).toBe("—");
+  });
+});
+
 describe("catalogue values", () => {
   it("shows prices with their currency and the status in words", () => {
     const { value } = texts("en");

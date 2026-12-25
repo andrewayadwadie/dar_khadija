@@ -1,3 +1,5 @@
+using System.Collections.Concurrent;
+using System.Text.Json;
 using DarKhadija.Api.IntegrationTests.Customers;
 using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Domain.Reviews;
@@ -7,9 +9,9 @@ using static DarKhadija.Api.IntegrationTests.Fixtures.CatalogSetup;
 namespace DarKhadija.Api.IntegrationTests.Reviews;
 
 /// <summary>
-/// T014 (013, FR-002, SC-003): the figures of a product are always those of its reviews, also when many arrive together
-/// and when accounts come and go (T028), and shoppers see a change at once. Decisions go straight to the desk here, until
-/// their routes are there (T036).
+/// T014 (013, FR-002, SC-003): the figures of a product are always those of its reviews, also when many arrive together,
+/// when accounts come and go (T028) and while an admin decides (T036), and shoppers see a change at once. Outside the random
+/// run a decision goes straight to the desk, which answers with the tags.
 /// </summary>
 public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
 {
@@ -232,21 +234,24 @@ public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
         shoppers.Add(await _shop.SignedInAsync(phones[1]));
         Api.Clock.Advance(TimeSpan.FromMinutes(1));
 
+        var inbox = new ReviewInbox(_shop.Owner);
+        ConcurrentBag<JsonElement> decisions = [];
         var moves = 0;
         for (var round = 0; round < 20; round++)
         {
-            // An admin decides about one review. Then one shopper signs in or deletes her account while the others go on.
-            var stored = await Api.ReviewsAsync();
-            if (stored.Count > 0)
-            {
-                var review = stored[random.Next(stored.Count)];
-                var status = random.Next(2) == 0 ? ReviewStatus.Declined : ReviewStatus.Approved;
-                await Api.DecideAsync(review, status);
-            }
-
+            // One shopper signs in or deletes her account, while the others go on and an admin decides about what she read
+            // before: some of it is another text by then, or gone.
             var mover = shoppers[random.Next(shoppers.Count)];
             List<Func<Task>> events = [.. shoppers.Where(shopper => shopper != mover)
                 .Select(shopper => Event(random, shopper, products[random.Next(products.Length)]))];
+            (await _shop.Owner.RefreshAsync()).Ok(); // A sign-in is shorter than this run.
+            var read = (await inbox.ItemsAsync("withComment=false")).Where(_ => random.Next(2) == 0).ToArray();
+            if (read.Length > 0)
+            {
+                var status = Enum.GetValues<ReviewStatus>()[random.Next(3)];
+                events.Add(async () => decisions.Add((await inbox.DecideAsync(status, read)).Ok().Json));
+            }
+
             events.Add(mover.SessionCookies.Count == 0
                 ? () => EnterAsync(mover, phones[moves++ % phones.Length])
                 : () => LeaveAsync(mover));
@@ -261,6 +266,9 @@ public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
         Assert.Contains(all, review => review.CustomerId is not null);
         Assert.Contains(all, review => review is { CustomerId: null, GuestKey: null });
         Assert.InRange(moves, 3, 20);
+        Assert.Contains(decisions, decision => decision.GetProperty("updated").GetArrayLength() > 0);
+        Assert.Contains(decisions, decision => decision.GetProperty("skipped").GetArrayLength() > 0);
+        Assert.Contains(all, review => review is { Status: ReviewStatus.Declined, ModeratedByAdminId: not null });
     }
 
     private static string[] CommentTags => ["home", "reviews"];

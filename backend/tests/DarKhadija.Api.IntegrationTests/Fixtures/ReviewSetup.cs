@@ -6,7 +6,10 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace DarKhadija.Api.IntegrationTests.Fixtures;
 
-/// <summary>What the tests of 013 read from the database, and what an admin does before there are routes for it.</summary>
+/// <summary>
+/// What the tests of 013 read from the database, and what an admin does without signing one in: straight to the desk.
+/// <see cref="ReviewInbox"/> takes the routes.
+/// </summary>
 internal static class ReviewSetup
 {
     /// <summary>Limits that a test which is not about them never reaches.</summary>
@@ -26,7 +29,7 @@ internal static class ReviewSetup
     public static Task<ProductRating> RatingAsync(this AdminApi api, int product) =>
         api.WithDbAsync(db => db.ProductRatings.AsNoTracking().SingleAsync(row => row.ProductId == product, Token));
 
-    /// <summary>The way the inbox will do it: through the desk, which counts again.</summary>
+    /// <summary>As the inbox does it, through the desk, which counts again.</summary>
     /// <returns>The tags of what shoppers see change.</returns>
     public static Task<IReadOnlyCollection<string>> DecideAsync(this AdminApi api, Review review, ReviewStatus status) =>
         api.ChangeAsync(review, (found, admin) => found.Decide(status, admin, api.Clock.UtcNow).IsSuccess);
