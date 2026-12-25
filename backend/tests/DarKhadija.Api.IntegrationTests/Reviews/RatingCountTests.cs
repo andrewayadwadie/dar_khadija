@@ -7,8 +7,9 @@ using static DarKhadija.Api.IntegrationTests.Fixtures.CatalogSetup;
 namespace DarKhadija.Api.IntegrationTests.Reviews;
 
 /// <summary>
-/// T014 (013, FR-002, SC-003): the figures of a product are always those of its reviews, also when many arrive together,
-/// and shoppers see a change at once. Decisions go straight to the desk here, until their routes are there (T036).
+/// T014 (013, FR-002, SC-003): the figures of a product are always those of its reviews, also when many arrive together
+/// and when accounts come and go (T028), and shoppers see a change at once. Decisions go straight to the desk here, until
+/// their routes are there (T036).
 /// </summary>
 public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
 {
@@ -21,7 +22,7 @@ public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
-        _shop = await OrderSetup.StartAsync(backing, ReviewSetup.NoLimits);
+        _shop = await OrderSetup.StartAsync(backing, new(ReviewSetup.NoLimits) { ["Otp:SendsPerPhone"] = "1000" });
         (_product, _) = await _shop.Catalog.StockedAsync(9);
     }
 
@@ -226,14 +227,16 @@ public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
         var random = new Random(13013);
         int[] products = [_product, Id(await _shop.Catalog.PublishedAsync()), Id(await _shop.Catalog.PublishedAsync())];
         List<Shopper> shoppers = [.. Enumerable.Range(0, 5).Select(_ => new Shopper(Api))];
-        shoppers.Add(await _shop.SignedInAsync());
-        shoppers.Add(await _shop.SignedInAsync("01012345679"));
+        string[] phones = [CustomerSignIn.Mobile, "01012345679"];
+        shoppers.Add(await _shop.SignedInAsync(phones[0]));
+        shoppers.Add(await _shop.SignedInAsync(phones[1]));
+        Api.Clock.Advance(TimeSpan.FromMinutes(1));
 
-        for (var round = 0; round < 15; round++)
+        var moves = 0;
+        for (var round = 0; round < 20; round++)
         {
-            // An admin decides about one review, and then every shopper does something, all of them together.
+            // An admin decides about one review. Then one shopper signs in or deletes her account while the others go on.
             var stored = await Api.ReviewsAsync();
-            List<Func<Task>> events = [.. shoppers.Select(shopper => Event(random, shopper, products[random.Next(products.Length)]))];
             if (stored.Count > 0)
             {
                 var review = stored[random.Next(stored.Count)];
@@ -241,12 +244,23 @@ public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
                 await Api.DecideAsync(review, status);
             }
 
+            var mover = shoppers[random.Next(shoppers.Count)];
+            List<Func<Task>> events = [.. shoppers.Where(shopper => shopper != mover)
+                .Select(shopper => Event(random, shopper, products[random.Next(products.Length)]))];
+            events.Add(mover.SessionCookies.Count == 0
+                ? () => EnterAsync(mover, phones[moves++ % phones.Length])
+                : () => LeaveAsync(mover));
+
             await Task.WhenAll(events.Select(happen => Task.Run(happen, Token)));
             await Api.AssertRatingsEqualReviewsAsync();
             Api.Clock.Advance(TimeSpan.FromMinutes(1));
         }
 
-        Assert.NotEmpty(await Api.ReviewsAsync());
+        // It is no use when nothing moved: some reviews are a customer's, and some were left by a deleted account.
+        var all = await Api.ReviewsAsync();
+        Assert.Contains(all, review => review.CustomerId is not null);
+        Assert.Contains(all, review => review is { CustomerId: null, GuestKey: null });
+        Assert.InRange(moves, 3, 20);
     }
 
     private static string[] CommentTags => ["home", "reviews"];
@@ -256,13 +270,46 @@ public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
     private static Func<Task> Event(Random random, Shopper shopper, int product)
     {
         var (stars, kind) = (random.Next(1, 6), random.Next(6));
-        return async () => (await (kind switch
+        return async () =>
         {
-            0 => shopper.DeleteReviewAsync(product),
-            1 or 2 => shopper.RateAsync(product, stars),
-            3 => shopper.RateAsync(product, stars, "Soft fabric"),
-            _ => shopper.RateAsync(product, stars, $"Soft fabric {stars}"),
-        })).Ok();
+            var answer = await (kind switch
+            {
+                0 => shopper.DeleteReviewAsync(product),
+                1 or 2 => shopper.RateAsync(product, stars),
+                3 => shopper.RateAsync(product, stars, "Soft fabric"),
+                _ => shopper.RateAsync(product, stars, $"Soft fabric {stars}"),
+            });
+            if (answer.Code == "SESSION_ENDED")
+            {
+                await shopper.RenewAsync(); // Without an account she goes on as a guest, like her browser does.
+                return;
+            }
+
+            answer.Ok();
+        };
+    }
+
+    /// <summary>One at a time, because the last message is the only one a test reads.</summary>
+    private async Task EnterAsync(Shopper shopper, string phone)
+    {
+        var proven = await shopper.ProveAsync(_shop.Messages, phone);
+        if (proven.Text("status") == "registrationRequired")
+        {
+            (await shopper.RegisterAsync(proven.Text("registrationToken"))).Ok();
+        }
+    }
+
+    private async Task LeaveAsync(Shopper shopper)
+    {
+        var sent = await shopper.SendAsync(HttpMethod.Post, "/me/deletion/code");
+        if (sent.Code == "SESSION_ENDED")
+        {
+            await shopper.RenewAsync();
+            return;
+        }
+
+        (await shopper.SendAsync(
+            HttpMethod.Post, "/me/deletion", new { challengeId = sent.Ok().Text("challengeId"), code = _shop.Messages.Code })).Ok();
     }
 
     /// <summary>One new guest for each number of stars.</summary>

@@ -42,15 +42,18 @@ internal sealed class OrderSetup : IAsyncDisposable
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public static async Task<OrderSetup> StartAsync(Backing backing, Dictionary<string, string>? settings = null)
+    /// <param name="services">What one test class puts in the place of the real thing.</param>
+    public static async Task<OrderSetup> StartAsync(
+        Backing backing, Dictionary<string, string>? settings = null, Action<IServiceCollection>? services = null)
     {
         var shop = new OrderSetup();
         shop.Api = await AdminApi.StartAsync(
             backing,
-            services: services =>
+            services: all =>
             {
-                services.AddSingleton<IOtpSender>(shop.Messages).AddSingleton<ILogEventSink>(shop.Logs);
-                shop.Storefront.Use(services);
+                all.AddSingleton<IOtpSender>(shop.Messages).AddSingleton<ILogEventSink>(shop.Logs);
+                shop.Storefront.Use(all);
+                services?.Invoke(all);
             },
             settings: new(settings ?? []) { ["Otp:SendsPerAddress"] = "1000", ["Otp:SendsPerHour"] = "1000" });
         shop.Owner = await shop.Api.SignInAsOwnerAsync();

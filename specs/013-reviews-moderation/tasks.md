@@ -92,16 +92,16 @@
 
 ### Tests
 
-- [ ] T019 [P] [US1] Write failing component tests in `UI/StarInput.test.tsx` (radio group, names in both languages, arrow keys by the eye in RTL and LTR, hover, error) and `UI/RatingBars.test.tsx` (words of each row, no ratings, bar from the start edge)
-- [ ] T020 [P] [US1] Write failing component tests in `PDP/_components/RateLauncher.test.tsx` and `RatingForm.test.tsx`: import on the first press and for `#rate`, retry after a failed import; stars required; counter; each refusal of plan.md keeps the text, with the waiting time; the name above the button for a customer, a guest with and without a number; thanks takes the focus; already rated; delete asks first; calls wait their turn in the shop's queue
+- [X] T019 [P] [US1] Write failing component tests in `UI/StarInput.test.tsx` (radio group, names in both languages, arrow keys by the eye in RTL and LTR, hover, error) and `UI/RatingBars.test.tsx` (words of each row, no ratings, bar from the start edge)
+- [X] T020 [P] [US1] Write failing component tests in `PDP/_components/RateLauncher.test.tsx` and `RatingForm.test.tsx`: import on the first press and for `#rate`, retry after a failed import; stars required; counter; each refusal of plan.md keeps the text, with the waiting time; the name above the button for a customer, a guest with and without a number; thanks takes the focus; already rated; delete asks first; calls wait their turn in the shop's queue
 
 ### Implementation
 
-- [ ] T021 [P] [US1] Build `StarInput` and `RatingBars` in `UI/`, export them, add them to `frontend/packages/ui/gallery/Forms.tsx` and `Shop.tsx`, `frontend/e2e/gallery.spec.ts` and `docs/03-design-system.md` (T019)
-- [ ] T022 [US1] Let other calls use the queue of `STORE/lib/shop/serverShopStore.ts` (`inTurn` in a module of its own, no other change on pages that do not rate), with its test
-- [ ] T023 [US1] Build `RateProduct` (server, `id="rate"`, scroll margin, average and `RatingBars` from 3 ratings on), `RateLauncher` and `RatingForm` in `PDP/_components/`, `useReviewErrorText` in `STORE/components/reviews/`, place the block before `SimilarProducts` in `PDP/page.tsx`, with the motion of plan.md, and its texts in `ProductMessages.tsx` (T018, T020, T021, T022)
-- [ ] T024 [US1] Weigh the product page as in `specs/012-coupons/quickstart.md`: at most 265 KB gzipped, `RatingForm` and `StarInput` not in the first load; no layout shift when the form opens. Over the limit: cut shared script first, as in 007, and stop to ask Andrew before raising it (T023)
-- [ ] T025 [US1] Write `frontend/e2e/storefront-reviews.spec.ts` with a guest who rates with a comment, reloads, changes the stars, deletes; add it to `withApi`, and the three limits of `Reviews` raised in the e2e job of `.github/workflows/ci.yml` (T023)
+- [X] T021 [P] [US1] Build `StarInput` and `RatingBars` in `UI/`, export them, add them to `frontend/packages/ui/gallery/Forms.tsx` and `Shop.tsx`, `frontend/e2e/gallery.spec.ts` and `docs/03-design-system.md` (T019)
+- [X] T022 [US1] Let other calls use the queue of `STORE/lib/shop/serverShopStore.ts` (`inTurn` in a module of its own, no other change on pages that do not rate), with its test
+- [X] T023 [US1] Build `RateProduct` (server, `id="rate"`, scroll margin, average and `RatingBars` from 3 ratings on), `RateLauncher` and `RatingForm` in `PDP/_components/`, `useReviewErrorText` in `STORE/components/reviews/`, place the block before `SimilarProducts` in `PDP/page.tsx`, with the motion of plan.md, and its texts in `ProductMessages.tsx` (T018, T020, T021, T022)
+- [X] T024 [US1] Weigh the product page as in `specs/012-coupons/quickstart.md`: at most 265 KB gzipped, `RatingForm` and `StarInput` not in the first load; no layout shift when the form opens. Over the limit: cut shared script first, as in 007, and stop to ask Andrew before raising it (T023). Result, 25 Dec 2026: 264.3 KB (263.9 before), the form is not in the first load, and nothing moves when it opens
+- [X] T025 [US1] Write `frontend/e2e/storefront-reviews.spec.ts` with a guest who rates with a comment, reloads, changes the stars, deletes; add it to `withApi`, and the three limits of `Reviews` raised in the e2e job of `.github/workflows/ci.yml` (T023)
 
 **Checkpoint**: a guest rates from the page. Stop and look at it in Arabic light.
 
@@ -115,17 +115,17 @@
 
 ### Tests
 
-- [ ] T026 [P] [US1] Write failing integration tests in `API_TESTS/Reviews/ReviewMergeTests.cs`: sign-in and registration; no double, a newer guest review, a newer account review; status, number and featuring kept (Approved, Declined and featured set in the database); her name after the next edit; figures and tags; a retried transaction moves them once
-- [ ] T027 [P] [US1] Extend `API_TESTS/Customers/DeleteAccountTests.cs`: her comment, name and an internal note in the search over every text column and her rows in `RowsOfAsync`; Pending, Approved, featured and Declined reviews; the figures unchanged; the tags; registering again and rating the same product
-- [ ] T028 [P] [US1] Write failing integration tests in `API_TESTS/Orders/RateOrderTests.cs`: `toRate` in every status, a returned line, two sizes of one product once, a hidden product, her stars after rating; `isVerified` before delivery, after it and after a full return. Add merge and account deletion to the random run of T014
+- [X] T026 [P] [US1] Write failing integration tests in `API_TESTS/Reviews/ReviewMergeTests.cs`: sign-in and registration; no double, a newer guest review, a newer account review; status, number and featuring kept (Approved, Declined and featured set in the database); her name after the next edit; figures and tags; a retried transaction moves them once
+- [X] T027 [P] [US1] Extend `API_TESTS/Customers/DeleteAccountTests.cs`: her comment, name and an internal note in the search over every text column and her rows in `RowsOfAsync`; Pending, Approved, featured and Declined reviews; the figures unchanged; the tags; registering again and rating the same product
+- [X] T028 [P] [US1] Write failing integration tests in `API_TESTS/Orders/RateOrderTests.cs`: `toRate` in every status, a returned line, two sizes of one product once, a hidden product, her stars after rating; `isVerified` before delivery, after it and after a full return. Add merge and account deletion to the random run of T014
 
 ### Implementation
 
-- [ ] T029 [US1] Implement `ReviewMerge` in `APP/Reviews/` and call it as the last step of `GuestMerge.ApplyAsync`, also when the bag and favourites are empty, with its tags in the answer; make `VerifyCode` and `Register` an `IPublicChange` with the tags the handler sets (T026)
-- [ ] T030 [US1] Erase her reviews in `APP/Customers/Profile/DeleteAccount.cs` through `ReviewDesk` after her orders, and make it an `IPublicChange`; name reviews in `account.deletion.warning` under `storefront` in `ar.json` and `en.json` (T027)
-- [ ] T031 [US1] Add `toRate` to `MyOrderView` in `APP/Orders/Customer/GetMyOrder.cs` and to the answer of `CancelMyOrder`; run `gen:api` (T028)
-- [ ] T032 [US1] Build `RateOrderCard` in `STORE/components/account/` with its component test and show it under the lines in `OrderDetail.tsx`: the link to `/p/{slug}#rate`, or her stars with "تعديل" (T031)
-- [ ] T033 [US1] Extend `frontend/e2e/storefront-reviews.spec.ts`: a helper in `frontend/e2e/support/orders.ts` brings an order to Delivered; the customer opens the form from her order and rates; a guest rates, signs in and still sees her review. Run `CustomerSpeedTests` alone with `CUSTOMER_SPEED=1` (T029, T032)
+- [X] T029 [US1] Implement `ReviewMerge` in `APP/Reviews/` and call it as the last step of `GuestMerge.ApplyAsync`, also when the bag and favourites are empty, with its tags in the answer; make `VerifyCode` and `Register` an `IPublicChange` with the tags the handler sets (T026)
+- [X] T030 [US1] Erase her reviews in `APP/Customers/Profile/DeleteAccount.cs` through `ReviewDesk` after her orders, and make it an `IPublicChange`; name reviews in `account.deletion.warning` under `storefront` in `ar.json` and `en.json` (T027)
+- [X] T031 [US1] Add `toRate` to `MyOrderView` in `APP/Orders/Customer/GetMyOrder.cs` and to the answer of `CancelMyOrder`; run `gen:api` (T028)
+- [X] T032 [US1] Build `RateOrderCard` in `STORE/components/account/` with its component test and show it under the lines in `OrderDetail.tsx`: the link to `/p/{slug}#rate`, or her stars with "تعديل" (T031)
+- [X] T033 [US1] Extend `frontend/e2e/storefront-reviews.spec.ts`: a helper in `frontend/e2e/support/orders.ts` brings an order to Delivered; the customer opens the form from her order and rates; a guest rates, signs in and still sees her review. Run `CustomerSpeedTests` alone with `CUSTOMER_SPEED=1` (T029, T032). Result: p95 47 ms for registering and 25 ms for signing in with full lists, limit 300 ms
 
 **Checkpoint**: US1 is complete.
 

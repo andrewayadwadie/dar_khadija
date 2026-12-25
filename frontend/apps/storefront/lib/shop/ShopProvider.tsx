@@ -86,6 +86,11 @@ export function useBag() {
   return useShop().store.cart;
 }
 
+/** Makes a call of her own in the queue of her lists. */
+export function useInTurn() {
+  return useShop().store.inTurn;
+}
+
 /** False until the server has said that she is signed in. */
 export function useIsCustomer() {
   const { subscribe, isCustomer } = useShop().store;

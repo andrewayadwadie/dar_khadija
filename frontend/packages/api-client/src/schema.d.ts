@@ -3427,6 +3427,7 @@ export interface components {
             discount: number;
             couponCode: null | string;
             freeShippingByCoupon: boolean;
+            toRate: components["schemas"]["ProductToRate"][];
         };
         MyReviewState: {
             review: null | components["schemas"]["MyReviewView"];
@@ -4031,6 +4032,15 @@ export interface components {
         ProductStatus: "Draft" | "Active" | "Archived";
         /** @enum {unknown} */
         ProductStockFilter: "Low" | "Out";
+        ProductToRate: {
+            /** Format: int32 */
+            productId: number;
+            slug: string;
+            name: string;
+            imageUrl: null | string;
+            /** Format: int32 */
+            rating: null | number;
+        };
         ProductVariantView: {
             /** Format: int32 */
             id: number;

@@ -55,6 +55,6 @@ internal sealed class CancelMyOrderHandler(
             db, variants, order, order.Items, StockReason.OrderCancel, adminUserId: null, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await db.OrderHistory.Where(entry => entry.OrderId == known).LoadAsync(cancellationToken); // The answer has every step.
-        return MyOrderView.Of(order, command.Language);
+        return MyOrderView.Of(order, command.Language, toRate: []);
     }
 }

@@ -13838,7 +13838,8 @@
           "canCancel",
           "discount",
           "couponCode",
-          "freeShippingByCoupon"
+          "freeShippingByCoupon",
+          "toRate"
         ],
         "type": "object",
         "properties": {
@@ -13908,6 +13909,12 @@
           },
           "freeShippingByCoupon": {
             "type": "boolean"
+          },
+          "toRate": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductToRate"
+            }
           }
         }
       },
@@ -16404,6 +16411,41 @@
           "Low",
           "Out"
         ]
+      },
+      "ProductToRate": {
+        "required": [
+          "productId",
+          "slug",
+          "name",
+          "imageUrl",
+          "rating"
+        ],
+        "type": "object",
+        "properties": {
+          "productId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "slug": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "imageUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "rating": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          }
+        }
       },
       "ProductVariantView": {
         "required": [

@@ -51,6 +51,7 @@ public static class DependencyInjection
         services.AddScoped<AddressBook>();
         services.AddScoped<CouponFiles>();
         services.AddScoped<ReviewDesk>();
+        services.AddScoped<ReviewMerge>();
 
         return services;
     }

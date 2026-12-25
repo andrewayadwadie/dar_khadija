@@ -23,6 +23,7 @@ import {
   ProductCard,
   type ProductCardImage,
   ProductGallery,
+  RatingBars,
   SizeGuideTable,
   StickyActionBar,
   SuggestionsList,
@@ -197,7 +198,7 @@ function SamplePriceRange() {
 
 export function Shop({ productCardImages }: { productCardImages?: ProductCardImage[] }) {
   const text = useSample();
-  const { num, money } = useLocale();
+  const { lang, num, money } = useLocale();
   const [dress, abaya, bag, evening] = text.products.map((product) => ({ ...product, href: "#" }));
   if (!dress || !abaya || !bag || !evening) return null;
 
@@ -268,6 +269,19 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
       </Example>
       <Example name="PriceRange" className="grid max-w-drawer">
         <SamplePriceRange />
+      </Example>
+      <Example name="RatingBars" className="grid gap-6 md:grid-cols-2">
+        {[
+          [1, 0, 3, 9, 25],
+          [0, 0, 0, 0, 0],
+        ].map((stars) => (
+          <RatingBars
+            key={stars.join()}
+            stars={stars}
+            rowName={(value, count) => text.stars.row(num(value), num(count))}
+            locale={lang}
+          />
+        ))}
       </Example>
       <Example name="CartItem">
         <CartItem {...dress} price={1295} compareAt={1650} variant={text.variant} />

@@ -76,7 +76,7 @@ The tones of `Badge`, always with the word.
 | Under the title, below 3 | كوني من أوائل من يقيّم هذا المنتج. | Be among the first to rate this product. |
 | A row of the bars, spoken | ٥ نجوم: ١٢ تقييماً | 5 stars: 12 ratings |
 | Button | قيّمي المنتج | Rate this product |
-| Button, already rated on this visit | تعديل تقييمكِ | Change your rating |
+| The buttons "تعديل" and "حذف" of her own rating, spoken | تعديل تقييمكِ · حذف التقييم | Change your rating · Delete review |
 | Loading | جارٍ فتح التقييم | Opening the rating form |
 | Loading failed | تعذّر فتح التقييم. تحققي من اتصالكِ وحاولي مرة أخرى. | We couldn’t open the rating form. Check your connection and try again. |
 | Stars, label | تقييمكِ | Your rating |

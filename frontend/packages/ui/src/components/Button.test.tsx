@@ -32,3 +32,15 @@ it("keeps the focus while loading, and does not send the form twice", async () =
   await userEvent.type(screen.getByRole("textbox"), "{Enter}");
   expect(send).toHaveBeenCalledOnce();
 });
+
+it("can say more than it shows, also as a link", () => {
+  render(
+    <Button href="/en/p/evening-dress" aria-label="Rate Evening dress">
+      Rate this product
+    </Button>,
+  );
+
+  expect(screen.getByRole("link", { name: "Rate Evening dress" })).toHaveTextContent(
+    "Rate this product",
+  );
+});

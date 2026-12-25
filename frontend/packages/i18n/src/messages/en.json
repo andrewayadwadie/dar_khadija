@@ -344,6 +344,59 @@
         "categories": "Dar Khadija categories"
       }
     },
+    "rate": {
+      "title": "Ratings",
+      "average": "{average} out of 5 · {count, plural, one {1 rating} other {{shown} ratings}}",
+      "few": "Be among the first to rate this product.",
+      "row": "{stars}: {count, plural, one {1 rating} other {{shown} ratings}}",
+      "stars": {
+        "1": "1 star",
+        "2": "2 stars",
+        "3": "3 stars",
+        "4": "4 stars",
+        "5": "5 stars"
+      },
+      "open": "Rate this product",
+      "loading": "Opening the rating form",
+      "loadFailed": "We couldn’t open the rating form. Check your connection and try again.",
+      "yourStars": "Your rating",
+      "comment": "Your comment (optional)",
+      "counter": "{used} of 1,000 characters",
+      "signed": "Your comment appears as <name></name> in “What our customers say” once we have checked it.",
+      "signedLike": "Your comment appears under a name like “Customer 0042” in “What our customers say” once we have checked it.",
+      "send": "Send rating",
+      "save": "Save change",
+      "cancel": "Cancel",
+      "thanks": "Thanks for your rating",
+      "countedWithComment": "Your stars count now. Your comment appears once we have checked it.",
+      "counted": "Your stars count now.",
+      "untilThree": "The product’s stars show from 3 ratings on.",
+      "status": {
+        "PENDING": "Under review",
+        "PUBLISHED": "Published",
+        "NOT_PUBLISHED": "Not published"
+      },
+      "edit": "Change",
+      "editLabel": "Change your rating",
+      "delete": "Delete",
+      "deletion": {
+        "title": "Delete review",
+        "question": "Do you want to delete your review? Your stars and comment leave the site, and you can’t bring them back.",
+        "confirm": "Delete review",
+        "done": "Your review was deleted",
+        "failed": "We couldn’t delete the review. Check your connection and try again."
+      },
+      "errors": {
+        "noStars": "Choose a number of stars first.",
+        "link": "Links and email addresses can’t be published. Take them out of your comment, then send it again.",
+        "tooLong": "Your comment is longer than 1,000 characters. Shorten it a little.",
+        "waitMinutes": "Too many ratings in a short time. Try again in {count, plural, one {1 minute} other {{shown} minutes}}.",
+        "waitHours": "Too many ratings in a short time. Try again in {count, plural, one {1 hour} other {{shown} hours}}.",
+        "gone": "This product is no longer in the shop, so it can’t be rated.",
+        "noCookies": "Rating needs cookies. Turn them on in your browser, then try again.",
+        "failed": "We couldn’t send your rating. Check your connection and try again."
+      }
+    },
     "login": {
       "phone": {
         "title": "Sign in",
@@ -430,7 +483,7 @@
         "lead": "You can delete your account for good. We send you a code to confirm it first.",
         "start": "Delete account",
         "warningTitle": "This is final",
-        "warning": "We erase your details, addresses, bag and favourites at once, and they can’t be brought back. All your devices are signed out.",
+        "warning": "We erase your details, addresses, bag, favourites and comments at once, and they can’t be brought back. The stars you gave stay, without your name. All your devices are signed out.",
         "send": "Send the code",
         "confirm": "Delete my account for good"
       },
@@ -472,7 +525,14 @@
           "whatsAppText": "Hello, I’m asking about my order {number}",
           "gone": "We couldn’t find this order",
           "goneLead": "You’ll find all your orders in your account.",
-          "all": "My orders"
+          "all": "My orders",
+          "rate": {
+            "title": "Rate what you bought",
+            "start": "Rate this product",
+            "startNamed": "Rate {name}",
+            "edit": "Change",
+            "editNamed": "Change your rating of {name}"
+          }
         },
         "cancel": {
           "start": "Cancel order",

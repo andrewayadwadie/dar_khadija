@@ -1,5 +1,6 @@
 import type { components } from "@dar-khadija/api-client";
 import type { Locale } from "@dar-khadija/i18n";
+import type { InTurn } from "./inTurn";
 
 /** Her bag at current prices and stock, as the server last worked it out. */
 export type Cart = components["schemas"]["CartView"];
@@ -90,6 +91,8 @@ export interface ShopStore {
     /** Ends the price and quantity notices of these lines. If it fails, she sees them once more. */
     seen(lines: SeenLine[]): void;
   };
+  /** For other calls that may make a guest of a new visitor, such as a rating (013). */
+  inTurn: InTurn;
   /** The lists are read while something listens. */
   subscribe(listener: () => void): () => void;
 }

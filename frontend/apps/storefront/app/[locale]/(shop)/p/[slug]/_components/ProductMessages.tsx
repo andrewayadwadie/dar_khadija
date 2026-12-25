@@ -4,7 +4,7 @@ import { getMessages } from "next-intl/server";
 import type { ReactNode } from "react";
 
 /**
- * The texts the product page's browser parts draw (pickers, Add to bag, stock line), on top of the ones
+ * The texts the product page's browser parts draw (pickers, Add to bag, stock line, rating), on top of the ones
  * every shop page sends (components/ShopFrame.tsx). Only this page pays for them.
  */
 export async function ProductMessages({
@@ -25,6 +25,7 @@ export async function ProductMessages({
           listing: storefront.listing,
           quickAdd: storefront.quickAdd,
           product: storefront.product,
+          rate: storefront.rate,
         },
       }}
     >

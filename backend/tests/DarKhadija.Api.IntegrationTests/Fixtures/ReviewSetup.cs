@@ -35,6 +35,10 @@ internal static class ReviewSetup
     public static Task<IReadOnlyCollection<string>> FeatureAsync(this AdminApi api, Review review, bool isFeatured = true) =>
         api.ChangeAsync(review, (found, _) => found.Feature(isFeatured, api.Clock.UtcNow).IsSuccess);
 
+    /// <inheritdoc cref="DecideAsync"/>
+    public static Task<IReadOnlyCollection<string>> NoteAsync(this AdminApi api, Review review, string note) =>
+        api.ChangeAsync(review, (found, _) => found.WriteNote(note).IsSuccess);
+
     /// <summary>The figures of every product are what its reviews say now (SC-003).</summary>
     public static async Task AssertRatingsEqualReviewsAsync(this AdminApi api)
     {

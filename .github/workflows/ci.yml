@@ -178,6 +178,9 @@ jobs:
             # No message is sent in development, so the tests know the code beforehand.
             echo "Otp__FixedCode=482913"
             echo "Shopping__NewGuestsPer10Minutes=100000"
+            echo "Reviews__SendsPerGuestPerHour=1000"
+            echo "Reviews__SendsPerCustomerPerDay=1000"
+            echo "Reviews__SendsPerAddressPerHour=100000"
             echo "API_PROXY_TARGET=https://localhost:7001"
             # The storefront reads its settings here. Playwright gives it the same secret.
             echo "API_URL=https://localhost:7001"

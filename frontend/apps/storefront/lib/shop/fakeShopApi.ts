@@ -1,5 +1,8 @@
+import type { components } from "@dar-khadija/api-client";
 import { vi } from "vitest";
 import type { Cart, CartCoupon, CartLine } from "./shopStore";
+
+type MyReview = components["schemas"]["MyReviewView"];
 
 /** A line of the bag as the API sends it. */
 export const fakeLine = (
@@ -39,8 +42,20 @@ export const fakeCoupon = (other: Partial<CartCoupon> = {}): CartCoupon => ({
   ...other,
 });
 
+/** Her review of a product as the API sends it: four stars, and a comment that waits. */
+export const fakeReview = (other: Partial<MyReview> = {}): MyReview => ({
+  rating: 4,
+  comment: "قماش جميل",
+  status: "PENDING",
+  name: "عميلة ٠٠٤٢",
+  sentAt: "2026-12-20T10:00:00Z",
+  isVerified: false,
+  ...other,
+});
+
 /** One refusal of the shop's API, by its code; "offline" is a lost connection. */
-export type Refusal = { status: number; code: string; remaining?: number } | "offline";
+export type Refusal =
+  { status: number; code: string; remaining?: number; retryAfterSeconds?: number } | "offline";
 
 export const refusals = {
   outOfStock: { status: 409, code: "OUT_OF_STOCK" },
@@ -68,6 +83,7 @@ interface Call {
  * For tests: one shopper's lists behind `fetch`, as the API keeps them. `refuse` makes the next calls whose
  * "METHOD /path" starts with the given text fail, `answer` gives them another answer, and `hold` keeps their answer back until it is released.
  * `other` answers what is not about her lists, such as a product's availability. Renewing her session works.
+ * She has one review, of whatever product is asked for. `ratings` is how many the product has with hers.
  * It knows one discount code, EID20: 20% off a bag of 300 pounds or more.
  */
 export function fakeShopApi({
@@ -75,15 +91,22 @@ export function fakeShopApi({
   cart = {},
   coupon = null,
   isCustomer = false,
+  review = null,
+  name = null,
+  ratings = 5,
   other,
 }: {
   favourites?: number[];
   cart?: Record<number, number>;
   coupon?: "EID20" | null;
   isCustomer?: boolean;
+  review?: MyReview | null;
+  /** How she signs; null for a guest without a number. */
+  name?: string | null;
+  ratings?: number;
   other?: (request: Request) => unknown;
 } = {}) {
-  const saved = { favourites: [...favourites], cart: new Map(entries(cart)), coupon };
+  const saved = { favourites: [...favourites], cart: new Map(entries(cart)), coupon, review };
   const calls: Call[] = [];
   const refused: { call: string; refusal: Refusal }[] = [];
   const answers: { call: string; body: unknown }[] = [];
@@ -127,7 +150,7 @@ export function fakeShopApi({
     const path = new URL(request.url).pathname.replace("/api/v1", "");
     const text = await request.clone().text();
     const call = `${method} ${path}`;
-    const list = /^\/(shopper|cart|favorites)\b/.test(path);
+    const list = /^\/(shopper|cart|favorites|products\/\d+\/my-review)\b/.test(path);
     if (list) calls.push({ method, path, body: text ? JSON.parse(text) : undefined });
 
     const refuseWith = (refusal: Exclude<Refusal, "offline">) =>
@@ -163,6 +186,24 @@ export function fakeShopApi({
       const line = atLeast ? Math.max(before, quantity) : before + quantity;
       saved.cart.set(variantId, line);
       return Response.json({ variantId, quantity: line, itemsCount: count() });
+    }
+    if (path.endsWith("/my-review")) {
+      if (method === "GET") return Response.json({ review: saved.review, name });
+      if (method === "DELETE") {
+        saved.review = null;
+        return new Response(null, { status: 204 });
+      }
+      const { rating, comment } = JSON.parse(text) as { rating: number; comment?: string | null };
+      const before = saved.review;
+      const status = comment ? "PENDING" : "COUNTED";
+      const sent = fakeReview({
+        rating,
+        comment: comment || null,
+        status: before && before.comment === comment ? before.status : status,
+        name: name ?? "عميلة ٠٠٤٣",
+      });
+      saved.review = sent;
+      return Response.json({ review: sent, rating: { average: 4, count: ratings } });
     }
     if (call === "GET /cart") return Response.json(bag());
     if (call === "POST /cart/seen") return new Response(null, { status: 204 });
