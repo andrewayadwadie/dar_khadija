@@ -62,6 +62,7 @@ describe("a signed call", () => {
       "content:terms",
       "catalog",
       "best-sellers",
+      "reviews",
       "category:7",
       "product:1234",
     ];

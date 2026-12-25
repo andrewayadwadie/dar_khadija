@@ -55,8 +55,8 @@ public static class ProductCard
                 product.CompareAtPrice,
                 product.NewUntil,
                 product.IsBestSeller,
-                product.RatingAverage,
-                product.RatingCount,
+                RatingAverage = product.Rating.Average,
+                RatingCount = product.Rating.Count,
                 Images = db.ProductImages.Where(image => image.ProductId == product.Id)
                     .OrderBy(image => image.DisplayOrder).ThenBy(image => image.Id).Take(MaxImages)
                     .Select(image => new CardImage(image.Url, image.Width, image.Height, image.Lqip, english ? image.AltEn : image.AltAr))

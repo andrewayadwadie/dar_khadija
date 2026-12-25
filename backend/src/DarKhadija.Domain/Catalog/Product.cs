@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Reviews;
 using DarKhadija.Domain.Search;
 using DarKhadija.Domain.ValueObjects;
 
@@ -162,9 +163,8 @@ public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAud
     [NotAudited]
     public string SearchNameEn { get; private set; } = "";
 
-    public decimal RatingAverage { get; private set; }
-
-    public int RatingCount { get; private set; }
+    /// <summary>What shoppers gave it (013). Loaded only when asked for, and it leaves the product's row version alone.</summary>
+    public ProductRating Rating { get; private set; } = null!;
 
     public int SoldCount { get; private set; }
 
@@ -197,7 +197,13 @@ public sealed partial class Product : AuditableEntity<int>, IAggregateRoot, IAud
     public static Result<Product> Create(ProductContent content, Slug slug, ProductPrices prices, int displayOrder)
     {
         ArgumentNullException.ThrowIfNull(slug);
-        var product = new Product { Status = ProductStatus.Draft, Slug = slug, DisplayOrder = displayOrder };
+        var product = new Product
+        {
+            Status = ProductStatus.Draft,
+            Slug = slug,
+            DisplayOrder = displayOrder,
+            Rating = new ProductRating(),
+        };
         var priced = product.SetPrices(prices);
         if (priced.IsFailure)
         {

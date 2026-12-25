@@ -88,6 +88,7 @@ internal sealed class GetProductFacetsHandler(IAppDbContext db, ICacheService ca
         var all = await RowsAsync(FilterGroup.None);
         var colors = await ColorCountsAsync(selected, cancellationToken);
         var prices = (await RowsAsync(FilterGroup.Price)).Select(row => row.Price.Amount).ToList();
+        var wellRated = await WellRatedAsync(cancellationToken);
         return new ProductFacets(
             all.Count,
             Categories(options, filter.Categories, selection.Scope, Counts(await RowsAsync(FilterGroup.Category), row => row.CategoryId), language),
@@ -109,13 +110,23 @@ internal sealed class GetProductFacetsHandler(IAppDbContext db, ICacheService ca
             (await RowsAsync(FilterGroup.OnSale)).Count(row => row.CompareAtPrice > row.Price),
             (await RowsAsync(FilterGroup.IsNew)).Count(row => row.NewUntil >= selected.Today),
             (await RowsAsync(FilterGroup.BestSeller)).Count(row => row.IsBestSeller),
-            (await RowsAsync(FilterGroup.Rating)).Count(row => row.RatingCount >= ProductFilter.MinRatings && row.RatingAverage >= Stars));
+            (await RowsAsync(FilterGroup.Rating)).Count(row => wellRated.Contains(row.Id)));
     }
+
+    /// <summary>
+    /// Every product with enough ratings and <see cref="Stars"/> or more. Read on its own: in the rows it would join the
+    /// ratings once for every group she chose something in, and only one of them asks for it.
+    /// </summary>
+    private Task<HashSet<int>> WellRatedAsync(CancellationToken cancellationToken) => db.ProductRatings
+        .Where(rating => rating.Count >= ProductFilter.MinRatings && rating.Average >= Stars)
+        .Select(rating => rating.ProductId)
+        .ToHashSetAsync(cancellationToken);
 
     private static async Task<IReadOnlyList<Row>> ReadRowsAsync(
         SelectedProducts selected, FilterGroup except, CancellationToken cancellationToken) =>
         await selected.Products(except).Select(product => new Row
         {
+            Id = product.Id,
             CategoryId = product.CategoryId,
             ProductTypeId = product.ProductTypeId,
             AgeGroupId = product.AgeGroupId,
@@ -126,8 +137,6 @@ internal sealed class GetProductFacetsHandler(IAppDbContext db, ICacheService ca
             CompareAtPrice = product.CompareAtPrice,
             NewUntil = product.NewUntil,
             IsBestSeller = product.IsBestSeller,
-            RatingAverage = product.RatingAverage,
-            RatingCount = product.RatingCount,
         }).ToListAsync(cancellationToken);
 
     private static Task<int> InStockCountAsync(SelectedProducts selected, CancellationToken cancellationToken)
@@ -198,6 +207,8 @@ internal sealed class GetProductFacetsHandler(IAppDbContext db, ICacheService ca
     /// <summary>What one product counts for.</summary>
     private sealed class Row
     {
+        public required int Id { get; init; }
+
         public required int CategoryId { get; init; }
 
         public required int ProductTypeId { get; init; }
@@ -217,9 +228,5 @@ internal sealed class GetProductFacetsHandler(IAppDbContext db, ICacheService ca
         public required DateOnly? NewUntil { get; init; }
 
         public required bool IsBestSeller { get; init; }
-
-        public required decimal RatingAverage { get; init; }
-
-        public required int RatingCount { get; init; }
     }
 }

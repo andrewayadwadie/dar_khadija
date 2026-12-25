@@ -155,10 +155,7 @@ public sealed class ProductListSortTests(Backing backing) : IAsyncLifetime
         return Id(product);
     }
 
-    /// <summary>Reviews arrive in a later feature, so the totals are written straight to the table.</summary>
-    private Task<int> RateAsync(int product, decimal average, int count) => _api.WithDbAsync(db => db.Products
-        .Where(row => row.Id == product)
-        .ExecuteUpdateAsync(set => set.SetProperty(row => row.RatingAverage, average).SetProperty(row => row.RatingCount, count)));
+    private Task<int> RateAsync(int product, decimal average, int count) => FilterShop.RateAsync(_api, product, average, count);
 
     private async Task<List<int>> IdsAsync(string query) => [.. (await PageAsync(query)).Items.Select(card => card.Id)];
 

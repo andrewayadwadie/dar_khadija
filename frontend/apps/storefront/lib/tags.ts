@@ -20,6 +20,7 @@ export type Tag =
   | "home"
   | "catalog"
   | "best-sellers"
+  | "reviews"
   | `content:${PageKey}`
   | `category:${number}`
   | `product:${number}`;
@@ -29,6 +30,7 @@ const tags: ReadonlySet<string> = new Set<Tag>([
   "home",
   "catalog",
   "best-sellers",
+  "reviews",
   ...pageKeys.map((key) => `content:${key}` as const),
 ]);
 

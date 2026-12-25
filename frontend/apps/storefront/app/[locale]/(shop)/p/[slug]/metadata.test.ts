@@ -40,7 +40,7 @@ const product = {
   currency: "EGP",
   images: [cover, { ...cover, url: "https://cdn.test/back.webp" }],
   variants: [variant, { ...variant, id: 2, stock: "low", lowStockCount: 2 }],
-  rating: { average: 4.3, count: 3 },
+  rating: { average: 4.3, count: 3, stars: [0, 0, 0, 2, 1] },
 } satisfies Pick<
   ProductDetailView,
   "name" | "shortDescription" | "seo" | "price" | "currency" | "images" | "variants" | "rating"
@@ -132,7 +132,10 @@ describe("product JSON-LD", () => {
   });
 
   it("marks an entirely sold-out product and omits a rating below the display threshold", () => {
-    const { json } = renderProduct({ variants: [variant], rating: { average: 5, count: 2 } });
+    const { json } = renderProduct({
+      variants: [variant],
+      rating: { average: 5, count: 2, stars: [0, 0, 0, 0, 2] },
+    });
     expect(json["@graph"][0].offers.availability).toBe("https://schema.org/OutOfStock");
     expect(json["@graph"][0]).not.toHaveProperty("aggregateRating");
   });

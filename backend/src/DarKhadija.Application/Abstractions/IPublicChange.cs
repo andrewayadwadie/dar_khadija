@@ -41,6 +41,9 @@ public static class CacheTags
     /// <summary>The best-sellers list, which mixes products from every category.</summary>
     public const string BestSellers = "best-sellers";
 
+    /// <summary>Approved comments and the average over the whole shop (013).</summary>
+    public const string Reviews = "reviews";
+
     /// <summary>One content page, by its key.</summary>
     public static string Content(string key) => $"content:{key}";
 

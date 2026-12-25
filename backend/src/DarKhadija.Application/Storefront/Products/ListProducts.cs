@@ -144,9 +144,9 @@ internal sealed class ListProductsHandler(IAppDbContext db, ICacheService cache,
 
             // Products with at least MinRatings ratings by average, then the rest in the listing's order.
             ProductSort.TopRated => Recommended(
-                ordered.ThenByDescending(row => row.Product.RatingCount >= MinRatings)
-                    .ThenByDescending(row => row.Product.RatingCount >= MinRatings ? row.Product.RatingAverage : 0)
-                    .ThenByDescending(row => row.Product.RatingCount >= MinRatings ? row.Product.RatingCount : 0)),
+                ordered.ThenByDescending(row => row.Product.Rating.Count >= MinRatings)
+                    .ThenByDescending(row => row.Product.Rating.Count >= MinRatings ? row.Product.Rating.Average : 0)
+                    .ThenByDescending(row => row.Product.Rating.Count >= MinRatings ? row.Product.Rating.Count : 0)),
             _ => Recommended(ordered),
         };
         return ordered.ThenBy(row => row.Product.Id).Select(row => row.Product.Id);
