@@ -86,6 +86,15 @@ public sealed class ReviewTests
     public void Only_a_declined_review_does_not_count(ReviewStatus status, bool counts) =>
         Assert.Equal(counts, Decided(status).Counts);
 
+    [Fact]
+    public void Only_an_approved_comment_is_published()
+    {
+        Assert.Equal(
+            [ReviewStatus.Approved],
+            new[] { ReviewStatus.Pending, ReviewStatus.Approved, ReviewStatus.Declined }.Where(status => Decided(status).IsPublished));
+        Assert.False(Sent(comment: null).IsPublished); // Approved from the start, but there is nothing to read.
+    }
+
     [Theory]
     [MemberData(nameof(EveryStatus))]
     public void Other_stars_with_the_same_comment_keep_the_decision(ReviewStatus status)

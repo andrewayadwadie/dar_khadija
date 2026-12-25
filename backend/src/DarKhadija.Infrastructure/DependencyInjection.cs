@@ -13,6 +13,7 @@ using DarKhadija.Infrastructure.Persistence;
 using DarKhadija.Infrastructure.Persistence.Interceptors;
 using DarKhadija.Infrastructure.Persistence.Seeding;
 using DarKhadija.Infrastructure.Revalidation;
+using DarKhadija.Infrastructure.Reviews;
 using DarKhadija.Infrastructure.Search;
 using DarKhadija.Infrastructure.Settings;
 using DarKhadija.Infrastructure.Storage;
@@ -57,6 +58,7 @@ public static class DependencyInjection
         services.AddScoped<IFavoritesStore, Shopping.ShopperFavoritesStore>();
         services.AddSingleton<INewGuestLimit, Shopping.NewGuestLimit>();
         services.AddSingleton<ICouponTryLimits, CouponTryLimits>();
+        AddReviews(services);
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: HealthTimeout)
@@ -71,12 +73,15 @@ public static class DependencyInjection
         .AddScoped<IDataSeeder, SearchTermsSeeder>()
         .AddHostedService<DatabaseInitializer>();
 
-    /// <summary>Stops a production start without its secrets and settings, instead of failing at the first sign-in.</summary>
-    public static void CheckSignInSettings(this IServiceProvider services)
+    /// <summary>
+    /// Stops a start with settings that are missing or make no sense, instead of failing at the first sign-in or review.
+    /// </summary>
+    public static void CheckSettings(this IServiceProvider services)
     {
         services.GetRequiredService<AuthKeys>();
         services.GetRequiredService<OtpSettings>();
         services.GetRequiredService<IOtpSender>();
+        services.GetRequiredService<ReviewSettings>();
     }
 
     /// <summary>Where uploaded images are on this machine. Null when they are kept in R2.</summary>
@@ -139,6 +144,14 @@ public static class DependencyInjection
         services.AddSingleton<IOtpSender>(provider => provider.GetService<IHostEnvironment>()?.IsDevelopment() == true
             ? new ConsoleOtpSender()
             : ActivatorUtilities.CreateInstance<WhatsAppSender>(provider));
+    }
+
+    private static void AddReviews(IServiceCollection services)
+    {
+        services.AddSingleton<ReviewSettings>();
+        services.AddSingleton<IReviewLimits, ReviewLimits>();
+        services.AddScoped<IRatingLocks, RatingLocks>();
+        services.AddScoped<IGuestNumbers, GuestNumbers>();
     }
 
     private static void AddSettings(IServiceCollection services)

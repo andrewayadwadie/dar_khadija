@@ -66,6 +66,15 @@ internal sealed class Shopper(AdminApi api, string ip = "10.1.0.1", string? forw
 
     public Task<Answer> RemoveFavoriteAsync(int product) => SendAsync(HttpMethod.Delete, $"/favorites/{product}");
 
+    /// <summary>Rates a product, or changes what she sent before (013).</summary>
+    public Task<Answer> RateAsync(int product, int rating, string? comment = null, string lang = "en") =>
+        SendAsync(HttpMethod.Put, $"/products/{product}/my-review?lang={lang}", new { rating, comment });
+
+    public Task<Answer> MyReviewAsync(int product, string lang = "en") =>
+        SendAsync(HttpMethod.Get, $"/products/{product}/my-review?lang={lang}");
+
+    public Task<Answer> DeleteReviewAsync(int product) => SendAsync(HttpMethod.Delete, $"/products/{product}/my-review");
+
     public Task<Answer> ImportAsync(int[] favorites, params (int VariantId, int Quantity)[] cart) =>
         SendAsync(HttpMethod.Post, "/shopper/import", new
         {

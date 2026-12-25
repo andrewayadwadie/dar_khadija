@@ -50,6 +50,20 @@ public sealed class ProductRatingTests
     }
 
     [Fact]
+    public void It_tells_whether_any_number_changed()
+    {
+        var rating = Draft().Rating;
+        Assert.False(rating.Replace(new StarCounts(0, 0, 0, 0, 0)));
+
+        Assert.True(rating.Replace(new StarCounts(0, 1, 0, 1, 0)));
+        Assert.False(rating.Replace(new StarCounts(0, 1, 0, 1, 0)));
+
+        // As many ratings with the same average, but other bars.
+        Assert.True(rating.Replace(new StarCounts(0, 0, 2, 0, 0)));
+        Assert.Equal((2, 3m), (rating.Count, rating.Average));
+    }
+
+    [Fact]
     public void Nobody_gives_less_than_no_stars() =>
         Assert.Throws<ArgumentOutOfRangeException>(() => new StarCounts(0, 0, -1, 0, 3));
 }

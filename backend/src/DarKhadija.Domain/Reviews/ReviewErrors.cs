@@ -11,6 +11,10 @@ public static class ReviewErrors
         Fields = new Dictionary<string, string[]> { ["comment"] = ["No links and no email addresses."] },
     };
 
+    /// <summary>She, or everyone at her address, sent too many (FR-009).</summary>
+    public static Error TooManySent(TimeSpan wait) =>
+        new("RATE_LIMITED", "Too many reviews were sent.", ErrorType.RateLimited) { RetryAfter = wait };
+
     /// <summary>For the staff: only an approved comment can be featured.</summary>
     public static readonly Error NotApproved = new(
         "REVIEW_NOT_APPROVED", "Only an approved review with a comment can be featured.", ErrorType.Conflict);

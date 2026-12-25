@@ -85,6 +85,9 @@ public sealed class Review : AuditableEntity<int>, IAggregateRoot, IAuditedForAd
     /// <summary>Whether its stars are part of the product's rating (FR-002).</summary>
     public bool Counts => Status != ReviewStatus.Declined;
 
+    /// <summary>Whether shoppers may read it (FR-006).</summary>
+    public bool IsPublished => Status == ReviewStatus.Approved && Comment is not null;
+
     private bool IsNobodys => CustomerId is null && GuestKey is null;
 
     /// <summary>Her first review of this product.</summary>
@@ -154,7 +157,7 @@ public sealed class Review : AuditableEntity<int>, IAggregateRoot, IAuditedForAd
             return Result.Success();
         }
 
-        if (Status != ReviewStatus.Approved || Comment is null)
+        if (!IsPublished)
         {
             return ReviewErrors.NotApproved;
         }

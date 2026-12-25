@@ -78,7 +78,7 @@ frontend/apps/dashboard/
 | Products − | RatingAverage, RatingCount and the index on RatingAverage |
 | Sequence | `ReviewGuestNumbers`, int, from 1, the first sequence of the database |
 
-Unique, both filtered on not null: Reviews (ProductId, CustomerId), (ProductId, GuestKey). Indexes: Reviews (Status, SentAt desc, Id desc) including ProductId, Rating, FeaturedAt · (CustomerId, SentAt desc) where not null · (GuestKey) where not null. · (ProductId) including Rating, Status: the stars of one product are counted from it alone, because without it the count would read, and wait for, the reviews of products that others are rating at that moment. Foreign keys are `Restrict`; products and customers are never removed from the database.
+Unique, both filtered on not null: Reviews (ProductId, CustomerId), (ProductId, GuestKey). Indexes: Reviews (Status, SentAt desc, Id desc) including ProductId, Rating, FeaturedAt · (CustomerId, SentAt desc) where not null · (GuestKey) where not null. · (ProductId) including Rating, Status: the stars of one product are counted from it alone, because without it the count would read the reviews of other products too, and wait for those that others are rating at that moment in a database without snapshot reads (EF Core turns them on in those it creates). Foreign keys are `Restrict`; products and customers are never removed from the database.
 
 Check constraints: `CK_Reviews_Rating` (1 to 5) · `CK_Reviews_Pending` (Pending needs a comment) · `CK_Reviews_Featured` (FeaturedAt needs Approved and a comment) · `CK_Reviews_Owner` (never both CustomerId and GuestKey; with neither, also no DisplayName, GuestNumber, Comment, InternalNote: that is what a deleted account leaves) · `CK_Reviews_Name` (never both DisplayName and GuestNumber) · `CK_ProductRatings_Count` (Count is the sum of the five; Average is 0 exactly when Count is 0).
 
@@ -125,13 +125,13 @@ A review counts when it is not Declined. `Review` answers this itself (`Counts`)
 **Tags after a commit**
 | What changed | Tags |
 |---|---|
-| the count or average of a product that has, or had, 3 ratings | `ProductTags.Of(id)`: catalog, product, best-sellers |
+| any number of the stars of a product that has, or had, 3 ratings (its bars can change while the rounded average stays) | `ProductTags.Of(id)`: catalog, product, best-sellers |
 | any number of a product's stars | `reviews` (the overall average) |
 | an approved comment appeared, changed or left, or featuring changed | `reviews`, `home` |
 
 Below 3 ratings nobody sees a difference, so the catalogue's cache stays.
 
-**Verified** (`ReviewSelection.IsVerified`): an order of the same customer with status Delivered and a line of this product with no `ReturnedAt`. `DeliveredAt` is not used: a fully returned order keeps it.
+**Verified** (`ReviewSelection.WithVerified`): an order of the same customer with status Delivered and a line of this product with no `ReturnedAt`. `DeliveredAt` is not used: a fully returned order keeps it.
 
 **Sign-in and registration** (010): inside their transaction `GuestMerge.ApplyAsync` calls `ReviewMerge` as its last step, after the bag and the favourites, because the rating rows are locked last; also when both lists are empty. Its answer carries the tags next to `isFull`, and the handlers pass them on. It locks the rating rows of the guest's products by id, then reads her reviews. Where the account has rated the product too, the one with the later `SentAt` stays and the other row is removed before the kept one moves; stars are counted again. `VerifyCode` and `Register` become `IPublicChange` with the tags the handler sets.
 
