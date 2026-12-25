@@ -234,7 +234,7 @@ public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
         shoppers.Add(await _shop.SignedInAsync(phones[1]));
         Api.Clock.Advance(TimeSpan.FromMinutes(1));
 
-        var inbox = new ReviewInbox(_shop.Owner);
+        var inbox = new ReviewInbox(_shop.Api, _shop.Owner);
         ConcurrentBag<JsonElement> decisions = [];
         var moves = 0;
         for (var round = 0; round < 20; round++)

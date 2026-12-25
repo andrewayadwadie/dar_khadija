@@ -3,10 +3,8 @@ import { Reveal, RevealWords } from "@dar-khadija/motion";
 import { cx, Rating, RatingBars } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
 import type { ProductDetailView } from "@/lib/api";
+import { MIN_RATINGS } from "@/lib/reviews";
 import { RateLauncher } from "./RateLauncher";
-
-/** As ProductFilter.MinRatings in the API: fewer say too little about a product. */
-const MIN_RATINGS = 3;
 
 const starValues = [1, 2, 3, 4, 5] as const;
 

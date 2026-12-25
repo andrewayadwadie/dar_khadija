@@ -133,4 +133,5 @@ export function readPage(value: string | string[] | undefined) {
 }
 
 /** The last page of a list; an empty list still has page 1. */
-export const lastPage = (total: number) => Math.max(1, Math.ceil(total / LISTING_PAGE_SIZE));
+export const lastPage = (total: number, pageSize = LISTING_PAGE_SIZE) =>
+  Math.max(1, Math.ceil(total / pageSize));

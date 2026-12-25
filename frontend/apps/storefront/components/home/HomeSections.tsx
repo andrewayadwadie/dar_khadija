@@ -3,6 +3,7 @@ import type { HomeSectionContent } from "@/lib/api";
 import { BestSellers } from "./BestSellers";
 import { CategoryRows } from "./CategoryRows";
 import { CategoryTiles } from "./CategoryTiles";
+import { CustomerReviews } from "./CustomerReviews";
 import { Hero } from "./Hero";
 import { NewIn } from "./NewIn";
 import { Newsletter } from "./Newsletter";
@@ -23,6 +24,8 @@ function componentFor(section: HomeSectionContent) {
       return Hero;
     case "PromoBand":
       return section.title?.trim() ? PromoBand : null;
+    case "CustomerReviews":
+      return section.reviews?.length ? CustomerReviews : null;
     case "Newsletter":
       return Newsletter;
     default:

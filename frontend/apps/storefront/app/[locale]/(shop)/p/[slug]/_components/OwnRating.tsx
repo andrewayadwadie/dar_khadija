@@ -3,13 +3,9 @@ import type { Locale } from "@dar-khadija/i18n";
 import { Alert, AlertPanel, Badge, Button, Modal, Rating } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { reviewTones } from "@/components/reviews/review-tones";
+import { MIN_RATINGS } from "@/lib/reviews";
 import { useInTurn } from "@/lib/shop/ShopProvider";
-
-/** From this many ratings on the shop shows a product's stars. */
-const MIN_RATINGS = 3;
-
-/** docs/design/013: to her a declined comment is "not published", which is no fault of hers. */
-const tones = { PENDING: "warning", PUBLISHED: "success", NOT_PUBLISHED: "neutral" } as const;
 
 /** Her stars and her comment as she sent them, what became of them, and the way to change or delete them. */
 export function OwnRating({
@@ -61,7 +57,7 @@ export function OwnRating({
       )}
       <div className="flex flex-wrap items-center gap-3">
         <Rating value={rating} size={24} locale={locale} />
-        {status !== "COUNTED" && <Badge tone={tones[status]}>{t(`status.${status}`)}</Badge>}
+        {status !== "COUNTED" && <Badge tone={reviewTones[status]}>{t(`status.${status}`)}</Badge>}
       </div>
       {comment && (
         <p dir="auto" className="text-body wrap-anywhere whitespace-pre-line text-ink">

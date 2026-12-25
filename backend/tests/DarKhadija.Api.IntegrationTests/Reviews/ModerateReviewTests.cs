@@ -24,7 +24,7 @@ public sealed class ModerateReviewTests(Backing backing) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _shop = await OrderSetup.StartAsync(backing, ReviewSetup.NoLimits);
-        _inbox = new ReviewInbox(_shop.Owner);
+        _inbox = new ReviewInbox(_shop.Api, _shop.Owner);
         _product = Id(await _shop.Catalog.PublishedAsync());
     }
 
@@ -260,7 +260,7 @@ public sealed class ModerateReviewTests(Backing backing) : IAsyncLifetime
         await SentAsync((5, "Soft fabric"));
         var read = Assert.Single(await _inbox.ItemsAsync());
         await Api.AddAdminAsync("orders@example.com", AdminRole.OrdersStaff);
-        var staff = new ReviewInbox(await Api.SignInAsync("orders@example.com"));
+        var staff = new ReviewInbox(Api, await Api.SignInAsync("orders@example.com"));
 
         Assert.All(
             [

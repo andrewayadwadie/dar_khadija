@@ -24,7 +24,7 @@ public sealed class ReviewInboxTests(Backing backing) : IAsyncLifetime
     public async ValueTask InitializeAsync()
     {
         _shop = await OrderSetup.StartAsync(backing, ReviewSetup.NoLimits);
-        _inbox = new ReviewInbox(_shop.Owner);
+        _inbox = new ReviewInbox(_shop.Api, _shop.Owner);
         _dress = Id(await _shop.Catalog.PublishedAsync(_shop.Catalog.Body("Evening dress")));
         _scarf = Id(await _shop.Catalog.PublishedAsync(_shop.Catalog.Body("Silk scarf")));
     }

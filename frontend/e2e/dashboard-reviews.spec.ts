@@ -3,7 +3,7 @@ import { expectAccessible, expectToFitEveryWidth, sidebar, toast } from "./suppo
 import { api, makeCategory, makeProduct } from "./support/catalog";
 import { storefront } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
-import { checkTrap } from "./support/keyboard";
+import { checkTrap, tabStops } from "./support/keyboard";
 
 const run = Date.now().toString(36);
 const productName = `عباية الآراء ${run}`;
@@ -237,3 +237,93 @@ test("50 comments are decided from one page with two decisions (SC-002)", async 
   // The success criterion leaves five minutes; what is not the clicks is hers for reading.
   expect(seconds).toBeLessThan(60);
 });
+
+const inboxText = {
+  ar: {
+    table: "التقييمات",
+    all: "تحديد كل صفوف الصفحة",
+    bar: "إجراءات على التقييمات المحددة",
+    approve: "اعتماد",
+    note: "ملاحظة الإدارة",
+    product: "المنتج",
+  },
+  en: {
+    table: "Reviews",
+    all: "Select every row on this page",
+    bar: "Actions for the selected reviews",
+    approve: "Approve",
+    note: "Admin note",
+    product: "Product",
+  },
+} as const;
+
+// Arabic and light first, as everywhere; then English, then dark.
+for (const [locale, colorScheme] of [
+  ["ar", "light"],
+  ["en", "light"],
+  ["ar", "dark"],
+  ["en", "dark"],
+] as const)
+  test(`the inbox works from the keyboard and fits every width, ${locale} ${colorScheme}`, async ({
+    page,
+    playwright,
+  }) => {
+    test.slow();
+    const text = inboxText[locale];
+    const words = [
+      `قماش مريح ${locale} ${colorScheme} ${run}`,
+      `Soft ${locale} ${colorScheme} ${run}`,
+    ];
+    for (const said of words) {
+      const guest = await playwright.request.newContext();
+      await rate(guest, productId, 4, said);
+      await guest.dispose();
+    }
+    await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+    await signIn(page);
+    const main = page.getByRole("main");
+    const opener = (said = "") => main.getByRole("table").getByRole("button", { name: said });
+    /** On a desktop and a phone, and nothing sideways in between. */
+    const checkPage = async () => {
+      await expectAccessible(page);
+      await expectToFitEveryWidth(page);
+      await page.setViewportSize({ width: 390, height: 844 });
+      await expectAccessible(page);
+      await page.setViewportSize({ width: 1280, height: 900 });
+    };
+
+    await test.step("the list", async () => {
+      await page.goto(`/${locale}/reviews?productId=${productId}`);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+      await expect(main.getByRole("table", { name: text.table })).toBeVisible();
+      await expect(opener(words[0])).toBeVisible();
+      await checkPage();
+      await main.getByRole("combobox", { name: text.product }).focus();
+      expect((await tabStops(page, 20)).join(" | ")).toContain(words[1]);
+    });
+
+    await test.step("one of them in the drawer", async () => {
+      await opener(words[0]).focus();
+      await page.keyboard.press("Enter");
+      const open = page.getByRole("dialog");
+      await expect(open.getByRole("textbox", { name: text.note })).toBeVisible();
+      await checkPage();
+      await checkTrap(page, open, 6);
+      await page.keyboard.press("Escape");
+      await expect(open).toBeHidden();
+      await expect(opener(words[0])).toBeFocused();
+    });
+
+    await test.step("both of them at once", async () => {
+      await main.getByRole("checkbox", { name: text.all }).focus();
+      await page.keyboard.press("Space");
+      const actions = page.getByRole("region", { name: text.bar });
+      await expect(actions.getByRole("status")).toBeVisible();
+      await checkPage();
+      await actions.getByRole("button", { name: text.approve, exact: true }).focus();
+      await page.keyboard.press("Enter");
+      await expect(opener(words[0])).toHaveCount(0);
+      await expect(opener(words[1])).toHaveCount(0);
+      await checkPage();
+    });
+  });

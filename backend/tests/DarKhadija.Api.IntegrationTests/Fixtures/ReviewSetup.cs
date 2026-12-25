@@ -1,3 +1,4 @@
+using System.Text.Json;
 using DarKhadija.Application.Reviews;
 using DarKhadija.Domain.Reviews;
 using DarKhadija.Infrastructure.Persistence;
@@ -42,11 +43,23 @@ internal static class ReviewSetup
     public static Task<IReadOnlyCollection<string>> NoteAsync(this AdminApi api, Review review, string note) =>
         api.ChangeAsync(review, (found, _) => found.WriteNote(note).IsSuccess);
 
-    /// <summary>The figures of every product are what its reviews say now (SC-003).</summary>
-    public static async Task AssertRatingsEqualReviewsAsync(this AdminApi api)
+    /// <summary>The section "What our customers say" of the home page. Null when it is left out.</summary>
+    public static async Task<JsonElement?> ReviewsSectionAsync(this AdminApi api, string language = "ar")
+    {
+        var sections = (await api.ReadPublicAsync($"/home?lang={language}")).GetProperty("sections").EnumerateArray();
+        JsonElement[] found = [.. sections.Where(section => section.GetProperty("type").GetString() == "CustomerReviews")];
+        return found.Length == 0 ? null : Assert.Single(found);
+    }
+
+    public static async Task<List<JsonElement>> HomeReviewsAsync(this AdminApi api, string language = "ar") =>
+        await api.ReviewsSectionAsync(language) is { } section ? [.. section.GetProperty("reviews").EnumerateArray()] : [];
+
+    /// <summary>The figures of every product, or of this one, are what its reviews say now (SC-003).</summary>
+    public static async Task AssertRatingsEqualReviewsAsync(this AdminApi api, int? product = null)
     {
         var reviews = await api.ReviewsAsync();
-        var ratings = await api.WithDbAsync(db => db.ProductRatings.AsNoTracking().ToListAsync(Token));
+        var ratings = await api.WithDbAsync(db => db.ProductRatings.AsNoTracking()
+            .Where(row => product == null || row.ProductId == product).ToListAsync(Token));
         Assert.NotEmpty(ratings);
         Assert.All(ratings, row =>
         {

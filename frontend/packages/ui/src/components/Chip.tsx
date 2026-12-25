@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import type { ButtonHTMLAttributes, ReactNode } from "react";
+import type { ButtonHTMLAttributes, ComponentProps, ReactNode } from "react";
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
 import { Icon } from "./Icon";
@@ -74,7 +74,10 @@ export function Chip({
   );
 }
 
-export interface ChipLinkProps {
+export interface ChipLinkProps extends Pick<
+  ComponentProps<typeof Link>,
+  "id" | "onClick" | "scroll"
+> {
   href: string;
   /** The page the shopper is on: drawn like a selected chip and announced as the current page. */
   current?: boolean;
@@ -84,9 +87,17 @@ export interface ChipLinkProps {
 }
 
 /** A chip that leads to another page, such as a sub-category. Looks like a Chip that can be selected. */
-export function ChipLink({ href, current = false, prefetch, className, children }: ChipLinkProps) {
+export function ChipLink({
+  href,
+  current = false,
+  prefetch,
+  className,
+  children,
+  ...rest
+}: ChipLinkProps) {
   return (
     <Link
+      {...rest}
       href={href}
       prefetch={prefetch}
       aria-current={current ? "page" : undefined}

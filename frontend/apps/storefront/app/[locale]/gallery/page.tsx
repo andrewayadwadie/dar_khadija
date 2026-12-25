@@ -1,17 +1,18 @@
-import { isLocale } from "@dar-khadija/i18n";
+import { isLocale, type Locale } from "@dar-khadija/i18n";
 import logo from "@dar-khadija/ui/brand/logo-full-on-pattern.png";
 import pattern from "@dar-khadija/ui/brand/pattern-background.png";
 import type { Metadata } from "next";
 import { NextIntlClientProvider } from "next-intl";
 import { getMessages, setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
+import type { PublicReview } from "@/lib/reviews";
 
 /** Read when the app is built: a release build answers with the normal 404 page. */
 const enabled = process.env.NODE_ENV === "development" || process.env.ENABLE_GALLERY === "true";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };
 
-const sample = {
+const words = {
   ar: [
     { id: 1, name: "مريم", rating: 5, comment: "المقاس مضبوط والقماش مريح." },
     { id: 2, name: "هنا", rating: 5, comment: "التفصيل جميل والتوصيل كان سريع." },
@@ -30,6 +31,14 @@ const sample = {
     },
   ],
 };
+
+const sampleReviews = (locale: Locale): PublicReview[] =>
+  words[locale].map((review, index) => ({
+    ...review,
+    isVerified: index % 2 === 0,
+    sentAt: `2026-12-${20 - index}T10:00:00Z`,
+    product: { slug: "best-sellers", name: locale === "ar" ? "عباية كريب" : "Crepe abaya" },
+  }));
 
 export default async function GalleryPage({ params }: PageProps<"/[locale]/gallery">) {
   const { locale } = await params;
@@ -50,7 +59,12 @@ export default async function GalleryPage({ params }: PageProps<"/[locale]/galle
       ]}
     >
       <NextIntlClientProvider messages={{ storefront: { reviews } }}>
-        <ReviewsCarousel title={reviews.title} reviews={sample[locale]} locale={locale} first />
+        <ReviewsCarousel
+          title={reviews.title}
+          reviews={sampleReviews(locale)}
+          locale={locale}
+          first
+        />
       </NextIntlClientProvider>
     </Gallery>
   );

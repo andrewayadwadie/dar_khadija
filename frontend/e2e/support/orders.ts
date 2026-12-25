@@ -72,6 +72,18 @@ export async function openShop(browser: Browser, prices: Record<string, number>)
         expect(moved.ok(), await moved.text()).toBe(true);
       }
     },
+    /** Decides on every comment about a piece, as the inbox does. */
+    async decide(name: string, status: components["schemas"]["ReviewStatus"]) {
+      const { items } = await read<components["schemas"]["PagedListOfAdminReviewView"]>(
+        owner,
+        `/reviews?productId=${pieceOf(name).id}`,
+      );
+      const decided = await api(owner, "POST", "/reviews/status", {
+        reviews: items.map(({ id, version }) => ({ id, version })),
+        status,
+      } satisfies components["schemas"]["SetReviewStatus"]);
+      expect(decided.ok(), await decided.text()).toBe(true);
+    },
     async close() {
       for (const { id } of pieces) await api(owner, "POST", `/products/${id}/archive`);
       // Or it would take a place in the header of every later test.

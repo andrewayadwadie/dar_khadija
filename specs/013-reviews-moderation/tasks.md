@@ -175,15 +175,15 @@
 
 ### Tests
 
-- [ ] T045 [P] [US3] Write failing integration tests in `API_TESTS/Reviews/PublicReviewsTests.cs`: 12 a page, order, star filter, only Approved with a comment and a visible product, both languages, the overall figures over all counting ratings and independent of the filter; `GET /home` with 0, 2 and 13 featured, the fill of 4 and 5 stars, the item count, hidden when empty; approved, un-approved and changed reviews on the next read; nothing personal beyond the public name
-- [ ] T046 [P] [US3] Write failing component tests in `STORE/components/reviews/ReviewCard.test.tsx`, `ReviewList.test.tsx` and `STORE/components/home/ReviewsCarousel.test.tsx`, change `HomeSection.test.tsx` (the section is no longer skipped), and cover `use-load-more.ts` by the existing tests of `LoadMore`
+- [X] T045 [P] [US3] Write failing integration tests in `API_TESTS/Reviews/PublicReviewsTests.cs`: 12 a page, order, star filter, only Approved with a comment and a visible product, both languages, the overall figures over all counting ratings and independent of the filter; `GET /home` with 0, 2 and 13 featured, the fill of 4 and 5 stars, the item count, hidden when empty; approved, un-approved and changed reviews on the next read; nothing personal beyond the public name
+- [X] T046 [P] [US3] Write failing component tests in `STORE/components/reviews/ReviewCard.test.tsx`, `ReviewList.test.tsx` and `STORE/components/home/ReviewsCarousel.test.tsx`, change `HomeSection.test.tsx` (the section is no longer skipped), and cover `use-load-more.ts` by the existing tests of `LoadMore`
 
 ### Implementation
 
-- [ ] T047 [US3] Implement `ListReviews` with its validator in `APP/Reviews/Storefront/` and its route, and the reviews of `APP/Storefront/Home/GetHome.cs` and `HomeViews.cs`; run `gen:api` (T045)
-- [ ] T048 [US3] Build `ReviewCard`, use it in `ReviewsCarousel`, wire `CustomerReviews` in `STORE/components/home/HomeSections.tsx` with its texts and a title that links to `/reviews`; `STORE/lib/api.ts` keeps working for a prebuilt page without an API (T046, T047)
-- [ ] T049 [US3] Take `use-load-more.ts` out of `STORE/components/listing/LoadMore.tsx`, build `STORE/app/[locale]/(shop)/reviews/page.tsx` with `ReviewList` (pages 1 to n for `?page=n`, at most 5), `StarFilter`, metadata, empty and error states, and link it in the footer of `STORE/components/Shell.tsx` (T046, T047)
-- [ ] T050 [US3] Extend `frontend/e2e/storefront-reviews.spec.ts`: guest sends → admin approves → `/ar/reviews` and home within a minute → set back to Pending → gone; Load more without JavaScript. Weigh home and `/reviews` (T048, T049)
+- [X] T047 [US3] Implement `ListReviews` with its validator in `APP/Reviews/Storefront/` and its route, and the reviews of `APP/Storefront/Home/GetHome.cs` and `HomeViews.cs`; run `gen:api` (T045)
+- [X] T048 [US3] Build `ReviewCard`, use it in `ReviewsCarousel`, wire `CustomerReviews` in `STORE/components/home/HomeSections.tsx` with its texts and a title that links to `/reviews`; `STORE/lib/api.ts` keeps working for a prebuilt page without an API (T046, T047)
+- [X] T049 [US3] Take `use-load-more.ts` out of `STORE/components/listing/LoadMore.tsx`, build `STORE/app/[locale]/(shop)/reviews/page.tsx` with `ReviewList` (pages 1 to n for `?page=n`, at most 5), `StarFilter`, metadata, empty and error states, and link it in the footer of `STORE/components/Shell.tsx` (T046, T047)
+- [X] T050 [US3] Extend `frontend/e2e/storefront-reviews.spec.ts`: guest sends → admin approves → `/ar/reviews` and home within a minute → set back to Pending → gone; Load more without JavaScript. Weigh home and `/reviews` (T048, T049)
 
 **Checkpoint**: all P1 stories work together. This is the MVP; stop and check it on its own.
 
@@ -195,16 +195,16 @@
 
 **Independent Test**: a customer with a Pending, an Approved, a Declined and a stars-only review sees four rows with the right words and deletes one with the keyboard.
 
-- [ ] T051 [US4] Write failing integration tests in `API_TESTS/Reviews/MyReviewsTests.cs` (only hers, order, the four states, no note or moderator, a hidden product without a slug, 401 without a session); implement `ListMyReviews` with its validator in `APP/Reviews/Storefront/` and map `GET /me/reviews` in `API/Endpoints/Storefront/ReviewsEndpoints.cs`; run `gen:api`
-- [ ] T052 [US4] Write failing component tests in `STORE/components/reviews/MyReviewList.test.tsx` (states, empty, delete asks first and moves the focus to the neighbour) and change `STORE/components/account/AccountFrame.test.tsx`; build `STORE/app/[locale]/(shop)/account/reviews/page.tsx` and `MyReviewList.tsx`, add the tab in `AccountFrame.tsx` and the texts in `STORE/app/[locale]/(shop)/account/layout.tsx` (T051)
-- [ ] T053 [US4] Extend `frontend/e2e/storefront-reviews.spec.ts` with My reviews (states, change through the product page, delete with the keyboard) and change the list of tabs in `frontend/e2e/storefront-account.spec.ts` (T052)
+- [X] T051 [US4] Write failing integration tests in `API_TESTS/Reviews/MyReviewsTests.cs` (only hers, order, the four states, no note or moderator, a hidden product without a slug, 401 without a session); implement `ListMyReviews` with its validator in `APP/Reviews/Storefront/` and map `GET /me/reviews` in `API/Endpoints/Storefront/ReviewsEndpoints.cs`; run `gen:api`
+- [X] T052 [US4] Write failing component tests in `STORE/components/reviews/MyReviewList.test.tsx` (states, empty, delete asks first and moves the focus to the neighbour) and change `STORE/components/account/AccountFrame.test.tsx`; build `STORE/app/[locale]/(shop)/account/reviews/page.tsx` and `MyReviewList.tsx`, add the tab in `AccountFrame.tsx` and the texts in `STORE/app/[locale]/(shop)/account/layout.tsx` (T051)
+- [X] T053 [US4] Extend `frontend/e2e/storefront-reviews.spec.ts` with My reviews (states, change through the product page, delete with the keyboard) and change the list of tabs in `frontend/e2e/storefront-account.spec.ts` (T052)
 
 ---
 
 ## Phase 10: Polish & Cross-Cutting
 
-- [ ] T054 [P] Write `API_TESTS/Reviews/ReviewSpeedTests.cs` (`REVIEW_SPEED=1`, alone): 10,000 reviews, 500 of one product, sending, `/reviews` uncached, the inbox and the home query against SC-004. Add the rating block, `/reviews`, My reviews and the inbox to the axe and keyboard specs (320 to 1440 px, both languages and colours), and give them a CI part if a job would pass 15 minutes
-- [ ] T055 Write `specs/013-reviews-moderation/quickstart.md` with the checks, times and page weights; run all backend, unit, browser and gallery tests; check the time of every backend and e2e part in `.github/workflows/ci.yml` and split one that comes near its 15 minutes, changing "rest" with it; add the rules of reviews to `CLAUDE.md` (lock order, `ReviewDesk`, `ProductRatings`, tag `reviews`, personal data, `REVIEW_SPEED`); take screenshots of every screen named in the spec's Assumptions (Arabic, light, mobile and desktop) for Andrew's approval
+- [X] T054 [P] Write `API_TESTS/Reviews/ReviewSpeedTests.cs` (`REVIEW_SPEED=1`, alone): 10,000 reviews, 500 of one product, sending, `/reviews` uncached, the inbox and the home query against SC-004. Add the rating block, `/reviews`, My reviews and the inbox to the axe and keyboard specs (320 to 1440 px, both languages and colours), and give them a CI part if a job would pass 15 minutes
+- [X] T055 Write `specs/013-reviews-moderation/quickstart.md` with the checks, times and page weights; run all backend, unit, browser and gallery tests; check the time of every backend and e2e part in `.github/workflows/ci.yml` and split one that comes near its 15 minutes, changing "rest" with it; add the rules of reviews to `CLAUDE.md` (lock order, `ReviewDesk`, `ProductRatings`, tag `reviews`, personal data, `REVIEW_SPEED`); take screenshots of every screen named in the spec's Assumptions (Arabic, light, mobile and desktop) for Andrew's approval
 
 ---
 

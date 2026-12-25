@@ -121,6 +121,7 @@ The tones of `Badge`, always with the word.
 | Star filter, label | تصفية بعدد النجوم | Filter by stars |
 | Star filter | الكل · ٥ نجوم · ٤ نجوم · ٣ نجوم · نجمتان · نجمة واحدة | All · 5 stars · 4 stars · 3 stars · 2 stars · 1 star |
 | Load more | اعرضي آراء أكثر | Load more reviews |
+| Loading more, spoken | جارٍ تحميل آراء أكثر | Loading more reviews |
 | Load more failed | تعذّر تحميل آراء أكثر. تحققي من اتصالكِ وحاولي مرة أخرى. | We couldn’t load more reviews. Check your connection and try again. |
 | Page failed | تعذّر تحميل الآراء. تحققي من اتصالكِ وحاولي مرة أخرى. | We couldn’t load the reviews. Check your connection and try again. |
 | Nothing yet | لا توجد آراء منشورة بعد | No reviews yet |
@@ -143,7 +144,9 @@ The tones of `Badge`, always with the word.
 | Under it, with the button | قيّمي قطعة من صفحتها، وستجدين تقييمكِ هنا. · تصفّحي الجديد | Rate a piece on its page, and you’ll find your review here. · See what’s new |
 | Loading | جارٍ تحميل تقييماتكِ | Loading your reviews |
 | Loading failed | تعذّر تحميل تقييماتكِ. تحققي من اتصالكِ وحاولي مرة أخرى. | We couldn’t load your reviews. Check your connection and try again. |
+| Row button Delete, spoken | حذف تقييم {name} | Delete your review of {name} |
 | Load more | اعرضي تقييمات أكثر | Load more reviews |
+| Load more failed | تعذّر تحميل تقييمات أكثر. تحققي من اتصالكِ وحاولي مرة أخرى. | We couldn’t load more reviews. Check your connection and try again. |
 | Deleting failed | تعذّر حذف التقييم. تحققي من اتصالكِ وحاولي مرة أخرى. | We couldn’t delete the review. Check your connection and try again. |
 | Warning before deleting the account | نمحو بياناتكِ وعناوينكِ وحقيبتكِ ومفضلتكِ وتعليقاتكِ فوراً، ولا يمكن استرجاعها. تبقى نجوم تقييماتكِ بدون اسمكِ. وتخرج كل أجهزتكِ من الحساب. | We erase your details, addresses, bag, favourites and comments at once, and they can’t be brought back. The stars you gave stay, without your name. All your devices are signed out. |
 
@@ -191,7 +194,8 @@ Andrew approves from screenshots in T055: Arabic, light, mobile and desktop wher
 | What | Status |
 |---|---|
 | The words on this page | Approved by Andrew, 2026-12-25 |
-| Rating block: closed, form, refused, thanks, already rated | Open |
-| Home section and `/reviews`, also empty | Open |
-| Delivered order with its rating card, My reviews | Open |
-| Reviews inbox with the bulk bar and its result, review drawer, count in the menu | Open |
+| Words added in Phases 6 to 9: "تم حفظ الملاحظة", "جارٍ تحميل آراء أكثر", "حذف تقييم {name}", "تعذّر تحميل تقييمات أكثر. تحققي من اتصالكِ وحاولي مرة أخرى." | Approved by Andrew from the text, 2026-12-25 |
+| Rating block: closed, form, refused, thanks, already rated | Approved by Andrew, 2026-12-25 |
+| Home section and `/reviews`, also empty | Approved by Andrew, 2026-12-25 |
+| Delivered order with its rating card, My reviews | Approved by Andrew, 2026-12-25 |
+| Reviews inbox with the bulk bar and its result, review drawer, count in the menu | Approved by Andrew, 2026-12-25 |

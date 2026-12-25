@@ -32,6 +32,7 @@
       "legal": "© {year} Dar Khadija. All rights reserved. • Cash on delivery only.",
       "new": "New in",
       "bestSellers": "Best sellers",
+      "reviews": "What our customers say",
       "favorites": "Favourites",
       "account": "My account",
       "policies": "Policies",
@@ -67,7 +68,23 @@
       "previous": "Previous review",
       "next": "Next review",
       "position": "Review {first} of {total}",
-      "range": "Reviews {first}–{last} of {total}"
+      "range": "Reviews {first}–{last} of {total}",
+      "description": "Dar Khadija customers on our pieces, in stars and in their own words.",
+      "verified": "Verified purchase",
+      "product": "Product: {name}",
+      "overall": "{average} out of 5 · {count, plural, one {from 1 rating} other {from {shown} ratings}} of all products",
+      "filter": "Filter by stars",
+      "all": "All",
+      "more": "Load more reviews",
+      "moreLoading": "Loading more reviews",
+      "moreFailed": "We couldn’t load more reviews. Check your connection and try again.",
+      "failed": "We couldn’t load the reviews. Check your connection and try again.",
+      "retry": "Try again",
+      "empty": "No reviews yet",
+      "emptyLead": "Have a look around, and rate what you like on its page.",
+      "browse": "See what’s new",
+      "noMatch": "No reviews with this many stars",
+      "showAll": "Show all reviews"
     },
     "bestSellers": {
       "title": "Best sellers",
@@ -553,6 +570,20 @@
           "tooLate": "This order can no longer be cancelled here. Its status is up to date now.",
           "failed": "We couldn’t cancel the order. Check your connection and try again."
         }
+      },
+      "reviews": {
+        "title": "My reviews",
+        "sent": "Sent on {date}",
+        "gone": "This product is no longer in the shop.",
+        "editNamed": "Change your rating of {name}",
+        "deleteNamed": "Delete your review of {name}",
+        "empty": "No reviews yet",
+        "emptyLead": "Rate a piece on its page, and you’ll find your review here.",
+        "browse": "See what’s new",
+        "loading": "Loading your reviews",
+        "failed": "We couldn’t load your reviews. Check your connection and try again.",
+        "more": "Load more reviews",
+        "moreFailed": "We couldn’t load more reviews. Check your connection and try again."
       },
       "favorites": {
         "title": "Favourites"

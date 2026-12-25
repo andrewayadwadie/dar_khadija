@@ -54,7 +54,7 @@ it("keeps the orders marked on the page of one order", () => {
   expect(current.map((link) => link.textContent)).toEqual(["Orders"]);
 });
 
-it("offers every page of her account, and no reviews before they exist", () => {
+it("offers every page of her account", () => {
   fakeShopApi({ isCustomer: true });
   open();
   const nav = within(screen.getByRole("navigation", { name: "My account" }));
@@ -63,6 +63,7 @@ it("offers every page of her account, and no reviews before they exist", () => {
   ).toEqual([
     ["Profile", "/en/account"],
     ["Orders", "/en/account/orders"],
+    ["My reviews", "/en/account/reviews"],
     ["Favourites", "/en/account/favorites"],
     ["Addresses", "/en/account/addresses"],
   ]);

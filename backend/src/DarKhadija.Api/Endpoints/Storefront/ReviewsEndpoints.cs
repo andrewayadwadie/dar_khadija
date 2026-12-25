@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using DarKhadija.Api.Auth;
 using DarKhadija.Api.Middleware;
 using DarKhadija.Api.Shopping;
 using DarKhadija.Application.Abstractions;
@@ -7,7 +8,10 @@ using Microsoft.AspNetCore.Mvc;
 
 namespace DarKhadija.Api.Endpoints.Storefront;
 
-/// <summary>What a shopper thinks of a product (013). She has one review of each, so its address needs no id.</summary>
+/// <summary>
+/// What a shopper thinks of a product (013), and what everybody reads of it. She has one review of each product, so its
+/// address needs no id.
+/// </summary>
 internal sealed class ReviewsEndpoints : IEndpointGroup
 {
     /// <summary>1,000 characters, even when each of them is written as an escape.</summary>
@@ -17,6 +21,18 @@ internal sealed class ReviewsEndpoints : IEndpointGroup
 
     public void Map(IEndpointRouteBuilder api)
     {
+        api.MapGet("/reviews", async (
+                    [FromQuery, Description("1 to 5, exactly this many. Without it, all of them.")] int? stars,
+                    [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token, int page = 1) =>
+                (await dispatcher.QueryAsync(new ListReviews(context.Language(), stars, page), token)).ToHttpResult())
+            .WithName("listReviews")
+            .WithTags("Storefront")
+            .WithSummary("Approved comments on visible products, the newest first, 12 a page")
+            .WithDescription("rating is the average of every rating that counts, with and without a comment, and ignores the filter. The site shows it from 3 ratings on.")
+            .Produces<PublicReviews>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
         api.MapGet("/products/{productId:int}/my-review", async (
                     int productId,
                     [FromQuery, Description(LanguageHelp)] string? lang,
@@ -55,6 +71,17 @@ internal sealed class ReviewsEndpoints : IEndpointGroup
             .WithTags("Storefront")
             .WithSummary("Deletes the shopper's own review with its stars; without one it is fine too")
             .Produces(StatusCodes.Status204NoContent)
+            .ProducesProblem(StatusCodes.Status400BadRequest);
+
+        api.MapCustomerGroup("/me/reviews").WithTags("Customer account")
+            .MapGet("", async (
+                    [FromQuery, Description("ar or en. Without it, Accept-Language decides.")] string? lang,
+                    HttpContext context, IDispatcher dispatcher, CancellationToken token, int page = 1) =>
+                (await dispatcher.QueryAsync(new ListMyReviews(context.Language(), page), token)).ToHttpResult())
+            .WithName("listMyReviews")
+            .WithSummary("Her own reviews, the newest first, ten a page")
+            .WithDescription("status is PENDING, PUBLISHED, NOT_PUBLISHED or COUNTED (stars without a comment). The product has a slug only while shoppers see it.")
+            .Produces<PagedList<MyReviewListItem>>()
             .ProducesProblem(StatusCodes.Status400BadRequest);
     }
 }

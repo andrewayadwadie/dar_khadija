@@ -1,5 +1,7 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Catalog;
+using DarKhadija.Application.Reviews;
+using DarKhadija.Application.Reviews.Storefront;
 using DarKhadija.Application.Settings.HomeSections;
 using DarKhadija.Application.Storefront.Products;
 using DarKhadija.Domain.Catalog;
@@ -55,6 +57,15 @@ internal sealed class GetHomeHandler(IAppDbContext db, ICacheService cache, IClo
                     break;
                 case HomeSectionType.CategoryRows when rows.Count > 0:
                     content.Add(item with { Rows = rows });
+                    break;
+                case HomeSectionType.CustomerReviews when section.ItemCount is int count:
+                    var reviews = await db.Reviews.AsNoTracking().VisibleToShoppers(db).ForHome().Take(count)
+                        .ToRows(db, language).ToListAsync(cancellationToken);
+                    if (reviews.Count > 0)
+                    {
+                        content.Add(item with { Reviews = [.. reviews.Select(row => row.In(language))] });
+                    }
+
                     break;
             }
         }

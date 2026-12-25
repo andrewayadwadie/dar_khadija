@@ -4,13 +4,14 @@ import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import ar from "../../../../packages/i18n/src/messages/ar.json";
 import en from "../../../../packages/i18n/src/messages/en.json";
+import { reviewOf } from "../reviews/testing";
 import { ReviewsCarousel } from "./ReviewsCarousel";
 
 const reviews = [
-  { id: 1, name: "مريم", comment: "المقاس مضبوط", rating: 5 },
-  { id: 2, name: "هنا", comment: "جودة ممتازة", rating: 4 },
-  { id: 3, name: "نور", comment: "القماش مريح", rating: 5 },
-  { id: 4, name: "ندى", comment: "اللون جميل", rating: 4 },
+  reviewOf(1, { name: "مريم", comment: "المقاس مضبوط" }),
+  reviewOf(2, { name: "هنا", comment: "جودة ممتازة", rating: 4 }),
+  reviewOf(3, { name: "نور", comment: "القماش مريح" }),
+  reviewOf(4, { name: "ندى", comment: "اللون جميل", rating: 4 }),
 ];
 
 beforeEach(() => {
@@ -95,4 +96,24 @@ it("updates the visible range and stops at the end on a wide screen", () => {
 it("omits an empty reviews section", () => {
   carousel("ar", []);
   expect(screen.queryByRole("list")).not.toBeInTheDocument();
+});
+
+it("cuts a long comment after six lines, and leads to all of them from its title", () => {
+  const { storefront } = ar;
+  render(
+    <NextIntlClientProvider locale="ar" messages={{ storefront }}>
+      <ReviewsCarousel
+        locale="ar"
+        title={storefront.reviews.title}
+        href="/ar/reviews"
+        reviews={reviews}
+        first
+      />
+    </NextIntlClientProvider>,
+  );
+  expect(screen.getByText("المقاس مضبوط")).toHaveClass("line-clamp-6");
+  expect(screen.getByRole("link", { name: storefront.reviews.title })).toHaveAttribute(
+    "href",
+    "/ar/reviews",
+  );
 });
