@@ -23,6 +23,7 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
         "POST /auth/refresh", // The same session goes on.
         "POST /auth/2fa/setup", // Nothing is on until it is confirmed.
         "POST /orders/search", // A read: names and phones must not be in an address (011).
+        "POST /products/search", // A read with the search text in the body (015).
         "POST /customers/search", // The same (012).
         "POST /messages/search", // The same (014).
         "POST /customers/list", // The same (015).

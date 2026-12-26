@@ -72,6 +72,7 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["PUT /categories/{id:int}"] = ManagerUp,
         ["DELETE /categories/{id:int}"] = ManagerUp,
         ["GET /products"] = SignedIn,
+        ["POST /products/search"] = SignedIn,
         ["POST /products"] = ManagerUp,
         ["POST /products/bulk"] = ManagerUp,
         ["POST /products/{id:int}/duplicate"] = ManagerUp,

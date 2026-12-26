@@ -19,6 +19,8 @@ internal sealed class ProductsEndpoints : IEndpointGroup
 {
     private const int DefaultPageSize = 24;
 
+    internal sealed record ProductSearchBody(string Q, int Page = 1, int PageSize = DefaultPageSize);
+
     /// <summary>Ten pictures of 10 MB each, and the form around them.</summary>
     private const long MaxUploadBytes = (UploadProductImages.MaxFiles * UploadProductImages.MaxBytes) + (1024 * 1024);
 
@@ -34,6 +36,14 @@ internal sealed class ProductsEndpoints : IEndpointGroup
             .WithName("listProducts")
             .WithSummary("The product list: search in Arabic however it is written or by SKU, filters, sorting and pages")
             .Produces<PagedList<ProductListItem>>();
+
+        products.MapPost("/search", async (ProductSearchBody body, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.QueryAsync(
+                    new ListProducts(body.Q, null, null, null, null, ProductSort.Newest, body.Page, body.PageSize), token)).ToHttpResult())
+            .WithName("searchAdminProducts")
+            .WithSummary("The product list for the dashboard search, with names and phones kept out of the address")
+            .Produces<PagedList<ProductListItem>>()
+            .ProducesProblem(StatusCodes.Status400BadRequest);
 
         products.MapPost("/{id:int}/duplicate", async (int id, IDispatcher dispatcher, CancellationToken token) =>
                 (await dispatcher.SendAsync(new DuplicateProduct(id), token)).ToHttpResult())

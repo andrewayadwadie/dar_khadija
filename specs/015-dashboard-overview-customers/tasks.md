@@ -210,14 +210,14 @@
 
 - [ ] T059 [P] [US4] Extend `ADMIN/_overview/Overview.test.tsx`: up to 4 variants, sold out first, with colour and size, the total and the link; none left said in a line; not asked for by order staff (FR-006)
 - [ ] T060 [P] [US5] Extend `DASH/components/Sidebar.test.tsx`: the count beside Orders with its words, nothing at 0, unchanged links when it fails, asked again every 60 seconds and after an order changed, one request together with the orders page (FR-007)
-- [ ] T061 [P] [US6] Write failing integration tests in `API_TESTS/Catalog/ProductSearchTests.cs`: `POST /products/search` finds what the product list finds, in pages, for every role; what was typed is in no log (FR-010)
+- [X] T061 [P] [US6] Write failing integration tests in `API_TESTS/Catalog/ProductSearchTests.cs`: `POST /products/search` finds what the product list finds, in pages, for every role; what was typed is in no log (FR-010)
 - [ ] T062 [P] [US6] Write failing component tests in `DASH/lib/search-text.test.tsx`, `DASH/components/TopBar.test.tsx` and `ADMIN/search/SearchResults.test.tsx`: the text in no address, storage or query key; three groups of at most 5, each alone; "show all" with pages; nothing found; an empty box; after a reload it asks for a text; a second search from the page itself (FR-010)
 
 ### Implementation
 
 - [ ] T063 [P] [US4] Add `LowStock` to `ADMIN/_overview/` from `GET /stock/low` (T026, T059)
 - [ ] T064 [P] [US5] Show pending orders in `DASH/components/SidebarLink.tsx` with one shared query for the menu, `ADMIN/orders/OrderList.tsx` and the overview (T060)
-- [ ] T065 [US6] Map `POST /products/search` in `API/Endpoints/Admin/ProductsEndpoints.cs` onto `ListProducts`, with its rows in both route tests; run `gen:api` (T061)
+- [X] T065 [US6] Map `POST /products/search` in `API/Endpoints/Admin/ProductsEndpoints.cs` onto `ListProducts`, with its rows in both route tests; run `gen:api` (T061)
 - [ ] T066 [US6] Build `DASH/lib/search-text.tsx`, use it in `DASH/components/Shell.tsx` and `TopBar.tsx`, and build `ADMIN/search/page.tsx` with `SearchResults.tsx` (T037, T062, T065)
 - [ ] T067 [US6] Write `frontend/e2e/dashboard-find.spec.ts`: a phone, a name, an order number and a product from the top bar, on a phone screen too, with every requested address checked for the text; and extend `dashboard-overview.spec.ts` with a low variant restocked and the menu count after a new and a confirmed order; add the new file to `withApi` and to the part `customers-reports` (T058, T063, T064, T066)
 
