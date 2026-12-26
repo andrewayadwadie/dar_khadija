@@ -14,6 +14,7 @@ import { useMessageCounts } from "../messages/messages";
 import { Attention, LateOrders } from "./Attention";
 import { Figures, OrdersFigure } from "./Figures";
 import { useFreshFigures, useOverviewOrders, useOverviewSales, useSettled } from "./queries";
+import { LowStock } from "./LowStock";
 import { SalesChart } from "./SalesChart";
 import { StatusStrip } from "./StatusStrip";
 import { TopLists } from "./TopLists";
@@ -51,7 +52,10 @@ function Everything({ name }: { name: string }) {
         <Figures />
       </OfPeriod>
       <StatusStrip />
-      <SalesChart />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <SalesChart />
+        <LowStock />
+      </div>
       <TopLists />
       <Attention />
     </>

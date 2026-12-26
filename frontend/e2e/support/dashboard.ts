@@ -18,6 +18,7 @@ const owner: AdminProfile = {
   permissions: [
     "overview.read",
     "overview.full",
+    "reports.read",
     ...["catalog", "orders", "coupons", "reviews", "customers", "messages", "settings"].flatMap(
       (area) => [`${area}.read`, `${area}.write`],
     ),
@@ -135,6 +136,7 @@ async function pretendOverview(context: BrowserContext) {
     ["overview/sales**", sales],
     ["overview/top**", top],
     ["orders/counts", counts],
+    ["stock/low**", nothing],
     ["orders/search", nothing],
     ["reviews?**", nothing],
     ["messages/search", nothing],

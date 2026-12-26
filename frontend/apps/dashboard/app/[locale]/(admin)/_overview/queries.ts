@@ -8,8 +8,6 @@ import { usePeriod } from "@/components/PeriodPicker";
 export type Sales = components["schemas"]["OverviewSales"];
 
 const OVERVIEW = "/api/v1/admin/overview/";
-/** What waits is counted again as often as the menu does. */
-export const EVERY_MINUTE = 60_000;
 const OLD = 2 * 60_000;
 
 /** They are asked again together (`useFreshFigures`), so that one time is true for all of them. */
@@ -30,12 +28,6 @@ export const useOverviewSales = () =>
 /** The best products and coupons: only with `overview.full`. */
 export const useOverviewTop = () =>
   useApi().useQuery("get", `${OVERVIEW}top`, useQueryOfPeriod(), together);
-
-/** How many orders have each status now. The orders page asks with the same query. */
-export const useOrderCounts = () =>
-  useApi().useQuery("get", "/api/v1/admin/orders/counts", undefined, {
-    refetchInterval: EVERY_MINUTE,
-  });
 
 /** Asks for the figures again when she comes back to the page and they are over two minutes old. */
 export function useFreshFigures(updatedAt: number) {

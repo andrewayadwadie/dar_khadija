@@ -301,6 +301,7 @@ describe("for the Owner and Managers", () => {
   });
 
   const cards: [string, Path, () => HTMLElement][] = [
+    ["the low stock", "/stock/low", () => section("المخزون القليل (—)")],
     ["the status strip", "/orders/counts", () => section(t.byStatus)],
     ["the late orders", "/orders/search", () => section(n(t.late, "—"))],
     ["the reviews", "/reviews", () => section(n(t.reviews, "—"))],
@@ -375,4 +376,22 @@ describe("for order staff", () => {
     expect(await within(figures).findByRole("alert")).toBeInTheDocument();
     expect(screen.queryByRole("term")).not.toBeInTheDocument();
   });
+});
+
+it("shows the first four variants, sold out first, their total and where to adjust stock", async () => {
+  const { askedFor } = showOverview(MANAGER);
+  const stock = await waitFor(() => part("المخزون القليل (٧)"));
+  expect(askedFor("/stock/low")[0]?.query).toEqual({ page: "1", pageSize: "4" });
+  const items = stock.getAllByRole("listitem");
+  expect(items).toHaveLength(4);
+  expect(items[0]).toHaveTextContent(/فستان.*وردي.*M.*نفد/);
+  expect(items[1]).toHaveTextContent(/باقي ١/);
+  expect(stock.getByRole("link", { name: "كل المخزون القليل" })).toHaveAttribute(
+    "href",
+    "/ar/catalog/stock/low",
+  );
+});
+it("says when no variant is running low", async () => {
+  showOverview(MANAGER, { "/stock/low": nothing });
+  expect(await screen.findByText(words.catalog.lowStock.empty)).toBeVisible();
 });

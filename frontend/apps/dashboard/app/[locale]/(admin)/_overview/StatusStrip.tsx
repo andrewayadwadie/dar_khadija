@@ -7,7 +7,7 @@ import { Card } from "@/components/Card";
 import { LoadError } from "@/components/PageGuard";
 import { OrderStatus } from "../orders/columns";
 import { filtersPath, statuses } from "../orders/filters";
-import { useOrderCounts } from "./queries";
+import { useOrderCounts } from "../orders/use-order-counts";
 
 /** How many orders have each status now, whatever period she looks at. Each opens the list with them. */
 export function StatusStrip() {

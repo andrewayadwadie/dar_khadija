@@ -119,6 +119,16 @@ const messageRow = (id: number): Schemas["AdminMessageRow"] => {
 
 /** What the API says to each question the overview asks. */
 export const answers = {
+  "/stock/low": list(
+    [0, 1, 1, 2].map((stockQuantity, i) => ({
+      variantId: i + 1,
+      productNameAr: "فستان",
+      colorNameAr: "وردي",
+      sizeCode: "M",
+      stockQuantity,
+    })),
+    7,
+  ) as unknown,
   "/overview/orders": orders as unknown,
   "/overview/sales": sales as unknown,
   "/overview/top": top as unknown,

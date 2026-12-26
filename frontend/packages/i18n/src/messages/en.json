@@ -865,7 +865,9 @@
       },
       "brandEmailMissing": "Brand email is not set",
       "brandEmailMissingLead": "Messages from the contact page are kept in the inbox, but they won’t reach any email until you add it in the store settings.",
-      "addBrandEmail": "Add the email"
+      "addBrandEmail": "Add the email",
+      "lowStock": "Low stock ({n})",
+      "allLowStock": "All low stock"
     },
     "period": {
       "label": "Period",
@@ -922,7 +924,8 @@
       "settings": "Site settings",
       "admins": "Admins",
       "auditLog": "Audit log",
-      "viewOnly": "View"
+      "viewOnly": "View",
+      "pendingOrders": "{count, plural, one {One pending order} other {{shown} pending orders}}"
     },
     "roles": {
       "Owner": "Owner",

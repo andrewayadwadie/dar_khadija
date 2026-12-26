@@ -81,6 +81,19 @@ test("an order moves through the figures, from the shop to her door", async ({ b
     // Nobody has confirmed it, so it is no revenue yet, not even expected.
     const placed = { ...before, placed: before.placed + 1, pending: before.pending + 1 };
     await expectFigures(page, placed);
+    const pending = page.getByRole("complementary").locator('a[href="/ar/orders"]');
+    await expect(
+      pending.locator("[aria-hidden]").filter({ hasText: formatNumber(placed.pending, "ar") }),
+    ).toBeVisible();
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.getByRole("button", { name: "القائمة" }).click();
+    const drawer = page.getByRole("dialog", { name: "القائمة" });
+    await expect(drawer.locator('a[href="/ar/orders"]')).toContainText(
+      formatNumber(placed.pending, "ar"),
+    );
+    await page.keyboard.press("Escape");
+    await expect(drawer).toBeHidden();
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     await page
       .getByRole("link", { name: /^بانتظار التأكيد: / })
@@ -91,6 +104,9 @@ test("an order moves through the figures, from the shop to her door", async ({ b
     await page.getByRole("button", { name: "تأكيد الطلب" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "تأكيد الطلب" }).click();
     await expect(page.getByRole("dialog")).toBeHidden();
+    // Confirmation refreshes the menu on the same order page.
+    if (before.pending === 0) await expect(pending).toHaveText("الطلبات");
+    else await expect(pending).toContainText(formatNumber(before.pending, "ar"));
     // Without the shipping, which is not what the shop sells.
     await expectFigures(page, {
       ...placed,
@@ -179,4 +195,38 @@ test("order staff see the orders alone, and nothing else is asked for", async ({
   expect((await api(page, "GET", "/overview/sales")).status()).toBe(403);
   await page.context().close();
   await owner.context().close();
+});
+
+test("restocking a sold-out variant removes it from the overview", async ({ browser }) => {
+  test.setTimeout(90_000);
+  const name = "رداء المخزون";
+  const shop = await openShop(browser, { [name]: PRICE });
+  const page = await openOverview(browser);
+  try {
+    const adjusted = await api(
+      page,
+      "POST",
+      `/variants/${shop.piece(name).variantId}/stock-adjust`,
+      { change: -20, reason: "Correction", note: null },
+    );
+    expect(adjusted.ok(), await adjusted.text()).toBe(true);
+    await page.reload();
+    const stock = card(page, /المخزون القليل/);
+    await expect(stock.getByRole("listitem").filter({ hasText: name })).toContainText("نفد");
+    await stock.getByRole("link", { name: "كل المخزون القليل" }).click();
+    const row = page.getByRole("row").filter({ hasText: name });
+    await row.getByRole("button", { name: /تعديل المخزون/ }).click();
+    const dialog = page.getByRole("dialog", { name: "تعديل مخزون" });
+    await dialog.getByLabel("الكمية").fill("20");
+    await dialog.getByRole("combobox", { name: "السبب" }).selectOption("Restock");
+    await dialog.getByRole("button", { name: "حفظ التعديل" }).click();
+    await expect(dialog).toBeHidden();
+    await expect(row).toHaveCount(0);
+    await page.getByRole("complementary").getByRole("link", { name: "نظرة عامة" }).click();
+    await expect(stock.getByRole("heading", { name: /المخزون القليل \([٠-٩]/ })).toBeVisible();
+    await expect(stock).not.toContainText(name);
+  } finally {
+    await page.context().close();
+    await shop.close();
+  }
 });
