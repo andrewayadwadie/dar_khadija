@@ -5,7 +5,7 @@ const isCi = Boolean(process.env.CI);
 
 /** These change data in the real API, so they share one worker. The others need no API. */
 const withApi =
-  /(storefront-(home|category|product|reviews|login|account|checkout|bag|favorites|search|filters|motion|a11y)|dashboard-(auth|admins|two-factor|audit-log|profile|search|orders|coupons|reviews)|settings-(contact|pages|shipping|home|manager|a11y)|catalog-(categories|product|product-list|arrange|lookups|stock|a11y))\.spec\.ts/;
+  /(storefront-(home|category|product|reviews|contact|login|account|checkout|bag|favorites|search|filters|motion|a11y)|dashboard-(auth|admins|two-factor|audit-log|profile|search|orders|coupons|reviews|messages)|settings-(contact|pages|shipping|home|manager|a11y)|catalog-(categories|product|product-list|arrange|lookups|stock|a11y))\.spec\.ts/;
 
 /** Runs against production builds: "API_PROXY_TARGET=https://localhost:7001 pnpm build" first. */
 export default defineConfig({
@@ -50,6 +50,8 @@ export default defineConfig({
         NODE_OPTIONS: "--use-system-ca",
         API_URL: process.env.API_URL ?? process.env.API_PROXY_TARGET ?? "",
         REVALIDATION_SECRET: process.env.Storefront__RevalidationSecret ?? "",
+        // The build drew the contact page with it, and the running storefront draws it again.
+        TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY ?? "",
       },
       url: "http://localhost:3000",
       reuseExistingServer: !isCi,

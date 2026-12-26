@@ -33,6 +33,7 @@ public sealed class ProductListTests(Backing backing) : IAsyncLifetime
         _api = await AdminApi.StartAsync(backing, services: services =>
         {
             _storefront.Use(services);
+            services.WithoutOutboxJob(); // Its looks at the database would be counted too.
             services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(_reads));
         });
         _owner = await _api.SignInAsOwnerAsync();

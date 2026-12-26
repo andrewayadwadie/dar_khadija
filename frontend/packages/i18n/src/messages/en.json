@@ -300,6 +300,57 @@
       "helpLead": "Message us on WhatsApp and we’ll reply as soon as we can.",
       "helpAction": "Message us on WhatsApp"
     },
+    "contact": {
+      "title": "Contact us",
+      "lead": "Message us on WhatsApp or write to us here, and we’ll reply as soon as we can.",
+      "leadFormOnly": "Write to us here, and we’ll reply as soon as we can.",
+      "description": "Reach Dar Khadija on WhatsApp or by phone, or send us your question or complaint here.",
+      "whatsApp": "Chat with us on WhatsApp",
+      "greeting": "Hello Dar Khadija, I have a question.",
+      "phone": "Phone",
+      "address": "Address",
+      "openMap": "Open the map",
+      "hours": "Working hours",
+      "social": "Follow us",
+      "form": {
+        "title": "Send us a message",
+        "name": "Name",
+        "phone": "Phone number",
+        "phoneHint": "For a landline or a number outside Egypt, start with + and the country code.",
+        "topic": "Topic",
+        "chooseTopic": "Choose a topic",
+        "topics": {
+          "Inquiry": "Question",
+          "Complaint": "Complaint",
+          "OrderIssue": "Problem with an order",
+          "Other": "Something else"
+        },
+        "orderNumber": "Order number (optional)",
+        "orderNumberHint": "It starts with DK. You’ll find it in “My orders”.",
+        "message": "Your message",
+        "counter": "{used} of 2,000 characters",
+        "send": "Send message",
+        "sending": "Sending your message",
+        "tick": "Tick the box under the button to finish sending.",
+        "sent": "We received your message",
+        "sentLead": "We’ll reply soon, on WhatsApp or by calling the number you gave us.",
+        "again": "Send another message",
+        "errors": {
+          "noName": "Enter your name.",
+          "nameTooLong": "Your name is longer than 100 characters. Shorten it a little.",
+          "phone": "Check the number: an Egyptian mobile, or any other number with its country code.",
+          "noTopic": "Choose a topic.",
+          "orderNumberTooLong": "The order number is longer than 30 characters.",
+          "messageTooShort": "Write at least 10 characters.",
+          "messageTooLong": "Your message is longer than 2,000 characters. Shorten it a little.",
+          "wait": "We got too many messages in a short time. Try again in {count, plural, one {1 minute} other {{shown} minutes}}.",
+          "checkFailed": "The check did not go through, so your message was not sent. Try again.",
+          "notTicked": "Your message has not been sent yet. Press “Send message”, then tick the box.",
+          "failed": "We couldn’t send your message. Check your connection and try again.",
+          "orWhatsApp": "Or message us on WhatsApp now."
+        }
+      }
+    },
     "product": {
       "gallery": "Product pictures",
       "similar": "You may also like",
@@ -500,7 +551,7 @@
         "lead": "You can delete your account for good. We send you a code to confirm it first.",
         "start": "Delete account",
         "warningTitle": "This is final",
-        "warning": "We erase your details, addresses, bag, favourites and comments at once, and they can’t be brought back. The stars you gave stay, without your name. All your devices are signed out.",
+        "warning": "We erase your details, addresses, bag, favourites, comments and messages to us at once, and they can’t be brought back. The stars you gave stay, without your name. All your devices are signed out.",
         "send": "Send the code",
         "confirm": "Delete my account for good"
       },
@@ -781,6 +832,7 @@
       "coupons": "Coupons",
       "reviews": "Reviews",
       "pendingReviews": "{shown} pending",
+      "newMessages": "{count, plural, one {{shown} new message} other {{shown} new messages}}",
       "customers": "Customers",
       "messages": "Messages",
       "management": "Management",
@@ -1065,7 +1117,8 @@
         "PopularSearch": "Popular search",
         "SearchSynonym": "Search synonym",
         "Coupon": "Coupon",
-        "Review": "Review"
+        "Review": "Review",
+        "ContactMessage": "Message"
       },
       "fields": {
         "email": "Email",
@@ -1264,6 +1317,12 @@
           "displayName": "Name",
           "featuredAt": "Featured since",
           "internalNote": "Admin note"
+        },
+        "ContactMessage": {
+          "status": "Status",
+          "readAt": "First read",
+          "handledByAdminId": "Handled by",
+          "internalNote": "Admin note"
         }
       },
       "inDraft": "{field} (draft)",
@@ -1376,7 +1435,9 @@
       "SIZE_GUIDE_TAKEN": "This category or type already has a size guide. Edit that one.",
       "SIZE_GUIDE_NOT_FOUND": "This size guide no longer exists.",
       "SYNONYM_WORD_TAKEN": "One of the words is in another synonym group.",
-      "SYNONYM_GROUP_NOT_FOUND": "This group no longer exists. Reload the page."
+      "SYNONYM_GROUP_NOT_FOUND": "This group no longer exists. Reload the page.",
+      "MESSAGE_NOT_FOUND": "This message no longer exists.",
+      "MESSAGE_IS_SPAM": "This message is in Spam. Press “Not spam” first."
     },
     "sortable": {
       "role": "sortable item",
@@ -2172,6 +2233,92 @@
         "noteSaved": "Note saved",
         "stale": "This review changed. Reload it to read the current text before you decide.",
         "reload": "Reload review"
+      }
+    },
+    "messages": {
+      "title": "Messages",
+      "lead": "Messages from the contact page. All of them are kept here, also those that did not arrive by email.",
+      "statusFilter": "Message status",
+      "statuses": {
+        "All": "All",
+        "New": "New",
+        "InProgress": "In progress",
+        "Replied": "Replied",
+        "Closed": "Closed",
+        "Spam": "Spam"
+      },
+      "spamLead": "Spam is not part of “All” and is deleted by itself after 30 days.",
+      "filters": "Filter messages",
+      "topic": "Topic",
+      "allTopics": "All topics",
+      "topics": {
+        "Inquiry": "Question",
+        "Complaint": "Complaint",
+        "OrderIssue": "Problem with an order",
+        "Other": "Something else"
+      },
+      "search": "Search by order number, phone or name",
+      "columns": {
+        "name": "Name",
+        "message": "Message",
+        "topic": "Topic",
+        "status": "Status",
+        "handledBy": "Handled by",
+        "date": "Date"
+      },
+      "rowName": "Message from {name}, {topic}",
+      "unread": "Unread",
+      "notEmailed": "Not emailed",
+      "notChecked": "Not checked",
+      "emptyNew": "No new messages",
+      "emptyAll": "No messages yet",
+      "empty": "No matching messages",
+      "emailsFail": "Messages are not getting through to your email",
+      "emailsFailLead": "Every message is kept here. Follow them on this page until email works again.",
+      "message": {
+        "title": "Message from {name}",
+        "text": "Message",
+        "contact": "Contact details",
+        "order": "Order",
+        "followUp": "Follow-up",
+        "name": "Name",
+        "phone": "Phone",
+        "language": "Page language",
+        "languages": {
+          "Ar": "Arabic",
+          "En": "English"
+        },
+        "sentAt": "Sent",
+        "hasAccount": "Has an account",
+        "guest": "Guest",
+        "reply": "Reply on WhatsApp",
+        "call": "Call",
+        "handledBy": "Handled by <admin></admin>, {date}",
+        "notHandled": "Nobody has taken it yet",
+        "taken": "You have this message now",
+        "withColleague": "<admin></admin> has this message. Agree on the answer first, so she doesn’t get two.",
+        "notTaken": "WhatsApp opened, but the message was not taken. Set its status to “In progress”.",
+        "notChecked": "The check on the sender could not run, so this may come from a bot.",
+        "orderNotFound": "There is no order with this number. It is shown as she typed it.",
+        "otherPhone": "The phone on this message is neither on this order nor on its customer’s account. Make sure who is writing before you give any details.",
+        "email": {
+          "Waiting": "Waiting to be emailed",
+          "Sent": "Emailed on {date}",
+          "Failed": "Could not be emailed",
+          "NoAddress": "Not emailed, because no brand email was set"
+        },
+        "status": "Status",
+        "statusChanged": "Status changed",
+        "movedToSpam": "Moved to Spam. It is deleted after 30 days.",
+        "notSpam": "Not spam",
+        "newAgain": "The message is New again",
+        "note": "Admin note",
+        "notePrivate": "This note is visible only in the dashboard",
+        "noteNow": "The note saved now:",
+        "saveNote": "Save note",
+        "noteSaved": "Note saved",
+        "stale": "This message changed. Reload it to see its current state before trying again.",
+        "reload": "Reload message"
       }
     },
     "pickers": {

@@ -1,5 +1,11 @@
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
-import { expectAccessible, expectToFitEveryWidth, sidebar, toast } from "./support/admins";
+import {
+  expectAccessible,
+  expectAccessibleOnEveryScreen,
+  expectToFitEveryWidth,
+  sidebar,
+  toast,
+} from "./support/admins";
 import { api, makeCategory, makeProduct } from "./support/catalog";
 import { storefront } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
@@ -283,21 +289,13 @@ for (const [locale, colorScheme] of [
     await signIn(page);
     const main = page.getByRole("main");
     const opener = (said = "") => main.getByRole("table").getByRole("button", { name: said });
-    /** On a desktop and a phone, and nothing sideways in between. */
-    const checkPage = async () => {
-      await expectAccessible(page);
-      await expectToFitEveryWidth(page);
-      await page.setViewportSize({ width: 390, height: 844 });
-      await expectAccessible(page);
-      await page.setViewportSize({ width: 1280, height: 900 });
-    };
 
     await test.step("the list", async () => {
       await page.goto(`/${locale}/reviews?productId=${productId}`);
       await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
       await expect(main.getByRole("table", { name: text.table })).toBeVisible();
       await expect(opener(words[0])).toBeVisible();
-      await checkPage();
+      await expectAccessibleOnEveryScreen(page);
       await main.getByRole("combobox", { name: text.product }).focus();
       expect((await tabStops(page, 20)).join(" | ")).toContain(words[1]);
     });
@@ -307,7 +305,7 @@ for (const [locale, colorScheme] of [
       await page.keyboard.press("Enter");
       const open = page.getByRole("dialog");
       await expect(open.getByRole("textbox", { name: text.note })).toBeVisible();
-      await checkPage();
+      await expectAccessibleOnEveryScreen(page);
       await checkTrap(page, open, 6);
       await page.keyboard.press("Escape");
       await expect(open).toBeHidden();
@@ -319,11 +317,11 @@ for (const [locale, colorScheme] of [
       await page.keyboard.press("Space");
       const actions = page.getByRole("region", { name: text.bar });
       await expect(actions.getByRole("status")).toBeVisible();
-      await checkPage();
+      await expectAccessibleOnEveryScreen(page);
       await actions.getByRole("button", { name: text.approve, exact: true }).focus();
       await page.keyboard.press("Enter");
       await expect(opener(words[0])).toHaveCount(0);
       await expect(opener(words[1])).toHaveCount(0);
-      await checkPage();
+      await expectAccessibleOnEveryScreen(page);
     });
   });

@@ -28,6 +28,12 @@ const button = (page: Page, name: string) => page.getByRole("button", { name, ex
 const requireForAll = (page: Page) =>
   page.getByRole("switch", { name: "اشتراط التحقق بخطوتين لكل المسؤولين" });
 
+/** A key pressed before the rule is loaded does nothing, and `press` does not wait for that. */
+async function switchRule(page: Page) {
+  await expect(requireForAll(page)).toBeEnabled();
+  await requireForAll(page).press("Space");
+}
+
 const linkApp = async (page: Page) => new Authenticator(await page.locator("code").innerText());
 
 async function confirmSetup(page: Page, code: string) {
@@ -222,7 +228,7 @@ test("the rule for all asks for the setup at the next sign-in", async ({ page, b
     const hers = await finishedSignIn(browser, salma);
 
     await noras.goto(adminsPage);
-    await requireForAll(noras).press("Space");
+    await switchRule(noras);
     await expect(
       noras.getByText("فعّلي التحقق بخطوتين على حسابك أولاً من الملف الشخصي."),
     ).toBeVisible();
@@ -230,7 +236,7 @@ test("the rule for all asks for the setup at the next sign-in", async ({ page, b
     await expect(requireForAll(noras)).toBeFocused();
     const norasApp = await turnOn(noras);
     await noras.goto(adminsPage);
-    await requireForAll(noras).press("Space");
+    await switchRule(noras);
     await expect(toast(noras, "أصبح التحقق بخطوتين مطلوباً من كل المسؤولين.")).toBeVisible();
     await expect(requireForAll(noras)).toBeChecked();
 
@@ -267,7 +273,7 @@ test("the rule for all asks for the setup at the next sign-in", async ({ page, b
     await page.goto(adminsPage);
     await expect(requireForAll(page)).toBeEnabled();
     if (await requireForAll(page).isChecked()) {
-      await requireForAll(page).press("Space");
+      await switchRule(page);
       await expect(toast(page, "لم يعد التحقق بخطوتين مطلوباً من الجميع.")).toBeVisible();
     }
     await page.getByRole("button", { name: `تعديل ${nora.name}` }).click();

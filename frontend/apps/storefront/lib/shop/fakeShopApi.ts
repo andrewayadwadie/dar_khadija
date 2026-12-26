@@ -55,7 +55,15 @@ export const fakeReview = (other: Partial<MyReview> = {}): MyReview => ({
 
 /** One refusal of the shop's API, by its code; "offline" is a lost connection. */
 export type Refusal =
-  { status: number; code: string; remaining?: number; retryAfterSeconds?: number } | "offline";
+  | {
+      status: number;
+      code: string;
+      remaining?: number;
+      retryAfterSeconds?: number;
+      /** What is wrong, by field. */
+      errors?: Record<string, string[]>;
+    }
+  | "offline";
 
 export const refusals = {
   outOfStock: { status: 409, code: "OUT_OF_STOCK" },
@@ -84,6 +92,7 @@ interface Call {
  * "METHOD /path" starts with the given text fail, `answer` gives them another answer, and `hold` keeps their answer back until it is released.
  * `other` answers what is not about her lists, such as a product's availability. Renewing her session works.
  * She has one review, of whatever product is asked for. `ratings` is how many the product has with hers.
+ * Every message she sends from the contact page arrives.
  * It knows one discount code, EID20: 20% off a bag of 300 pounds or more.
  */
 export function fakeShopApi({
@@ -150,7 +159,7 @@ export function fakeShopApi({
     const path = new URL(request.url).pathname.replace("/api/v1", "");
     const text = await request.clone().text();
     const call = `${method} ${path}`;
-    const list = /^\/(shopper|cart|favorites|products\/\d+\/my-review)\b/.test(path);
+    const list = /^\/(shopper|cart|favorites|contact|products\/\d+\/my-review)\b/.test(path);
     if (list) calls.push({ method, path, body: text ? JSON.parse(text) : undefined });
 
     const refuseWith = (refusal: Exclude<Refusal, "offline">) =>
@@ -169,6 +178,7 @@ export function fakeShopApi({
     if (call === "POST /auth/refresh") return new Response(null, { status: 204 });
     if (!list) return Response.json(await other?.(request));
     if (call === "GET /shopper") return Response.json(state());
+    if (call === "POST /contact") return new Response(null, { status: 204 });
     if (call === "POST /shopper/import") {
       const sent = JSON.parse(text) as ReturnType<typeof state>;
       saved.favourites = [...new Set([...[...sent.favorites].reverse(), ...saved.favourites])];

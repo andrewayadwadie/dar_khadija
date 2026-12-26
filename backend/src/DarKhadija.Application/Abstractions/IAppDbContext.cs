@@ -3,6 +3,7 @@ using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Contact;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Promotions;
@@ -97,6 +98,10 @@ public interface IAppDbContext
     DbSet<Review> Reviews { get; }
 
     DbSet<ProductRating> ProductRatings { get; }
+
+    DbSet<ContactMessage> ContactMessages { get; }
+
+    DbSet<ContactMessageEmail> ContactMessageEmails { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 

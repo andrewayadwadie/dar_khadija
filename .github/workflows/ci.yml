@@ -48,6 +48,12 @@ jobs:
               DarKhadija.Api.IntegrationTests.Orders
               DarKhadija.Api.IntegrationTests.Promotions
               DarKhadija.Api.IntegrationTests.Reviews
+          - part: contact-shopping
+            tests: >-
+              --project backend/tests/DarKhadija.Api.IntegrationTests --filter-namespace
+              DarKhadija.Api.IntegrationTests.Contact
+              DarKhadija.Api.IntegrationTests.Outbox
+              DarKhadija.Api.IntegrationTests.Shopping
           - part: rest
             tests: >-
               backend --filter-not-namespace
@@ -59,6 +65,9 @@ jobs:
               DarKhadija.Api.IntegrationTests.Orders
               DarKhadija.Api.IntegrationTests.Promotions
               DarKhadija.Api.IntegrationTests.Reviews
+              DarKhadija.Api.IntegrationTests.Contact
+              DarKhadija.Api.IntegrationTests.Outbox
+              DarKhadija.Api.IntegrationTests.Shopping
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -140,11 +149,11 @@ jobs:
       matrix:
         include:
           - part: shop-a11y-1
-            tests: --project=dashboard-api storefront-a11y --grep-invert "her account|reading reviews" --shard=1/3
+            tests: --project=dashboard-api storefront-a11y --grep-invert "her account|reading reviews|writing to the shop" --shard=1/3
           - part: shop-a11y-2
-            tests: --project=dashboard-api storefront-a11y --grep-invert "her account|reading reviews" --shard=2/3
+            tests: --project=dashboard-api storefront-a11y --grep-invert "her account|reading reviews|writing to the shop" --shard=2/3
           - part: shop-a11y-3
-            tests: --project=dashboard-api storefront-a11y --grep-invert "her account|reading reviews" --shard=3/3
+            tests: --project=dashboard-api storefront-a11y --grep-invert "her account|reading reviews|writing to the shop" --shard=3/3
           - part: account-a11y-light
             tests: --project=dashboard-api storefront-a11y --grep "her account (ar|en) light"
           - part: account-a11y-dark
@@ -154,13 +163,15 @@ jobs:
           - part: catalog
             tests: --project=dashboard-api catalog-
           - part: dashboard
-            tests: --project=dashboard-api dashboard- settings- --grep-invert "^dashboard-api dashboard-(coupons|orders|reviews)"
+            tests: --project=dashboard-api dashboard- settings- --grep-invert "^dashboard-api dashboard-(coupons|messages|orders|reviews)"
           - part: orders-coupons
             tests: --project=dashboard-api dashboard-coupons dashboard-orders
           - part: reviews
             tests: --project=dashboard-api dashboard-reviews storefront-reviews storefront-a11y --grep "-reviews\.spec\.ts|reading reviews"
+          - part: contact
+            tests: --project=dashboard-api storefront-contact dashboard-messages storefront-a11y --grep "-(contact|messages)\.spec\.ts|writing to the shop"
           - part: rest
-            tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-reviews|catalog-|dashboard-|settings-)"
+            tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -192,6 +203,13 @@ jobs:
             echo "Reviews__SendsPerGuestPerHour=1000"
             echo "Reviews__SendsPerCustomerPerDay=1000"
             echo "Reviews__SendsPerAddressPerHour=100000"
+            echo "Contact__SendsPerVisitorPerHour=1000"
+            echo "Contact__SendsPerPhonePerHour=1000"
+            echo "Contact__SendsPerAddressPerHour=100000"
+            echo "Contact__UncheckedPerVisitorPerHour=1000"
+            echo "Contact__UncheckedPerAddressPerHour=100000"
+            # Cloudflare's own key for tests. The browser tests put another script in the place of Turnstile's.
+            echo "TURNSTILE_SITE_KEY=1x00000000000000000000AA"
             echo "API_PROXY_TARGET=https://localhost:7001"
             # The storefront reads its settings here. Playwright gives it the same secret.
             echo "API_URL=https://localhost:7001"

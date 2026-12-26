@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225003104_Reviews";
+    public override string LastMigrationId => "20261225230717_ContactMessages";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1345,6 +1345,136 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("VariantId", "Id");
 
                 b.ToTable("StockMovements");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Contact.ContactMessage", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("ChangedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("CustomerId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("HandledAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("HandledByAdminId")
+                    .HasColumnType("int");
+
+                b.Property<string>("InternalNote")
+                    .HasMaxLength(500)
+                    .HasColumnType("nvarchar(500)");
+
+                b.Property<bool>("IsChecked")
+                    .HasColumnType("bit");
+
+                b.Property<string>("Locale")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(2)");
+
+                b.Property<string>("Message")
+                    .IsRequired()
+                    .HasMaxLength(2000)
+                    .HasColumnType("nvarchar(2000)");
+
+                b.Property<string>("Name")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("nvarchar(100)");
+
+                b.Property<string>("OrderNumber")
+                    .HasMaxLength(30)
+                    .HasColumnType("nvarchar(30)");
+
+                b.Property<string>("Phone")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(16)");
+
+                b.Property<DateTime?>("ReadAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte[]>("RowVersion")
+                    .IsConcurrencyToken()
+                    .IsRequired()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("rowversion");
+
+                b.Property<string>("SearchName")
+                    .IsRequired()
+                    .HasMaxLength(150)
+                    .HasColumnType("nvarchar(150)");
+
+                b.Property<Guid>("SendKey")
+                    .HasColumnType("uniqueidentifier");
+
+                b.Property<DateTime>("SentAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte>("Status")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime>("StatusSetAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte>("Type")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime>("UpdatedAt")
+                    .HasColumnType("datetime2");
+
+                b.HasKey("Id");
+
+                b.HasIndex("CustomerId")
+                    .HasFilter("CustomerId IS NOT NULL");
+
+                b.HasIndex("HandledByAdminId");
+
+                b.HasIndex("Phone");
+
+                b.HasIndex("SendKey")
+                    .IsUnique();
+
+                var index = b.HasIndex("Status", "SentAt", "Id")
+                    .IsDescending(false, true, true);
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index, new[] { "Type" });
+
+                b.ToTable("ContactMessages", t =>
+                    {
+                        t.HasCheckConstraint("CK_ContactMessages_Handled", "(HandledByAdminId IS NULL AND HandledAt IS NULL) OR (HandledByAdminId IS NOT NULL AND HandledAt IS NOT NULL AND Status <> 1)");
+                    });
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Contact.ContactMessageEmail", b =>
+            {
+                b.Property<int>("MessageId")
+                    .HasColumnType("int");
+
+                b.Property<DateTime?>("SentAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte>("State")
+                    .HasColumnType("tinyint");
+
+                b.HasKey("MessageId");
+
+                b.ToTable("ContactMessageEmails", t =>
+                    {
+                        t.HasCheckConstraint("CK_ContactMessageEmails_Sent", "(State = 2 AND SentAt IS NOT NULL) OR (State <> 2 AND SentAt IS NULL)");
+                    });
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Customers.Customer", b =>
@@ -3060,6 +3190,51 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.ToTable("Favorites");
             });
 
+        modelBuilder.Entity("DarKhadija.Infrastructure.Outbox.OutboxMessage", b =>
+            {
+                var id = b.Property<long>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("bigint");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<int>("Attempts")
+                    .HasColumnType("int");
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime?>("FailedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<DateTime>("NextTryAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Payload")
+                    .IsRequired()
+                    .HasMaxLength(1000)
+                    .HasColumnType("nvarchar(1000)");
+
+                b.Property<DateTime?>("ProcessedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Type")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(100)");
+
+                b.HasKey("Id");
+
+                b.HasIndex("NextTryAt")
+                    .HasFilter("ProcessedAt IS NULL AND FailedAt IS NULL");
+
+                b.ToTable("OutboxMessages", t =>
+                    {
+                        t.HasCheckConstraint("CK_OutboxMessages_Ended", "ProcessedAt IS NULL OR FailedAt IS NULL");
+                    });
+            });
+
         modelBuilder.Entity("DarKhadija.Domain.Admins.RefreshToken", b =>
             {
                 b.HasOne("DarKhadija.Domain.Admins.AdminUser", null)
@@ -3208,6 +3383,28 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany("Movements")
                     .HasForeignKey("VariantId")
                     .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Contact.ContactMessage", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Customers.Customer", null)
+                    .WithMany()
+                    .HasForeignKey("CustomerId")
+                    .OnDelete(DeleteBehavior.Restrict);
+
+                b.HasOne("DarKhadija.Domain.Admins.AdminUser", null)
+                    .WithMany()
+                    .HasForeignKey("HandledByAdminId")
+                    .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Contact.ContactMessageEmail", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Contact.ContactMessage", null)
+                    .WithOne("Email")
+                    .HasForeignKey("DarKhadija.Domain.Contact.ContactMessageEmail", "MessageId")
+                    .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
             });
 
@@ -3408,6 +3605,12 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
         modelBuilder.Entity("DarKhadija.Domain.Catalog.ProductVariant", b =>
             {
                 b.Navigation("Movements");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Contact.ContactMessage", b =>
+            {
+                b.Navigation("Email")
+                    .IsRequired();
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Orders.Order", b =>

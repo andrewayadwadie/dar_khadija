@@ -30,7 +30,7 @@ export function AuditTable({
 }: {
   /** Undefined while loading. */
   entries: Entry[] | undefined;
-  /** For the names of the admins that were changed. */
+  /** For the names of the admins that were changed, or that have a message. */
   admins: Admin[] | undefined;
 }) {
   const t = useTranslations("dashboard.audit");
@@ -54,7 +54,9 @@ export function AuditTable({
       empty={t("empty")}
       details={(entry) =>
         entry.id === opened &&
-        entry.changes && <Changes changes={entry.changes} entity={entry.entityType} />
+        entry.changes && (
+          <Changes changes={entry.changes} entity={entry.entityType} admins={admins} />
+        )
       }
       columns={[
         {
@@ -175,9 +177,17 @@ function Summary({ entry: { action, changes, entityType } }: { entry: Entry }) {
   return <span className="block max-w-80 min-w-56">{names.join(lang === "ar" ? "، " : ", ")}</span>;
 }
 
-function Changes({ changes, entity }: { changes: NonNullable<Entry["changes"]>; entity: string }) {
+function Changes({
+  changes,
+  entity,
+  admins,
+}: {
+  changes: NonNullable<Entry["changes"]>;
+  entity: string;
+  admins: Admin[] | undefined;
+}) {
   const t = useTranslations("dashboard.audit");
-  const texts = useEntryTexts();
+  const texts = useEntryTexts(admins);
   const cell = "py-2.5 pe-6 text-start align-top";
 
   return (

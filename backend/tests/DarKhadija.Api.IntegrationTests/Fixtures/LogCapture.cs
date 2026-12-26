@@ -17,6 +17,11 @@ internal sealed class LogCapture : ILogEventSink
             && value is ScalarValue { Value: string id } && id == correlationId)
         .Select(entry => entry.RenderMessage(CultureInfo.InvariantCulture));
 
+    /// <summary>What somebody has to look at.</summary>
+    public IReadOnlyList<string> Errors() => [.. _events
+        .Where(entry => entry.Level >= LogEventLevel.Error)
+        .Select(entry => entry.RenderMessage(CultureInfo.InvariantCulture))];
+
     /// <summary>Every line with all its properties, shown or not.</summary>
     public IReadOnlyList<string> Everything() => [.. _events.Select(entry =>
         entry.RenderMessage(CultureInfo.InvariantCulture) + " " + string.Join(' ', entry.Properties.Values) + " " + entry.Exception)];

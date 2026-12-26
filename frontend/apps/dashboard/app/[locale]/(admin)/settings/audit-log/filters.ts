@@ -38,6 +38,7 @@ export const entityTypes = [
   "Order",
   "Coupon",
   "Review",
+  "ContactMessage",
 ] as const;
 
 const isDay = (text: string | null) =>

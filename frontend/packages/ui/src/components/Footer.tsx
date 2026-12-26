@@ -7,11 +7,11 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import logoMark from "../../brand/logo-mark-transparent.png";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
+import { whatsAppLink } from "../whats-app-link";
 import { Icon, type IconProps } from "./Icon";
 import { LanguageSwitch } from "./LanguageSwitch";
-import { SocialIcon, type SocialPlatform, useSocialName } from "./SocialIcon";
+import { SocialLinks, type SocialLinksProps } from "./SocialLinks";
 import { ThemeToggle } from "./ThemeToggle";
-import { whatsAppLink } from "./WhatsAppButton";
 
 /** Whatever is empty leaves no gap. */
 export interface FooterContact {
@@ -31,7 +31,7 @@ interface FooterColumn {
 export interface FooterProps {
   columns: FooterColumn[];
   contact?: FooterContact;
-  social?: { platform: SocialPlatform; url: string }[];
+  social?: SocialLinksProps["links"];
   logoSrc?: string | StaticImageData;
   brandName?: string;
   tagline?: string;
@@ -70,7 +70,7 @@ export function Footer({
             </strong>
           </div>
           <p className="text-body opacity-85">{tagline ?? t("slogan")}</p>
-          <SocialLinks links={social} locale={locale} />
+          <SocialLinks links={social} surface="inverse" locale={locale} />
         </div>
 
         {/* On a phone the same links fold away below the contact details. */}
@@ -133,37 +133,6 @@ function ColumnLinks({ column, className = "" }: { column: FooterColumn; classNa
           <Link href={link.href} prefetch={false} className="inline-block py-0.5 hover:underline">
             {link.label}
           </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function SocialLinks({
-  links,
-  locale,
-}: {
-  links: NonNullable<FooterProps["social"]>;
-  locale?: Locale;
-}) {
-  const nameOf = useSocialName(locale);
-  if (links.length === 0) return null;
-
-  return (
-    <ul className="flex flex-wrap gap-2.5">
-      {links.map(({ platform, url }) => (
-        // A store may have two pages on one platform.
-        <li key={url}>
-          <a
-            href={url}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={nameOf(platform)}
-            title={nameOf(platform)}
-            className="grid size-11 place-items-center rounded-pill border border-on-inverse/30 transition duration-fast hover:bg-on-inverse/12"
-          >
-            <SocialIcon platform={platform} size={22} />
-          </a>
         </li>
       ))}
     </ul>

@@ -19,7 +19,7 @@
 | GET | /pages/{key} | published about or policy page (about, returns, delivery, privacy, terms); 404 if never published |
 | GET | /governorates?lang= | (003) active governorates in display order: `{ id, name, shippingFee, deliveryDaysMin, deliveryDaysMax }`. Addresses (010) and checkout (011) choose from them |
 | POST | /newsletter | `{ phone, locale }` → 204 for first and repeated joins. Egyptian mobiles only (400 `PHONE_INVALID`). At most five parsed requests per address per minute (429 `RATE_LIMITED` with `Retry-After`). Request bodies over 4 KiB receive 413. |
-| POST | /contact | `{ name, phone, message, captchaToken }` → saves + emails brand email; rate-limited |
+| POST | /contact | (014) `{ sendKey, name, phone, type, orderNumber?, message, token?, subject? }` → 204: saved, and emailed to the brand email in the background. The same `sendKey` is saved once. `token` is Turnstile's; without one the message is "not checked" and has a stricter limit. `subject` is the hidden field: filled in, the answer is 204 and nothing is saved. 400 `CAPTCHA_FAILED`, `PHONE_INVALID`; 429 `RATE_LIMITED` |
 
 ### Catalogue
 | Method | Path | Notes |
@@ -114,7 +114,7 @@ Every answer is `no-store`.
 | Coupons | (012) GET /admin/coupons `?q&status&type&sort&page` · POST /admin/coupons (a `code`, or a `codePrefix` with `codesCount`) · GET/PUT/DELETE /admin/coupons/{id} (PUT needs the `version` it read; DELETE archives when an order has it and answers `{ result: Deleted\|Archived }`) · PATCH /admin/coupons/{id}/active `{ isActive, version }` · GET /admin/coupons/new-code · GET /admin/coupons/{id}/report `?from&to` (both days or neither) · GET /admin/coupons/{id}/uses, /codes (only a batch has `/codes`) · POST /admin/coupons/{id}/uses/export, /codes/export · POST /admin/customers/search `{ q }` (a read, for choosing customers) |
 | Reviews | (013) GET /admin/reviews `?status&stars&productId&withComment=true&page&pageSize=50` (newest first; the name and the product in both languages, the product with its `cover`, `isVisible` and `isDeleted`) · GET /admin/reviews/counts `?withComment` → `{ pending, approved, declined }` · GET /admin/reviews/{id} · POST /admin/reviews/status `{ reviews[{ id, version }], status }` (1–100) → `{ updated[], skipped[{ id, code }] }` (`REVIEW_CHANGED`, `REVIEW_NOT_FOUND`, `REVIEW_HAS_NO_COMMENT`) · PUT /admin/reviews/{id}/featured `{ isFeatured, version }` · PUT /admin/reviews/{id}/note `{ note?, version }` (both answer with the review; an old version → 409 `CONCURRENCY_CONFLICT`). Reads need `reviews.read`, changes `reviews.write` |
 | Customers | GET /admin/customers · GET /admin/customers/{id} · PATCH /admin/customers/{id}/block |
-| Messages | GET /admin/messages · PATCH /admin/messages/{id} `{ status }` |
+| Messages | (014) POST /admin/messages/search `{ status?, type?, q?, page, pageSize }` (a read: names and phones must not be in an address; without `status` all but Spam) · GET /admin/messages/counts → `{ new, inProgress, replied, closed, spam, emailsFail }` · GET /admin/messages/{id} · POST /admin/messages/{id}/read · POST /admin/messages/{id}/take (a New one becomes InProgress and hers) · PUT /admin/messages/{id}/status `{ status, version }` · PUT /admin/messages/{id}/note `{ note?, version }`. Errors: `MESSAGE_NOT_FOUND`, `MESSAGE_IS_SPAM`, `CONCURRENCY_CONFLICT` |
 | Settings | GET /admin/settings · PUT /admin/settings/contact, /shipping, /announcement, /seo · GET /admin/social-links · GET /admin/phones · GET /admin/pages · GET /admin/pages/{key} · PUT /admin/pages/{key}/draft · POST /admin/pages/{key}/publish · GET /admin/governorates · GET/PUT /admin/home-sections · POST /admin/uploads/images |
 | Search | (008) GET /admin/insights/search?from&to → `{ total, top[{query,count,averageResults}], zeroResults[{query,count}] }` (20 rows each, whole days in Cairo) · GET/PUT /admin/popular-searches (the whole ordered list) · GET/POST /admin/search-synonyms · PUT/DELETE /admin/search-synonyms/{id}. Reads need `catalog.read`, writes `catalog.write`; a word already in another group → 409 `SYNONYM_WORD_TAKEN` |
 | Admins | CRUD /admin/users (Owner only) · GET /admin/audit-log |
@@ -145,6 +145,10 @@ Admin: `ORDER_NOT_FOUND` 404, `ORDER_STATUS_INVALID` 409, `ORDER_DELIVERY_LOCKED
 ## Coupon error codes (012)
 Storefront: `COUPON_INVALID` (unknown, switched off or archived), `COUPON_NOT_STARTED`, `COUPON_EXPIRED`, `COUPON_USED_UP`, `COUPON_NOT_APPLICABLE`, `COUPON_MIN_SUBTOTAL` (+`remaining`), `COUPON_MIN_ITEMS` (+`remaining`), `COUPON_DELIVERY_FREE`, `COUPON_NOT_FOR_YOU`, `COUPON_FIRST_ORDER_ONLY`, `COUPON_CUSTOMER_LIMIT`, `COUPON_CHANGED` (placing an order: another discount than she saw). All 409.
 Admin: `COUPON_NOT_FOUND` 404, `COUPON_CODE_TAKEN`, `COUPON_LOCKED` (code or type of a used coupon), `COUPON_LIMIT_BELOW_USES`, `COUPON_ARCHIVED`, all 409; `VALIDATION_FAILED` with fields.
+
+## Contact error codes (014)
+Storefront: `CAPTCHA_FAILED` 400 (the check ran and refused; a new token is needed), `PHONE_INVALID` 400, `RATE_LIMITED` 429, `SESSION_ENDED` 401, `VALIDATION_FAILED` with fields.
+Admin: `MESSAGE_NOT_FOUND` 404, `MESSAGE_IS_SPAM` 409 (spam can only go back to New), `CONCURRENCY_CONFLICT` 409.
 
 ## Favourites and cart: warnings and error codes (009)
 Line warnings: `PRICE_CHANGED`, `QUANTITY_REDUCED`, `OUT_OF_STOCK`, `UNAVAILABLE`.

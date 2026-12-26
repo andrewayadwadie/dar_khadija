@@ -64,7 +64,7 @@ The dashboard menu shows a count beside the sections with work waiting: pending 
 - **FR-004**: Reports MUST cover sales by period, category, product, governorate and coupon, with CSV export.
 - **FR-005**: Customer CSV export MUST be Owner-only.
 - **FR-006**: Low-stock report MUST list variants under threshold and sold out, with quick adjust.
-- **FR-007**: The dashboard menu MUST show the number of pending orders, pending reviews and new messages, limited to the sections the admin's role may open, and refresh while she works. Screen readers MUST hear what each number counts.
+- **FR-007**: The dashboard menu MUST show the number of pending orders, pending reviews (built in 013) and new messages (built in 014), limited to the sections the admin's role may open, and refresh while she works. Screen readers MUST hear what each number counts.
 
 ### Key Entities
 Reads Orders, OrderItems, Customers, Reviews, ContactMessages, SearchLog, Coupons/Redemptions, Variants.

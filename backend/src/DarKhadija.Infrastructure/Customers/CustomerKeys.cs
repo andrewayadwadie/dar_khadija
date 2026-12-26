@@ -10,8 +10,8 @@ using StackExchange.Redis;
 namespace DarKhadija.Infrastructure.Customers;
 
 /// <summary>
-/// Names of what 010 keeps in Redis, and of the counters of 012 and 013. Tokens, phones, addresses and guests stand in them only as
-/// hashes with the key of the codes: a phone or an address could be guessed back from a plain hash.
+/// Names of what 010 keeps in Redis, and of the counters of 012, 013 and 014. Tokens, phones, addresses and guests stand in them
+/// only as hashes with the key of the codes: a phone or an address could be guessed back from a plain hash.
 /// </summary>
 internal sealed class CustomerKeys(AuthKeys keys, IOptions<RedisCacheOptions> options)
 {
@@ -34,6 +34,16 @@ internal sealed class CustomerKeys(AuthKeys keys, IOptions<RedisCacheOptions> op
     public RedisKey ReviewSendsOf(ShopperId shopper) => Name($"review-sends:{Hash(shopper)}");
 
     public RedisKey ReviewSendsFrom(string address) => Name($"review-sends-ip:{Hash("address", address)}");
+
+    public RedisKey ContactSendsOf(ShopperId shopper) => Name($"contact-sends:{Hash(shopper)}");
+
+    public RedisKey ContactSendsWith(PhoneNumber phone) => Name($"contact-sends-phone:{Hash("phone", phone.Value)}");
+
+    public RedisKey ContactSendsFrom(string address) => Name($"contact-sends-ip:{Hash("address", address)}");
+
+    public RedisKey ContactUncheckedOf(ShopperId shopper) => Name($"contact-unchecked:{Hash(shopper)}");
+
+    public RedisKey ContactUncheckedFrom(string address) => Name($"contact-unchecked-ip:{Hash("address", address)}");
 
     /// <summary>Six digits are guessed in a moment, so without the key a stolen copy of Redis would tell every code.</summary>
     public string HashCode(string challengeId, string code) => Hash("code", $"{challengeId}:{code}");

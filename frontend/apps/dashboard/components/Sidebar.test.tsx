@@ -2,6 +2,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
 import messages from "../../../packages/i18n/src/messages/ar.json";
 import { showOrders as showWithApi } from "@/app/[locale]/(admin)/orders/test-providers";
+import { aMessage, fakeApi as fakeInbox } from "@/app/[locale]/(admin)/messages/testing";
 import { aReview, fakeApi } from "@/app/[locale]/(admin)/reviews/testing";
 import { Sidebar } from "./Sidebar";
 
@@ -54,5 +55,38 @@ it("does not ask for an admin who may not see reviews", async () => {
   showWithApi(<Sidebar />, api.answer);
   expect(await screen.findByRole("link", { name: nav.orders })).toBeVisible();
   expect(screen.queryByRole("link", { name: /التقييمات/ })).toBeNull();
+  expect(api.sent.map(({ path }) => path)).toEqual(["/auth/me"]);
+});
+
+it("says beside the messages how many are new, and asks again every minute", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const api = fakeInbox({ messages: [aMessage(1), aMessage(2), aMessage(3, { status: "Spam" })] });
+  showWithApi(<Sidebar />, api.answer);
+  const link = await screen.findByRole("link", { name: /رسالتان جديدتان/ });
+  expect(link).toHaveAccessibleName(`${nav.messages} رسالتان جديدتان`);
+  expect(link).toHaveAttribute("href", "/ar/messages");
+  expect(api.calls("/messages/counts")).toHaveLength(1);
+
+  api.meanwhile(1, { status: "InProgress" });
+  await vi.advanceTimersByTimeAsync(59_000);
+  expect(api.calls("/messages/counts")).toHaveLength(1);
+  await vi.advanceTimersByTimeAsync(2_000);
+  expect(await screen.findByRole("link", { name: /رسالة جديدة/ })).toBeVisible();
+  expect(api.calls("/messages/counts")).toHaveLength(2);
+});
+
+it("shows no number when no message is new", async () => {
+  const api = fakeInbox({ messages: [aMessage(1, { status: "Replied" })] });
+  showWithApi(<Sidebar />, api.answer);
+  const link = await screen.findByRole("link", { name: nav.messages });
+  await waitFor(() => expect(api.calls("/messages/counts")).toHaveLength(1));
+  expect(link).toHaveTextContent(nav.messages);
+});
+
+it("does not count messages for an admin who may not see them", async () => {
+  const api = fakeInbox({ messages: [aMessage(1)], permissions: ["orders.read"] });
+  showWithApi(<Sidebar />, api.answer);
+  expect(await screen.findByRole("link", { name: nav.orders })).toBeVisible();
+  expect(screen.queryByRole("link", { name: /الرسائل/ })).toBeNull();
   expect(api.sent.map(({ path }) => path)).toEqual(["/auth/me"]);
 });

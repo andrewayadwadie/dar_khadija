@@ -91,3 +91,12 @@ export async function expectToFitEveryWidth(page: Page) {
     expect(extra, `at ${width}px`).toBe(0);
   }
 }
+
+/** On a desktop and a phone, and nothing sideways in between. */
+export async function expectAccessibleOnEveryScreen(page: Page) {
+  await expectAccessible(page);
+  await expectToFitEveryWidth(page);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await expectAccessible(page);
+  await page.setViewportSize({ width: 1280, height: 900 });
+}

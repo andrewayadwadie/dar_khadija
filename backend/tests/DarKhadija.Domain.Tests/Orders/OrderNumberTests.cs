@@ -44,4 +44,44 @@ public sealed class OrderNumberTests
         Assert.Equal("DK-261203-0003", OrderNumber.FirstFree(candidates, ["DK-261203-0002", "DK-261203-0001"]));
         Assert.Null(OrderNumber.FirstFree(candidates, candidates));
     }
+
+    /// <summary>T004 of 014: a number as a shopper types it.</summary>
+    [Theory]
+    [InlineData("DK-261223-4821")]
+    [InlineData("dk-261223-4821")]
+    [InlineData("dk 261223 4821")]
+    [InlineData(" Dk2612234821 ")]
+    [InlineData("٢٦١٢٢٣٤٨٢١")]
+    [InlineData("DK-٢٦١٢٢٣-٤٨٢١")]
+    public void A_whole_number_is_read_however_it_was_typed(string typed)
+    {
+        Assert.Equal("DK-261223-4821", OrderNumber.Read(typed));
+        Assert.Equal("DK-261223-4821", OrderNumber.Beginning(typed));
+    }
+
+    [Theory]
+    [InlineData("2612", "DK-2612")]
+    [InlineData("dk 261223", "DK-261223")]
+    [InlineData("261223 48", "DK-261223-48")]
+    public void The_beginning_of_a_number_is_only_a_beginning(string typed, string beginning)
+    {
+        Assert.Null(OrderNumber.Read(typed));
+        Assert.Equal(beginning, OrderNumber.Beginning(typed));
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("dk")]
+    [InlineData("منى")]
+    [InlineData("DK-261223-48x1")]
+    [InlineData("order 261223 4821")]
+    public void Anything_else_is_no_number(string? typed)
+    {
+        Assert.Null(OrderNumber.Read(typed));
+        Assert.Null(OrderNumber.Beginning(typed));
+    }
+
+    [Fact]
+    public void A_number_that_is_too_long_is_not_read() => Assert.Null(OrderNumber.Read("DK-261223-48210"));
 }

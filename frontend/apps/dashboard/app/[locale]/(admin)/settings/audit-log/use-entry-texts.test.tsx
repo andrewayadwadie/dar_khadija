@@ -8,13 +8,13 @@ import en from "../../../../../../../packages/i18n/src/messages/en.json";
 import { AuditTable } from "./AuditTable";
 import { type Entry, longValue, plainText, useEntryTexts } from "./use-entry-texts";
 
-function texts(locale: "ar" | "en" = "ar") {
+function texts(locale: "ar" | "en" = "ar", admins?: Parameters<typeof useEntryTexts>[0]) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <NextIntlClientProvider locale={locale} messages={locale === "ar" ? ar : en}>
       <LocaleProvider locale={locale}>{children}</LocaleProvider>
     </NextIntlClientProvider>
   );
-  return renderHook(() => useEntryTexts(), { wrapper }).result.current;
+  return renderHook(() => useEntryTexts(admins), { wrapper }).result.current;
 }
 
 /** Every field the settings entities write to the log, from their audit entries. */
@@ -243,6 +243,33 @@ describe("reviews", () => {
       "25 December 2026 12:00 pm",
     );
     expect(texts().value("featuredAt", null, "Review")).toBe("—");
+  });
+});
+
+/** Every field the staff's work on a message writes to the log (014). Hers are never in it. */
+describe("messages", () => {
+  it.each(["status", "readAt", "handledByAdminId", "internalNote"])(
+    "names %s in both languages",
+    (field) => {
+      expect(texts().entity("ContactMessage")).toBe("رسالة");
+      for (const locale of ["ar", "en"] as const)
+        expect(texts(locale).field(field, "ContactMessage")).not.toBe(field);
+    },
+  );
+
+  it("names the admin who has it, and gives the number of one it does not know", () => {
+    const { value } = texts("ar", [{ id: 7, fullName: "ندى سامي" }]);
+    expect(value("handledByAdminId", 7, "ContactMessage")).toBe("ندى سامي");
+    expect(value("handledByAdminId", 8, "ContactMessage")).toBe("٨");
+    expect(value("handledByAdminId", null, "ContactMessage")).toBe("—");
+  });
+
+  it("says the status and the first reading in words", () => {
+    expect(texts().value("status", "InProgress", "ContactMessage")).toBe("قيد المتابعة");
+    expect(texts("en").value("status", "Spam", "ContactMessage")).toBe("Spam");
+    expect(texts("en").value("readAt", "2026-12-26T10:00:00Z", "ContactMessage")).toBe(
+      "26 December 2026 12:00 pm",
+    );
   });
 });
 

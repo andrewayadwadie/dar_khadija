@@ -67,6 +67,7 @@ export {
   socialPlatforms,
   useSocialName,
 } from "./components/SocialIcon";
+export { SocialLinks, type SocialLinksProps } from "./components/SocialLinks";
 export { StarInput, type StarInputProps } from "./components/StarInput";
 export { SuccessMark } from "./components/SuccessMark";
 export { Timeline, type TimelineProps, type TimelineStep } from "./components/Timeline";
@@ -90,11 +91,7 @@ export { TextArea, type TextAreaProps } from "./components/TextArea";
 export { TextField, type TextFieldProps } from "./components/TextField";
 export { ThemeToggle, type ThemeToggleProps } from "./components/ThemeToggle";
 export { Toast, type ToastProps } from "./components/Toast";
-export {
-  WhatsAppButton,
-  type WhatsAppButtonProps,
-  whatsAppLink,
-} from "./components/WhatsAppButton";
+export { WhatsAppButton, type WhatsAppButtonProps } from "./components/WhatsAppButton";
 export {
   LocaleProvider,
   type LocaleProviderProps,
@@ -108,3 +105,4 @@ export { cx } from "./cx";
 
 export { useTouchControls } from "./use-touch-controls";
 export { useDialog } from "./use-dialog";
+export { whatsAppLink } from "./whats-app-link";

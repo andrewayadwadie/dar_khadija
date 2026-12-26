@@ -14,6 +14,8 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   iconEnd?: IconProps["name"];
   /** Makes it a link that looks like a button. `onClick` and `loading` still apply. */
   href?: string;
+  /** With `href`: opens another site and keeps this page, with what she typed on it. */
+  newTab?: boolean;
   prefetch?: boolean;
   children?: ReactNode;
 }
@@ -50,6 +52,7 @@ export function Button({
   iconStart,
   iconEnd,
   href,
+  newTab,
   prefetch,
   className,
   disabled,
@@ -89,6 +92,8 @@ export function Button({
       <Link
         href={href}
         prefetch={prefetch}
+        target={newTab ? "_blank" : undefined}
+        rel={newTab ? "noopener noreferrer" : undefined}
         onClick={(loading ? ignore : onClick) as MouseEventHandler<HTMLAnchorElement> | undefined}
         aria-label={rest["aria-label"]}
         aria-disabled={loading || undefined}

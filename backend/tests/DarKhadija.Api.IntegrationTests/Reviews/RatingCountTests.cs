@@ -236,6 +236,7 @@ public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
 
         var inbox = new ReviewInbox(_shop.Api, _shop.Owner);
         ConcurrentBag<JsonElement> decisions = [];
+        List<Review> seen = [];
         var moves = 0;
         for (var round = 0; round < 20; round++)
         {
@@ -245,10 +246,14 @@ public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
             List<Func<Task>> events = [.. shoppers.Where(shopper => shopper != mover)
                 .Select(shopper => Event(random, shopper, products[random.Next(products.Length)]))];
             (await _shop.Owner.RefreshAsync()).Ok(); // A sign-in is shorter than this run.
-            var read = (await inbox.ItemsAsync("withComment=false")).Where(_ => random.Next(2) == 0).ToArray();
+
+            // How many reviews there are depends on who was first, so the admin has chances of their own. The shoppers' stay
+            // the same in every run.
+            var admin = new Random(round);
+            var status = Enum.GetValues<ReviewStatus>()[admin.Next(3)];
+            var read = (await inbox.ItemsAsync("withComment=false")).Where(_ => admin.Next(2) == 0).ToArray();
             if (read.Length > 0)
             {
-                var status = Enum.GetValues<ReviewStatus>()[random.Next(3)];
                 events.Add(async () => decisions.Add((await inbox.DecideAsync(status, read)).Ok().Json));
             }
 
@@ -258,17 +263,18 @@ public sealed class RatingCountTests(Backing backing) : IAsyncLifetime
 
             await Task.WhenAll(events.Select(happen => Task.Run(happen, Token)));
             await Api.AssertRatingsEqualReviewsAsync();
+            seen.AddRange(await Api.ReviewsAsync());
             Api.Clock.Advance(TimeSpan.FromMinutes(1));
         }
 
-        // It is no use when nothing moved: some reviews are a customer's, and some were left by a deleted account.
-        var all = await Api.ReviewsAsync();
-        Assert.Contains(all, review => review.CustomerId is not null);
-        Assert.Contains(all, review => review is { CustomerId: null, GuestKey: null });
+        // It is no use when nothing moved: some reviews were a customer's, and some were left by a deleted account. In any
+        // round, because the last customer may have just gone.
+        Assert.Contains(seen, review => review.CustomerId is not null);
+        Assert.Contains(seen, review => review is { CustomerId: null, GuestKey: null });
         Assert.InRange(moves, 3, 20);
         Assert.Contains(decisions, decision => decision.GetProperty("updated").GetArrayLength() > 0);
         Assert.Contains(decisions, decision => decision.GetProperty("skipped").GetArrayLength() > 0);
-        Assert.Contains(all, review => review is { Status: ReviewStatus.Declined, ModeratedByAdminId: not null });
+        Assert.Contains(seen, review => review is { Status: ReviewStatus.Declined, ModeratedByAdminId: not null });
     }
 
     private static string[] CommentTags => ["home", "reviews"];

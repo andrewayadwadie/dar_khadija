@@ -58,7 +58,8 @@ test("a new OrdersStaff must change her password, then sees only what her role a
     "مخزون منخفضعرض",
     "البحثعرض",
     "العملاء",
-    "الرسائل",
+    // With their number, when other tests have sent some.
+    /^الرسائل/,
   ]);
 
   // Pages opened by address: no access, and the API is never asked for the data.

@@ -1,6 +1,8 @@
 # Implementation Plan: Notifications, SEO, performance and launch readiness
 
 > Note from the 011 plan (revised 2026-12-23): the outbox comes from 014, not from 011. Placing an order and changing its status do not write to it yet; `OrderHistory` holds what happened and `Orders.Locale` the language.
+>
+> Note from the 014 plan (revised 2026-12-26): events go through `IOutbox.Add` and an `IOutboxHandler`; every event is handled at least once, so `NotificationLog` stays needed. The content security policy must allow `https://challenges.cloudflare.com` (scripts and frames) on `/contact`, and an alert should fire when an outbox row gets `FailedAt`.
 
 **Branch**: `016-notifications-seo-launch` | **Date**: 2026-12-15 | **Spec**: [spec.md](./spec.md)
 

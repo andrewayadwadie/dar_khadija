@@ -1,4 +1,4 @@
-# Local database and cache only. The API and both apps run on the machine:
+# Local database, cache and test mailbox only. The API and both apps run on the machine:
 # start everything with ./scripts/dev.sh
 name: dar-khadija
 
@@ -32,6 +32,20 @@ services:
       - redis-data:/data
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Catches every email of the API; none leaves this machine. They are gone when it stops.
+  mailpit:
+    image: axllent/mailpit:v1.35
+    environment:
+      MP_DISABLE_VERSION_CHECK: "true"
+    ports:
+      - "127.0.0.1:${MAILPIT_SMTP_PORT:-1025}:1025"
+      - "127.0.0.1:${MAILPIT_WEB_PORT:-8025}:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
       interval: 5s
       timeout: 3s
       retries: 10

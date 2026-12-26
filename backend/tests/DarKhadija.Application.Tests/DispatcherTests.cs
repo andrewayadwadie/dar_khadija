@@ -5,6 +5,7 @@ using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Contact;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Promotions;
@@ -312,6 +313,10 @@ public sealed class DispatcherTests : IDisposable
         public DbSet<Review> Reviews => throw new NotSupportedException();
 
         public DbSet<ProductRating> ProductRatings => throw new NotSupportedException();
+
+        public DbSet<ContactMessage> ContactMessages => throw new NotSupportedException();
+
+        public DbSet<ContactMessageEmail> ContactMessageEmails => throw new NotSupportedException();
 
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken) => Task.FromResult(0);
 

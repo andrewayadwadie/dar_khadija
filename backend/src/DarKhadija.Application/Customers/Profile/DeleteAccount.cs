@@ -13,7 +13,8 @@ namespace DarKhadija.Application.Customers.Profile;
 /// <summary>
 /// Erases her at once and for good, with a code sent to her phone (FR-009), but not while an order of hers is open
 /// (011, FR-014). The empty row stays for her orders, which lose everything about her, and the phone can register again.
-/// Of her reviews only the stars and dates stay, and they are nobody's (013, FR-011).
+/// Of her reviews only the stars and dates stay, and they are nobody's (013, FR-011). Her messages go, also those she
+/// sent as a guest (014, FR-011).
 /// </summary>
 public sealed record DeleteAccount(string ChallengeId, string Code) : ICommand<Unit>, IWithoutTransaction, ICodeAnswer, IPublicChange
 {
@@ -68,6 +69,7 @@ internal sealed class DeleteAccountHandler(
             await db.CustomerAddresses.Where(row => row.CustomerId == id).ExecuteDeleteAsync(token);
             await db.CouponCustomers.Where(row => row.CustomerId == id).ExecuteDeleteAsync(token);
             await lists.DeleteAsync(id, token);
+            await EraseMessagesAsync(customer, token);
             command.ChangedTags = await EraseReviewsAsync(id, token);
             customer.Delete(now);
             await db.SaveChangesAsync(token);
@@ -94,6 +96,11 @@ internal sealed class DeleteAccountHandler(
 
         return Result.Success();
     }
+
+    /// <summary>In every status. An email that still waits finds no message, and is not sent.</summary>
+    private Task<int> EraseMessagesAsync(Customer customer, CancellationToken cancellationToken) => db.ContactMessages
+        .Where(message => message.CustomerId == customer.Id || message.Phone == customer.Phone)
+        .ExecuteDeleteAsync(cancellationToken);
 
     /// <summary>Last, because the ratings are locked after everything else. What counted still counts.</summary>
     /// <returns>The tags of what shoppers see change.</returns>

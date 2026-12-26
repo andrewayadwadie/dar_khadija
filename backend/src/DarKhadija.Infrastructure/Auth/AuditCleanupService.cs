@@ -1,14 +1,20 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins.Audit;
+using DarKhadija.Application.Contact;
 using DarKhadija.Application.Customers.Auth;
 using DarKhadija.Application.Search;
+using DarKhadija.Infrastructure.Outbox;
+using DarKhadija.Infrastructure.Persistence;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
 namespace DarKhadija.Infrastructure.Auth;
 
-/// <summary>Deletes old sign-in entries, finished sessions and old search logs once a day.</summary>
+/// <summary>
+/// Deletes old sign-in entries, finished sessions, old search logs, old contact messages and ended rows of the outbox once a day.
+/// </summary>
 internal sealed partial class AuditCleanupService(IServiceScopeFactory scopes, ILogger<AuditCleanupService> logger)
     : BackgroundService
 {
@@ -25,6 +31,8 @@ internal sealed partial class AuditCleanupService(IServiceScopeFactory scopes, I
         await RepeatAsync(new DeleteExpiredRefreshTokens(BatchSize), cancellationToken);
         await RepeatAsync(new DeleteEndedCustomerTokens(BatchSize), cancellationToken);
         await RepeatAsync(new DeleteOldSearchLogs(BatchSize), cancellationToken);
+        await RepeatAsync(new DeleteOldMessages(BatchSize), cancellationToken);
+        await DeleteEndedOutboxRowsAsync(cancellationToken);
     }
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
@@ -57,6 +65,19 @@ internal sealed partial class AuditCleanupService(IServiceScopeFactory scopes, I
         await using var scope = scopes.CreateAsyncScope();
         var dispatcher = scope.ServiceProvider.GetRequiredService<IDispatcher>();
         while (await dispatcher.SendAsync(command, cancellationToken) is { IsSuccess: true, Value: BatchSize })
+        {
+            // A full batch means there may be more.
+        }
+    }
+
+    /// <summary>Here and not a use case, because the outbox is known only to this layer.</summary>
+    private async Task DeleteEndedOutboxRowsAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var oldest = scope.ServiceProvider.GetRequiredService<IClock>().UtcNow.AddDays(-OutboxMessage.RetentionDays);
+        while (await db.Set<OutboxMessage>().Where(row => row.ProcessedAt < oldest || row.FailedAt < oldest)
+            .OrderBy(row => row.Id).Take(BatchSize).ExecuteDeleteAsync(cancellationToken) == BatchSize)
         {
             // A full batch means there may be more.
         }

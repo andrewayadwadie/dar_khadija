@@ -350,6 +350,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sends a message to the shop, which reads it in the dashboard and by email
+         * @description Repeating it with the same sendKey is fine and makes no second message. 400 PHONE_INVALID for a number without its country code that is no Egyptian mobile, 400 CAPTCHA_FAILED when the check ran and refused, so a new token is needed, 429 RATE_LIMITED with Retry-After. Without a token the message is taken, marked as not checked, and has a stricter limit. A refusal saves nothing.
+         */
+        post: operations["sendContactMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/favorites": {
         parameters: {
             query?: never;
@@ -1598,6 +1618,131 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/messages/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Messages newest first, by status, topic, phone, order number or name; all but spam unless it is asked for
+         * @description A read, but a POST so that names and phones are never part of an address.
+         */
+        post: operations["searchMessages"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many messages each status has, and whether their emails are not getting through */
+        get: operations["countMessages"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One message with its order, note and email; it does not count as reading it */
+        get: operations["getMessage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages/{id}/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Notes that somebody opened the message; a second time changes nothing */
+        post: operations["markMessageRead"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages/{id}/take": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Takes a new message; any other one stays as it is (409 CONCURRENCY_CONFLICT)
+         * @description Sent together with opening WhatsApp. The answer names who has the message now. Of two who take it at the same moment the second gets a 409.
+         */
+        post: operations["takeMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages/{id}/status": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Changes the status of a message; spam can only become new again (409 MESSAGE_IS_SPAM, CONCURRENCY_CONFLICT) */
+        put: operations["setMessageStatus"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/messages/{id}/note": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Saves a note of the staff on a message; empty takes it away (409 CONCURRENCY_CONFLICT) */
+        put: operations["saveMessageNote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/orders/{id}/print": {
         parameters: {
             query?: never;
@@ -2534,6 +2679,56 @@ export interface components {
             /** Format: date-time */
             createdAt: string;
         };
+        AdminMessageEmail: {
+            state: components["schemas"]["ContactEmailState"];
+            /** Format: date-time */
+            sentAt: null | string;
+        };
+        AdminMessageOrder: {
+            /** Format: int32 */
+            id: number;
+            number: string;
+            isOfAnotherPhone: boolean;
+        };
+        AdminMessageRow: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            phone: string;
+            type: components["schemas"]["ContactMessageType"];
+            orderNumber: null | string;
+            excerpt: string;
+            status: components["schemas"]["ContactMessageStatus"];
+            isRead: boolean;
+            isChecked: boolean;
+            email: components["schemas"]["ContactEmailState"];
+            handledBy: null | string;
+            /** Format: date-time */
+            sentAt: string;
+        };
+        AdminMessageView: {
+            /** Format: int32 */
+            id: number;
+            version: string;
+            name: string;
+            phone: string;
+            type: components["schemas"]["ContactMessageType"];
+            orderNumber: null | string;
+            order: null | components["schemas"]["AdminMessageOrder"];
+            message: string;
+            locale: components["schemas"]["Language"];
+            isChecked: boolean;
+            hasAccount: boolean;
+            status: components["schemas"]["ContactMessageStatus"];
+            isRead: boolean;
+            handledBy: null | string;
+            /** Format: date-time */
+            handledAt: null | string;
+            internalNote: null | string;
+            email: components["schemas"]["AdminMessageEmail"];
+            /** Format: date-time */
+            sentAt: string;
+        };
         AdminOrderCoupon: {
             /** Format: int32 */
             id: number;
@@ -3042,6 +3237,12 @@ export interface components {
             code: string;
             challengeToken?: null | string;
         };
+        /** @enum {unknown} */
+        ContactEmailState: "Waiting" | "Sent" | "Failed" | "NoAddress";
+        /** @enum {unknown} */
+        ContactMessageStatus: "New" | "InProgress" | "Replied" | "Closed" | "Spam";
+        /** @enum {unknown} */
+        ContactMessageType: "Inquiry" | "Complaint" | "OrderIssue" | "Other";
         ContactSettings: {
             brandEmail: null | string;
             addressAr: null | string;
@@ -3528,6 +3729,19 @@ export interface components {
         MarkCartSeen: {
             lines: components["schemas"]["SeenLine"][];
         };
+        MessageCounts: {
+            /** Format: int32 */
+            new: number;
+            /** Format: int32 */
+            inProgress: number;
+            /** Format: int32 */
+            replied: number;
+            /** Format: int32 */
+            closed: number;
+            /** Format: int32 */
+            spam: number;
+            emailsFail: boolean;
+        };
         MyOrderDelivery: {
             recipientName: null | string;
             recipientPhone: null | string;
@@ -3687,6 +3901,15 @@ export interface components {
         };
         PagedListOfAdminDetails: {
             items: components["schemas"]["AdminDetails"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
+        PagedListOfAdminMessageRow: {
+            items: components["schemas"]["AdminMessageRow"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -4472,6 +4695,10 @@ export interface components {
             updated: number[];
             skipped: components["schemas"]["SkippedReview"][];
         };
+        SaveMessageNoteBody: {
+            version: string;
+            note?: null | string;
+        };
         SavePageDraftRequest: {
             titleAr: null | string;
             titleEn: null | string;
@@ -4508,6 +4735,21 @@ export interface components {
             total: number;
             top: components["schemas"]["SearchedText"][];
             zeroResults: components["schemas"]["TextWithoutResults"][];
+        };
+        SearchMessages: {
+            status?: null | components["schemas"]["ContactMessageStatus"];
+            type?: null | components["schemas"]["ContactMessageType"];
+            q?: null | string;
+            /**
+             * Format: int32
+             * @default 1
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @default 24
+             */
+            pageSize: number;
         };
         SearchOrders: {
             status?: null | components["schemas"]["OrderStatus"];
@@ -4561,6 +4803,17 @@ export interface components {
             phone: string;
             locale: components["schemas"]["Language"];
         };
+        SendContactMessageBody: {
+            /** Format: uuid */
+            sendKey: string;
+            name: string;
+            phone: string;
+            type: components["schemas"]["ContactMessageType"];
+            message: string;
+            orderNumber?: null | string;
+            token?: null | string;
+            subject?: null | string;
+        };
         SendPhoneCode: {
             newPhone: string;
         };
@@ -4595,6 +4848,10 @@ export interface components {
         };
         SetCouponActiveBody: {
             isActive: boolean;
+            version: string;
+        };
+        SetMessageStatusBody: {
+            status: components["schemas"]["ContactMessageStatus"];
             version: string;
         };
         SetReviewStatus: {
@@ -5954,6 +6211,76 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sendContactMessage: {
+        parameters: {
+            query?: {
+                /** @description ar or en, the page she writes on: she is answered in it. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendContactMessageBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Error */
@@ -9862,6 +10189,330 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    searchMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SearchMessages"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfAdminMessageRow"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    countMessages: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MessageCounts"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMessageView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    markMessageRead: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMessageView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    takeMessage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMessageView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    setMessageStatus: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetMessageStatusBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMessageView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    saveMessageNote: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveMessageNoteBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminMessageView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
             };
             /** @description Error */
             default: {

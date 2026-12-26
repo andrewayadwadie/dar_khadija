@@ -1,4 +1,3 @@
-using System.Globalization;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Search;
@@ -24,8 +23,6 @@ internal static class OrderSelection
 {
     /// <summary>More words than any name has.</summary>
     private const int MaxWords = 6;
-
-    private const int DigitsOfDay = 6;
 
     public static IQueryable<Order> Matching(this IQueryable<Order> orders, OrderFilter filter, IAppDbContext db, DateTime now)
     {
@@ -77,7 +74,7 @@ internal static class OrderSelection
                 || db.Customers.Any(customer => customer.Id == order.CustomerId && customer.Phone == phone));
         }
 
-        if (NumberIn(typed) is { } number)
+        if (OrderNumber.Beginning(typed) is { } number)
         {
             return orders.Where(order => order.Number.StartsWith(number));
         }
@@ -89,23 +86,5 @@ internal static class OrderSelection
         }
 
         return words.Count == 0 ? orders.Where(_ => false) : orders;
-    }
-
-    /// <summary>
-    /// The beginning of an order number as it is stored, however it was typed: with or without DK and its hyphens, and
-    /// in Arabic digits. Null when it is something else.
-    /// </summary>
-    private static string? NumberIn(string typed)
-    {
-        var text = string.Concat(ArabicTextNormalizer.Normalize(typed).Where(character => character is not (' ' or '-')));
-        var digits = text.StartsWith("dk", StringComparison.Ordinal) ? text[2..] : text;
-        if (digits.Length == 0 || !digits.All(char.IsAsciiDigit))
-        {
-            return null;
-        }
-
-        return digits.Length <= DigitsOfDay
-            ? string.Create(CultureInfo.InvariantCulture, $"DK-{digits}")
-            : string.Create(CultureInfo.InvariantCulture, $"DK-{digits[..DigitsOfDay]}-{digits[DigitsOfDay..]}");
     }
 }

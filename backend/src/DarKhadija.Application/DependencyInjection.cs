@@ -3,6 +3,7 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins;
 using DarKhadija.Application.Admins.Auth;
 using DarKhadija.Application.Behaviors;
+using DarKhadija.Application.Contact;
 using DarKhadija.Application.Customers.Addresses;
 using DarKhadija.Application.Customers.Auth;
 using DarKhadija.Application.Promotions.Admin;
@@ -52,6 +53,7 @@ public static class DependencyInjection
         services.AddScoped<CouponFiles>();
         services.AddScoped<ReviewDesk>();
         services.AddScoped<ReviewMerge>();
+        services.AddScoped<IOutboxHandler, SendContactEmail>();
 
         return services;
     }

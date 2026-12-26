@@ -6,6 +6,7 @@ import { useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 
 export type Entry = components["schemas"]["AuditEntry"];
+type Admin = Pick<components["schemas"]["AdminDetails"], "id" | "fullName">;
 
 /** Past this, a value is cut and ends with "…". The whole text is in the database. */
 export const longValue = 280;
@@ -33,6 +34,7 @@ const dateFields = new Set([
   "endsAt",
   "archivedAt",
   "featuredAt",
+  "readAt",
 ]);
 const htmlFields = /([bB]odyHtml|descriptionHtml)(Ar|En)$/;
 const isoDate = /^\d{4}-\d{2}-\d{2}(T|$)/;
@@ -64,8 +66,11 @@ const shownEntities = new Set([
   "Fit",
 ]);
 
-/** Words for the names in an entry. A name without a translation is shown as it is. */
-export function useEntryTexts() {
+/**
+ * Words for the names in an entry. A name without a translation is shown as it is.
+ * @param admins for an entry that names one by the id.
+ */
+export function useEntryTexts(admins?: Admin[]) {
   const t = useTranslations("dashboard");
   const { lang, num } = useLocale();
 
@@ -128,6 +133,10 @@ export function useEntryTexts() {
     }
     if (name === "isVisible") return t(`store.contact.${item ? "visible" : "hidden"}`);
     if (typeof item === "boolean") return t(item ? "common.yes" : "common.no");
+    if (name === "handledByAdminId") {
+      const admin = admins?.find(({ id }) => id === item);
+      if (admin) return admin.fullName;
+    }
     if (typeof item === "number") {
       return moneyFields.has(name) ? formatMoney(item, lang) : num(item);
     }
@@ -152,6 +161,8 @@ export function useEntryTexts() {
       return translated("catalog.products.statuses", text);
     if (name === "status" && entity === "Order") return translated("orders.statuses", text);
     if (name === "status" && entity === "Review") return translated("reviews.statuses", text);
+    if (name === "status" && entity === "ContactMessage")
+      return translated("messages.statuses", text);
     if (name === "cancelReason" && entity === "Order") return translated("orders.reasons", text);
     if (name === "group" && entity === "Size") return translated("catalog.lookups.groups", text);
     if (name === "table" && entity === "SizeGuide") return table(text);
