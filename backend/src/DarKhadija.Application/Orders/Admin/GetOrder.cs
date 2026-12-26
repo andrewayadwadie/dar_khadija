@@ -44,12 +44,12 @@ public sealed record AdminOrderView(
         }
 
         var customer = await db.Customers.Where(found => found.Id == order.CustomerId && found.DeletedAt == null)
-            .Select(found => new { found.FullName, found.Phone }).SingleOrDefaultAsync(cancellationToken);
+            .Select(found => new { found.Id, found.FullName, found.Phone, found.IsBlocked }).SingleOrDefaultAsync(cancellationToken);
         var names = await db.ListNamesAsync([.. order.History.Select(entry => entry.AdminUserId).Distinct()], cancellationToken);
         return new AdminOrderView(
             order.Id, order.Number, order.Status, order.IsLate(now), order.PlacedAt, Convert.ToHexString(order.RowVersion),
             OrderTransitions.Next(order.Status, OrderActorType.Admin), order.CanCorrectDelivery,
-            customer is null ? null : new AdminOrderCustomer(customer.FullName, customer.Phone?.Value),
+            customer is null ? null : new AdminOrderCustomer(customer.Id, customer.FullName, customer.Phone?.Value, customer.IsBlocked),
             AdminOrderDelivery.Of(order), [.. order.Items.OrderBy(item => item.Id).Select(AdminOrderItem.Of)],
             order.Subtotal, order.ShippingFee, order.Total, order.AmountToCollect, order.CancelReason, order.CustomerNote,
             order.AdminNote, order.ErasedAt,
@@ -62,7 +62,8 @@ public sealed record AdminOrderView(
     }
 }
 
-public sealed record AdminOrderCustomer(string? Name, string? Phone);
+/// <param name="Id">Leads to her page (015).</param>
+public sealed record AdminOrderCustomer(int Id, string? Name, string? Phone, bool IsBlocked);
 
 /// <summary>The coupon as it was when she ordered. The staff may have changed it since.</summary>
 /// <param name="Code">The one she typed. Of a batch it is one of many.</param>

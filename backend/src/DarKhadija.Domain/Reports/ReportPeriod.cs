@@ -30,11 +30,12 @@ public sealed record ReportPeriod
     /// <summary>Far enough from the first day that .NET knows.</summary>
     private static readonly DateOnly FirstDay = new(2000, 1, 1);
 
-    private ReportPeriod(DaySpan days, DaySpan before, DateTime beforeEndsAt)
+    private ReportPeriod(DaySpan days, DaySpan before, TimeOnly? until)
     {
         Days = days;
         Before = before;
-        BeforeEndsAt = beforeEndsAt;
+        IsComparedUntilNow = until is not null;
+        BeforeEndsAt = until is { } time ? before.Last.ToDateTime(time) : before.Last.AddDays(1).ToDateTime(TimeOnly.MinValue);
         (ChartDays, ChartUnit) = days.Count switch
         {
             < MinDaysInChart => (days with { First = days.Last.AddDays(1 - MinDaysInChart) }, DayGroup.Day),
@@ -53,6 +54,9 @@ public sealed record ReportPeriod
     /// compared until the same time of day.
     /// </summary>
     public DateTime BeforeEndsAt { get; }
+
+    /// <summary>Whether <see cref="Before"/> ends at the present time of day, and not with a whole day.</summary>
+    public bool IsComparedUntilNow { get; }
 
     public DaySpan ChartDays { get; }
 
@@ -87,8 +91,7 @@ public sealed record ReportPeriod
             isOver = days.Count > length;
         }
 
-        return new ReportPeriod(
-            days, before, isOver ? before.Last.AddDays(1).ToDateTime(TimeOnly.MinValue) : before.Last.ToDateTime(TimeOnly.FromDateTime(now)));
+        return new ReportPeriod(days, before, isOver ? null : TimeOnly.FromDateTime(now));
     }
 
     /// <summary>The fields that make no period, each with why.</summary>

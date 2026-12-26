@@ -3,9 +3,9 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, it, vi } from "vitest";
 import { SearchReport } from "./SearchReport";
-import { problem, show, texts } from "./testing";
+import { dates, problem, show, texts } from "./testing";
 
-const t = texts.report;
+const t = { ...texts.report, ...dates };
 const push = vi.hoisted(() => vi.fn());
 let address = "";
 vi.mock("next/navigation", () => ({

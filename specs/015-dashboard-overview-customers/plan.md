@@ -142,8 +142,8 @@ Paths are under `/api/v1/admin`. A period is `?period=Today|Last7|Last30|ThisMon
 
 | Method | Path | Permission | Answer |
 |---|---|---|---|
-| GET | /overview/orders | `overview.read` | `{ range, takenAt, placed }` |
-| GET | /overview/sales | `overview.full` | `{ range, takenAt, delivered, expected, deliveredOrders, averageOrder, newCustomers, chart: { unit: Day\|Month, points: [{ from, to, delivered, expected }] } }` |
+| GET | /overview/orders | `overview.read` | `{ range, takenAt, isComparedUntilNow, placed }` |
+| GET | /overview/sales | `overview.full` | `{ range, takenAt, isComparedUntilNow, delivered, expected, deliveredOrders, averageOrder, newCustomers, chart: { unit: Day\|Month, points: [{ from, to, delivered, expected }] } }` |
 | GET | /overview/top | `overview.full` | `{ range, products: [{ id, nameAr, nameEn, cover?, isDeleted, pieces, revenue }], coupons: [{ id, code, isBatch, orders, discountTotal, revenue }] }`, 5 each, by revenue |
 | GET | /reports/sales | `reports.read` | `?groupBy=Day\|Week\|Month` → rows `{ from, to, placed, delivered, revenue, discount, deliveryFees, collected }` and `total` |
 | GET | /reports/categories | `reports.read` | main categories with their subcategories, `{ id, nameAr, nameEn, isDeleted, pieces, revenue, children[] }`, `total` |
@@ -164,7 +164,7 @@ Paths are under `/api/v1/admin`. A period is `?period=Today|Last7|Last30|ThisMon
 
 Changed: `POST /orders/search` and `POST /messages/search` take `customerId`, `GET /reviews` too (an id says nothing about her). Messages of a customer are those of her account and those with her phone, as in `DeleteAccount`. Order rows get `customer? { id, isBlocked }`; the order page has `customer? { name, phone }` since 011 and gains the same two.
 
-- A figure of a period is `{ value, previous }`, and the dashboard works out the difference. `previous` ends at the same time of day when the period ends today (Rules). `expected` has no `previous` (FR-001c): what was expected then has mostly been delivered since.
+- A figure of a period is `{ value, previous }`, and the dashboard works out the difference. `previous` ends at the same time of day when the period ends today (Rules); `isComparedUntilNow` says so, because the dashboard does not work out periods. `expected` has no `previous` (FR-001c): what was expected then has mostly been delivered since.
 - Error codes: `CUSTOMER_NOT_FOUND` (404, also for a deleted one), `CUSTOMER_BLOCK_CHANGED` (409), and the existing `EXPORT_TOO_LARGE` and `VALIDATION_FAILED`. Without the permission the answer is 403, as everywhere.
 - `cancelledRate` = cancelled ÷ placed; `returnedRate` = returned whole ÷ (delivered + returned). Empty when divided by 0. Who cancelled follows from the reason (`CancelReasons`). `returnedLinesValue` = `LineTotal − Discount` of the lines that came back, of the orders placed in the period, also of orders refused at the door.
 - Finding a customer: a whole Egyptian mobile, a whole email, or words of the name. `FindCustomers` and `ListCustomers` share `CustomerSelection`; only the list knows emails.
@@ -179,7 +179,7 @@ Changed: `POST /orders/search` and `POST /messages/search` take `customerId`, `G
 - "Needs attention": late orders (3, with the total and a link to `/orders?late=1`), low stock (4, `/stock/low`), reviews waiting and new messages (2 each, as in the design), `BrandEmailWarning` (003) and, while `emailsFail`, the inbox's warning. A part with nothing to do is not drawn, except the lists of the design, which say so in a line.
 - Top searches come from `/insights/search` (008) for the same days, "بدون نتائج" where the average is 0.
 
-**Parts new in docs/03**: `StatTile` (label, large number, difference with the period before, said in words for screen readers; red and green are never the only sign); the second series of `BarChart` (`primary-soft` for expected, stacked on `secondary` for delivered, with a legend, a third column in the hidden table; one series looks as before). `PeriodPicker` is no new part but a combination of existing ones (Chips, and for "Custom" two date fields): it lives in the dashboard, docs/03 describes the combination, and the gallery does not show it.
+**Parts new in docs/03**: `StatTile` (label, large number, difference with the period before, said in words for screen readers; red and green are never the only sign); the second series of `BarChart` (`accent-soft` with an outline in `accent-text` for expected, stacked on `secondary` for delivered, with a legend, a third column in the hidden table; one series looks as before). `PeriodPicker` is no new part but a combination of existing ones (Chips, and for "Custom" two date fields): it lives in the dashboard, docs/03 describes the combination, and the gallery does not show it.
 
 **Customers** (`/customers`): with `customers.full` the pattern of the orders list: search kept out of the address, filters in it, `DataTable`, "blocked" as a `danger` badge, export for the Owner behind a dialog with the note about consent. Without it `CustomerFinder`: a search field and at most 10 rows; nothing before she typed.
 **A customer** (`/customers/{id}`): name, phone (LTR, with call and WhatsApp), blocked `Alert` with reason, who and when; cards for figures, profile, addresses, orders, messages, reviews and coupons, each with its own query and "show more". What the role may not read is not asked for. "حظر العميلة" is outline in `danger` and opens `BlockDialog`: how many orders are open, what a block does, the reason, and the one danger button.

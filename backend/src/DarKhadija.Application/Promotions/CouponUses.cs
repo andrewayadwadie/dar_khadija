@@ -1,4 +1,6 @@
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Application.Orders;
+using DarKhadija.Application.Reports;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Promotions;
 using Microsoft.EntityFrameworkCore;
@@ -24,6 +26,10 @@ internal sealed record CouponFigures(decimal LineDiscount, decimal ShippingDisco
     public decimal DiscountTotal => LineDiscount + ShippingDiscount;
 }
 
+/// <summary>What a coupon did in the orders that were delivered in some days (015).</summary>
+/// <param name="Code">Of a batch what all of its codes begin with.</param>
+internal sealed record DeliveredCoupon(int Id, string Code, bool IsBatch, int Orders, CouponFigures Figures);
+
 /// <summary>
 /// The only place that counts what orders did with a coupon (012). A use is an order that was not cancelled: it is
 /// stored nowhere else, so cancelling gives it back by itself.
@@ -33,6 +39,10 @@ internal static class CouponUses
     /// <summary>The orders that used this coupon.</summary>
     public static IQueryable<Order> UsesOf(this IQueryable<Order> orders, int couponId) =>
         orders.Where(order => order.CouponId == couponId && order.Status != OrderStatus.Cancelled);
+
+    /// <summary>The orders in which this customer used one.</summary>
+    public static IQueryable<Order> UsesBy(this IQueryable<Order> orders, int customerId) =>
+        orders.Where(order => order.CustomerId == customerId && order.CouponId != null && order.Status != OrderStatus.Cancelled);
 
     public static IQueryable<CountedCoupon> WithUses(this IQueryable<Coupon> coupons, IAppDbContext db) =>
         coupons.Select(coupon => new CountedCoupon
@@ -73,6 +83,43 @@ internal static class CouponUses
         return kept.ToDictionary(
             entry => entry.Key,
             entry => new CouponFigures(entry.Value.Discount, waived.GetValueOrDefault(entry.Key), entry.Value.Total - entry.Value.Discount));
+    }
+
+    /// <summary>
+    /// The coupons of the orders that were delivered in these days, those with the most revenue first. Unlike
+    /// <see cref="FiguresAsync"/> it leaves out what is still on its way (015).
+    /// </summary>
+    /// <param name="most">How many of them. Null for all.</param>
+    public static async Task<IReadOnlyList<DeliveredCoupon>> DeliveredAsync(
+        IAppDbContext db, Moments during, int? most, CancellationToken cancellationToken)
+    {
+        var delivered = db.Orders.AsNoTracking().Delivered().Within(during).Where(order => order.CouponId != null);
+        var best = delivered.GroupBy(order => order.CouponId!.Value)
+            .Select(orders => new
+            {
+                Id = orders.Key,
+                Orders = orders.Count(),
+                Waived = orders.Sum(order => order.ShippingDiscount),
+                Revenue = orders.Sum(order => order.Revenue),
+            })
+            .OrderByDescending(coupon => coupon.Revenue).ThenByDescending(coupon => coupon.Orders).ThenBy(coupon => coupon.Id);
+        var found = await (most is { } count ? best.Take(count) : best).ToListAsync(cancellationToken);
+        if (found.Count == 0)
+        {
+            return [];
+        }
+
+        int[] ids = [.. found.Select(coupon => coupon.Id)];
+        var discounts = await delivered.KeptLines(db).Where(line => ids.Contains(line.CouponId!.Value))
+            .GroupBy(line => line.CouponId!.Value)
+            .Select(lines => new { lines.Key, Discount = lines.Sum(line => line.Discount) })
+            .ToDictionaryAsync(lines => lines.Key, lines => lines.Discount, cancellationToken);
+        var codes = await db.Coupons.AsNoTracking().Where(coupon => ids.Contains(coupon.Id))
+            .Select(coupon => new { coupon.Id, coupon.Code, coupon.CodePrefix })
+            .ToDictionaryAsync(coupon => coupon.Id, cancellationToken);
+        return found.ConvertAll(coupon => new DeliveredCoupon(
+            coupon.Id, codes[coupon.Id].Code ?? codes[coupon.Id].CodePrefix!, codes[coupon.Id].CodePrefix is not null, coupon.Orders,
+            new CouponFigures(discounts.GetValueOrDefault(coupon.Id), coupon.Waived, coupon.Revenue)));
     }
 
     /// <summary>What <see cref="CouponCheck"/> asks about, and only what this coupon has a rule for.</summary>

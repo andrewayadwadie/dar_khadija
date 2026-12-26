@@ -49,6 +49,28 @@ export function formatShortDate(date: Date | string, locale: Locale, now = new D
   }).format(day);
 }
 
+/** "السبت، ٢٦ ديسمبر ٢٠٢٦", for the day that a page is about. */
+export function formatFullDate(date: Date | string, locale: Locale) {
+  return new Intl.DateTimeFormat(dateLocale[locale], {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone,
+  }).format(new Date(date));
+}
+
+/** "ديسمبر", with the year only when it is another year than today's. */
+export function formatMonth(date: Date | string, locale: Locale, now = new Date()) {
+  const day = new Date(date);
+  const sameYear = cairoDay(day).slice(0, 4) === cairoDay(now).slice(0, 4);
+  return new Intl.DateTimeFormat(dateLocale[locale], {
+    month: "long",
+    ...(!sameYear && { year: "numeric" }),
+    timeZone,
+  }).format(day);
+}
+
 /** "٩:١٥ م" */
 export function formatTime(date: Date | string, locale: Locale) {
   return new Intl.DateTimeFormat(dateLocale[locale], {

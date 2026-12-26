@@ -52,6 +52,7 @@ const components = [
   "CartItem",
   "OrderSummary",
   "DataTable",
+  "StatTile",
   "BarChart",
   "Reveal",
   "RevealWords",

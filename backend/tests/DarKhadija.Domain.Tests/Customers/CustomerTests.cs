@@ -177,6 +177,37 @@ public class CustomerTests
         Assert.False(customer.MaySignIn);
     }
 
+    /// <summary>Queries by age (015) must agree with "is at least this old" of the rule above, on every day around a birthday.</summary>
+    [Theory]
+    [InlineData("2026-12-15")]
+    [InlineData("2026-02-27")]
+    [InlineData("2026-02-28")]
+    [InlineData("2026-03-01")]
+    [InlineData("2028-02-28")]
+    [InlineData("2028-02-29")]
+    [InlineData("2028-03-01")]
+    [InlineData("2027-01-01")]
+    public void Who_is_born_until_the_latest_birthday_is_at_least_so_old(string day)
+    {
+        var today = DateOnly.Parse(day, null);
+
+        foreach (var age in new[] { 0, 1, 2, 4, 13, 25, 26, 30, 100 })
+        {
+            var latest = CustomerDetails.LatestBirthday(age, today);
+            for (var born = latest.AddDays(-400); born <= today && born <= latest.AddDays(400); born = born.AddDays(1))
+            {
+                Assert.True(born.AddYears(age) <= today == born <= latest, $"Born {born:O}, {age} years old on {today:O}?");
+            }
+        }
+    }
+
+    [Fact]
+    public void Somebody_born_on_29_February_has_her_birthday_on_the_28th()
+    {
+        Assert.Equal(new DateOnly(2004, 2, 29), CustomerDetails.LatestBirthday(22, new DateOnly(2026, 2, 28)));
+        Assert.Equal(new DateOnly(2004, 2, 27), CustomerDetails.LatestBirthday(22, new DateOnly(2026, 2, 27)));
+    }
+
     private static Result<CustomerDetails> Details(string? name = "Mona Ali", DateOnly? born = null, string? email = null) =>
         CustomerDetails.Create(name, born ?? Born, Gender.Female, email, Today);
 

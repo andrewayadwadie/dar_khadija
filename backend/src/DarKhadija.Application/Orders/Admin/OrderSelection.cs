@@ -7,8 +7,10 @@ namespace DarKhadija.Application.Orders.Admin;
 
 /// <summary>Which orders the staff are looking for (011, FR-009). Days are days in Cairo, both of them included.</summary>
 /// <param name="Late">Only the ones that wait too long to be confirmed.</param>
+/// <param name="CustomerId">Only the orders of this customer.</param>
 /// <param name="Q">Names and phones are typed here, so it is never logged, and is no part of an address or a cache key.</param>
-internal sealed record OrderFilter(OrderStatus? Status, bool? Late, DateOnly? From, DateOnly? To, int? GovernorateId, string? Q)
+internal sealed record OrderFilter(
+    OrderStatus? Status, bool? Late, DateOnly? From, DateOnly? To, int? GovernorateId, string? Q, int? CustomerId = null)
 {
     public const int MaxTextLength = 100;
 
@@ -51,6 +53,11 @@ internal static class OrderSelection
         if (filter.GovernorateId is { } governorateId)
         {
             orders = orders.Where(order => order.GovernorateId == governorateId);
+        }
+
+        if (filter.CustomerId is { } customerId)
+        {
+            orders = orders.Where(order => order.CustomerId == customerId);
         }
 
         return string.IsNullOrWhiteSpace(filter.Q) ? orders : Find(orders, filter.Q, db);

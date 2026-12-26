@@ -53,7 +53,7 @@ Always with the word; colour is never the only sign.
 | Sold out · running out, on the overview | `danger` · `warning` | نفد / Sold out · باقي {n} / {n} left |
 | Deleted product or category in a report | `neutral` | محذوف / Deleted |
 | Rise · fall · no change, in a `StatTile` | `success` · `danger` · `ink-muted`, each with its own sign | +١٢٪ · −٣٪ · بدون تغيير |
-| Delivered · expected, in the chart | `secondary` · `primary-soft` | تم توصيلها / Delivered · متوقعة / Expected |
+| Delivered · expected, in the chart | `secondary` · `accent-soft` with an outline in `accent-text` | تم توصيلها / Delivered · متوقعة / Expected |
 
 ## Words
 

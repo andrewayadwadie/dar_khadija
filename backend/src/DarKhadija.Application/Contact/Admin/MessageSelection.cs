@@ -11,6 +11,14 @@ internal static class MessageSelection
     /// <summary>More words than any name has.</summary>
     private const int MaxWords = 6;
 
+    /// <summary>
+    /// Everything she wrote: with her account, and as a guest with her phone. Her page shows them (015), and they go
+    /// with her account.
+    /// </summary>
+    /// <param name="phone">Empty after she deleted her account, and then nothing is hers any more.</param>
+    public static IQueryable<ContactMessage> WrittenBy(this IQueryable<ContactMessage> messages, int customerId, PhoneNumber? phone) =>
+        messages.Where(message => message.CustomerId == customerId || message.Phone == phone);
+
     /// <param name="status">Without one, all but Spam, which is only in its own list (FR-009).</param>
     /// <param name="typed">Names and phones are typed here, so it is never logged, and is no part of an address or a cache key.</param>
     public static IQueryable<ContactMessage> Matching(

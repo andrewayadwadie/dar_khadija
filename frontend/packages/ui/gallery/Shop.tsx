@@ -25,6 +25,7 @@ import {
   ProductGallery,
   RatingBars,
   SizeGuideTable,
+  StatTile,
   StickyActionBar,
   SuggestionsList,
   TextField,
@@ -199,6 +200,7 @@ function SamplePriceRange() {
 export function Shop({ productCardImages }: { productCardImages?: ProductCardImage[] }) {
   const text = useSample();
   const { lang, num, money } = useLocale();
+  const percent = (value: number) => num(value, { style: "percent", signDisplay: "exceptZero" });
   const [dress, abaya, bag, evening] = text.products.map((product) => ({ ...product, href: "#" }));
   if (!dress || !abaya || !bag || !evening) return null;
 
@@ -386,6 +388,35 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
         <DataTable {...table} caption={text.table.empty} rows={[]} />
         <DataTable {...table} caption={text.table.loading} rows={[]} loading />
       </Example>
+      <Example name="StatTile" className="grid grid-cols-1">
+        <dl aria-label={text.figures.label} className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatTile
+            label={text.figures.delivered}
+            value={money(18450)}
+            change={{
+              trend: "up",
+              text: `${percent(0.12)} ${text.figures.rise.shown}`,
+              spoken: text.figures.rise.spoken,
+            }}
+            note={text.figures.note}
+          />
+          <StatTile
+            label={text.figures.average}
+            value={money(1620)}
+            change={{
+              trend: "down",
+              text: `${percent(-0.03)} ${text.figures.fall.shown}`,
+              spoken: text.figures.fall.spoken,
+            }}
+          />
+          <StatTile
+            label={text.figures.orders}
+            value={num(23)}
+            change={{ trend: "none", text: text.figures.same }}
+          />
+          <StatTile label={text.figures.customers} change="pending" />
+        </dl>
+      </Example>
       <Example name="BarChart" className="grid grid-cols-1 gap-6">
         <BarChart
           label={text.chart.label}
@@ -395,6 +426,34 @@ export function Shop({ productCardImages }: { productCardImages?: ProductCardIma
             label: text.chart.days[day] ?? "",
             value,
             text: num(value),
+          }))}
+          empty={text.chart.empty}
+        />
+        <BarChart
+          label={text.chart.two.label}
+          columns={[
+            text.chart.two.columns[0] ?? "",
+            text.chart.two.columns[1] ?? "",
+            text.chart.two.columns[2] ?? "",
+          ]}
+          bars={[
+            [3200, 0],
+            [2400, 0],
+            [4100, 350],
+            [0, 0],
+            [2900, 900],
+            [1200, 1750],
+            [400, 3100],
+          ].map(([delivered = 0, expected = 0], day) => ({
+            id: String(day),
+            label: text.chart.days[day] ?? "",
+            value: delivered,
+            text: money(delivered),
+            stacked: {
+              value: expected,
+              text: money(expected),
+              total: money(delivered + expected),
+            },
           }))}
           empty={text.chart.empty}
         />

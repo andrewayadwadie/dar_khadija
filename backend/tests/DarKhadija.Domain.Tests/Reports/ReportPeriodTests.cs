@@ -22,6 +22,7 @@ public class ReportPeriodTests
         Assert.Equal(Days(first, last), period.Days);
         Assert.Equal(Days(earlierFirst, earlierLast), period.Before);
         Assert.Equal(Clock($"{earlierLast} 10:30"), period.BeforeEndsAt);
+        Assert.True(period.IsComparedUntilNow);
     }
 
     [Theory]
@@ -37,6 +38,7 @@ public class ReportPeriodTests
         var period = Period(PeriodChoice.ThisMonth, now: now).Value;
 
         Assert.Equal((Days(first, last), Clock(until)), (period.Before, period.BeforeEndsAt));
+        Assert.Equal(!until.EndsWith("00:00", StringComparison.Ordinal), period.IsComparedUntilNow);
     }
 
     [Theory]
@@ -51,6 +53,7 @@ public class ReportPeriodTests
 
         Assert.Equal(Days(from, to), period.Days);
         Assert.Equal((Days(first, last), Clock(until)), (period.Before, period.BeforeEndsAt));
+        Assert.Equal(!until.EndsWith("00:00", StringComparison.Ordinal), period.IsComparedUntilNow);
         Assert.Equal(period.Days.Count, period.Before.Count);
     }
 

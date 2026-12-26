@@ -69,4 +69,14 @@ public sealed record CustomerDetails
             ? new CustomerDetails(name, dateOfBirth, gender, address)
             : CustomerErrors.AgeTooYoung;
     }
+
+    /// <summary>
+    /// Whoever was born until this day is at least so old, for a query by age (015). Like above, somebody born on
+    /// 29 February has her birthday on the 28th in other years.
+    /// </summary>
+    public static DateOnly LatestBirthday(int age, DateOnly today)
+    {
+        var day = today.AddYears(-age);
+        return day.AddDays(1).AddYears(age) <= today ? day.AddDays(1) : day;
+    }
 }

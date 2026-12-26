@@ -6457,6 +6457,447 @@
         }
       }
     },
+    "/api/v1/admin/customers/list": {
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Customers with their orders, by phone, email, name, gender, age, orders, block and day of registration",
+        "description": "A read. It is a POST so that names, phones and emails are never part of an address.",
+        "operationId": "listCustomers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ListCustomers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedListOfAdminCustomerRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "What everyone who works on orders may see: name, phone, addresses, open orders and whether she is blocked",
+        "operationId": "getCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCustomerView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/details": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Her profile, what her orders came to, and why she is blocked",
+        "operationId": "getCustomerDetails",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCustomerDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/coupons": {
+      "get": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "The orders in which she used a coupon, newest first",
+        "operationId": "listCustomerCoupons",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          },
+          {
+            "name": "pageSize",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 24
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedListOfCustomerCouponUse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/block": {
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Ends all her sessions at once and keeps her from signing in and ordering (409 CUSTOMER_BLOCK_CHANGED)",
+        "operationId": "blockCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BlockCustomerBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCustomerDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/{id}/unblock": {
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Lets her sign in again; her old sessions stay ended (409 CUSTOMER_BLOCK_CHANGED)",
+        "operationId": "unblockCustomer",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCustomerDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/customers/export": {
+      "post": {
+        "tags": [
+          "Customers"
+        ],
+        "summary": "Exports up to 10,000 matching customers to UTF-8 CSV, for the Owner",
+        "operationId": "exportCustomers",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportCustomers"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/home-sections": {
       "get": {
         "tags": [
@@ -8036,6 +8477,213 @@
         }
       }
     },
+    "/api/v1/admin/overview/orders": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "How many orders were placed in a period and in the one before",
+        "operationId": "getOverviewOrders",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Today",
+              "$ref": "#/components/schemas/PeriodChoice"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "A day in Cairo, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "A day in Cairo, included and not after today, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewOrders"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/overview/sales": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "Delivered and expected revenue, delivered orders, their average and new customers of a period, with the chart",
+        "operationId": "getOverviewSales",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Today",
+              "$ref": "#/components/schemas/PeriodChoice"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "A day in Cairo, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "A day in Cairo, included and not after today, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewSales"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/overview/top": {
+      "get": {
+        "tags": [
+          "Overview"
+        ],
+        "summary": "The 5 products and the 5 coupons with the most delivered revenue in a period",
+        "operationId": "getOverviewTop",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Today",
+              "$ref": "#/components/schemas/PeriodChoice"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "A day in Cairo, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "A day in Cairo, included and not after today, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewTop"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/products": {
       "get": {
         "tags": [
@@ -8761,6 +9409,14 @@
           },
           {
             "name": "productId",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "customerId",
             "in": "query",
             "schema": {
               "type": "integer",
@@ -10527,6 +11183,260 @@
           }
         }
       },
+      "AdminCustomerAddress": {
+        "required": [
+          "id",
+          "label",
+          "governorateNameAr",
+          "governorateNameEn",
+          "city",
+          "area",
+          "street",
+          "building",
+          "floor",
+          "apartment",
+          "landmark",
+          "extraPhone",
+          "isDefault"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "label": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "governorateNameAr": {
+            "type": "string"
+          },
+          "governorateNameEn": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "area": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "street": {
+            "type": "string"
+          },
+          "building": {
+            "type": "string"
+          },
+          "floor": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "apartment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "landmark": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "extraPhone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDefault": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminCustomerBlock": {
+        "required": [
+          "reason",
+          "by",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string"
+          },
+          "by": {
+            "type": "string"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminCustomerDetails": {
+        "required": [
+          "email",
+          "gender",
+          "dateOfBirth",
+          "locale",
+          "registeredAt",
+          "lastSignInAt",
+          "orders",
+          "delivered",
+          "cancelled",
+          "returned",
+          "totalSpent",
+          "block"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gender": {
+            "$ref": "#/components/schemas/Gender"
+          },
+          "dateOfBirth": {
+            "type": "string",
+            "format": "date"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastSignInAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "delivered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalSpent": {
+            "type": "number",
+            "format": "double"
+          },
+          "block": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdminCustomerBlock"
+              }
+            ]
+          }
+        }
+      },
+      "AdminCustomerRow": {
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "orders",
+          "totalSpent",
+          "lastOrderAt",
+          "registeredAt",
+          "isBlocked"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totalSpent": {
+            "type": "number",
+            "format": "double"
+          },
+          "lastOrderAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "registeredAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isBlocked": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminCustomerView": {
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "isBlocked",
+          "openOrders",
+          "addresses"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "isBlocked": {
+            "type": "boolean"
+          },
+          "openOrders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "addresses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCustomerAddress"
+            }
+          }
+        }
+      },
       "AdminDetails": {
         "required": [
           "id",
@@ -10809,11 +11719,17 @@
       },
       "AdminOrderCustomer": {
         "required": [
+          "id",
           "name",
-          "phone"
+          "phone",
+          "isBlocked"
         ],
         "type": "object",
         "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
           "name": {
             "type": [
               "null",
@@ -10825,6 +11741,9 @@
               "null",
               "string"
             ]
+          },
+          "isBlocked": {
+            "type": "boolean"
           }
         }
       },
@@ -11084,7 +12003,8 @@
           "recipientPhone",
           "governorateNameAr",
           "governorateNameEn",
-          "total"
+          "total",
+          "customer"
         ],
         "type": "object",
         "properties": {
@@ -11132,6 +12052,16 @@
           "total": {
             "type": "number",
             "format": "double"
+          },
+          "customer": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/OrderingCustomer"
+              }
+            ]
           }
         }
       },
@@ -11488,6 +12418,23 @@
           }
         }
       },
+      "AmountFigure": {
+        "required": [
+          "value",
+          "previous"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "number",
+            "format": "double"
+          },
+          "previous": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "AnnouncementSettings": {
         "required": [
           "textAr",
@@ -11749,6 +12696,29 @@
           }
         }
       },
+      "AverageFigure": {
+        "required": [
+          "value",
+          "previous"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "previous": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          }
+        }
+      },
       "BeginTwoFactorSetup": {
         "type": "object",
         "properties": {
@@ -11768,6 +12738,20 @@
         "properties": {
           "isBestSeller": {
             "type": "boolean"
+          }
+        }
+      },
+      "BlockCustomerBody": {
+        "required": [
+          "reason"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -13083,6 +14067,23 @@
           }
         }
       },
+      "CountFigure": {
+        "required": [
+          "value",
+          "previous"
+        ],
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "previous": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "CouponCodeRow": {
         "required": [
           "code",
@@ -13771,6 +14772,45 @@
           }
         }
       },
+      "CustomerCouponUse": {
+        "required": [
+          "couponId",
+          "code",
+          "orderId",
+          "orderNumber",
+          "placedAt",
+          "status",
+          "discount"
+        ],
+        "type": "object",
+        "properties": {
+          "couponId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "orderId": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "orderNumber": {
+            "type": "string"
+          },
+          "placedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "CustomerProfile": {
         "required": [
           "fullName",
@@ -13805,6 +14845,40 @@
             "$ref": "#/components/schemas/Language"
           }
         }
+      },
+      "CustomerSort": {
+        "enum": [
+          "Newest",
+          "Name",
+          "MostOrders",
+          "MostSpent",
+          "LastOrder"
+        ],
+        "default": "Newest"
+      },
+      "DateRange": {
+        "required": [
+          "from",
+          "to"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "DayGroup": {
+        "enum": [
+          "Day",
+          "Week",
+          "Month"
+        ]
       },
       "DeleteAccount": {
         "required": [
@@ -13892,6 +14966,67 @@
               "null",
               "string"
             ]
+          }
+        }
+      },
+      "ExportCustomers": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gender": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Gender"
+              }
+            ]
+          },
+          "ageFrom": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "ageTo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "hasOrders": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "isBlocked": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "registeredFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "registeredTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
           }
         }
       },
@@ -14080,7 +15215,8 @@
         "required": [
           "id",
           "name",
-          "phone"
+          "phone",
+          "isBlocked"
         ],
         "type": "object",
         "properties": {
@@ -14093,6 +15229,9 @@
           },
           "phone": {
             "type": "string"
+          },
+          "isBlocked": {
+            "type": "boolean"
           }
         }
       },
@@ -14704,6 +15843,80 @@
           "Ar",
           "En"
         ]
+      },
+      "ListCustomers": {
+        "type": "object",
+        "properties": {
+          "q": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "gender": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Gender"
+              }
+            ]
+          },
+          "ageFrom": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "ageTo": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "hasOrders": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "isBlocked": {
+            "type": [
+              "null",
+              "boolean"
+            ]
+          },
+          "registeredFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "registeredTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "sort": {
+            "$ref": "#/components/schemas/CustomerSort"
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "default": 24
+          }
+        }
       },
       "Login": {
         "required": [
@@ -15585,6 +16798,22 @@
           }
         }
       },
+      "OrderingCustomer": {
+        "required": [
+          "id",
+          "isBlocked"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "isBlocked": {
+            "type": "boolean"
+          }
+        }
+      },
       "OrderPrintView": {
         "required": [
           "order",
@@ -15625,6 +16854,100 @@
           "Cancelled",
           "Returned"
         ]
+      },
+      "OverviewOrders": {
+        "required": [
+          "range",
+          "takenAt",
+          "isComparedUntilNow",
+          "placed"
+        ],
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isComparedUntilNow": {
+            "type": "boolean"
+          },
+          "placed": {
+            "$ref": "#/components/schemas/CountFigure"
+          }
+        }
+      },
+      "OverviewSales": {
+        "required": [
+          "range",
+          "takenAt",
+          "isComparedUntilNow",
+          "delivered",
+          "expected",
+          "deliveredOrders",
+          "averageOrder",
+          "newCustomers",
+          "chart"
+        ],
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "takenAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isComparedUntilNow": {
+            "type": "boolean"
+          },
+          "delivered": {
+            "$ref": "#/components/schemas/AmountFigure"
+          },
+          "expected": {
+            "type": "number",
+            "format": "double"
+          },
+          "deliveredOrders": {
+            "$ref": "#/components/schemas/CountFigure"
+          },
+          "averageOrder": {
+            "$ref": "#/components/schemas/AverageFigure"
+          },
+          "newCustomers": {
+            "$ref": "#/components/schemas/CountFigure"
+          },
+          "chart": {
+            "$ref": "#/components/schemas/SalesChart"
+          }
+        }
+      },
+      "OverviewTop": {
+        "required": [
+          "range",
+          "products",
+          "coupons"
+        ],
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "products": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopProduct"
+            }
+          },
+          "coupons": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TopCoupon"
+            }
+          }
+        }
       },
       "PageDetails": {
         "required": [
@@ -15676,6 +16999,35 @@
           },
           "version": {
             "type": "string"
+          }
+        }
+      },
+      "PagedListOfAdminCustomerRow": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminCustomerRow"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
           }
         }
       },
@@ -15895,6 +17247,35 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/CouponUseRow"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PagedListOfCustomerCouponUse": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CustomerCouponUse"
             }
           },
           "page": {
@@ -16191,6 +17572,15 @@
             "type": "boolean"
           }
         }
+      },
+      "PeriodChoice": {
+        "enum": [
+          "Today",
+          "Last7",
+          "Last30",
+          "ThisMonth",
+          "Custom"
+        ]
       },
       "PhoneInput": {
         "required": [
@@ -18974,6 +20364,51 @@
           }
         }
       },
+      "SalesChart": {
+        "required": [
+          "unit",
+          "points"
+        ],
+        "type": "object",
+        "properties": {
+          "unit": {
+            "$ref": "#/components/schemas/DayGroup"
+          },
+          "points": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesPoint"
+            }
+          }
+        }
+      },
+      "SalesPoint": {
+        "required": [
+          "from",
+          "to",
+          "delivered",
+          "expected"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "delivered": {
+            "type": "number",
+            "format": "double"
+          },
+          "expected": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "SaveMessageNoteBody": {
         "required": [
           "version"
@@ -19227,6 +20662,13 @@
             "type": "integer",
             "format": "int32",
             "default": 24
+          },
+          "customerId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -19285,6 +20727,13 @@
             "type": "integer",
             "format": "int32",
             "default": 24
+          },
+          "customerId": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -20295,6 +21744,92 @@
           }
         }
       },
+      "TopCoupon": {
+        "required": [
+          "id",
+          "code",
+          "isBatch",
+          "orders",
+          "discountTotal",
+          "revenue"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "code": {
+            "type": "string"
+          },
+          "isBatch": {
+            "type": "boolean"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "discountTotal": {
+            "type": "number",
+            "format": "double"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "TopProduct": {
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "cover",
+          "isDeleted",
+          "pieces",
+          "revenue"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "cover": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ProductImageView"
+              }
+            ]
+          },
+          "isDeleted": {
+            "type": "boolean"
+          },
+          "pieces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "TwoFactorKey": {
         "required": [
           "key",
@@ -21073,6 +22608,9 @@
     },
     {
       "name": "Orders"
+    },
+    {
+      "name": "Overview"
     },
     {
       "name": "Pages"

@@ -1547,6 +1547,128 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/customers/list": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Customers with their orders, by phone, email, name, gender, age, orders, block and day of registration
+         * @description A read. It is a POST so that names, phones and emails are never part of an address.
+         */
+        post: operations["listCustomers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What everyone who works on orders may see: name, phone, addresses, open orders and whether she is blocked */
+        get: operations["getCustomer"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}/details": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Her profile, what her orders came to, and why she is blocked */
+        get: operations["getCustomerDetails"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The orders in which she used a coupon, newest first */
+        get: operations["listCustomerCoupons"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}/block": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Ends all her sessions at once and keeps her from signing in and ordering (409 CUSTOMER_BLOCK_CHANGED) */
+        post: operations["blockCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/{id}/unblock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Lets her sign in again; her old sessions stay ended (409 CUSTOMER_BLOCK_CHANGED) */
+        post: operations["unblockCustomer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/customers/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exports up to 10,000 matching customers to UTF-8 CSV, for the Owner */
+        post: operations["exportCustomers"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/home-sections": {
         parameters: {
             query?: never;
@@ -1979,6 +2101,57 @@ export interface paths {
         get?: never;
         /** Replaces the staff's note, which the customer never sees (409 CONCURRENCY_CONFLICT) */
         put: operations["updateOrderNote"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How many orders were placed in a period and in the one before */
+        get: operations["getOverviewOrders"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delivered and expected revenue, delivered orders, their average and new customers of a period, with the chart */
+        get: operations["getOverviewSales"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/overview/top": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The 5 products and the 5 coupons with the most delivered revenue in a period */
+        get: operations["getOverviewTop"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -2665,6 +2838,75 @@ export interface components {
             /** @default false */
             atLeast: boolean;
         };
+        AdminCustomerAddress: {
+            /** Format: int32 */
+            id: number;
+            label: null | string;
+            governorateNameAr: string;
+            governorateNameEn: string;
+            city: string;
+            area: null | string;
+            street: string;
+            building: string;
+            floor: null | string;
+            apartment: null | string;
+            landmark: null | string;
+            extraPhone: null | string;
+            isDefault: boolean;
+        };
+        AdminCustomerBlock: {
+            reason: string;
+            by: string;
+            /** Format: date-time */
+            at: string;
+        };
+        AdminCustomerDetails: {
+            email: null | string;
+            gender: components["schemas"]["Gender"];
+            /** Format: date */
+            dateOfBirth: string;
+            locale: components["schemas"]["Language"];
+            /** Format: date-time */
+            registeredAt: string;
+            /** Format: date-time */
+            lastSignInAt: string;
+            /** Format: int32 */
+            orders: number;
+            /** Format: int32 */
+            delivered: number;
+            /** Format: int32 */
+            cancelled: number;
+            /** Format: int32 */
+            returned: number;
+            /** Format: double */
+            totalSpent: number;
+            block: null | components["schemas"]["AdminCustomerBlock"];
+        };
+        AdminCustomerRow: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            phone: string;
+            /** Format: int32 */
+            orders: number;
+            /** Format: double */
+            totalSpent: number;
+            /** Format: date-time */
+            lastOrderAt: null | string;
+            /** Format: date-time */
+            registeredAt: string;
+            isBlocked: boolean;
+        };
+        AdminCustomerView: {
+            /** Format: int32 */
+            id: number;
+            name: string;
+            phone: string;
+            isBlocked: boolean;
+            /** Format: int32 */
+            openOrders: number;
+            addresses: components["schemas"]["AdminCustomerAddress"][];
+        };
         AdminDetails: {
             /** Format: int32 */
             id: number;
@@ -2738,8 +2980,11 @@ export interface components {
             value: null | number;
         };
         AdminOrderCustomer: {
+            /** Format: int32 */
+            id: number;
             name: null | string;
             phone: null | string;
+            isBlocked: boolean;
         };
         AdminOrderDelivery: {
             recipientName: null | string;
@@ -2810,6 +3055,7 @@ export interface components {
             governorateNameEn: string;
             /** Format: double */
             total: number;
+            customer: null | components["schemas"]["OrderingCustomer"];
         };
         AdminOrderView: {
             /** Format: int32 */
@@ -2893,6 +3139,12 @@ export interface components {
             announcement: components["schemas"]["AnnouncementSettings"];
             seo: components["schemas"]["SeoSettings"];
         };
+        AmountFigure: {
+            /** Format: double */
+            value: number;
+            /** Format: double */
+            previous: number;
+        };
         AnnouncementSettings: {
             textAr: null | string;
             textEn: null | string;
@@ -2954,11 +3206,20 @@ export interface components {
             code: string;
             available: boolean;
         };
+        AverageFigure: {
+            /** Format: double */
+            value: null | number;
+            /** Format: double */
+            previous: null | number;
+        };
         BeginTwoFactorSetup: {
             challengeToken?: null | string;
         };
         BestSellerBody: {
             isBestSeller: boolean;
+        };
+        BlockCustomerBody: {
+            reason: null | string;
         };
         /** @enum {unknown} */
         BulkProductAction: "Activate" | "Deactivate" | "Move" | "BestSeller";
@@ -3264,6 +3525,12 @@ export interface components {
             seenTotal: number;
             version: string;
         };
+        CountFigure: {
+            /** Format: int32 */
+            value: number;
+            /** Format: int32 */
+            previous: number;
+        };
         CouponCodeRow: {
             code: string;
             /** Format: int32 */
@@ -3437,6 +3704,19 @@ export interface components {
             customerIds?: null | number[];
             isActive?: boolean;
         };
+        CustomerCouponUse: {
+            /** Format: int32 */
+            couponId: number;
+            code: string;
+            /** Format: int32 */
+            orderId: number;
+            orderNumber: string;
+            /** Format: date-time */
+            placedAt: string;
+            status: components["schemas"]["OrderStatus"];
+            /** Format: double */
+            discount: number;
+        };
         CustomerProfile: {
             fullName: string;
             phone: string;
@@ -3446,6 +3726,19 @@ export interface components {
             email: null | string;
             preferredLocale: components["schemas"]["Language"];
         };
+        /**
+         * @default Newest
+         * @enum {unknown}
+         */
+        CustomerSort: "Newest" | "Name" | "MostOrders" | "MostSpent" | "LastOrder";
+        DateRange: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+        };
+        /** @enum {unknown} */
+        DayGroup: "Day" | "Week" | "Month";
         DeleteAccount: {
             challengeId: string;
             code: string;
@@ -3468,6 +3761,20 @@ export interface components {
         DisableTwoFactor: {
             code?: null | string;
             recoveryCode?: null | string;
+        };
+        ExportCustomers: {
+            q?: null | string;
+            gender?: null | components["schemas"]["Gender"];
+            /** Format: int32 */
+            ageFrom?: null | number;
+            /** Format: int32 */
+            ageTo?: null | number;
+            hasOrders?: null | boolean;
+            isBlocked?: null | boolean;
+            /** Format: date */
+            registeredFrom?: null | string;
+            /** Format: date */
+            registeredTo?: null | string;
         };
         ExportOrders: {
             status?: null | components["schemas"]["OrderStatus"];
@@ -3523,6 +3830,7 @@ export interface components {
             id: number;
             name: string;
             phone: string;
+            isBlocked: boolean;
         };
         FreeCouponCode: {
             code: string;
@@ -3665,6 +3973,31 @@ export interface components {
         JsonElement: unknown;
         /** @enum {unknown} */
         Language: "Ar" | "En";
+        ListCustomers: {
+            q?: null | string;
+            gender?: null | components["schemas"]["Gender"];
+            /** Format: int32 */
+            ageFrom?: null | number;
+            /** Format: int32 */
+            ageTo?: null | number;
+            hasOrders?: null | boolean;
+            isBlocked?: null | boolean;
+            /** Format: date */
+            registeredFrom?: null | string;
+            /** Format: date */
+            registeredTo?: null | string;
+            sort?: components["schemas"]["CustomerSort"];
+            /**
+             * Format: int32
+             * @default 1
+             */
+            page: number;
+            /**
+             * Format: int32
+             * @default 24
+             */
+            pageSize: number;
+        };
         Login: {
             email: string;
             password: string;
@@ -3877,6 +4210,11 @@ export interface components {
             nameAr: string;
             nameEn: string;
         };
+        OrderingCustomer: {
+            /** Format: int32 */
+            id: number;
+            isBlocked: boolean;
+        };
         OrderPrintView: {
             order: components["schemas"]["PrintableOrder"];
             qrCode: string;
@@ -3887,6 +4225,31 @@ export interface components {
         };
         /** @enum {unknown} */
         OrderStatus: "Pending" | "Confirmed" | "Preparing" | "Shipped" | "Delivered" | "Cancelled" | "Returned";
+        OverviewOrders: {
+            range: components["schemas"]["DateRange"];
+            /** Format: date-time */
+            takenAt: string;
+            isComparedUntilNow: boolean;
+            placed: components["schemas"]["CountFigure"];
+        };
+        OverviewSales: {
+            range: components["schemas"]["DateRange"];
+            /** Format: date-time */
+            takenAt: string;
+            isComparedUntilNow: boolean;
+            delivered: components["schemas"]["AmountFigure"];
+            /** Format: double */
+            expected: number;
+            deliveredOrders: components["schemas"]["CountFigure"];
+            averageOrder: components["schemas"]["AverageFigure"];
+            newCustomers: components["schemas"]["CountFigure"];
+            chart: components["schemas"]["SalesChart"];
+        };
+        OverviewTop: {
+            range: components["schemas"]["DateRange"];
+            products: components["schemas"]["TopProduct"][];
+            coupons: components["schemas"]["TopCoupon"][];
+        };
         PageDetails: {
             key: string;
             draft: components["schemas"]["PageDraft"];
@@ -3898,6 +4261,15 @@ export interface components {
             publishedBy: null | string;
             hasUnpublishedChanges: boolean;
             version: string;
+        };
+        PagedListOfAdminCustomerRow: {
+            items: components["schemas"]["AdminCustomerRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
         };
         PagedListOfAdminDetails: {
             items: components["schemas"]["AdminDetails"][];
@@ -3964,6 +4336,15 @@ export interface components {
         };
         PagedListOfCouponUseRow: {
             items: components["schemas"]["CouponUseRow"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+        };
+        PagedListOfCustomerCouponUse: {
+            items: components["schemas"]["CustomerCouponUse"][];
             /** Format: int32 */
             page: number;
             /** Format: int32 */
@@ -4044,6 +4425,8 @@ export interface components {
             publishedAt: null | string;
             hasUnpublishedChanges: boolean;
         };
+        /** @enum {unknown} */
+        PeriodChoice: "Today" | "Last7" | "Last30" | "ThisMonth" | "Custom";
         PhoneInput: {
             /** Format: int32 */
             id: null | number;
@@ -4695,6 +5078,20 @@ export interface components {
             updated: number[];
             skipped: components["schemas"]["SkippedReview"][];
         };
+        SalesChart: {
+            unit: components["schemas"]["DayGroup"];
+            points: components["schemas"]["SalesPoint"][];
+        };
+        SalesPoint: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: double */
+            delivered: number;
+            /** Format: double */
+            expected: number;
+        };
         SaveMessageNoteBody: {
             version: string;
             note?: null | string;
@@ -4750,6 +5147,8 @@ export interface components {
              * @default 24
              */
             pageSize: number;
+            /** Format: int32 */
+            customerId?: null | number;
         };
         SearchOrders: {
             status?: null | components["schemas"]["OrderStatus"];
@@ -4771,6 +5170,8 @@ export interface components {
              * @default 24
              */
             pageSize: number;
+            /** Format: int32 */
+            customerId?: null | number;
         };
         SearchSuggestions: {
             products: components["schemas"]["SuggestedProduct"][];
@@ -5013,6 +5414,30 @@ export interface components {
             query: string;
             /** Format: int32 */
             count: number;
+        };
+        TopCoupon: {
+            /** Format: int32 */
+            id: number;
+            code: string;
+            isBatch: boolean;
+            /** Format: int32 */
+            orders: number;
+            /** Format: double */
+            discountTotal: number;
+            /** Format: double */
+            revenue: number;
+        };
+        TopProduct: {
+            /** Format: int32 */
+            id: number;
+            nameAr: null | string;
+            nameEn: null | string;
+            cover: null | components["schemas"]["ProductImageView"];
+            isDeleted: boolean;
+            /** Format: int32 */
+            pieces: number;
+            /** Format: double */
+            revenue: number;
         };
         TwoFactorKey: {
             key: string;
@@ -9972,6 +10397,342 @@ export interface operations {
             };
         };
     };
+    listCustomers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ListCustomers"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfAdminCustomerRow"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCustomerView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCustomerDetails: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCustomerDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    listCustomerCoupons: {
+        parameters: {
+            query?: {
+                page?: number;
+                pageSize?: number;
+            };
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PagedListOfCustomerCouponUse"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    blockCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockCustomerBody"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCustomerDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    unblockCustomer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCustomerDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportCustomers: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportCustomers"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     getHomeSections: {
         parameters: {
             query?: never;
@@ -11164,6 +11925,138 @@ export interface operations {
             };
         };
     };
+    getOverviewOrders: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["PeriodChoice"];
+                /** @description A day in Cairo, only with the period Custom. */
+                from?: string;
+                /** @description A day in Cairo, included and not after today, only with the period Custom. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOrders"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOverviewSales: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["PeriodChoice"];
+                /** @description A day in Cairo, only with the period Custom. */
+                from?: string;
+                /** @description A day in Cairo, included and not after today, only with the period Custom. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewSales"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getOverviewTop: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["PeriodChoice"];
+                /** @description A day in Cairo, only with the period Custom. */
+                from?: string;
+                /** @description A day in Cairo, included and not after today, only with the period Custom. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewTop"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listProducts: {
         parameters: {
             query?: {
@@ -11637,6 +12530,7 @@ export interface operations {
                 status?: components["schemas"]["ReviewStatus"];
                 stars?: number;
                 productId?: number;
+                customerId?: number;
                 withComment?: boolean;
                 page?: number;
                 pageSize?: number;

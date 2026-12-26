@@ -72,14 +72,14 @@
 
 ### Tests
 
-- [ ] T015 [P] [US1] Write the fixture `API_TESTS/Fixtures/SalesShop.cs` (known orders of every status over 14 months with returns, coupons, delivery fees, a deleted and a moved product, a deleted customer, and orders one minute before and after midnight in Cairo in summer and winter), made with `Order.Place`, `ChangeStatus` and `ReturnLines` at fixed times and saved through the database as in `API_TESTS/Orders/CheckoutSpeedTests.cs`, never through the API with a clock moved by months; and failing integration tests in `API_TESTS/Reports/OverviewTests.cs`: placed, delivered, expected, delivered orders, average order and new customers for every choice of period, each with the period before (an order of yesterday evening is not in it at noon) and `expected` without one; an order that moves from expected to delivered; a later return lowers its delivery day; the chart in days and in months and its 14 days for "today"; an empty shop; a period refused; `takenAt`; order staff get only `/overview/orders` (FR-001 to FR-001c, SC-002)
-- [ ] T016 [P] [US1] Write failing integration tests in `API_TESTS/Reports/OverviewTopTests.cs`: 5 products and 5 coupons by delivered revenue, ties, kept lines only, a deleted product with its name, a batch as one coupon, a free-shipping coupon with the delivery it waived in `discountTotal`, no use without delivery
+- [x] T015 [P] [US1] Write the fixture `API_TESTS/Fixtures/SalesShop.cs` (known orders of every status over 14 months with returns, coupons, delivery fees, a deleted and a moved product, a deleted customer, and orders one minute before and after midnight in Cairo in summer and winter), made with `Order.Place`, `ChangeStatus` and `ReturnLines` at fixed times and saved through the database as in `API_TESTS/Orders/CheckoutSpeedTests.cs`, never through the API with a clock moved by months; and failing integration tests in `API_TESTS/Reports/OverviewTests.cs`: placed, delivered, expected, delivered orders, average order and new customers for every choice of period, each with the period before (an order of yesterday evening is not in it at noon) and `expected` without one; an order that moves from expected to delivered; a later return lowers its delivery day; the chart in days and in months and its 14 days for "today"; an empty shop; a period refused; `takenAt`; order staff get only `/overview/orders` (FR-001 to FR-001c, SC-002)
+- [x] T016 [P] [US1] Write failing integration tests in `API_TESTS/Reports/OverviewTopTests.cs`: 5 products and 5 coupons by delivered revenue, ties, kept lines only, a deleted product with its name, a batch as one coupon, a free-shipping coupon with the delivery it waived in `discountTotal`, no use without delivery
 
 ### Implementation
 
-- [ ] T017 [US1] Implement `GetOverviewOrders` and `GetOverviewSales` in `APP/Reports/` as in plan.md, Rules, reading only orders and customers, no lines (T013, T015)
-- [ ] T018 [US1] Add "delivered in this period" to `APP/Promotions/CouponUses.cs` and implement `GetOverviewTop` in `APP/Reports/` (T013, T016)
-- [ ] T019 [US1] Map the three routes in `API/Endpoints/Admin/OverviewEndpoints.cs` with `overview.read` and `overview.full` and their rows in `EndpointPolicyTests.cs`; give the namespaces `Reports` and `Customers` a backend part `customers-reports` in `.github/workflows/ci.yml` and leave them out of `rest`; run `gen:api` (T014, T017, T018)
+- [x] T017 [US1] Implement `GetOverviewOrders` and `GetOverviewSales` in `APP/Reports/` as in plan.md, Rules, reading only orders and customers, no lines (T013, T015)
+- [x] T018 [US1] Add "delivered in this period" to `APP/Promotions/CouponUses.cs` and implement `GetOverviewTop` in `APP/Reports/` (T013, T016)
+- [x] T019 [US1] Map the three routes in `API/Endpoints/Admin/OverviewEndpoints.cs` with `overview.read` and `overview.full` and their rows in `EndpointPolicyTests.cs`; give the namespaces `Reports` and `Customers` a backend part `customers-reports` in `.github/workflows/ci.yml` and leave them out of `rest`; run `gen:api` (T014, T017, T018)
 
 ---
 
@@ -91,17 +91,17 @@
 
 ### Tests
 
-- [ ] T020 [P] [US1] Write failing component tests in `UI/StatTile.test.tsx` (rise, fall, no change, nothing to compare, the difference in words) and extend `UI/BarChart.test.tsx` (two series stacked, legend, third column of the hidden table, one series as before)
-- [ ] T021 [P] [US1] Write failing tests in `DASH/lib/period.test.ts` and `DASH/components/PeriodPicker.test.tsx`: the period in the address and back, "today" not written, nonsense ignored, custom days backwards or over 366 refused in words, tabs of a report keep it
-- [ ] T022 [P] [US1] Write failing component tests in `ADMIN/_overview/Overview.test.tsx`: each card alone loading, empty and failed with "try again"; without `overview.full` only the orders placed, the status counts and the late orders are asked for, although the role has `catalog.read` and `messages.read`; one time of the last update, from the sales or, for order staff, from the orders placed; the strip's links; late orders, reviews and messages with their totals and links; the two email warnings; searches without results marked; asked again on focus after 2 minutes
+- [x] T020 [P] [US1] Write failing component tests in `UI/StatTile.test.tsx` (rise, fall, no change, nothing to compare, the difference in words) and extend `UI/BarChart.test.tsx` (two series stacked, legend, third column of the hidden table, one series as before)
+- [x] T021 [P] [US1] Write failing tests in `DASH/lib/period.test.ts` and `DASH/components/PeriodPicker.test.tsx`: the period in the address and back, "today" not written, nonsense ignored, custom days backwards or over 366 refused in words, tabs of a report keep it
+- [x] T022 [P] [US1] Write failing component tests in `ADMIN/_overview/Overview.test.tsx`: each card alone loading, empty and failed with "try again"; without `overview.full` only the orders placed, the status counts and the late orders are asked for, although the role has `catalog.read` and `messages.read`; one time of the last update, from the sales or, for order staff, from the orders placed; the strip's links; late orders, reviews and messages with their totals and links; the two email warnings; searches without results marked; asked again on focus after 2 minutes
 
 ### Implementation
 
-- [ ] T023 [P] [US1] Build `UI/StatTile.tsx` and the second series with its legend in `UI/BarChart.tsx`, show both in `frontend/packages/ui/gallery/` and describe them in `docs/03-design-system.md`, and there also the period picker as a combination of Chips and date fields, which the gallery does not show (T020)
-- [ ] T024 [US1] Take the date fields out of `ADMIN/insights/search/SearchReport.tsx` into `DASH/components/DateRange.tsx`; build `DASH/lib/period.ts` and `DASH/components/PeriodPicker.tsx` (T021)
-- [ ] T025 [US1] Build `ADMIN/page.tsx` with `Figures`, `SalesChart` and `StatusStrip` in `ADMIN/_overview/`; order staff see orders placed and the strip; the time of the last update as in plan.md, Frontend design (T001, T019, T022, T023, T024)
-- [ ] T026 [US1] Build `Attention` (late orders, reviews waiting, new messages, brand email, emails that fail) and `TopLists` (products, searches from `/insights/search`, coupons) in `ADMIN/_overview/` from the endpoints of 003, 008, 011, 013 and 014; all but the late orders only with `overview.full` (T025)
-- [ ] T027 [US1] Write `frontend/e2e/dashboard-overview.spec.ts`: an order from the shop is placed, confirmed and delivered, and moves through the figures; the period in the address after a reload; the orders list from the status strip; order staff's overview; add it to `withApi` and give it a CI part `customers-reports` in `.github/workflows/ci.yml`, left out of `dashboard` (T026)
+- [x] T023 [P] [US1] Build `UI/StatTile.tsx` and the second series with its legend in `UI/BarChart.tsx`, show both in `frontend/packages/ui/gallery/` and describe them in `docs/03-design-system.md`, and there also the period picker as a combination of Chips and date fields, which the gallery does not show (T020)
+- [x] T024 [US1] Take the date fields out of `ADMIN/insights/search/SearchReport.tsx` into `DASH/components/DateRange.tsx`; build `DASH/lib/period.ts` and `DASH/components/PeriodPicker.tsx` (T021)
+- [x] T025 [US1] Build `ADMIN/page.tsx` with `Figures`, `SalesChart` and `StatusStrip` in `ADMIN/_overview/`; order staff see orders placed and the strip; the time of the last update as in plan.md, Frontend design (T001, T019, T022, T023, T024)
+- [x] T026 [US1] Build `Attention` (late orders, reviews waiting, new messages, brand email, emails that fail) and `TopLists` (products, searches from `/insights/search`, coupons) in `ADMIN/_overview/` from the endpoints of 003, 008, 011, 013 and 014; all but the late orders only with `overview.full` (T025)
+- [x] T027 [US1] Write `frontend/e2e/dashboard-overview.spec.ts`: an order from the shop is placed, confirmed and delivered, and moves through the figures; the period in the address after a reload; the orders list from the status strip; order staff's overview; add it to `withApi` and give it a CI part `customers-reports` in `.github/workflows/ci.yml`, left out of `dashboard` (T026)
 
 **Checkpoint**: US1 is complete. Stop and look at the overview as Owner and as order staff.
 
@@ -115,19 +115,19 @@
 
 ### Tests
 
-- [ ] T028 [P] [US2] Write failing integration tests in `API_TESTS/Customers/CustomerListTests.cs`: whole phone however typed, whole email, words of the name in another order and spelling, nothing found; each filter and their combination, ages on the birthday; every sort with ties; number of orders, total spent and last order against `SalesShop`; pages; no deleted customer; and extend `FindCustomersTests.cs`: `isBlocked`, at most 10, no search by email (FR-002, FR-002a)
-- [ ] T029 [P] [US2] Write failing integration tests in `API_TESTS/Customers/CustomerPageTests.cs`: the basic answer has exactly the fields of plan.md, Contracts; details and coupons for the Owner and Managers only; orders, messages (her account and her phone, no Spam) and reviews by `customerId`; `customer` with `id` and `isBlocked` on order rows, and on the order page beside the name and phone it has since 011, empty after she deleted her account; 404 for an unknown and a deleted one
-- [ ] T030 [P] [US2] Write failing integration tests in `API_TESTS/Customers/BlockCustomerTests.cs`: sessions on two devices end at once and stay ended after unblocking; sign-in refused after a correct code without the reason; an order being placed at that moment (`RowWaits`); open orders, reviews and bag unchanged; two admins at once, the second gets `CUSTOMER_BLOCK_CHANGED`; one audit entry each with her id and without the reason; order staff refused; no reason in the logs (FR-003, FR-009, SC-005)
-- [ ] T031 [P] [US2] Write failing integration tests in `API_TESTS/Customers/CustomerExportTests.cs`: the columns of FR-005 and no other, the filter and the search of the list, text that starts like a formula, 10,001 rows refused, the audit entry with the number of rows and without what was searched, Managers refused
+- [x] T028 [P] [US2] Write failing integration tests in `API_TESTS/Customers/CustomerListTests.cs`: whole phone however typed, whole email, words of the name in another order and spelling, nothing found; each filter and their combination, ages on the birthday; every sort with ties; number of orders, total spent and last order against `SalesShop`; pages; no deleted customer; and extend `FindCustomersTests.cs`: `isBlocked`, at most 10, no search by email (FR-002, FR-002a)
+- [x] T029 [P] [US2] Write failing integration tests in `API_TESTS/Customers/CustomerPageTests.cs`: the basic answer has exactly the fields of plan.md, Contracts; details and coupons for the Owner and Managers only; orders, messages (her account and her phone, no Spam) and reviews by `customerId`; `customer` with `id` and `isBlocked` on order rows, and on the order page beside the name and phone it has since 011, empty after she deleted her account; 404 for an unknown and a deleted one
+- [x] T030 [P] [US2] Write failing integration tests in `API_TESTS/Customers/BlockCustomerTests.cs`: sessions on two devices end at once and stay ended after unblocking; sign-in refused after a correct code without the reason; an order being placed at that moment (`RowWaits`); open orders, reviews and bag unchanged; two admins at once, the second gets `CUSTOMER_BLOCK_CHANGED`; one audit entry each with her id and without the reason; order staff refused; no reason in the logs (FR-003, FR-009, SC-005)
+- [x] T031 [P] [US2] Write failing integration tests in `API_TESTS/Customers/CustomerExportTests.cs`: the columns of FR-005 and no other, the filter and the search of the list, text that starts like a formula, 10,001 rows refused, the audit entry with the number of rows and without what was searched, Managers refused
 
 ### Implementation
 
-- [ ] T032 [US2] Implement `CustomerSelection` and `ListCustomers` with its validator in `APP/Customers/Admin/`, and let `FindCustomers` use the selection and give `isBlocked` (T013, T028)
-- [ ] T033 [US2] Add "of one customer" to `APP/Promotions/CouponUses.cs`; implement `GetCustomer`, `GetCustomerDetails` and `ListCustomerCoupons` in `APP/Customers/Admin/` (T029, T032)
-- [ ] T034 [P] [US2] Add `customerId` to `OrderFilter` and `SearchOrders` (and `customer` with `id` and `isBlocked` to its rows, and both to `AdminOrderCustomer` of `GetOrder`) in `APP/Orders/Admin/`, to `SearchMessages` in `APP/Contact/Admin/` and to `ListReviewsForAdmins` in `APP/Reviews/Admin/`; "which messages are hers" is one query that `DeleteAccount` uses too (T029)
-- [ ] T035 [US2] Implement `BlockCustomer` and `UnblockCustomer` in `APP/Customers/Admin/` as in plan.md, Blocking, with `CustomerBlocked` and `CustomerUnblocked` in `D/Auditing/AuditActions.cs` (T010, T030)
-- [ ] T036 [US2] Implement `ExportCustomers` in `APP/Customers/Admin/` with `CustomersExported` in `AuditActions.cs` (T031, T032)
-- [ ] T037 [US2] Map the routes in `API/Endpoints/Admin/CustomersEndpoints.cs` with the permissions of plan.md and their rows in `EndpointPolicyTests.cs` and `WriteRoutesTests.cs`; run `gen:api` (T014, T033 to T036)
+- [x] T032 [US2] Implement `CustomerSelection` and `ListCustomers` with its validator in `APP/Customers/Admin/`, and let `FindCustomers` use the selection and give `isBlocked` (T013, T028)
+- [x] T033 [US2] Add "of one customer" to `APP/Promotions/CouponUses.cs`; implement `GetCustomer`, `GetCustomerDetails` and `ListCustomerCoupons` in `APP/Customers/Admin/` (T029, T032)
+- [x] T034 [P] [US2] Add `customerId` to `OrderFilter` and `SearchOrders` (and `customer` with `id` and `isBlocked` to its rows, and both to `AdminOrderCustomer` of `GetOrder`) in `APP/Orders/Admin/`, to `SearchMessages` in `APP/Contact/Admin/` and to `ListReviewsForAdmins` in `APP/Reviews/Admin/`; "which messages are hers" is one query that `DeleteAccount` uses too (T029)
+- [x] T035 [US2] Implement `BlockCustomer` and `UnblockCustomer` in `APP/Customers/Admin/` as in plan.md, Blocking, with `CustomerBlocked` and `CustomerUnblocked` in `D/Auditing/AuditActions.cs` (T010, T030)
+- [x] T036 [US2] Implement `ExportCustomers` in `APP/Customers/Admin/` with `CustomersExported` in `AuditActions.cs` (T031, T032)
+- [x] T037 [US2] Map the routes in `API/Endpoints/Admin/CustomersEndpoints.cs` with the permissions of plan.md and their rows in `EndpointPolicyTests.cs` and `WriteRoutesTests.cs`; run `gen:api` (T014, T033 to T036)
 
 ---
 
@@ -190,7 +190,7 @@
 ### Implementation
 
 - [ ] T055 [US3] Build `ADMIN/reports/layout.tsx` (tabs, `PeriodPicker`, CSV button) and `sales/page.tsx` with its chart; `/reports` leads to it; add the section `reports` after the coupons to `DASH/lib/navigation.ts` (T001, T024, T053, T054)
-- [ ] T056 [US3] Build `categories`, `products`, `governorates`, `coupons` and `cancellations` in `ADMIN/reports/`; say in `ADMIN/coupons/[id]/report/CouponReport.tsx` (012) that it counts uses on the day of the order, also of orders on their way (T055)
+- [ ] T056 [US3] Build `categories`, `products`, `governorates`, `coupons` and `cancellations` in `ADMIN/reports/`; say in `ADMIN/coupons/[id]/report/CouponReport.tsx` (012) that it counts uses on the day of the order, also of orders on their way; link the lists of best products and coupons in `ADMIN/_overview/TopLists.tsx` to their reports, whose pages did not exist in Phase 4 (T055)
 - [ ] T057 [US3] Add `ReportExported` with its texts to `ADMIN/settings/audit-log/` (T053)
 - [ ] T058 [US3] Write `frontend/e2e/dashboard-reports.spec.ts`: one period through all tabs with one total, the file of a report, order staff kept out; add it to `withApi` and to the part `customers-reports` (T044, T056)
 

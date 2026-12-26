@@ -1,3 +1,4 @@
+using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Reports;
 using DarKhadija.Domain.Orders;
 
@@ -18,6 +19,28 @@ internal sealed class CountedOrder
 
     /// <summary>What she pays for the delivery. With the revenue it is the cash the courier takes.</summary>
     public required decimal ShippingFee { get; init; }
+
+    /// <summary>The delivery that the shop pays for.</summary>
+    public required decimal ShippingDiscount { get; init; }
+
+    public required int? CouponId { get; init; }
+}
+
+/// <summary>A line that she keeps of an order whose money counts.</summary>
+internal sealed class KeptLine
+{
+    public required int OrderId { get; init; }
+
+    public required int ProductId { get; init; }
+
+    public required int? CouponId { get; init; }
+
+    public required int Pieces { get; init; }
+
+    public required decimal Discount { get; init; }
+
+    /// <summary>Those of all lines together are the revenue of the order.</summary>
+    public required decimal Revenue { get; init; }
 }
 
 /// <summary>
@@ -35,6 +58,8 @@ internal static class OrderRevenue
             At = order.DeliveredAt!.Value,
             Revenue = order.AmountToCollect - order.ShippingFee,
             ShippingFee = order.ShippingFee,
+            ShippingDiscount = order.ShippingDiscount,
+            CouponId = order.CouponId,
         });
 
     public static IQueryable<CountedOrder> Expected(this IQueryable<Order> orders) => orders
@@ -46,8 +71,24 @@ internal static class OrderRevenue
             At = order.PlacedAt,
             Revenue = order.AmountToCollect - order.ShippingFee,
             ShippingFee = order.ShippingFee,
+            ShippingDiscount = order.ShippingDiscount,
+            CouponId = order.CouponId,
         });
 
     public static IQueryable<CountedOrder> Within(this IQueryable<CountedOrder> orders, Moments during) =>
         orders.Where(order => order.At >= during.Start && order.At < during.End);
+
+    public static IQueryable<KeptLine> KeptLines(this IQueryable<CountedOrder> orders, IAppDbContext db) =>
+        from order in orders
+        join item in db.OrderItems on order.Id equals item.OrderId
+        where item.ReturnedAt == null
+        select new KeptLine
+        {
+            OrderId = order.Id,
+            ProductId = item.ProductId,
+            CouponId = order.CouponId,
+            Pieces = item.Quantity,
+            Discount = item.Discount,
+            Revenue = item.LineTotal - item.Discount,
+        };
 }

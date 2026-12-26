@@ -19,10 +19,10 @@ internal sealed class ReviewsEndpoints : IEndpointGroup
 
         reviews.MapGet("/", async (
                 IDispatcher dispatcher, CancellationToken token,
-                ReviewStatus? status = null, int? stars = null, int? productId = null, bool withComment = true,
-                int page = 1, int pageSize = DefaultPageSize) =>
+                ReviewStatus? status = null, int? stars = null, int? productId = null, int? customerId = null,
+                bool withComment = true, int page = 1, int pageSize = DefaultPageSize) =>
                 (await dispatcher.QueryAsync(
-                    new ListReviewsForAdmins(status, stars, productId, withComment, page, pageSize), token)).ToHttpResult())
+                    new ListReviewsForAdmins(status, stars, productId, customerId, withComment, page, pageSize), token)).ToHttpResult())
             .WithName("listReviewsForAdmins")
             .WithSummary("Reviews newest first, by status, stars and product; stars without a comment only when asked for")
             .Produces<PagedList<AdminReviewView>>()

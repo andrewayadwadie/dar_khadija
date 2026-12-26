@@ -1,5 +1,6 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
+using DarKhadija.Application.Contact.Admin;
 using DarKhadija.Application.Customers.Auth;
 using DarKhadija.Application.Reviews;
 using DarKhadija.Domain.Auth;
@@ -98,9 +99,8 @@ internal sealed class DeleteAccountHandler(
     }
 
     /// <summary>In every status. An email that still waits finds no message, and is not sent.</summary>
-    private Task<int> EraseMessagesAsync(Customer customer, CancellationToken cancellationToken) => db.ContactMessages
-        .Where(message => message.CustomerId == customer.Id || message.Phone == customer.Phone)
-        .ExecuteDeleteAsync(cancellationToken);
+    private Task<int> EraseMessagesAsync(Customer customer, CancellationToken cancellationToken) =>
+        db.ContactMessages.WrittenBy(customer.Id, customer.Phone).ExecuteDeleteAsync(cancellationToken);
 
     /// <summary>Last, because the ratings are locked after everything else. What counted still counts.</summary>
     /// <returns>The tags of what shoppers see change.</returns>

@@ -5,6 +5,7 @@ using DarKhadija.Application.Admins.Auth;
 using DarKhadija.Application.Behaviors;
 using DarKhadija.Application.Contact;
 using DarKhadija.Application.Customers.Addresses;
+using DarKhadija.Application.Customers.Admin;
 using DarKhadija.Application.Customers.Auth;
 using DarKhadija.Application.Promotions.Admin;
 using DarKhadija.Application.Reviews;
@@ -47,6 +48,7 @@ public static class DependencyInjection
         services.AddScoped<SessionCheck>();
         services.AddScoped<CodeSending>();
         services.AddScoped<CustomerSessions>();
+        services.AddScoped<CustomerBlocking>();
         services.AddScoped<CustomerSessionCheck>();
         services.AddScoped<GuestMerge>();
         services.AddScoped<AddressBook>();

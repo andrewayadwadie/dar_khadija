@@ -1,6 +1,7 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Reviews;
+using DarKhadija.Domain.Shopping;
 using FluentValidation;
 using Microsoft.EntityFrameworkCore;
 
@@ -10,8 +11,10 @@ namespace DarKhadija.Application.Reviews.Admin;
 /// <param name="Status">Null for all.</param>
 /// <param name="Stars">Exactly this many. Null for all.</param>
 /// <param name="ProductId">Null for all.</param>
+/// <param name="CustomerId">Only what this customer wrote (015). Null for all.</param>
 /// <param name="WithComment">False shows the stars without a comment too.</param>
-public sealed record ListReviewsForAdmins(ReviewStatus? Status, int? Stars, int? ProductId, bool WithComment, int Page, int PageSize)
+public sealed record ListReviewsForAdmins(
+    ReviewStatus? Status, int? Stars, int? ProductId, int? CustomerId, bool WithComment, int Page, int PageSize)
     : IQuery<PagedList<AdminReviewView>>;
 
 internal sealed class ListReviewsForAdminsValidator : AbstractValidator<ListReviewsForAdmins>
@@ -21,6 +24,7 @@ internal sealed class ListReviewsForAdminsValidator : AbstractValidator<ListRevi
         RuleFor(query => query.Status).IsInEnum();
         RuleFor(query => query.Stars).InclusiveBetween(1, Review.MaxStars);
         RuleFor(query => query.ProductId).GreaterThan(0);
+        RuleFor(query => query.CustomerId).GreaterThan(0);
         RuleFor(query => query.Page).ValidPage();
         RuleFor(query => query.PageSize).ValidPageSize();
     }
@@ -46,6 +50,11 @@ internal sealed class ListReviewsForAdminsHandler(IAppDbContext db)
         if (query.ProductId is { } productId)
         {
             reviews = reviews.Where(review => review.ProductId == productId);
+        }
+
+        if (query.CustomerId is { } customerId)
+        {
+            reviews = reviews.Of(ShopperId.Customer(customerId));
         }
 
         var page = await reviews.OrderByDescending(review => review.SentAt).ThenByDescending(review => review.Id).WithVerified(db)

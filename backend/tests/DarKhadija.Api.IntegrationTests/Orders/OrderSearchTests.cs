@@ -55,7 +55,7 @@ public sealed class OrderSearchTests(Backing backing) : IAsyncLifetime
         Assert.Equal(
             [
                 "id", "number", "status", "isLate", "placedAt", "customerName", "recipientName", "recipientPhone",
-                "governorateNameAr", "governorateNameEn", "total",
+                "governorateNameAr", "governorateNameEn", "total", "customer",
             ],
             row.EnumerateObject().Select(field => field.Name));
         Assert.Equal(("منى السيد", "هبة إبراهيم", "+201155555555", "Cairo", 1250m), (

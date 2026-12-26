@@ -11,7 +11,7 @@ const order = {
   allowedStatuses: ["Confirmed", "Cancelled"],
   version: "one",
   canCorrectDelivery: true,
-  customer: { name: "سلمى", phone: "+201001234567" },
+  customer: { id: 5, name: "سلمى", phone: "+201001234567", isBlocked: false },
   delivery: {
     recipientName: "مريم",
     recipientPhone: "+201201234567",

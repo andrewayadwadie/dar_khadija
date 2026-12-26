@@ -6,6 +6,8 @@ export {
   formatMoney,
   formatNumber,
   formatPhone,
+  formatFullDate,
+  formatMonth,
   formatShortDate,
   formatTime,
 } from "./formatters";
