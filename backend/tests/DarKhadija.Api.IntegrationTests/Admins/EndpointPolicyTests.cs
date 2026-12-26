@@ -137,6 +137,13 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["GET /overview/orders"] = SignedIn, // Order staff see no more of a period than this (015).
         ["GET /overview/sales"] = ManagerUp,
         ["GET /overview/top"] = ManagerUp,
+        ["GET /reports/sales"] = ManagerUp,
+        ["GET /reports/categories"] = ManagerUp,
+        ["GET /reports/products"] = ManagerUp,
+        ["GET /reports/governorates"] = ManagerUp,
+        ["GET /reports/coupons"] = ManagerUp,
+        ["GET /reports/cancellations"] = ManagerUp,
+        ["POST /reports/export"] = ManagerUp,
         ["POST /customers/search"] = SignedIn,
         ["GET /customers/{id:int}"] = SignedIn, // Only what an order needs; the rest is for the Owner and Managers (015).
         ["GET /customers/{id:int}/details"] = ManagerUp,

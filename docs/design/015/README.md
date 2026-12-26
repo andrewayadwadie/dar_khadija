@@ -285,7 +285,7 @@ CSV headings are Arabic in both languages of the dashboard, as in the existing f
 | Products | المنتج · القطع · المبيعات (EGP) |
 | Governorates | المحافظة · الطلبات · المبيعات (EGP) · رسوم التوصيل (EGP) |
 | Coupons | الكوبون · الطلبات · الخصم (EGP) · شحن مجاني (EGP) · المبيعات (EGP) |
-| Cancellations and returns | البيان · العدد · القيمة (EGP), one row per figure and per reason. The rates are not in it |
+| Cancellations and returns | البيان · العدد · القيمة (EGP), one row per figure and per reason, such as «سبب الإلغاء: عدم الرد (المتجر)». The rates are not in it |
 
 ### Search from the top bar
 

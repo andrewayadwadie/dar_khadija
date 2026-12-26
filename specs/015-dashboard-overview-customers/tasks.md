@@ -139,16 +139,16 @@
 
 ### Tests
 
-- [ ] T038 [P] [US2] Write failing component tests in `ADMIN/customers/filters.test.ts`, `CustomerList.test.tsx` and `CustomerFinder.test.tsx`: the search never in the address or a query key; filters in it; sorting; the blocked badge; order staff see the finder, nothing before she typed; the export only for the Owner, with the note on consent before it, and `EXPORT_TOO_LARGE` in words about customers, which ask her to narrow the list
-- [ ] T039 [P] [US2] Write failing component tests in `ADMIN/customers/[id]/CustomerView.test.tsx` and `BlockDialog.test.tsx`: each card alone; order staff's page asks for nothing more; the number of open orders before blocking; a short reason refused at its field; a conflict reads her again; reason, who and when; unblocking; names that turn the direction
+- [X] T038 [P] [US2] Write failing component tests in `ADMIN/customers/filters.test.ts`, `CustomerList.test.tsx` and `CustomerFinder.test.tsx`: the search never in the address or a query key; filters in it; sorting; the blocked badge; order staff see the finder, nothing before she typed; the export only for the Owner, with the note on consent before it, and `EXPORT_TOO_LARGE` in words about customers, which ask her to narrow the list
+- [X] T039 [P] [US2] Write failing component tests in `ADMIN/customers/[id]/CustomerView.test.tsx` and `BlockDialog.test.tsx`: each card alone; order staff's page asks for nothing more; the number of open orders before blocking; a short reason refused at its field; a conflict reads her again; reason, who and when; unblocking; names that turn the direction
 
 ### Implementation
 
-- [ ] T040 [US2] Build `page.tsx`, `CustomerList.tsx`, `CustomerFinder.tsx`, `ExportButton.tsx`, `filters.ts`, `columns.tsx` and `customers.ts` in `ADMIN/customers/` (T001, T037, T038)
-- [ ] T041 [US2] Build `ADMIN/customers/[id]/page.tsx` and `CustomerView.tsx` with the cards of plan.md, Frontend design (T039, T040)
-- [ ] T042 [US2] Build `ADMIN/customers/[id]/BlockDialog.tsx` and unblocking, with the blocked `Alert` (T041)
-- [ ] T043 [US2] Show the blocked badge in `ADMIN/orders/columns.tsx` and on `ADMIN/orders/[id]/OrderView.tsx`, where her name links to her page; add the entity and the three new actions with their texts to `ADMIN/settings/audit-log/` (T037)
-- [ ] T044 [US2] Write `frontend/e2e/dashboard-customers.spec.ts`: a customer signed in to the shop in a second browser is found by phone (timed, SC-004), blocked, thrown out, refused at sign-in without the reason, unblocked and signed in again; the Owner's file; order staff; add it to `withApi` and to the part `customers-reports` (T027, T042, T043)
+- [X] T040 [US2] Build `page.tsx`, `CustomerList.tsx`, `CustomerFinder.tsx`, `ExportButton.tsx`, `filters.ts`, `columns.tsx` and `customers.ts` in `ADMIN/customers/` (T001, T037, T038)
+- [X] T041 [US2] Build `ADMIN/customers/[id]/page.tsx` and `CustomerView.tsx` with the cards of plan.md, Frontend design (T039, T040)
+- [X] T042 [US2] Build `ADMIN/customers/[id]/BlockDialog.tsx` and unblocking, with the blocked `Alert` (T041)
+- [X] T043 [US2] Show the blocked badge in `ADMIN/orders/columns.tsx` and on `ADMIN/orders/[id]/OrderView.tsx`, where her name links to her page; add the entity and the three new actions with their texts to `ADMIN/settings/audit-log/` (T037)
+- [X] T044 [US2] Write `frontend/e2e/dashboard-customers.spec.ts`: a customer signed in to the shop in a second browser is found by phone (timed, SC-004), blocked, thrown out, refused at sign-in without the reason, unblocked and signed in again; the Owner's file; order staff; add it to `withApi` and to the part `customers-reports` (T027, T042, T043)
 
 **Checkpoint**: both P1 stories work together. Stop and check them on their own.
 
@@ -162,18 +162,18 @@
 
 ### Tests
 
-- [ ] T045 [P] [US3] Write failing integration tests in `API_TESTS/Reports/SalesReportTests.cs`: rows by day, week from Saturday and month, parts of a week and month at both ends, days without sales; orders placed on their day and delivered on theirs; discounts of kept lines; revenue and fees together equal the sum of `AmountToCollect` (FR-004)
-- [ ] T046 [P] [US3] Write failing integration tests in `API_TESTS/Reports/BreakdownReportTests.cs`: categories under their main one, a moved product in today's category, a deleted product and category; products in pages with the totals of all; governorates; coupons with a batch, waived delivery and the row without a coupon; all four with the total of the sales report and of the overview, to the piastre (SC-002)
-- [ ] T047 [P] [US3] Write failing integration tests in `API_TESTS/Reports/CancellationReportTests.cs`: every reason with who cancelled; whole returns at the door and after delivery; the value of returned lines after discounts, also of orders that were kept in part or refused at the door; open orders; rates, and none when divided by 0 (FR-004a)
-- [ ] T048 [P] [US3] Write failing integration tests in `API_TESTS/Reports/ReportExportTests.cs`: each report's file has all its rows, which add up to the total of the screen, no total row, Arabic headings, names that start like a formula; more than 10,000 rows refused with `EXPORT_TOO_LARGE`; the audit entry names the report, the days and the number of rows; order staff refused everywhere
+- [X] T045 [P] [US3] Write failing integration tests in `API_TESTS/Reports/SalesReportTests.cs`: rows by day, week from Saturday and month, parts of a week and month at both ends, days without sales; orders placed on their day and delivered on theirs; discounts of kept lines; revenue and fees together equal the sum of `AmountToCollect` (FR-004)
+- [X] T046 [P] [US3] Write failing integration tests in `API_TESTS/Reports/BreakdownReportTests.cs`: categories under their main one, a moved product in today's category, a deleted product and category; products in pages with the totals of all; governorates; coupons with a batch, waived delivery and the row without a coupon; all four with the total of the sales report and of the overview, to the piastre (SC-002)
+- [X] T047 [P] [US3] Write failing integration tests in `API_TESTS/Reports/CancellationReportTests.cs`: every reason with who cancelled; whole returns at the door and after delivery; the value of returned lines after discounts, also of orders that were kept in part or refused at the door; open orders; rates, and none when divided by 0 (FR-004a)
+- [X] T048 [P] [US3] Write failing integration tests in `API_TESTS/Reports/ReportExportTests.cs`: each report's file has all its rows, which add up to the total of the screen, no total row, Arabic headings, names that start like a formula; more than 10,000 rows refused with `EXPORT_TOO_LARGE`; the audit entry names the report, the days and the number of rows; order staff refused everywhere
 
 ### Implementation
 
-- [ ] T049 [US3] Implement `SalesReport` in `APP/Reports/` (T013, T045)
-- [ ] T050 [P] [US3] Implement `CategoryReport` and `ProductReport` in `APP/Reports/`, reading deleted rows too (T013, T046)
-- [ ] T051 [P] [US3] Implement `GovernorateReport` and `CouponSalesReport` in `APP/Reports/`, the second through `CouponUses` (T018, T046)
-- [ ] T052 [P] [US3] Implement `CancellationReport` in `APP/Reports/` (T047)
-- [ ] T053 [US3] Implement `ExportReport` in `APP/Reports/` with `ReportExported` in `AuditActions.cs`; map the seven routes in `API/Endpoints/Admin/ReportsEndpoints.cs` with `reports.read` and their rows in `EndpointPolicyTests.cs` and `WriteRoutesTests.cs`; run `gen:api` (T014, T048 to T052)
+- [X] T049 [US3] Implement `SalesReport` in `APP/Reports/` (T013, T045)
+- [X] T050 [P] [US3] Implement `CategoryReport` and `ProductReport` in `APP/Reports/`, reading deleted rows too (T013, T046)
+- [X] T051 [P] [US3] Implement `GovernorateReport` and `CouponSalesReport` in `APP/Reports/`, the second through `CouponUses` (T018, T046)
+- [X] T052 [P] [US3] Implement `CancellationReport` in `APP/Reports/` (T047)
+- [X] T053 [US3] Implement `ExportReport` in `APP/Reports/` with `ReportExported` in `AuditActions.cs`; map the seven routes in `API/Endpoints/Admin/ReportsEndpoints.cs` with `reports.read` and their rows in `EndpointPolicyTests.cs` and `WriteRoutesTests.cs`; run `gen:api` (T014, T048 to T052)
 
 ---
 

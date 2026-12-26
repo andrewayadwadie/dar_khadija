@@ -17,6 +17,7 @@ import {
 import { useQueryClient } from "@tanstack/react-query";
 import { EllipsisVertical, Printer } from "lucide-react";
 import { useTranslations } from "next-intl";
+import Link from "next/link";
 import { formatShortDate, formatTime } from "@dar-khadija/i18n";
 import { useState } from "react";
 import { Card } from "@/components/Card";
@@ -28,6 +29,7 @@ import { useOrderAmounts } from "@/components/useOrderAmounts";
 import { usePermissions } from "@/lib/auth/use-permissions";
 import { useDialogState } from "@/lib/use-dialog-state";
 import { errorCode } from "@/lib/use-error-text";
+import { BlockedBadge } from "../../customers/columns";
 import { OrderStatus } from "../columns";
 import { DeliveryDrawer } from "./DeliveryDrawer";
 import { type NextStatus, type Order, orderPath, orderRequest, type WriteResult } from "./order";
@@ -265,11 +267,24 @@ function OrderItems({ order }: { order: Order }) {
 
 function ContactCards({ order, correct }: { order: Order; correct?: () => void }) {
   const t = useTranslations("dashboard.orders");
+  const { lang } = useLocale();
   const { customer, delivery } = order;
   return (
     <>
       <Card title={t("customer")}>
-        {customer?.name ? <bdi>{customer.name}</bdi> : <p>{t("deletedCustomer")}</p>}
+        {customer?.name ? (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <Link
+              href={`/${lang}/customers/${customer.id}`}
+              className="rounded-xs font-semibold wrap-anywhere text-ink-heading hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+            >
+              <bdi>{customer.name}</bdi>
+            </Link>
+            {customer.isBlocked && <BlockedBadge />}
+          </div>
+        ) : (
+          <p>{t("deletedCustomer")}</p>
+        )}
         <Contact phone={customer?.phone} label={t("customerWhatsApp")} />
         {order.customerNote && (
           <p className="whitespace-pre-wrap">

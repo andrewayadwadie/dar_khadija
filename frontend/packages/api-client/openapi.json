@@ -9435,6 +9435,499 @@
         }
       }
     },
+    "/api/v1/admin/reports/sales": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Orders placed, orders delivered, revenue, discounts, delivery fees and cash by day, week or month",
+        "operationId": "getSalesReport",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Today",
+              "$ref": "#/components/schemas/PeriodChoice"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "A day in Cairo, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "A day in Cairo, included and not after today, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "groupBy",
+            "in": "query",
+            "description": "What a row is. Weeks begin on Saturday.",
+            "schema": {
+              "default": "Day",
+              "$ref": "#/components/schemas/DayGroup"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/categories": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Pieces and delivered revenue by the category each product is in now, under the main categories",
+        "operationId": "getCategoryReport",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Today",
+              "$ref": "#/components/schemas/PeriodChoice"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "A day in Cairo, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "A day in Cairo, included and not after today, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CategoryReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/products": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Pieces and delivered revenue by product, 50 on a page, with the totals of all",
+        "operationId": "getProductReport",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Today",
+              "$ref": "#/components/schemas/PeriodChoice"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "A day in Cairo, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "A day in Cairo, included and not after today, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProductReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/governorates": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Delivered orders, their revenue and delivery fees by governorate",
+        "operationId": "getGovernorateReport",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Today",
+              "$ref": "#/components/schemas/PeriodChoice"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "A day in Cairo, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "A day in Cairo, included and not after today, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GovernorateReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/coupons": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Delivered orders, discounts, waived delivery and revenue by coupon, and of the orders without one",
+        "operationId": "getCouponSalesReport",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Today",
+              "$ref": "#/components/schemas/PeriodChoice"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "A day in Cairo, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "A day in Cairo, included and not after today, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CouponSalesReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/cancellations": {
+      "get": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "What became of the orders placed in a period: open, delivered, cancelled and why, and returned",
+        "operationId": "getCancellationReport",
+        "parameters": [
+          {
+            "name": "period",
+            "in": "query",
+            "schema": {
+              "default": "Today",
+              "$ref": "#/components/schemas/PeriodChoice"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "description": "A day in Cairo, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "description": "A day in Cairo, included and not after today, only with the period Custom.",
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationReport"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/reports/export": {
+      "post": {
+        "tags": [
+          "Reports"
+        ],
+        "summary": "Exports a report to UTF-8 CSV, up to 10,000 rows and without its total",
+        "operationId": "exportReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/reviews": {
       "get": {
         "tags": [
@@ -12891,6 +13384,96 @@
           }
         }
       },
+      "CancellationReport": {
+        "required": [
+          "range",
+          "placed",
+          "open",
+          "delivered",
+          "cancelled",
+          "cancelledRate",
+          "byReason",
+          "returned",
+          "returnedRate",
+          "returnedLinesValue"
+        ],
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "placed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "open": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "delivered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelled": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "cancelledRate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "byReason": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CancelledFor"
+            }
+          },
+          "returned": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "returnedRate": {
+            "type": [
+              "null",
+              "number"
+            ],
+            "format": "double"
+          },
+          "returnedLinesValue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CancelledBy": {
+        "enum": [
+          "Customer",
+          "Staff"
+        ]
+      },
+      "CancelledFor": {
+        "required": [
+          "reason",
+          "by",
+          "count"
+        ],
+        "type": "object",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/CancelReason"
+          },
+          "by": {
+            "$ref": "#/components/schemas/CancelledBy"
+          },
+          "count": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
       "CancelMyOrderBody": {
         "required": [
           "reason"
@@ -13541,6 +14124,62 @@
           },
           "seo": {
             "$ref": "#/components/schemas/CategorySeo"
+          }
+        }
+      },
+      "CategoryReport": {
+        "required": [
+          "range",
+          "rows",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/MainCategorySales"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/SoldPieces"
+          }
+        }
+      },
+      "CategorySales": {
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "isDeleted",
+          "pieces",
+          "revenue"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "isDeleted": {
+            "type": "boolean"
+          },
+          "pieces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -14359,6 +14998,97 @@
           }
         }
       },
+      "CouponSales": {
+        "required": [
+          "id",
+          "code",
+          "orders",
+          "discount",
+          "waivedDelivery",
+          "revenue"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "integer"
+            ],
+            "format": "int32"
+          },
+          "code": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "waivedDelivery": {
+            "type": "number",
+            "format": "double"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "CouponSalesReport": {
+        "required": [
+          "range",
+          "rows",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CouponSales"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/CouponSalesTotal"
+          }
+        }
+      },
+      "CouponSalesTotal": {
+        "required": [
+          "orders",
+          "discount",
+          "waivedDelivery",
+          "revenue"
+        ],
+        "type": "object",
+        "properties": {
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "waivedDelivery": {
+            "type": "number",
+            "format": "double"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "CouponScope": {
         "enum": [
           "All",
@@ -15129,6 +15859,45 @@
           }
         }
       },
+      "ExportReport": {
+        "required": [
+          "report",
+          "period"
+        ],
+        "type": "object",
+        "properties": {
+          "report": {
+            "$ref": "#/components/schemas/ReportKind"
+          },
+          "period": {
+            "$ref": "#/components/schemas/PeriodChoice"
+          },
+          "from": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "to": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "groupBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DayGroup"
+              }
+            ]
+          }
+        }
+      },
       "FacetCategory": {
         "required": [
           "slug",
@@ -15357,6 +16126,85 @@
           },
           "isActive": {
             "type": "boolean"
+          }
+        }
+      },
+      "GovernorateReport": {
+        "required": [
+          "range",
+          "rows",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/GovernorateSales"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/GovernorateTotal"
+          }
+        }
+      },
+      "GovernorateSales": {
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "orders",
+          "revenue",
+          "deliveryFees"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          },
+          "deliveryFees": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "GovernorateTotal": {
+        "required": [
+          "orders",
+          "revenue",
+          "deliveryFees"
+        ],
+        "type": "object",
+        "properties": {
+          "orders": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          },
+          "deliveryFees": {
+            "type": "number",
+            "format": "double"
           }
         }
       },
@@ -16255,6 +17103,47 @@
           "stockQuantity": {
             "type": "integer",
             "format": "int32"
+          }
+        }
+      },
+      "MainCategorySales": {
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "isDeleted",
+          "pieces",
+          "revenue",
+          "children"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameAr": {
+            "type": "string"
+          },
+          "nameEn": {
+            "type": "string"
+          },
+          "isDeleted": {
+            "type": "boolean"
+          },
+          "pieces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          },
+          "children": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CategorySales"
+            }
           }
         }
       },
@@ -19301,6 +20190,83 @@
           }
         }
       },
+      "ProductReport": {
+        "required": [
+          "range",
+          "items",
+          "page",
+          "pageSize",
+          "total",
+          "totals"
+        ],
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ProductSales"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/SoldPieces"
+          }
+        }
+      },
+      "ProductSales": {
+        "required": [
+          "id",
+          "nameAr",
+          "nameEn",
+          "isDeleted",
+          "pieces",
+          "revenue"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "nameAr": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "nameEn": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "isDeleted": {
+            "type": "boolean"
+          },
+          "pieces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "ProductSearchBody": {
         "required": [
           "q"
@@ -20289,6 +21255,16 @@
           }
         }
       },
+      "ReportKind": {
+        "enum": [
+          "Sales",
+          "Categories",
+          "Products",
+          "Governorates",
+          "Coupons",
+          "Cancellations"
+        ]
+      },
       "ResetAdminPasswordRequest": {
         "required": [
           "temporaryPassword"
@@ -20476,6 +21452,112 @@
             "format": "double"
           },
           "expected": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "SalesReport": {
+        "required": [
+          "range",
+          "rows",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "range": {
+            "$ref": "#/components/schemas/DateRange"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SalesRow"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/SalesTotal"
+          }
+        }
+      },
+      "SalesRow": {
+        "required": [
+          "from",
+          "to",
+          "placed",
+          "delivered",
+          "revenue",
+          "discount",
+          "deliveryFees",
+          "collected"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "placed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "delivered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "deliveryFees": {
+            "type": "number",
+            "format": "double"
+          },
+          "collected": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
+      "SalesTotal": {
+        "required": [
+          "placed",
+          "delivered",
+          "revenue",
+          "discount",
+          "deliveryFees",
+          "collected"
+        ],
+        "type": "object",
+        "properties": {
+          "placed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "delivered": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          },
+          "discount": {
+            "type": "number",
+            "format": "double"
+          },
+          "deliveryFees": {
+            "type": "number",
+            "format": "double"
+          },
+          "collected": {
             "type": "number",
             "format": "double"
           }
@@ -21588,6 +22670,23 @@
           "Other"
         ]
       },
+      "SoldPieces": {
+        "required": [
+          "pieces",
+          "revenue"
+        ],
+        "type": "object",
+        "properties": {
+          "pieces": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "revenue": {
+            "type": "number",
+            "format": "double"
+          }
+        }
+      },
       "StockAdjustBody": {
         "required": [
           "change",
@@ -22686,6 +23785,9 @@
     },
     {
       "name": "Pages"
+    },
+    {
+      "name": "Reports"
     },
     {
       "name": "Reviews"

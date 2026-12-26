@@ -1,6 +1,5 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Catalog.Products;
-using DarKhadija.Application.Orders;
 using DarKhadija.Application.Promotions;
 using DarKhadija.Domain.Common;
 using Microsoft.EntityFrameworkCore;
@@ -45,28 +44,21 @@ internal sealed class GetOverviewTopHandler(IAppDbContext db, IClock clock) : IQ
 
     private async Task<IReadOnlyList<TopProduct>> ProductsAsync(Moments during, CancellationToken cancellationToken)
     {
-        var sold = await db.Orders.AsNoTracking().Delivered().Within(during).KeptLines(db).GroupBy(line => line.ProductId)
-            .Select(lines => new { Id = lines.Key, Pieces = lines.Sum(line => line.Pieces), Revenue = lines.Sum(line => line.Revenue) })
-            .OrderByDescending(product => product.Revenue).ThenByDescending(product => product.Pieces).ThenBy(product => product.Id)
-            .Take(GetOverviewTop.MaxRows).ToListAsync(cancellationToken);
+        var sold = await SoldProducts.BestFirst(db, during).Take(GetOverviewTop.MaxRows).ToListAsync(cancellationToken);
         int[] ids = [.. sold.Select(product => product.Id)];
-        var products = await db.Products.IgnoreQueryFilters().AsNoTracking().Where(product => ids.Contains(product.Id))
+        var covers = await db.Products.IgnoreQueryFilters().AsNoTracking().Where(product => ids.Contains(product.Id))
             .Select(product => new
             {
                 product.Id,
-                product.NameAr,
-                product.NameEn,
-                product.IsDeleted,
                 Cover = db.ProductImages.Where(image => image.ProductId == product.Id)
                     .OrderBy(image => image.DisplayOrder).ThenBy(image => image.Id).FirstOrDefault(),
             })
-            .ToDictionaryAsync(product => product.Id, cancellationToken);
+            .ToDictionaryAsync(product => product.Id, product => product.Cover, cancellationToken);
         return
         [
-            .. sold.Select(row => (row, product: products[row.Id])).Select(found => new TopProduct(
-                found.row.Id, found.product.NameAr, found.product.NameEn,
-                found.product.Cover is null ? null : ProductImageView.Of(found.product.Cover), found.product.IsDeleted,
-                found.row.Pieces, found.row.Revenue)),
+            .. sold.Select(product => new TopProduct(
+                product.Id, product.NameAr, product.NameEn, covers[product.Id] is { } cover ? ProductImageView.Of(cover) : null,
+                product.IsDeleted, product.Pieces, product.Revenue)),
         ];
     }
 }

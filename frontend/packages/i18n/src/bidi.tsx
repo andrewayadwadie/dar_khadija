@@ -33,3 +33,9 @@ export function BidiText({ children }: { children: string }) {
 export function Phone({ children }: { children: string }) {
   return <bdi dir="ltr">{formatPhone(children)}</bdi>;
 }
+
+/**
+ * A name inside a text that can only be a string, such as the title of a dialog. Whatever direction it
+ * has or asks for ends with it. Where elements are possible, use <bdi>.
+ */
+export const isolate = (name: string) => `\u2068${name}\u2069`;

@@ -28,7 +28,8 @@ const MAX_DAYS = 366;
 const ONE_DAY = 24 * 60 * 60 * 1000;
 const FIRST_DAY = "2000-01-01";
 
-function readDay(text: string | null) {
+/** A day as date inputs and the API write it. */
+export function readDay(text: string | null) {
   if (!text || !/^\d{4}-\d{2}-\d{2}$/.test(text) || text < FIRST_DAY) return undefined;
   const day = new Date(text);
   // The 30th of February is no day, although JavaScript makes one of it.

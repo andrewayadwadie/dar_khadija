@@ -11,6 +11,7 @@ public static class AuditActions
     public const string CouponUsesExported = nameof(CouponUsesExported);
     public const string CouponCodesExported = nameof(CouponCodesExported);
     public const string CustomersExported = nameof(CustomersExported);
+    public const string ReportExported = nameof(ReportExported);
 
     /// <summary>With her id and without the reason (015).</summary>
     public const string CustomerBlocked = nameof(CustomerBlocked);

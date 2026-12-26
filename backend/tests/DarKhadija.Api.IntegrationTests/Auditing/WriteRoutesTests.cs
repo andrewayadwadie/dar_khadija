@@ -445,6 +445,8 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             }),
             ["POST /customers/export"] = (AuditActions.CustomersExported, () => Task.FromResult(
                 () => _owner.PostAsync("/customers/export", new { }))),
+            ["POST /reports/export"] = (AuditActions.ReportExported, () => Task.FromResult(
+                () => _owner.PostAsync("/reports/export", new { report = "Sales", period = "Today" }))),
 
             // Last, because it changes how everyone signs in.
             ["PUT /security-settings"] = (AuditActions.Created, () => Task.FromResult(

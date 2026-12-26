@@ -10,7 +10,7 @@ vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push }),
 }));
 
-function open(state: "rows" | "empty" | "failed") {
+function open(state: "rows" | "empty" | "failed", isBlocked = false) {
   const searches: unknown[] = [];
   showOrders(<OrderList />, async (request) => {
     const path = new URL(request.url).pathname;
@@ -40,6 +40,7 @@ function open(state: "rows" | "empty" | "failed") {
                   governorateNameAr: "القاهرة",
                   governorateNameEn: "Cairo",
                   total: 550,
+                  customer: { id: 5, isBlocked },
                 },
               ],
         total: state === "empty" ? 0 : 1,
@@ -71,6 +72,19 @@ it("renders counts, links and late badges, and keeps the phone in the POST body"
   fireEvent.click(screen.getByRole("button", { name: /بانتظار التأكيد ١٢/ }));
   expect(push).toHaveBeenCalledWith("/ar/orders?status=Pending&governorateId=1", { scroll: false });
   expect(JSON.stringify([push.mock.calls, replace.mock.calls])).not.toContain("01001234567");
+});
+
+it("marks the order of a blocked customer beside her name", async () => {
+  open("rows", true);
+  const link = await screen.findByRole("link", { name: "DK-261223-0042" });
+  const badge = within(link.closest("tr") as HTMLElement).getByText("محظورة");
+  expect(badge.parentElement).toHaveTextContent("سلمى");
+});
+
+it("does not mark the order of one who is not blocked", async () => {
+  open("rows");
+  await screen.findByRole("link", { name: "DK-261223-0042" });
+  expect(screen.queryByText("محظورة")).not.toBeInTheDocument();
 });
 
 it("gives an empty result a clear message", async () => {

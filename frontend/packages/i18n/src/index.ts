@@ -1,4 +1,4 @@
-export { BidiText, Phone, splitLatin } from "./bidi";
+export { BidiText, isolate, Phone, splitLatin } from "./bidi";
 export {
   cairoDay,
   formatCountdown,

@@ -19,6 +19,8 @@ const owner: AdminProfile = {
     "overview.read",
     "overview.full",
     "reports.read",
+    "customers.full",
+    "customers.export",
     ...["catalog", "orders", "coupons", "reviews", "customers", "messages", "settings"].flatMap(
       (area) => [`${area}.read`, `${area}.write`],
     ),

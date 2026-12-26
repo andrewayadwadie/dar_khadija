@@ -2350,6 +2350,125 @@ export interface paths {
         patch: operations["describeProductImage"];
         trace?: never;
     };
+    "/api/v1/admin/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Orders placed, orders delivered, revenue, discounts, delivery fees and cash by day, week or month */
+        get: operations["getSalesReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/categories": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pieces and delivered revenue by the category each product is in now, under the main categories */
+        get: operations["getCategoryReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Pieces and delivered revenue by product, 50 on a page, with the totals of all */
+        get: operations["getProductReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/governorates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delivered orders, their revenue and delivery fees by governorate */
+        get: operations["getGovernorateReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Delivered orders, discounts, waived delivery and revenue by coupon, and of the orders without one */
+        get: operations["getCouponSalesReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/cancellations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What became of the orders placed in a period: open, delivered, cancelled and why, and returned */
+        get: operations["getCancellationReport"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/reports/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Exports a report to UTF-8 CSV, up to 10,000 rows and without its total */
+        post: operations["exportReport"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/reviews": {
         parameters: {
             query?: never;
@@ -3257,6 +3376,34 @@ export interface components {
             code: string;
             missing: string[];
         };
+        CancellationReport: {
+            range: components["schemas"]["DateRange"];
+            /** Format: int32 */
+            placed: number;
+            /** Format: int32 */
+            open: number;
+            /** Format: int32 */
+            delivered: number;
+            /** Format: int32 */
+            cancelled: number;
+            /** Format: double */
+            cancelledRate: null | number;
+            byReason: components["schemas"]["CancelledFor"][];
+            /** Format: int32 */
+            returned: number;
+            /** Format: double */
+            returnedRate: null | number;
+            /** Format: double */
+            returnedLinesValue: number;
+        };
+        /** @enum {unknown} */
+        CancelledBy: "Customer" | "Staff";
+        CancelledFor: {
+            reason: components["schemas"]["CancelReason"];
+            by: components["schemas"]["CancelledBy"];
+            /** Format: int32 */
+            count: number;
+        };
         CancelMyOrderBody: {
             reason: components["schemas"]["CancelReason"];
         };
@@ -3408,6 +3555,22 @@ export interface components {
             breadcrumbs: components["schemas"]["CategoryCrumb"][];
             children: components["schemas"]["CategoryPageChild"][];
             seo: components["schemas"]["CategorySeo"];
+        };
+        CategoryReport: {
+            range: components["schemas"]["DateRange"];
+            rows: components["schemas"]["MainCategorySales"][];
+            total: components["schemas"]["SoldPieces"];
+        };
+        CategorySales: {
+            /** Format: int32 */
+            id: number;
+            nameAr: string;
+            nameEn: string;
+            isDeleted: boolean;
+            /** Format: int32 */
+            pieces: number;
+            /** Format: double */
+            revenue: number;
         };
         CategorySeo: {
             title: null | string;
@@ -3612,6 +3775,34 @@ export interface components {
             revenue: number;
             version: string;
         };
+        CouponSales: {
+            /** Format: int32 */
+            id: null | number;
+            code: null | string;
+            /** Format: int32 */
+            orders: number;
+            /** Format: double */
+            discount: number;
+            /** Format: double */
+            waivedDelivery: number;
+            /** Format: double */
+            revenue: number;
+        };
+        CouponSalesReport: {
+            range: components["schemas"]["DateRange"];
+            rows: components["schemas"]["CouponSales"][];
+            total: components["schemas"]["CouponSalesTotal"];
+        };
+        CouponSalesTotal: {
+            /** Format: int32 */
+            orders: number;
+            /** Format: double */
+            discount: number;
+            /** Format: double */
+            waivedDelivery: number;
+            /** Format: double */
+            revenue: number;
+        };
         /** @enum {unknown} */
         CouponScope: "All" | "Categories" | "Products";
         /** @enum {unknown} */
@@ -3804,6 +3995,15 @@ export interface components {
             governorateId?: null | number;
             q?: null | string;
         };
+        ExportReport: {
+            report: components["schemas"]["ReportKind"];
+            period: components["schemas"]["PeriodChoice"];
+            /** Format: date */
+            from?: null | string;
+            /** Format: date */
+            to?: null | string;
+            groupBy?: null | components["schemas"]["DayGroup"];
+        };
         FacetCategory: {
             slug: string;
             name: string;
@@ -3870,6 +4070,31 @@ export interface components {
             /** Format: int32 */
             deliveryDaysMax: null | number;
             isActive: boolean;
+        };
+        GovernorateReport: {
+            range: components["schemas"]["DateRange"];
+            rows: components["schemas"]["GovernorateSales"][];
+            total: components["schemas"]["GovernorateTotal"];
+        };
+        GovernorateSales: {
+            /** Format: int32 */
+            id: number;
+            nameAr: string;
+            nameEn: string;
+            /** Format: int32 */
+            orders: number;
+            /** Format: double */
+            revenue: number;
+            /** Format: double */
+            deliveryFees: number;
+        };
+        GovernorateTotal: {
+            /** Format: int32 */
+            orders: number;
+            /** Format: double */
+            revenue: number;
+            /** Format: double */
+            deliveryFees: number;
         };
         GovernorateView: {
             /** Format: int32 */
@@ -4075,6 +4300,18 @@ export interface components {
             sizeCode: null | string;
             /** Format: int32 */
             stockQuantity: number;
+        };
+        MainCategorySales: {
+            /** Format: int32 */
+            id: number;
+            nameAr: string;
+            nameEn: string;
+            isDeleted: boolean;
+            /** Format: int32 */
+            pieces: number;
+            /** Format: double */
+            revenue: number;
+            children: components["schemas"]["CategorySales"][];
         };
         MarkCartSeen: {
             lines: components["schemas"]["SeenLine"][];
@@ -4834,6 +5071,28 @@ export interface components {
             count: number;
             stars: number[];
         };
+        ProductReport: {
+            range: components["schemas"]["DateRange"];
+            items: components["schemas"]["ProductSales"][];
+            /** Format: int32 */
+            page: number;
+            /** Format: int32 */
+            pageSize: number;
+            /** Format: int32 */
+            total: number;
+            totals: components["schemas"]["SoldPieces"];
+        };
+        ProductSales: {
+            /** Format: int32 */
+            id: number;
+            nameAr: null | string;
+            nameEn: null | string;
+            isDeleted: boolean;
+            /** Format: int32 */
+            pieces: number;
+            /** Format: double */
+            revenue: number;
+        };
         ProductSearchBody: {
             q: string;
             /**
@@ -5072,6 +5331,8 @@ export interface components {
             rowVersion: null | string;
             ids: null | number[];
         };
+        /** @enum {unknown} */
+        ReportKind: "Sales" | "Categories" | "Products" | "Governorates" | "Coupons" | "Cancellations";
         ResetAdminPasswordRequest: {
             temporaryPassword: string;
         };
@@ -5121,6 +5382,43 @@ export interface components {
             delivered: number;
             /** Format: double */
             expected: number;
+        };
+        SalesReport: {
+            range: components["schemas"]["DateRange"];
+            rows: components["schemas"]["SalesRow"][];
+            total: components["schemas"]["SalesTotal"];
+        };
+        SalesRow: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** Format: int32 */
+            placed: number;
+            /** Format: int32 */
+            delivered: number;
+            /** Format: double */
+            revenue: number;
+            /** Format: double */
+            discount: number;
+            /** Format: double */
+            deliveryFees: number;
+            /** Format: double */
+            collected: number;
+        };
+        SalesTotal: {
+            /** Format: int32 */
+            placed: number;
+            /** Format: int32 */
+            delivered: number;
+            /** Format: double */
+            revenue: number;
+            /** Format: double */
+            discount: number;
+            /** Format: double */
+            deliveryFees: number;
+            /** Format: double */
+            collected: number;
         };
         SaveMessageNoteBody: {
             version: string;
@@ -5383,6 +5681,12 @@ export interface components {
         };
         /** @enum {unknown} */
         SocialPlatform: "Facebook" | "Instagram" | "TikTok" | "X" | "YouTube" | "Snapchat" | "Pinterest" | "Threads" | "Other";
+        SoldPieces: {
+            /** Format: int32 */
+            pieces: number;
+            /** Format: double */
+            revenue: number;
+        };
         StockAdjustBody: {
             /** Format: int32 */
             change: number;
@@ -12583,6 +12887,324 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductView"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSalesReport: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["PeriodChoice"];
+                /** @description A day in Cairo, only with the period Custom. */
+                from?: string;
+                /** @description A day in Cairo, included and not after today, only with the period Custom. */
+                to?: string;
+                /** @description What a row is. Weeks begin on Saturday. */
+                groupBy?: components["schemas"]["DayGroup"];
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCategoryReport: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["PeriodChoice"];
+                /** @description A day in Cairo, only with the period Custom. */
+                from?: string;
+                /** @description A day in Cairo, included and not after today, only with the period Custom. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CategoryReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getProductReport: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["PeriodChoice"];
+                /** @description A day in Cairo, only with the period Custom. */
+                from?: string;
+                /** @description A day in Cairo, included and not after today, only with the period Custom. */
+                to?: string;
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProductReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getGovernorateReport: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["PeriodChoice"];
+                /** @description A day in Cairo, only with the period Custom. */
+                from?: string;
+                /** @description A day in Cairo, included and not after today, only with the period Custom. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GovernorateReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCouponSalesReport: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["PeriodChoice"];
+                /** @description A day in Cairo, only with the period Custom. */
+                from?: string;
+                /** @description A day in Cairo, included and not after today, only with the period Custom. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CouponSalesReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getCancellationReport: {
+        parameters: {
+            query?: {
+                period?: components["schemas"]["PeriodChoice"];
+                /** @description A day in Cairo, only with the period Custom. */
+                from?: string;
+                /** @description A day in Cairo, included and not after today, only with the period Custom. */
+                to?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationReport"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    exportReport: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ExportReport"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Error */

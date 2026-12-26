@@ -1177,6 +1177,9 @@
         "RecoveryCodeUsed": "Recovery code used",
         "SessionReused": "Suspicious session ended",
         "ImageUploaded": "Image uploaded",
+        "CustomerBlocked": "Customer blocked",
+        "CustomerUnblocked": "Customer unblocked",
+        "CustomersExported": "Customers exported",
         "ReportExported": "Report exported"
       },
       "entities": {
@@ -1209,6 +1212,7 @@
         "Coupon": "Coupon",
         "Review": "Review",
         "ContactMessage": "Message",
+        "Customer": "Customer",
         "Report": "Report"
       },
       "fields": {
@@ -1415,6 +1419,9 @@
           "handledByAdminId": "Handled by",
           "internalNote": "Admin note"
         },
+        "Customer": {
+          "count": "Rows"
+        },
         "Report": {
           "count": "Rows",
           "report": "Report",
@@ -1535,7 +1542,9 @@
       "SYNONYM_WORD_TAKEN": "One of the words is in another synonym group.",
       "SYNONYM_GROUP_NOT_FOUND": "This group no longer exists. Reload the page.",
       "MESSAGE_NOT_FOUND": "This message no longer exists.",
-      "MESSAGE_IS_SPAM": "This message is in Spam. Press “Not spam” first."
+      "MESSAGE_IS_SPAM": "This message is in Spam. Press “Not spam” first.",
+      "CUSTOMER_NOT_FOUND": "This customer does not exist, or she deleted her account.",
+      "CUSTOMER_BLOCK_CHANGED": "Another admin changed this customer before you. This is her state now."
     },
     "sortable": {
       "role": "sortable item",
@@ -2418,6 +2427,125 @@
         "noteSaved": "Note saved",
         "stale": "This message changed. Reload it to see its current state before trying again.",
         "reload": "Reload message"
+      }
+    },
+    "customers": {
+      "title": "Customers",
+      "lead": "Everyone with an account in the shop. Whoever deleted her account is not here.",
+      "search": "Search by name, or by the whole mobile number or email",
+      "filters": "Filter customers",
+      "clear": "Clear filters",
+      "all": "All",
+      "gender": "Gender",
+      "genders": {
+        "Female": "Female",
+        "Male": "Male"
+      },
+      "ageFrom": "Age from",
+      "ageTo": "Age to",
+      "registeredFrom": "Registered from",
+      "registeredTo": "Registered to",
+      "ageBackwards": "The highest age is below the lowest.",
+      "orders": "Orders",
+      "withOrders": "Has orders",
+      "withoutOrders": "No orders",
+      "account": "Account",
+      "blocked": "Blocked",
+      "notBlocked": "Not blocked",
+      "sort": "Sort by",
+      "sorts": {
+        "Newest": "Newest",
+        "Name": "Name",
+        "MostOrders": "Most orders",
+        "MostSpent": "Most spent",
+        "LastOrder": "Latest order"
+      },
+      "columns": {
+        "name": "Name",
+        "phone": "Phone",
+        "orders": "Orders",
+        "totalSpent": "Total spent",
+        "lastOrder": "Last order",
+        "registered": "Registered"
+      },
+      "note": "Orders include cancelled and returned ones. Total spent is only what was delivered, after discounts, without shipping and returns.",
+      "emptyAll": "No customers yet",
+      "empty": "No matching customers",
+      "export": {
+        "button": "Export CSV",
+        "title": "Before you download customer data",
+        "text": "Customers did not agree to marketing messages when they registered. Use the file only to serve them, and keep it somewhere safe.",
+        "count": "{count, plural, =0 {The file has no customers, by the current search and filters.} one {The file has one customer, by the current search and filters.} other {The file has {shown} customers, by the current search and filters.}}",
+        "download": "Download file",
+        "tooLarge": "A file has room for 10,000 customers, and there are more. Narrow the search or the filters."
+      },
+      "find": {
+        "lead": "Find a customer to see her contact details, orders and messages.",
+        "before": "Type a name or the whole mobile number.",
+        "empty": "There is no customer with this name or number.",
+        "more": "At most 10 are shown. Type the full name or the mobile number to find her sooner."
+      },
+      "customer": {
+        "figures": "Figures",
+        "details": "Details",
+        "addresses": "Addresses",
+        "orders": "Orders",
+        "messages": "Messages",
+        "reviews": "Reviews",
+        "coupons": "Coupons",
+        "allOrders": "All orders",
+        "delivered": "Delivered",
+        "cancelled": "Cancelled",
+        "returned": "Returned",
+        "totalSpent": "Total spent",
+        "phone": "Phone",
+        "email": "Email",
+        "gender": "Gender",
+        "dateOfBirth": "Date of birth",
+        "language": "Site language",
+        "registered": "Registered",
+        "lastSignIn": "Last sign-in",
+        "noEmail": "She gave none",
+        "defaultAddress": "Default address",
+        "noAddresses": "No saved addresses",
+        "noOrders": "No orders yet",
+        "noMessages": "No messages from her",
+        "noReviews": "No reviews from her",
+        "noCoupons": "No coupons used",
+        "messagesLead": "Messages of her account and those sent with her phone number.",
+        "columns": {
+          "code": "Code",
+          "order": "Order",
+          "date": "Date",
+          "status": "Order status",
+          "discount": "Discount"
+        },
+        "more": "Show more"
+      },
+      "block": {
+        "button": "Block customer",
+        "title": "Block {name}?",
+        "signedOut": "She is signed out on all her devices at once, and can’t sign in or order.",
+        "kept": "Her orders and reviews stay as they are.",
+        "notTold": "She is not told the reason, only asked to contact us.",
+        "openOrders": "{count, plural, one {She has one open order, and it goes on. To cancel it, open its page.} other {She has {shown} open orders, and they go on. To cancel one, open its page.}}",
+        "reason": "Reason for the block",
+        "counter": "{used} of 300 characters",
+        "reasonHint": "Only the Owner and Managers see it.",
+        "tooShort": "Write at least 3 characters.",
+        "tooLong": "The reason is longer than 300 characters. Shorten it a little.",
+        "done": "Customer blocked",
+        "isBlocked": "This customer is blocked",
+        "why": "Reason: <reason></reason>",
+        "who": "By <admin></admin>, {date}",
+        "staff": "She can’t sign in or order. Her open orders go on as they are."
+      },
+      "unblock": {
+        "button": "Unblock",
+        "title": "Unblock {name}?",
+        "text": "She can sign in and order again, with a new code on WhatsApp. The reason is erased.",
+        "back": "Go back",
+        "done": "Customer unblocked"
       }
     },
     "pickers": {

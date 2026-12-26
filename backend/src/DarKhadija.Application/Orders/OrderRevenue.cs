@@ -23,6 +23,8 @@ internal sealed class CountedOrder
     /// <summary>The delivery that the shop pays for.</summary>
     public required decimal ShippingDiscount { get; init; }
 
+    public required int GovernorateId { get; init; }
+
     public required int? CouponId { get; init; }
 }
 
@@ -30,6 +32,9 @@ internal sealed class CountedOrder
 internal sealed class KeptLine
 {
     public required int OrderId { get; init; }
+
+    /// <inheritdoc cref="CountedOrder.At"/>
+    public required DateTime At { get; init; }
 
     public required int ProductId { get; init; }
 
@@ -59,6 +64,7 @@ internal static class OrderRevenue
             Revenue = order.AmountToCollect - order.ShippingFee,
             ShippingFee = order.ShippingFee,
             ShippingDiscount = order.ShippingDiscount,
+            GovernorateId = order.GovernorateId,
             CouponId = order.CouponId,
         });
 
@@ -72,6 +78,7 @@ internal static class OrderRevenue
             Revenue = order.AmountToCollect - order.ShippingFee,
             ShippingFee = order.ShippingFee,
             ShippingDiscount = order.ShippingDiscount,
+            GovernorateId = order.GovernorateId,
             CouponId = order.CouponId,
         });
 
@@ -85,6 +92,7 @@ internal static class OrderRevenue
         select new KeptLine
         {
             OrderId = order.Id,
+            At = order.At,
             ProductId = item.ProductId,
             CouponId = order.CouponId,
             Pieces = item.Quantity,
