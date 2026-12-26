@@ -28,6 +28,7 @@ test("the same period and revenue across reports and the sales file", async ({ b
     await page.goto("/ar/reports");
     await expect(page).toHaveURL("/ar/reports/sales");
     await page.getByRole("button", { name: "آخر ٣٠ يوماً" }).click();
+    await expect(page).toHaveURL("/ar/reports/sales?period=Last30");
     const nav = page.getByRole("navigation", { name: "التقارير" });
     const tabs = {
       sales: "المبيعات",
@@ -38,8 +39,10 @@ test("the same period and revenue across reports and the sales file", async ({ b
       cancellations: "الإلغاء والإرجاع",
     };
     for (const [path, label] of Object.entries(tabs)) {
-      await nav.getByRole("link", { name: label, exact: true }).click();
+      const tab = nav.getByRole("link", { name: label, exact: true });
+      if (path !== "sales") await tab.click();
       await expect(page).toHaveURL("/ar/reports/" + path + "?period=Last30");
+      await expect(tab).toHaveAttribute("aria-current", "page");
       await expect(page.getByRole("button", { name: "آخر ٣٠ يوماً" })).toHaveAttribute(
         "aria-pressed",
         "true",
