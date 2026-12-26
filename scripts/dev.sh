@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Starts everything for local development: SQL Server and Redis in Docker, then the API
+# Starts everything for local development: SQL Server, Redis and a test mailbox in Docker, then the API
 # and both apps on this machine with live reload. Ctrl+C stops the API and the apps;
 # the containers keep running. One-time setup: specs/001-foundation/quickstart.md
 set -euo pipefail
@@ -86,12 +86,12 @@ for port in 3000 3001 7001; do
 done
 stop_on_problems
 
-# --- Database and cache ------------------------------------------------------
-echo "Starting SQL Server and Redis…"
+# --- Database, cache and test mailbox -----------------------------------------
+echo "Starting SQL Server, Redis and the test mailbox…"
 if ! docker compose up --detach --wait; then
   echo >&2
   echo "✗ The containers did not start. Common reasons:" >&2
-  echo "  - Port already allocated: set MSSQL_PORT or REDIS_PORT in .env and in the connection string." >&2
+  echo "  - Port already allocated: set MSSQL_PORT, REDIS_PORT, MAILPIT_SMTP_PORT or MAILPIT_WEB_PORT in .env. See One-time setup in $GUIDE" >&2
   echo "  - SQL Server exits at once on Apple Silicon: Rosetta is off. See Prerequisites in $GUIDE" >&2
   echo "  - Details: docker compose logs sqlserver" >&2
   exit 1
@@ -144,12 +144,15 @@ API_PROXY_TARGET=https://localhost:7001 API_URL=https://localhost:7001 \
   NODE_OPTIONS="${NODE_OPTIONS:-} --use-system-ca" pnpm -C frontend dev </dev/null &
 pids+=($!)
 
-cat <<'TEXT'
+mailbox="$(docker compose port mailpit 8025)"
+
+cat <<TEXT
 
   Storefront     http://localhost:3000
   Dashboard      http://localhost:3001
   API reference  https://localhost:7001/scalar
   Health         https://localhost:7001/health
+  Test mailbox   http://localhost:${mailbox##*:}
 
   Ctrl+C stops the API and both apps.
 

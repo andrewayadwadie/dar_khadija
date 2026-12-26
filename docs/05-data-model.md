@@ -82,7 +82,7 @@ OTP codes and registration tokens live in Redis only (no table).
 
 **NewsletterSubscriber** — Id, Phone (`nvarchar(16)`, unique Egyptian mobile in E.164), Locale (ar/en), ConsentedAt (UTC `datetime2`). A repeated opt-in preserves the original locale and time. The table has no soft delete or update timestamp.
 
-**ContactMessage** — Id, Name, Phone, Message, Status (New, Replied, Closed), EmailSentAt?, Ip, Locale
+**ContactMessage** (014) — Id, SendKey (unique), CustomerId?, Name, SearchName, Phone, Type (Inquiry, Complaint, OrderIssue, Other), OrderNumber?, Message, Locale, IsChecked, SentAt, Status (New, InProgress, Replied, Closed, Spam), StatusSetAt, ChangedAt, ReadAt?, HandledByAdminId?, HandledAt?, InternalNote?, RowVersion. No network address. Its email is in **ContactMessageEmail** — MessageId, State (Waiting, Sent, Failed, NoAddress), SentAt? — so that sending it never changes the message's RowVersion
 
 **SearchLog** (008) — Id, Query, NormalizedQuery (at most 100), ResultCount (direct matches only), Locale, CreatedAt. No visitor id, customer or IP. Rows older than 12 months are deleted by the daily cleanup.
 
@@ -102,7 +102,6 @@ Category (ParentId, DisplayOrder) · Product (CategoryId, Status, DisplayOrder) 
 - **SiteSettings** gains MaxOrderTotal? (20,000 to begin with; null = no maximum) and MaxOpenOrders (3) (011).
 - **SecuritySettings** — Id (always 1), RequireTwoFactorForAdmins, UpdatedAt (002).
 - **Customer** gains BlockedReason (015).
-- **ContactMessage** gains Type, OrderNumber, IsRead, InternalNote, CustomerId, EmailAttempts (014).
-- **OutboxMessage** — Id, Type, PayloadJson, OccurredAt, ProcessedAt?, Attempts, Error? (014, the first feature that sends something).
+- **OutboxMessage** — Id, Type, Payload (ids only, never personal data), CreatedAt, NextTryAt, Attempts, ProcessedAt?, FailedAt? (014, the first feature that sends something). Rows that ended are deleted after 30 days.
 - **NotificationLog**, **BackInStockSubscription** (016).
 - Extra indexes: CouponCode (Code) unique, (CouponId) · CouponCustomer (CustomerId) · Order (CouponId, CustomerId) where it has a coupon · Order (CustomerId, IdempotencyKey) unique · Order (CustomerId, PlacedAt), (CustomerId, Status), (Status, PlacedAt), (PlacedAt), (RecipientPhoneE164) · OrderItem (ProductId) · OrderHistory (OrderId, Id).

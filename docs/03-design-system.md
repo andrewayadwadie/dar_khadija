@@ -147,6 +147,7 @@ Rules: never animate layout-shifting properties on scroll (use transform/opacity
 - **Product:** 3:4 gallery with thumbnails; info column: heading-1 name, Rating, Price lg (+ low-stock warning badge), ColorSwatches, SizePicker + size-guide link, QuantityStepper, primary "أضيفي إلى الحقيبة", secondary "اشتري الآن" (from 011), wishlist IconButton outline; Tabs on desktop and Accordion on mobile (details, size & fit, delivery & returns); similar products row; sticky add-to-bag bar on mobile.
 - **Cart:** CartItem list + OrderSummary (sticky on desktop), FreeShippingProgress.
 - **Checkout:** container-narrow single column, TextField/Select groups (contact, address, governorate), payment = cash on delivery, compact OrderSummary, one primary "تأكيد الطلب".
+- **Contact (014):** heading and one line, then two columns (one on phones): the contact details from the settings with an outline WhatsApp button, and the form in a card with the one primary button "إرسال الرسالة". 65px stay free under the button for the human check. After sending, a success message takes the form's place and the focus.
 - **Account (to design):** profile, orders list with status chips, order detail timeline, favourites grid, addresses.
 - **Dashboard (to design):** same tokens, denser: sidebar nav on `surface-raised`, data tables with `line` borders, status badges, drag handles for ordering.
 

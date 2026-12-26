@@ -118,7 +118,7 @@ Registration fields: **full name, phone number (verified by WhatsApp OTP), date 
 
 ### 2.10 About us and contact **[A]**
 - **About us (من نحن)** page; **[S]** content (text + images, both languages) editable from the dashboard.
-- **Contact us (تواصلي معنا)**: a WhatsApp button (number from settings) or a form with **name, phone, message/complaint**, sent to the **brand email** set in the dashboard. **[S]** Messages are also saved in the dashboard inbox with status New / Replied / Closed, with spam protection (rate limit + honeypot or Cloudflare Turnstile).
+- **Contact us (تواصلي معنا)**: a WhatsApp button (number from settings) or a form with **name, phone, message/complaint**, sent to the **brand email** set in the dashboard. **[S]** Messages are also saved in the dashboard inbox. She also chooses a type (inquiry, complaint, order issue, other) and may add an order number. Spam protection: Cloudflare Turnstile, a hidden field and limits per hour. When the check cannot run, the message is accepted and marked "not checked", with a stricter limit (014).
 - Footer and contact page show social links, address, phone numbers and WhatsApp from settings.
 
 ### 2.12 Coupons **[A]** (added 15 Dec 2026)
@@ -159,7 +159,7 @@ Inbox of comments with product, stars, name, date; actions Approve / Decline / P
 List, details, their orders and reviews, block customer.
 
 ### 3.8 Contact messages **[S]**
-Inbox from the contact form, status, quick "Reply on WhatsApp" link.
+Inbox from the contact form with status New / In progress / Replied / Closed / Spam, type, search, internal note and the number of new messages in the menu. "Reply on WhatsApp" takes a new message, so everyone sees who answers it. The brand email gets the full message, tried again for a day if sending fails. Spam is deleted after 30 days, a replied or closed message 12 months after its last change, and an account's messages with the account (014).
 
 ### 3.9 Settings **[A]**
 Social media links (Facebook, Instagram, TikTok, X, YouTube, Snapchat, Pinterest — add/remove/reorder), address (ar/en) and map link, phone numbers, WhatsApp number, **brand email** (receives contact form), about-us content. **[S]** announcement bar text, low-stock threshold, shipping fees per governorate, free-shipping threshold, home sections order, size guides, return policy text, SEO defaults, admins and roles.

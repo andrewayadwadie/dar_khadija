@@ -23,7 +23,7 @@ dotnet dev-certs https --trust
 pnpm -C frontend install
 pnpm -C frontend exec playwright install chromium   # only for the browser tests
 ```
-If port 1433 or 6379 is already used, set `MSSQL_PORT` or `REDIS_PORT` in `.env` and the same port in the connection string.
+If port 1433 or 6379 is already used, set `MSSQL_PORT` or `REDIS_PORT` in `.env` and the same port in the connection string. The test mailbox uses 1025 and 8025: change them with `MAILPIT_SMTP_PORT` and `MAILPIT_WEB_PORT`, and give the API the same SMTP port in `Email:Port`.
 
 `.env` and user secrets are never committed. The first start creates the Owner from the two `Seed` secrets; changing them later does not change her account. To change a forgotten password, see [002's quickstart](../002-admin-auth-rbac/quickstart.md).
 
@@ -38,8 +38,11 @@ If port 1433 or 6379 is already used, set `MSSQL_PORT` or `REDIS_PORT` in `.env`
 | Dashboard | http://localhost:3001 |
 | API reference | https://localhost:7001/scalar |
 | Health | https://localhost:7001/health |
+| Test mailbox (014) | http://localhost:8025 |
 
-Ctrl+C stops the API and both apps within a few seconds. `docker compose down` stops the database and cache and keeps the data.
+Ctrl+C stops the API and both apps within a few seconds. `docker compose down` stops the database and cache and keeps the data; it also stops the test mailbox and empties it.
+
+Every email of the API lands in the test mailbox and none reaches a real address.
 
 ## Check that it works
 

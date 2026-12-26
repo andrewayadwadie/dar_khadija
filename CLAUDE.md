@@ -29,7 +29,7 @@ E-commerce storefront + admin dashboard for Dar Khadija (دار خديجة), a w
 ## Commands (run from the repo root)
 
 - `./scripts/dev.sh` — everything, with live reload (one-time setup: specs/001-foundation/quickstart.md)
-- `docker compose up -d --wait` — only SQL Server + Redis
+- `docker compose up -d --wait` — only SQL Server + Redis + the test mailbox (http://localhost:8025)
 - `dotnet build backend` · `dotnet test backend` (needs Docker) · one project: `dotnet test --project backend/tests/DarKhadija.Domain.Tests`
 - `dotnet run --project backend/src/DarKhadija.Api -- admin create-owner` · `admin reset-password --email <email>` · `admin disable-2fa --email <email>` · `admin rebuild-search` (once after the 008 migration) — server commands; they do not start the API, and the ones about admins ask for passwords
 - `dotnet tool restore`, then `dotnet ef migrations add <Name> -p backend/src/DarKhadija.Infrastructure -s backend/src/DarKhadija.Api -o Persistence/Migrations`
