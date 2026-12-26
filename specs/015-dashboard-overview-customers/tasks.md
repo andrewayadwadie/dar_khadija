@@ -185,7 +185,7 @@
 
 ### Tests
 
-- [ ] T054 [P] [US3] Write failing component tests in `ADMIN/reports/Reports.test.tsx`: tabs keep the period; each table with its total; the sentence that says what is counted; days, weeks and months; pages of products; rates without a value; open orders said; the link to a coupon's own report; loading, empty, failed; the CSV with the shown period, and `EXPORT_TOO_LARGE` in words about a report; "no access" for order staff; and in `ADMIN/coupons/[id]/report/CouponReport.test.tsx` the sentence that says what a coupon's own report counts
+- [X] T054 [P] [US3] Write failing component tests in `ADMIN/reports/Reports.test.tsx`: tabs keep the period; each table with its total; the sentence that says what is counted; days, weeks and months; pages of products; rates without a value; open orders said; the link to a coupon's own report; loading, empty, failed; the CSV with the shown period, and `EXPORT_TOO_LARGE` in words about a report; "no access" for order staff; and in `ADMIN/coupons/[id]/report/CouponReport.test.tsx` the sentence that says what a coupon's own report counts
 
 ### Implementation
 
