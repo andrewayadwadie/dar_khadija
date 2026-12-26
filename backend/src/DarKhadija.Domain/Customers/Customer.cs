@@ -43,6 +43,13 @@ public sealed class Customer : AuditableEntity<int>, IAggregateRoot
 
     public bool IsBlocked { get; private set; }
 
+    /// <summary>For the Owner and Managers alone; she is never told. This and what follows are there exactly while she is blocked (015).</summary>
+    public string? BlockReason { get; private set; }
+
+    public DateTime? BlockedAt { get; private set; }
+
+    public int? BlockedByAdminId { get; private set; }
+
     public DateTime LastLoginAt { get; private set; }
 
     public DateTime? DeletedAt { get; private set; }
@@ -92,6 +99,37 @@ public sealed class Customer : AuditableEntity<int>, IAggregateRoot
         PhoneVerifiedAt = now;
     }
 
+    /// <summary>She can neither sign in nor order. Her orders and reviews stay as they are. The caller ends her sessions.</summary>
+    /// <param name="reason">See <see cref="CustomerBlock"/>.</param>
+    public Result Block(string? reason, int adminUserId, DateTime now)
+    {
+        if (IsBlocked)
+        {
+            return CustomerErrors.BlockChanged;
+        }
+
+        var checkedReason = CustomerBlock.CheckReason(reason);
+        if (checkedReason.IsFailure)
+        {
+            return checkedReason.Error;
+        }
+
+        (IsBlocked, BlockReason, BlockedAt, BlockedByAdminId) = (true, checkedReason.Value, now, adminUserId);
+        return Result.Success();
+    }
+
+    /// <summary>She may sign in again, with a new code. Nothing of the block is kept.</summary>
+    public Result Unblock()
+    {
+        if (!IsBlocked)
+        {
+            return CustomerErrors.BlockChanged;
+        }
+
+        EndBlock();
+        return Result.Success();
+    }
+
     /// <summary>Final. The row stays only because orders point to it.</summary>
     public void Delete(DateTime now)
     {
@@ -101,8 +139,11 @@ public sealed class Customer : AuditableEntity<int>, IAggregateRoot
         DateOfBirth = null;
         Gender = null;
         Email = null;
+        EndBlock();
         DeletedAt = now;
     }
+
+    private void EndBlock() => (IsBlocked, BlockReason, BlockedAt, BlockedByAdminId) = (false, null, null, null);
 
     private static string SearchNameOf(string name)
     {

@@ -189,8 +189,8 @@ public sealed class OrderTablesTests(Backing backing) : IAsyncLifetime
             new Dictionary<int, OrderedProduct>
             {
                 [_dress.Variant] = new(_dress.Product, "DRESS", LocalizedText.Create("فستان", "Dress", 200).Value,
-                    LocalizedText.Create("أحمر", "Red", 50).Value, "M", "https://cdn.test/1.webp", 150),
-                [_scarf.Variant] = new(_scarf.Product, "SCARF", LocalizedText.Create("وشاح", "Scarf", 200).Value, null, null, null, null),
+                    LocalizedText.Create("أحمر", "Red", 50).Value, "M", "https://cdn.test/1.webp", 150, null),
+                [_scarf.Variant] = new(_scarf.Product, "SCARF", LocalizedText.Create("وشاح", "Scarf", 200).Value, null, null, null, null, null),
             },
             _api.Clock.UtcNow).Value;
         db.Orders.Add(order);

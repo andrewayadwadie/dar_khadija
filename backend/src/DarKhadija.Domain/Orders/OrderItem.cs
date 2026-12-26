@@ -1,3 +1,4 @@
+using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Shopping;
 using DarKhadija.Domain.ValueObjects;
@@ -6,8 +7,10 @@ namespace DarKhadija.Domain.Orders;
 
 /// <summary>What the shop sells under a variant at the moment of the order, for <see cref="OrderItem"/> to keep.</summary>
 /// <param name="ImageUrl">The picture she saw in her bag, if the product has one.</param>
+/// <param name="CostPrice">What one piece costs the shop, if that is known.</param>
 public sealed record OrderedProduct(
-    int ProductId, string Sku, LocalizedText Name, LocalizedText? ColorName, string? SizeCode, string? ImageUrl, decimal? CompareAtPrice);
+    int ProductId, string Sku, LocalizedText Name, LocalizedText? ColorName, string? SizeCode, string? ImageUrl, decimal? CompareAtPrice,
+    decimal? CostPrice);
 
 /// <summary>One line of an order as it was ordered. Renaming, repricing or deleting the product later changes nothing here.</summary>
 public sealed class OrderItem : Entity<int>
@@ -29,6 +32,7 @@ public sealed class OrderItem : Entity<int>
         ImageUrl = product.ImageUrl;
         UnitPrice = line.UnitPrice;
         CompareAtPrice = product.CompareAtPrice;
+        CostPrice = product.CostPrice;
         Quantity = line.Quantity;
         LineTotal = line.LineTotal;
         Discount = discount;
@@ -57,6 +61,13 @@ public sealed class OrderItem : Entity<int>
     public decimal UnitPrice { get; private set; }
 
     public decimal? CompareAtPrice { get; private set; }
+
+    /// <summary>
+    /// What one piece cost the shop when it was ordered, or null when that was not known (015, FR-008). For a report on
+    /// profit one day: no answer, file or audit entry has it.
+    /// </summary>
+    [NotAudited]
+    public decimal? CostPrice { get; private set; }
 
     public int Quantity { get; private set; }
 

@@ -535,7 +535,7 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 new OrderRequest($"DK-261215-{_people:0000}", Guid.NewGuid(), null, Language.Ar), customer,
                 DeliveryDetails.Create("Ordering Customer", phone.Value, customer, address, cairo.Name).Value,
                 CheckoutQuote.For(bag, cairo, freeShippingThreshold: null).Value,
-                new Dictionary<int, OrderedProduct> { [variant] = new(sold.ProductId, "DK-1", name, null, null, null, null) }, now).Value;
+                new Dictionary<int, OrderedProduct> { [variant] = new(sold.ProductId, "DK-1", name, null, null, null, null, null) }, now).Value;
             db.Orders.Add(order);
             await db.SaveChangesAsync();
             var admin = await db.AdminUsers.Select(found => found.Id).FirstAsync();

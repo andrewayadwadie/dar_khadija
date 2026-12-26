@@ -265,7 +265,7 @@ public sealed class CheckoutSpeedTests(Backing backing, ITestOutputHelper output
             new OrderRequest(number, Guid.NewGuid(), null, Language.Ar), customer, delivery.Value,
             CheckoutQuote.For(bag, cairo, null, coupon is null ? null : new CouponCheck(coupon.Code!, coupon, new CouponUsage(0), now)).Value,
             new[] { first, second }.ToDictionary(
-                variant => variant.Id, variant => new OrderedProduct(variant.ProductId, variant.Sku!, name, null, "M", null, null)),
+                variant => variant.Id, variant => new OrderedProduct(variant.ProductId, variant.Sku!, name, null, "M", null, null, null)),
             placed).Value;
 
         // The last three days are still open.

@@ -12,6 +12,10 @@ public static class OrderPolicy
     public static IReadOnlyList<OrderStatus> OpenStatuses { get; } =
         [OrderStatus.Pending, OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Shipped];
 
+    /// <summary>Confirmed by the shop and not delivered yet, so their money is expected (015).</summary>
+    public static IReadOnlyList<OrderStatus> ExpectedStatuses { get; } =
+        [OrderStatus.Confirmed, OrderStatus.Preparing, OrderStatus.Shipped];
+
     /// <summary>A pending order placed before this is late.</summary>
     public static DateTime LateBefore(DateTime now) => now - LateAfter;
 

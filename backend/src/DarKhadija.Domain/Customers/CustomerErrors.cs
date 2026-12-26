@@ -38,6 +38,13 @@ public static class CustomerErrors
     /// <summary>Said only after a correct code.</summary>
     public static readonly Error Blocked = new("CUSTOMER_BLOCKED", "This account cannot sign in.", ErrorType.Forbidden);
 
+    /// <summary>For the staff. Also for one who deleted her account.</summary>
+    public static readonly Error NotFound = new("CUSTOMER_NOT_FOUND", "There is no such customer.", ErrorType.NotFound);
+
+    /// <summary>Another admin blocked or unblocked her first.</summary>
+    public static readonly Error BlockChanged = new(
+        "CUSTOMER_BLOCK_CHANGED", "This customer was blocked or unblocked meanwhile.", ErrorType.Conflict);
+
     public static readonly Error SessionEnded = new(
         "SESSION_ENDED", "The session has ended. Sign in again.", ErrorType.Unauthorized);
 

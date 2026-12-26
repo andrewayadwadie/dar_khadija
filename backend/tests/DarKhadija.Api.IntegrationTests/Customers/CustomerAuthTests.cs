@@ -7,6 +7,7 @@ using DarKhadija.Domain.Auth;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.ValueObjects;
+using DarKhadija.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Data.SqlClient;
@@ -125,20 +126,19 @@ public sealed class CustomerAuthTests(Backing backing) : IAsyncLifetime
         Assert.False((await AuthenticateAsync(CustomerTokens.Audience, cookie: token)).Succeeded);
     }
 
+    [Fact]
+    public async Task Blocking_works_at_once()
+    {
+        await _api.AddOwnerAsync();
+        await AssertEndsTheSessionAsync(db => db.BlockAsync(_api.Clock.UtcNow));
+    }
+
     [Theory]
-    [InlineData("UPDATE Customers SET IsBlocked = 1")]
     [InlineData("UPDATE Customers SET DeletedAt = SYSUTCDATETIME(), FullName = NULL, SearchName = NULL, PhoneE164 = NULL, DateOfBirth = NULL, Gender = NULL, Email = NULL")]
     [InlineData("UPDATE CustomerRefreshTokens SET RevokedAt = SYSUTCDATETIME()")]
     [InlineData("DELETE CustomerRefreshTokens")]
-    public async Task Blocking_deleting_and_signing_out_work_at_once(string change)
-    {
-        var (token, _) = await StartSessionAsync(await AddCustomerAsync("01012345678"));
-        Assert.True((await AuthenticateAsync(CustomerTokens.Audience, cookie: token)).Succeeded);
-
-        await _api.WithDbAsync(db => db.Database.ExecuteSqlRawAsync(change, Token));
-
-        Assert.False((await AuthenticateAsync(CustomerTokens.Audience, cookie: token)).Succeeded);
-    }
+    public Task Deleting_and_signing_out_work_at_once(string change) =>
+        AssertEndsTheSessionAsync(db => db.Database.ExecuteSqlRawAsync(change, Token));
 
     [Fact]
     public async Task Without_a_session_she_is_told_that_it_ended()
@@ -160,6 +160,16 @@ public sealed class CustomerAuthTests(Backing backing) : IAsyncLifetime
         RequestServices = services,
         Request = { Path = "/api/v1/me" },
     };
+
+    private async Task AssertEndsTheSessionAsync(Func<AppDbContext, Task<int>> change)
+    {
+        var (token, _) = await StartSessionAsync(await AddCustomerAsync("01012345678"));
+        Assert.True((await AuthenticateAsync(CustomerTokens.Audience, cookie: token)).Succeeded);
+
+        await _api.WithDbAsync(change);
+
+        Assert.False((await AuthenticateAsync(CustomerTokens.Audience, cookie: token)).Succeeded);
+    }
 
     private async Task<AuthenticateResult> AuthenticateAsync(string scheme, string? cookie = null, string? header = null)
     {

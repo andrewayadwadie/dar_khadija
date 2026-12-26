@@ -318,7 +318,7 @@ public sealed class PlaceOrderTests(Backing backing) : IAsyncLifetime
         Task<Answer>? late = null;
         await _shop.Api.SaveAsync(async db =>
         {
-            await db.Customers.ExecuteUpdateAsync(set => set.SetProperty(customer => customer.IsBlocked, true), Token);
+            await db.BlockAsync(_shop.Api.Clock.UtcNow);
             late = Task.Run(() => buyer.PlaceAsync(seen), Token);
             await Eventually.TrueAsync(() => HoldsUpAnotherAsync(db), TimeSpan.FromSeconds(30));
             return true;

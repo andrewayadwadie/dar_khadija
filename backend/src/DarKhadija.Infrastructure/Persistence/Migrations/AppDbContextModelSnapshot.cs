@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261225230717_ContactMessages";
+    public override string LastMigrationId => "20261226153431_OverviewAndCustomers";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -1485,6 +1485,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
 
+                b.Property<string>("BlockReason")
+                    .HasMaxLength(300)
+                    .HasColumnType("nvarchar(300)");
+
+                b.Property<DateTime?>("BlockedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int?>("BlockedByAdminId")
+                    .HasColumnType("int");
+
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
 
@@ -1539,13 +1549,20 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
+                b.HasIndex("BlockedByAdminId");
+
                 b.HasIndex("Phone")
                     .IsUnique()
                     .HasFilter("[PhoneE164] IS NOT NULL");
 
+                b.HasIndex("CreatedAt", "Id")
+                    .IsDescending();
+
                 b.ToTable("Customers", t =>
                     {
-                        t.HasCheckConstraint("CK_Customers_Deleted", "(DeletedAt IS NULL AND FullName IS NOT NULL AND PhoneE164 IS NOT NULL AND DateOfBirth IS NOT NULL AND Gender IS NOT NULL) OR (DeletedAt IS NOT NULL AND FullName IS NULL AND SearchName IS NULL AND PhoneE164 IS NULL AND DateOfBirth IS NULL AND Gender IS NULL AND Email IS NULL)");
+                        t.HasCheckConstraint("CK_Customers_Blocked", "(IsBlocked = 0 AND BlockReason IS NULL AND BlockedAt IS NULL AND BlockedByAdminId IS NULL) OR (IsBlocked = 1 AND BlockReason IS NOT NULL AND BlockedAt IS NOT NULL AND BlockedByAdminId IS NOT NULL)");
+
+                        t.HasCheckConstraint("CK_Customers_Deleted", "(DeletedAt IS NULL AND FullName IS NOT NULL AND PhoneE164 IS NOT NULL AND DateOfBirth IS NOT NULL AND Gender IS NOT NULL) OR (DeletedAt IS NOT NULL AND FullName IS NULL AND SearchName IS NULL AND PhoneE164 IS NULL AND DateOfBirth IS NULL AND Gender IS NULL AND Email IS NULL AND BlockReason IS NULL)");
                     });
             });
 
@@ -1914,23 +1931,33 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("Number")
                     .IsUnique();
 
-                b.HasIndex("PlacedAt");
+                var index = b.HasIndex("PlacedAt");
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index, new[] { "Status", "CancelReason" });
 
                 b.HasIndex("RecipientPhone");
 
-                var index = b.HasIndex("CouponId", "CustomerId")
+                var index0 = b.HasIndex("CouponId", "CustomerId")
                     .HasFilter("CouponId IS NOT NULL");
 
-                SqlServerIndexBuilderExtensions.IncludeProperties(index, new[] { "Status", "CouponCode", "PlacedAt", "Discount", "ShippingDiscount" });
+                SqlServerIndexBuilderExtensions.IncludeProperties(index0, new[] { "Status", "CouponCode", "PlacedAt", "Discount", "ShippingDiscount" });
 
                 b.HasIndex("CustomerId", "IdempotencyKey")
                     .IsUnique();
 
                 b.HasIndex("CustomerId", "PlacedAt");
 
-                b.HasIndex("CustomerId", "Status");
+                var index1 = b.HasIndex("CustomerId", "Status");
 
-                b.HasIndex("Status", "PlacedAt");
+                SqlServerIndexBuilderExtensions.IncludeProperties(index1, new[] { "PlacedAt", "AmountToCollect", "ShippingFee" });
+
+                var index2 = b.HasIndex("Status", "DeliveredAt");
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index2, new[] { "AmountToCollect", "ShippingFee", "GovernorateId", "CouponId" });
+
+                var index3 = b.HasIndex("Status", "PlacedAt");
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index3, new[] { "AmountToCollect", "ShippingFee" });
 
                 b.ToTable("Orders", t =>
                     {
@@ -2007,6 +2034,10 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)");
 
+                b.Property<decimal?>("CostPrice")
+                    .HasPrecision(18, 2)
+                    .HasColumnType("decimal(18,2)");
+
                 b.Property<decimal>("Discount")
                     .HasPrecision(18, 2)
                     .HasColumnType("decimal(18,2)");
@@ -2071,7 +2102,9 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("OrderId");
+                var index = b.HasIndex("OrderId");
+
+                SqlServerIndexBuilderExtensions.IncludeProperties(index, new[] { "ProductId", "Quantity", "LineTotal", "Discount", "ReturnedAt" });
 
                 b.HasIndex("ProductId");
 
@@ -2079,6 +2112,8 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.ToTable("OrderItems", t =>
                     {
+                        t.HasCheckConstraint("CK_OrderItems_Cost", "CostPrice >= 0");
+
                         t.HasCheckConstraint("CK_OrderItems_Discount", "Discount >= 0 AND Discount <= LineTotal");
                     });
             });
@@ -3406,6 +3441,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasForeignKey("DarKhadija.Domain.Contact.ContactMessageEmail", "MessageId")
                     .OnDelete(DeleteBehavior.Cascade)
                     .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Customers.Customer", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Admins.AdminUser", null)
+                    .WithMany()
+                    .HasForeignKey("BlockedByAdminId")
+                    .OnDelete(DeleteBehavior.Restrict);
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Customers.CustomerAddress", b =>
