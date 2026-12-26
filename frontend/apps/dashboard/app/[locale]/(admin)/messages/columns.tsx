@@ -47,20 +47,19 @@ export function useColumns(): Column<MessageRow>[] {
               <span className="sr-only">{t("messages.unread")}</span>
             </span>
           )}
-          <Link
-            href={`/${lang}/messages/${id}`}
-            aria-label={t("messages.rowName", { name, topic: t(`messages.topics.${type}`) })}
-            className="group/message grid justify-items-start gap-0.5 rounded-xs focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
-          >
-            <bdi
-              className={`wrap-anywhere text-ink-heading group-hover/message:underline ${isRead ? "" : "font-semibold"}`}
+          <div className="grid justify-items-start gap-0.5">
+            <Link
+              href={`/${lang}/messages/${id}`}
+              aria-label={t("messages.rowName", { name, topic: t(`messages.topics.${type}`) })}
+              className={`rounded-xs wrap-anywhere text-ink-heading hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus ${isRead ? "" : "font-semibold"}`}
             >
-              {name}
-            </bdi>
+              <bdi>{name}</bdi>
+            </Link>
+            {/* Not in the link: its spoken name leaves the phone out, and so it can be copied. */}
             <span className="text-caption whitespace-nowrap text-ink-muted">
               <Phone>{phone}</Phone>
             </span>
-          </Link>
+          </div>
         </div>
       ),
     },

@@ -169,8 +169,8 @@
 
 ## Phase 8: Polish & Cross-Cutting
 
-- [ ] T046 [P] Add `/contact` with every state of the form, the inbox and one message to the axe and keyboard specs (320 to 1440 px, both languages and colours) in `frontend/e2e/storefront-a11y.spec.ts` and `dashboard-messages.spec.ts`; with reduced motion only fades; Lighthouse on `/contact`
-- [ ] T047 Write `specs/014-contact-messages/quickstart.md` with the checks, times and page weight, how to read the test mailbox, and what Andrew sets up before launch (plan.md, Release notes); run all backend, unit, browser and gallery tests; check the time of every part in `.github/workflows/ci.yml`; add the rules of contact, outbox and email to `CLAUDE.md` (outbox only with ids, `ContactMessageEmails`, limits, deletion by age and with the account, `IHumanVerifier`, the stack line with MailKit and Mailpit); take screenshots of every screen named in the spec's Assumptions and of the email (Arabic, light, mobile and desktop) for Andrew's approval
+- [X] T046 [P] Add `/contact` with every state of the form, the inbox and one message to the axe and keyboard specs (320 to 1440 px, both languages and colours) in `frontend/e2e/storefront-a11y.spec.ts` and `dashboard-messages.spec.ts`; with reduced motion only fades; Lighthouse on `/contact`
+- [X] T047 Write `specs/014-contact-messages/quickstart.md` with the checks, times and page weight, how to read the test mailbox, and what Andrew sets up before launch (plan.md, Release notes); run all backend, unit, browser and gallery tests; check the time of every part in `.github/workflows/ci.yml`; add the rules of contact, outbox and email to `CLAUDE.md` (outbox only with ids, `ContactMessageEmails`, limits, deletion by age and with the account, `IHumanVerifier`, the stack line with MailKit and Mailpit); take screenshots of every screen named in the spec's Assumptions and of the email (Arabic, light, mobile and desktop) for Andrew's approval
 
 ---
 

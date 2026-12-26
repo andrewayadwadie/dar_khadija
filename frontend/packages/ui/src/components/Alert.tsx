@@ -47,13 +47,14 @@ export function AlertPanel({
     <div
       role={role}
       className={cx(
-        "flex items-start gap-3 rounded-sm px-5 py-4 text-label leading-5.5 font-normal",
+        "flex flex-wrap items-start gap-3 rounded-sm px-5 py-4 text-label leading-5.5 font-normal",
         tones[tone],
         className,
       )}
     >
       <Icon name={icons[tone]} className="mt-px" />
-      <div className="min-w-0 flex-1">
+      {/* Where less than this is left for the words, the action goes below them. */}
+      <div className="min-w-0 grow basis-40">
         {title && <strong className="block font-semibold">{title}</strong>}
         {children}
       </div>

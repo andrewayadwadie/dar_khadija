@@ -1,41 +1,10 @@
 import { type Browser, expect, type Page, test } from "@playwright/test";
-import { asOwner, BRAND, fillIn, received, saveStore, type Store } from "./support/contact";
+import { asOwner, BRAND, fillIn, received, saveStore, STORE, type Store } from "./support/contact";
 import { newPhone, registerCustomer, storefront } from "./support/customer";
 import { emailsWith, replyLink, theEmailWith } from "./support/mailbox";
 import { inStore } from "./support/storefront";
 import { blockTurnstile, replaceTurnstile } from "./support/turnstile";
 
-const store: Store = {
-  contact: {
-    brandEmail: BRAND,
-    addressAr: "١٢ شارع التحرير، الدقي، الجيزة",
-    addressEn: "12 Tahrir St, Dokki, Giza",
-    mapUrl: "https://maps.example.com/store",
-    workingHoursAr: "يومياً من ١٠ ص إلى ١٠ م",
-    workingHoursEn: "Daily, 10 am to 10 pm",
-  },
-  phones: [
-    {
-      id: null,
-      labelAr: "الطلبات",
-      labelEn: "Orders",
-      number: "01012345678",
-      isWhatsApp: true,
-      isPrimaryWhatsApp: true,
-    },
-    {
-      id: null,
-      labelAr: "المحل",
-      labelEn: "The shop",
-      number: "+20233456789",
-      isWhatsApp: false,
-      isPrimaryWhatsApp: false,
-    },
-  ],
-  socialLinks: [
-    { id: null, platform: "Instagram", url: "https://instagram.com/dk014", isActive: true },
-  ],
-};
 const nothing: Store = {
   contact: {
     brandEmail: BRAND,
@@ -49,9 +18,9 @@ const nothing: Store = {
   socialLinks: [],
 };
 
-test.beforeAll(({ browser }) => asOwner(browser, (page) => saveStore(page, store)));
+test.beforeAll(({ browser }) => asOwner(browser, (page) => saveStore(page, STORE)));
 // The other specs start from a shop with a number.
-test.afterAll(({ browser }) => asOwner(browser, (page) => saveStore(page, store)));
+test.afterAll(({ browser }) => asOwner(browser, (page) => saveStore(page, STORE)));
 
 async function visitor(browser: Browser, width = 390) {
   const context = await browser.newContext({
@@ -116,6 +85,11 @@ test("a guest writes in Arabic with the keyboard alone, and the shop gets her em
     await expect(page.getByText("٤٠ من ٢٬٠٠٠ حرف")).toBeVisible();
     await page.keyboard.press("Tab");
     await expect(page.getByRole("button", { name: "إرسال الرسالة" })).toBeFocused();
+    // For half a second after a press the browser forgives every shift, and a real answer can take longer.
+    await page.route("**/api/v1/contact?*", async (route) => {
+      await page.waitForTimeout(1000);
+      await route.continue();
+    });
     await page.keyboard.press("Enter");
   });
 

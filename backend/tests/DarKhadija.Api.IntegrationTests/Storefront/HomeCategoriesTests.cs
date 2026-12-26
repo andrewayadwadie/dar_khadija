@@ -27,8 +27,9 @@ public sealed class HomeCategoriesTests(Backing backing) : IAsyncLifetime
 
     public async ValueTask InitializeAsync()
     {
+        // Without the job, whose looks at the database would be counted too.
         _api = await AdminApi.StartAsync(backing, services: services =>
-            services.ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(_reads)));
+            services.WithoutOutboxJob().ConfigureDbContext<AppDbContext>(options => options.AddInterceptors(_reads)));
         _owner = await _api.SignInAsOwnerAsync();
         _catalog = await CatalogSetup.StartAsync(_owner);
         (await _owner.PutAsync($"/categories/{_catalog.CategoryId}",

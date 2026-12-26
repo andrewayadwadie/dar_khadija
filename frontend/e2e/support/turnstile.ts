@@ -22,6 +22,7 @@ function stub(answers: Record<string, string>[], asks: string) {
       if (token !== asks) return tell(options, "callback", token);
       // As Cloudflare draws it: a frame out of reach of our styles, so it stands on a line of text.
       const host = document.createElement("div");
+      host.id = "captcha";
       const box = document.createElement("iframe");
       box.title = "CAPTCHA";
       box.srcdoc = "<button>CAPTCHA</button>";

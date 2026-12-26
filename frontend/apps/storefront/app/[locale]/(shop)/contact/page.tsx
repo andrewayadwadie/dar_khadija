@@ -59,7 +59,8 @@ export default async function ContactPage({ params }: Props) {
         )}
       >
         {hasDetails && <ContactDetails settings={settings} />}
-        <SectionTransition className="min-w-0">
+        {/* On phones the details stand above it, so it keeps the footer below the screen by itself. */}
+        <SectionTransition className="min-w-0 max-lg:min-h-dvh">
           {/* Only this page needs these texts in the browser. */}
           <NextIntlClientProvider
             locale={locale}

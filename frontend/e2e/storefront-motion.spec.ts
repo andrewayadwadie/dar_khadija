@@ -1,12 +1,14 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { api, makeCategory, makeProduct, read } from "./support/catalog";
+import { fillIn, received } from "./support/contact";
 import { putCode } from "./support/coupons";
 import { CODE, newPhone, registerCustomer } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { fillBag, openShop, orderBag, type Piece, saveAddress } from "./support/orders";
 import { deliverToTwo } from "./support/shipping";
 import { inStore } from "./support/storefront";
+import { replaceTurnstile } from "./support/turnstile";
 
 /**
  * docs/03-design-system.md §8: the home page, with a shelf of its own so every kind of section is there, and
@@ -905,4 +907,64 @@ test("the discount joins the totals once, only fades on request, and shifts noth
   } finally {
     await shop.close();
   }
+});
+
+/** From the first paint on: every property that something on the page animates, and "moved" for what is out of its place. */
+async function watchAnimations(page: Page) {
+  await page.addInitScript(() => {
+    const seen = new Set<string>();
+    Object.assign(window, { seen });
+    const look = () => {
+      for (const { effect } of document.getAnimations())
+        if (effect instanceof KeyframeEffect && effect.target?.closest("main"))
+          for (const frame of effect.getKeyframes())
+            for (const name of Object.keys(frame))
+              if (!/offset|easing|composite/i.test(name)) seen.add(name);
+      for (const part of document.querySelectorAll("main [data-reveal]")) {
+        const { transform, translate, scale } = getComputedStyle(part);
+        if ([transform, translate, scale].some((value) => value !== "none")) seen.add("moved");
+      }
+      requestAnimationFrame(look);
+    };
+    requestAnimationFrame(look);
+  });
+  return () => page.evaluate(() => [...(window as unknown as { seen: Set<string> }).seen]);
+}
+
+test("the contact page and what it answers move in, and only fade on request (014)", async ({
+  browser,
+}) => {
+  for (const reducedMotion of ["no-preference", "reduce"] as const)
+    await test.step(reducedMotion, async () => {
+      const context = await browser.newContext({
+        viewport: { width: 390, height: 844 },
+        reducedMotion,
+      });
+      await replaceTurnstile(context, "fails", "passes");
+      const shop = await context.newPage();
+      const animated = await watchAnimations(shop);
+      await shop.goto(`${home}/contact`);
+      await expect(shop.getByRole("heading", { level: 1 })).toBeVisible();
+      expect(await scrollThrough(shop)).toEqual([]);
+      await fillIn(shop, `0${newPhone()}`, "هل يتوفر الفستان بمقاس أكبر؟");
+      const send = shop.getByRole("button", { name: "إرسال الرسالة" });
+      await send.click();
+      await expect(shop.getByRole("alert").filter({ hasText: "لم يكتمل التحقق" })).toHaveCSS(
+        "opacity",
+        "1",
+      );
+      await send.click();
+      await expect(received(shop)).toBeVisible();
+      await expect(shop.locator("[data-sent]")).toHaveCSS("opacity", "1");
+
+      const seen = await animated();
+      const moves = seen.filter((name) =>
+        /moved|translate|transform|scale|rotate|clip|width|height|inset|margin/i.test(name),
+      );
+      expect(seen).toContain("opacity");
+      if (reducedMotion === "reduce") expect(moves).toEqual([]);
+      else expect(moves).not.toEqual([]);
+      expect(await movement(shop)).toEqual({ moved: [], loops: [] });
+      await context.close();
+    });
 });

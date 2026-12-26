@@ -266,11 +266,12 @@ function Contact({ locale, whatsApp, siteKey }: ContactFormProps) {
             {t("send")}
           </Button>
           {siteKey && (
-            // Room for the box that a few have to tick, so nothing moves when it comes. It is 300 px wide, or on the
-            // narrowest screens 150 px and higher. A line of text under it would make it 7 px higher.
+            // Room for the box that a few have to tick, so nothing moves when it comes. It is 300 px wide, which takes
+            // some of the card's edge on a narrow screen, or 150 px and higher on the narrowest. A line of text under
+            // it would make it 7 px higher.
             <div
               ref={place}
-              className="min-h-16.25 leading-0 max-[372px]:-mx-3 max-[348px]:min-h-35"
+              className="min-h-16.25 leading-0 max-[348px]:min-h-35 min-[348px]:max-[372px]:-mx-3"
             />
           )}
         </form>

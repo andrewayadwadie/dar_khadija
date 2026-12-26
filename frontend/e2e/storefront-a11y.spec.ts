@@ -9,6 +9,7 @@ import {
 } from "@playwright/test";
 import type { components } from "../packages/api-client/src/schema";
 import { addProductPicture, api, makeCategory, makeProduct, read } from "./support/catalog";
+import { asOwner, saveStore, STORE } from "./support/contact";
 import { putCode } from "./support/coupons";
 import { CODE, newPhone, NEXT_CODE, registerCustomer } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
@@ -16,6 +17,7 @@ import { checkTrap } from "./support/keyboard";
 import { fillBag, openShop, orderBag, type Piece, saveAddress } from "./support/orders";
 import { deliverToTwo } from "./support/shipping";
 import { inStore } from "./support/storefront";
+import { replaceTurnstile } from "./support/turnstile";
 
 const storefront = process.env.A11Y_STOREFRONT_URL ?? "http://localhost:3000";
 const widths = [320, 390, 768, 1024, 1280, 1440];
@@ -267,8 +269,9 @@ const focusState = (page: Page) =>
       ? 0
       : Math.max(0, header?.getBoundingClientRect().bottom ?? 0);
     const bottom = barTop === null || bar?.contains(element) ? innerHeight : barTop;
-    // The product page's main picture can be taller than the room left; then it fills that room.
-    const fits = rect.height <= bottom - top;
+    // The product page's main picture can be taller than the room left; then it fills that room. And for a text of
+    // several lines the browser scrolls to the caret, not to the whole box.
+    const fits = rect.height <= bottom - top && !element.matches("textarea");
     // Nothing may lie over the middle of what is on screen, such as the WhatsApp button.
     const line = element.getClientRects()[0] ?? rect;
     const middle = document.elementFromPoint(
@@ -316,6 +319,20 @@ async function checkKeyboard(page: Page, productCount: number, titleHasFocus = f
   await walkToFooter(page, productCount);
 }
 
+/** What has the focus is in sight, with nothing over it, and shows that it has it. */
+async function checkStop(page: Page) {
+  let focused = await focusState(page);
+  // The sticky bar may open because of this very Tab; it then scrolls the focus clear.
+  if (!focused.visible || focused.covered) {
+    await page.waitForTimeout(500);
+    focused = await focusState(page);
+  }
+  expect(focused.visible, `Focus obscured: ${JSON.stringify(focused)}`).toBe(true);
+  expect(focused.covered, `Focus covered: ${JSON.stringify(focused)}`).toBeNull();
+  expect(focused.outline, `No visible focus: ${JSON.stringify(focused)}`).toBeTruthy();
+  return focused;
+}
+
 /** Every stop from here to the footer. */
 async function walkToFooter(page: Page, productCount: number) {
   // Native focus scrolling must bring each control into view after skipping the header.
@@ -323,15 +340,7 @@ async function walkToFooter(page: Page, productCount: number) {
   let reachedFooter = false;
   for (let index = 0; index < 250; index++) {
     await page.keyboard.press("Tab");
-    let focused = await focusState(page);
-    // The sticky bar may open because of this very Tab; it then scrolls the focus clear.
-    if (!focused.visible || focused.covered) {
-      await page.waitForTimeout(500);
-      focused = await focusState(page);
-    }
-    expect(focused.visible, `Focus obscured: ${JSON.stringify(focused)}`).toBe(true);
-    expect(focused.covered, `Focus covered: ${JSON.stringify(focused)}`).toBeNull();
-    expect(focused.outline, `No visible focus: ${JSON.stringify(focused)}`).toBeTruthy();
+    const focused = await checkStop(page);
     if (focused.product) visited.add(focused.product);
     if (focused.footer) {
       reachedFooter = true;
@@ -810,7 +819,8 @@ const violations = async (page: Page, scope?: string) => {
           each.effect?.getComputedTiming().endTime === Infinity || each.playState !== "running",
       ),
   );
-  const builder = new AxeBuilder({ page });
+  // What is in Cloudflare's box is not ours; its place on the page is.
+  const builder = new AxeBuilder({ page }).exclude("#captcha");
   if (scope) builder.include(scope);
   return (await builder.analyze()).violations;
 };
@@ -2267,6 +2277,195 @@ test.describe("rating and reading reviews", () => {
           await page.setViewportSize({ width, height: 844 });
           await page.goto(`${storefront}/${locale}/account/reviews`);
           await expect(page.getByRole("heading", { name: text.noneYet })).toBeVisible();
+          await checkWholePage(page, 0);
+        }
+      });
+    });
+});
+
+const contactText = {
+  ar: {
+    map: "افتحي الخريطة",
+    whatsApp: "تحدّثي معنا على واتساب",
+    name: "الاسم",
+    noName: "اكتبي اسمكِ.",
+    phone: "رقم الهاتف",
+    wrongPhone: "تحققي من الرقم",
+    topic: "موضوع الرسالة",
+    noTopic: "اختاري موضوع الرسالة.",
+    order: "رقم الطلب (اختياري)",
+    longOrder: "رقم الطلب أطول من ٣٠ حرفاً.",
+    message: "رسالتكِ",
+    longMessage: "الرسالة أطول من ٢٬٠٠٠ حرف.",
+    send: "إرسال الرسالة",
+    sending: "جارٍ إرسال رسالتكِ",
+    checkFailed: "لم يكتمل التحقق، فلم تُرسل رسالتكِ.",
+    tick: "ضعي علامة في المربع أسفل الزر لإكمال الإرسال.",
+    sent: "وصلتنا رسالتكِ، هنرد عليكِ قريباً",
+    again: "إرسال رسالة أخرى",
+  },
+  en: {
+    map: "Open the map",
+    whatsApp: "Chat with us on WhatsApp",
+    name: "Name",
+    noName: "Enter your name.",
+    phone: "Phone number",
+    wrongPhone: "Check the number",
+    topic: "Topic",
+    noTopic: "Choose a topic.",
+    order: "Order number (optional)",
+    longOrder: "The order number is longer than 30 characters.",
+    message: "Your message",
+    longMessage: "Your message is longer than 2,000 characters.",
+    send: "Send message",
+    sending: "Sending your message",
+    checkFailed: "The check did not go through, so your message was not sent.",
+    tick: "Tick the box under the button to finish sending.",
+    sent: "We received your message",
+    again: "Send another message",
+  },
+} as const;
+
+/** Keeps her message on its way until the answer is called, so the form can be looked at while it is sending. */
+async function holdMessage(page: Page) {
+  let go = () => {};
+  const held = new Promise<void>((resolve) => (go = resolve));
+  await page.route(
+    "**/api/v1/contact?*",
+    async (route) => {
+      await held;
+      await route.continue();
+    },
+    { times: 1 },
+  );
+  return go;
+}
+
+/** The contact page (014) from the empty form to the confirmation. The check fails once, then asks for a tick. */
+async function checkContact(page: Page, locale: "ar" | "en") {
+  const text = contactText[locale];
+  const main = page.getByRole("main");
+  const field = (name: string) => main.getByLabel(name, { exact: true });
+  const send = main.getByRole("button", { name: text.send });
+  const pressSend = async () => {
+    await send.focus();
+    await page.keyboard.press("Enter");
+  };
+  const checkForm = async () => {
+    await noSidewaysScroll(page);
+    expect(await violations(page, "main")).toEqual([]);
+  };
+
+  await test.step("the details and the empty form", async () => {
+    await page.goto(`${storefront}/${locale}/contact`);
+    await expect(main.getByRole("link", { name: text.map })).toBeVisible();
+    await checkWholePage(page, 0);
+  });
+
+  await test.step("every field refused", async () => {
+    await field(text.order).fill("DK-".padEnd(31, "1"));
+    await field(text.message).fill("كلمة ".repeat(401));
+    await pressSend();
+    await expect(field(text.name)).toBeFocused();
+    await checkStop(page);
+    for (const [name, reason] of [
+      [text.name, text.noName],
+      [text.phone, text.wrongPhone],
+      [text.topic, text.noTopic],
+      [text.order, text.longOrder],
+      [text.message, text.longMessage],
+    ] as const) {
+      await expect(field(name)).toHaveAttribute("aria-invalid", "true");
+      await expect(field(name)).toHaveAccessibleDescription(new RegExp(reason));
+    }
+    await checkForm();
+  });
+
+  await test.step("on its way, and a check that fails", async () => {
+    await field(text.name).fill("منى عادل");
+    await field(text.phone).fill(`0${newPhone()}`);
+    // The system draws an open list, so choosing in it is not ours to check.
+    await field(text.topic).selectOption({ index: 2 });
+    await field(text.order).fill("DK-261223-4821");
+    await field(text.message).fill("وصل الفستان بمقاس آخر، وأريد تبديله.");
+    const go = await holdMessage(page);
+    await pressSend();
+    await expect(main.getByRole("status").filter({ hasText: text.sending })).toBeAttached();
+    await expect(send).toBeFocused();
+    await checkForm();
+
+    go();
+    const refusal = main.getByRole("alert").filter({ hasText: text.checkFailed });
+    await expect(refusal).toBeVisible();
+    await expect(send).toBeFocused();
+    await page.keyboard.press("Shift+Tab");
+    await expect(refusal.getByRole("link", { name: text.whatsApp })).toBeFocused();
+    await checkStop(page);
+    await checkForm();
+  });
+
+  await test.step("a box to tick", async () => {
+    await expect(page.getByTitle("CAPTCHA")).toBeVisible();
+    await pressSend();
+    await expect(main.getByText(text.tick)).toBeVisible();
+    await checkForm();
+    await page.keyboard.press("Tab");
+    await expect(
+      page.frameLocator('[title="CAPTCHA"]').getByRole("button", { name: "CAPTCHA" }),
+    ).toBeFocused();
+    await page.keyboard.press("Enter");
+  });
+
+  await test.step("the confirmation", async () => {
+    await expect(main.getByText(text.sent)).toBeVisible();
+    await expect(main.locator("[data-sent]")).toBeFocused();
+    await checkStop(page);
+    await checkWholePage(page, 0, true);
+    await main.getByRole("button", { name: text.again }).focus();
+    await page.keyboard.press("Enter");
+    await expect(field(text.topic)).toBeFocused();
+    await checkStop(page);
+    await checkForm();
+  });
+}
+
+test.describe("writing to the shop", () => {
+  test.beforeAll(({ browser }) => asOwner(browser, (page) => saveStore(page, STORE)));
+
+  for (const [locale, colorScheme] of [
+    ["ar", "light"],
+    ["en", "light"],
+    ["ar", "dark"],
+    ["en", "dark"],
+  ] as const)
+    test(`${locale} ${colorScheme}: the contact page works from the keyboard at every width`, async ({
+      page,
+    }) => {
+      test.setTimeout(240_000);
+      const text = contactText[locale];
+      const path = `${storefront}/${locale}/contact`;
+      await page.emulateMedia({ colorScheme });
+      await replaceTurnstile(page.context(), "fails", "asks");
+      await inStore(page, path, async () => {
+        await expect(page.getByRole("main").getByRole("link", { name: text.map })).toBeVisible({
+          timeout: 2000,
+        });
+      });
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+
+      for (const width of widths)
+        await test.step(`at ${width}px`, async () => {
+          await page.setViewportSize({ width, height: 844 });
+          await checkContact(page, locale);
+        });
+
+      await test.step("a customer finds her name and phone", async () => {
+        const digits = newPhone();
+        await registerCustomer(page.context(), digits, "سارة محمود");
+        for (const width of [320, 1280]) {
+          await page.setViewportSize({ width, height: 844 });
+          await page.goto(path);
+          await expect(page.getByLabel(text.phone, { exact: true })).toHaveValue(`+20${digits}`);
           await checkWholePage(page, 0);
         }
       });

@@ -1,11 +1,21 @@
 import { type Browser, type BrowserContext, expect, type Page, test } from "@playwright/test";
-import { addAdmin, adminsPage, finishedSignIn, sidebar } from "./support/admins";
-import { read } from "./support/catalog";
+import type { components } from "../packages/api-client/src/schema";
+import {
+  addAdmin,
+  adminsPage,
+  expectAccessibleOnEveryScreen,
+  finishedSignIn,
+  sidebar,
+} from "./support/admins";
+import { api, read } from "./support/catalog";
 import { asOwner, BRAND, fillIn, received, saveStore } from "./support/contact";
 import { newPhone, storefront } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { tabStops } from "./support/keyboard";
 import { dashboardLink, theEmailWith } from "./support/mailbox";
 import { blockTurnstile, replaceTurnstile } from "./support/turnstile";
+
+type Message = components["schemas"]["AdminMessageView"];
 
 test.beforeAll(({ browser }) =>
   asOwner(browser, (page) =>
@@ -32,7 +42,7 @@ const withoutWhatsApp = (page: Page) =>
       route.fulfill({ contentType: "text/html", body: "<title>WhatsApp</title>" }),
     );
 
-const status = (page: Page) => page.getByRole("combobox", { name: "الحالة" });
+const status = (page: Page, label = "الحالة") => page.getByRole("combobox", { name: label });
 const inMain = (page: Page) => page.getByRole("main");
 const search = (page: Page) => inMain(page).getByRole("searchbox");
 const row = (page: Page, name: string) => inMain(page).getByRole("row").filter({ hasText: name });
@@ -181,8 +191,191 @@ test("a message that nobody could check says so in the list and on its page (US3
   await find(page, `0${digits}`);
   await expect(row(page, name).getByText("لم يتم التحقق", { exact: true })).toBeVisible();
   await page.getByRole("link", { name: `رسالة من ${name}، شكوى` }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`رسالة من ${name}`);
   await expect(page.getByText("لم يتم التحقق", { exact: true })).toBeVisible();
   await expect(page.getByText("لم يكتمل التحقق من المرسِلة، فقد تكون رسالة آلية.")).toBeVisible();
   await expect(page.getByRole("link", { name: "الرد على واتساب" })).toBeVisible();
   await page.close();
 });
+
+const inboxText = {
+  ar: {
+    table: "الرسائل",
+    emailsFail: "الرسائل لا تصل إلى البريد حالياً",
+    search: "ابحثي برقم الطلب أو الهاتف أو الاسم",
+    all: /^الكل/,
+    row: (name: string) => `رسالة من ${name}، مشكلة في طلب`,
+    reply: "الرد على واتساب",
+    call: "اتصال",
+    order: "لا يوجد طلب بهذا الرقم.",
+    taken: "الرسالة معكِ الآن",
+    colleague: "هذه الرسالة مع سلمى حسن.",
+    otherPhone: /^هاتف الرسالة ليس على هذا الطلب/,
+    notEmailed: "تعذّر إرسالها بالبريد",
+    status: "الحالة",
+    note: "ملاحظة الإدارة",
+    save: "حفظ الملاحظة",
+    stale: /تغيّرت هذه الرسالة/,
+    reload: "إعادة تحميل الرسالة",
+    handledBy: /^المسؤول:/,
+    notSpam: "ليست رسالة مزعجة",
+    newAgain: "لم يتابعها أحد بعد",
+  },
+  en: {
+    table: "Messages",
+    emailsFail: "Messages are not getting through to your email",
+    search: "Search by order number, phone or name",
+    all: /^All/,
+    row: (name: string) => `Message from ${name}, Problem with an order`,
+    reply: "Reply on WhatsApp",
+    call: "Call",
+    order: "There is no order with this number.",
+    taken: "You have this message now",
+    colleague: "سلمى حسن has this message.",
+    otherPhone: /^The phone on this message is neither/,
+    notEmailed: "Could not be emailed",
+    status: "Status",
+    note: "Admin note",
+    save: "Save note",
+    stale: /This message changed/,
+    reload: "Reload message",
+    handledBy: /^Handled by/,
+    notSpam: "Not spam",
+    newAgain: "Nobody has taken it yet",
+  },
+} as const;
+
+// Arabic and light first, as everywhere; then English, then dark.
+for (const [locale, colorScheme] of [
+  ["ar", "light"],
+  ["en", "light"],
+  ["ar", "dark"],
+  ["en", "dark"],
+] as const)
+  test(`the messages work from the keyboard and fit every width, ${locale} ${colorScheme}`, async ({
+    browser,
+    playwright,
+  }) => {
+    test.slow();
+    const text = inboxText[locale];
+    const digits = newPhone();
+    const name = `منى ${digits}`;
+    const guest = await playwright.request.newContext();
+    const sent = await guest.post(`${storefront}/api/v1/contact?lang=${locale}`, {
+      data: {
+        sendKey: crypto.randomUUID(),
+        name,
+        phone: `0${digits}`,
+        type: "OrderIssue",
+        orderNumber: "DK-000000-0000",
+        message: `وصل الطلب ناقصاً قطعة.\nhttps://dar-khadija.example/${"dress-".repeat(12)}`,
+      },
+    });
+    expect(sent.ok(), await sent.text()).toBe(true);
+    await guest.dispose();
+
+    const context = await browser.newContext({
+      baseURL: dashboardUrl,
+      viewport: { width: 1280, height: 900 },
+      colorScheme,
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    await withoutWhatsApp(page);
+    await signIn(page);
+    const main = inMain(page);
+    const button = (called: string) => main.getByRole("button", { name: called, exact: true });
+    const opener = main.getByRole("link", { name: text.row(name) });
+
+    await test.step("the list, while emails fail", async () => {
+      await page.route("**/api/v1/admin/messages/counts", async (route) => {
+        const response = await route.fetch();
+        await route.fulfill({
+          response,
+          json: { ...((await response.json()) as object), emailsFail: true },
+        });
+      });
+      await page.goto(`/${locale}/messages`);
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+      await expect(main.getByRole("table", { name: text.table })).toBeVisible();
+      await expect(main.getByRole("status").filter({ hasText: text.emailsFail })).toBeVisible();
+      await expect(opener).toBeVisible();
+      await expectAccessibleOnEveryScreen(page);
+      await main.getByRole("button", { name: text.all }).focus();
+      const stops = (await tabStops(page, 12)).join(" | ");
+      expect(stops).toContain(text.search);
+      expect(stops).toContain(text.row(name));
+    });
+
+    await test.step("a new message, answered with the keyboard", async () => {
+      await opener.focus();
+      await page.keyboard.press("Enter");
+      await expect(main.getByText(text.order)).toBeVisible();
+      await expectAccessibleOnEveryScreen(page);
+      const reply = main.getByRole("link", { name: text.reply });
+      await reply.focus();
+      const opening = page.waitForEvent("popup");
+      await page.keyboard.press("Enter");
+      await (await opening).close();
+      await expect(main.getByText(text.taken)).toBeVisible();
+      await expect(reply).toBeFocused();
+      expect(await tabStops(page, 4)).toEqual([text.call, text.status, text.note, text.save]);
+      await expectAccessibleOnEveryScreen(page);
+    });
+
+    const id = Number(new URL(page.url()).pathname.split("/").at(-1));
+    await test.step("it changed meanwhile", async () => {
+      const { version } = await read<Message>(page, `/messages/${id}`);
+      const closed = await api(page, "PUT", `/messages/${id}/status`, {
+        status: "Closed",
+        version,
+      });
+      expect(closed.ok(), await closed.text()).toBe(true);
+      await main.getByRole("textbox", { name: text.note }).fill("تنتظر القطعة");
+      await button(text.save).focus();
+      await page.keyboard.press("Enter");
+      await expect(main.getByRole("alert").filter({ hasText: text.stale })).toBeVisible();
+      await expectAccessibleOnEveryScreen(page);
+      await button(text.reload).focus();
+      await page.keyboard.press("Enter");
+      // The button is gone, so the focus goes to what it did.
+      await expect(main.getByText(text.handledBy)).toBeFocused();
+      await expect(status(page, text.status)).toHaveValue("Closed");
+    });
+
+    await test.step("as spam, and back with the keyboard", async () => {
+      await status(page, text.status).focus();
+      await status(page, text.status).selectOption("Spam");
+      await expect(main.getByText(text.handledBy)).toBeFocused();
+      await expect(button(text.notSpam)).toBeVisible();
+      await expectAccessibleOnEveryScreen(page);
+      await button(text.notSpam).focus();
+      await page.keyboard.press("Enter");
+      await expect(main.getByText(text.newAgain)).toBeFocused();
+    });
+
+    await test.step("a colleague has it, nobody could check it and its email was given up", async () => {
+      const message = await read<Message>(page, `/messages/${id}`);
+      await page.route(`**/api/v1/admin/messages/${id}/read`, (route) =>
+        route.fulfill({
+          json: {
+            ...message,
+            status: "InProgress",
+            isChecked: false,
+            handledBy: "سلمى حسن",
+            handledAt: message.sentAt,
+            internalNote: "اتصلت بها صباحاً",
+            email: { state: "Failed", sentAt: null },
+            order: { id: 1, number: "DK-261223-4821", isOfAnotherPhone: true },
+          } satisfies Message,
+        }),
+      );
+      await page.reload();
+      await expect(main.getByText(text.colleague)).toBeVisible();
+      await expect(main.getByText(text.otherPhone)).toBeVisible();
+      await expect(main.getByText(text.notEmailed)).toBeVisible();
+      await expectAccessibleOnEveryScreen(page);
+    });
+
+    await context.close();
+  });

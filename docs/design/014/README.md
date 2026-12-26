@@ -198,7 +198,10 @@ Andrew approves from screenshots in T047: Arabic, light, mobile and desktop wher
 | What | Status |
 |---|---|
 | The words on this page | Approved by Andrew, 2026-12-26 |
-| Contact page: empty, refused, waiting for a tick, sent | T047 |
-| Messages inbox, also with the warning; the count in the menu | T047 |
-| One message: new, with a colleague, in Spam | T047 |
-| The email to the brand | T047 |
+| "الملاحظة المحفوظة الآن:" / "The note saved now:", added in Phase 6 | Approved by Andrew, 2026-12-26 |
+| Contact page: empty, refused, waiting for a tick, sent | Approved by Andrew, 2026-12-26 |
+| Messages inbox, its Spam list, the count in the menu | Approved by Andrew, 2026-12-26 |
+| Messages inbox with the warning while emails fail | Approved by Andrew, 2026-12-26 |
+| One message: new, taken, from a phone that is not on the order | Approved by Andrew, 2026-12-26 |
+| One message: with a colleague, in Spam | Approved by Andrew, 2026-12-26 |
+| The email to the brand | Approved by Andrew, 2026-12-26 |
