@@ -12,4 +12,7 @@ public interface IContactLimits
     /// </summary>
     /// <param name="shopper">Without cookies a new guest each time, and then only the other two limits hold.</param>
     Task<TimeSpan?> CountAsync(ShopperId shopper, PhoneNumber phone, string address, CancellationToken cancellationToken);
+
+    /// <summary>The same for a message whose check could not run (FR-007). It was counted among all messages before.</summary>
+    Task<TimeSpan?> CountUncheckedAsync(ShopperId shopper, string address, CancellationToken cancellationToken);
 }

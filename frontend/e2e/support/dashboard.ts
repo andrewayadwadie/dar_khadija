@@ -91,9 +91,14 @@ export async function pretendSignedIn(context: BrowserContext, admin: Partial<Ad
   await context.route("**/api/v1/admin/auth/me", (route) =>
     route.fulfill({ json: { ...owner, ...admin } }),
   );
-  // The menu asks on every page how many reviews wait.
+  // The menu asks on every page how many reviews wait, and how many messages are new.
   await context.route("**/api/v1/admin/reviews/counts**", (route) =>
     route.fulfill({ json: { pending: 0, approved: 0, declined: 0 } }),
+  );
+  await context.route("**/api/v1/admin/messages/counts", (route) =>
+    route.fulfill({
+      json: { new: 0, inProgress: 0, replied: 0, closed: 0, spam: 0, emailsFail: false },
+    }),
   );
   await context.route("**/api/v1/admin/settings", (route) => route.fulfill({ json: settings }));
 }

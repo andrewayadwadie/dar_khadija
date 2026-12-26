@@ -64,8 +64,7 @@ public static class DependencyInjection
         services.AddSingleton<Shopping.WindowCounters>();
         AddReviews(services);
         AddOutbox(services);
-        services.AddSingleton<ContactSettings>();
-        services.AddSingleton<IContactLimits, ContactLimits>();
+        AddContact(services);
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: HealthTimeout)
@@ -90,6 +89,7 @@ public static class DependencyInjection
         services.GetRequiredService<IOtpSender>();
         services.GetRequiredService<ReviewSettings>();
         services.GetRequiredService<ContactSettings>();
+        services.GetRequiredService<TurnstileSettings>();
         services.GetRequiredService<EmailSettings>();
     }
 
@@ -153,6 +153,17 @@ public static class DependencyInjection
         services.AddSingleton<IOtpSender>(provider => provider.GetService<IHostEnvironment>()?.IsDevelopment() == true
             ? new ConsoleOtpSender()
             : ActivatorUtilities.CreateInstance<WhatsAppSender>(provider));
+    }
+
+    private static void AddContact(IServiceCollection services)
+    {
+        services.AddSingleton<ContactSettings>();
+        services.AddSingleton<IContactLimits, ContactLimits>();
+        services.AddSingleton<TurnstileSettings>();
+        TurnstileVerifier.AddHttpClient(services);
+        services.AddSingleton<IHumanVerifier>(provider => provider.GetRequiredService<TurnstileSettings>().SecretKey is null
+            ? new LocalHumanVerifier()
+            : ActivatorUtilities.CreateInstance<TurnstileVerifier>(provider));
     }
 
     private static void AddReviews(IServiceCollection services)

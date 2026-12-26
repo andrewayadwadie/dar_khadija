@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePermissions } from "@/lib/auth/use-permissions";
 import { type Section, sectionOf } from "@/lib/navigation";
+import { useMessageCounts } from "@/app/[locale]/(admin)/messages/messages";
 import { useReviewCounts } from "@/app/[locale]/(admin)/reviews/reviews";
 
 export function SidebarLink({ section }: { section: Section }) {
@@ -29,25 +30,40 @@ export function SidebarLink({ section }: { section: Section }) {
         </span>
       )}
       {section.key === "reviews" && <PendingReviews />}
+      {section.key === "messages" && <NewMessages />}
     </Link>
   );
 }
 
-/** How many comments wait for a decision; nothing when none does. */
+/** How many comments wait for a decision. */
 function PendingReviews() {
   const t = useTranslations("dashboard.nav");
   const { num } = useLocale();
-  const pending = useReviewCounts().data?.pending ?? 0;
-  if (pending === 0) return null;
+  const count = useReviewCounts().data?.pending ?? 0;
+  return <Waiting count={count} spoken={t("pendingReviews", { shown: num(count) })} />;
+}
+
+/** How many messages nobody has taken yet. */
+function NewMessages() {
+  const t = useTranslations("dashboard.nav");
+  const { num } = useLocale();
+  const count = useMessageCounts().data?.new ?? 0;
+  return <Waiting count={count} spoken={t("newMessages", { count, shown: num(count) })} />;
+}
+
+/** The number at the end of the entry, and what it counts for a screen reader. Nothing when it is 0. */
+function Waiting({ count, spoken }: { count: number; spoken: string }) {
+  const { num } = useLocale();
+  if (count === 0) return null;
 
   return (
     <>
       {/* Keeps the number apart from the name of the section when they are read out. */}{" "}
       <Badge tone="warning">
         <span aria-hidden className="tabular-nums">
-          {num(pending)}
+          {num(count)}
         </span>
-        <span className="sr-only">{t("pendingReviews", { shown: num(pending) })}</span>
+        <span className="sr-only">{spoken}</span>
       </Badge>
     </>
   );

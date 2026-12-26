@@ -23,11 +23,14 @@ import {
   type ContactRefusal,
   useContactErrorText,
 } from "./useContactErrorText";
+import { useHumanCheck } from "./useHumanCheck";
 
 export interface ContactFormProps {
   locale: Locale;
   /** The shop's number, offered when sending fails. Null: it has none. */
   whatsApp: string | null;
+  /** Of Turnstile. Null: nobody checks who sends the form. */
+  siteKey: string | null;
 }
 
 type MessageType = components["schemas"]["ContactMessageType"];
@@ -53,12 +56,13 @@ export function ContactForm(props: ContactFormProps) {
   );
 }
 
-function Contact({ locale, whatsApp }: ContactFormProps) {
+function Contact({ locale, whatsApp, siteKey }: ContactFormProps) {
   const t = useTranslations("storefront.contact.form");
   const explain = useContactErrorText(locale);
   const inTurn = useInTurn();
   const isCustomer = useIsCustomer();
   const { data: profile } = useProfile(isCustomer);
+  const { place, hasBox, start, readToken, reset } = useHumanCheck(siteKey, locale);
   const [view, setView] = useState<"first" | "sent" | "another">("first");
   /** Only what she touched, so her details never take its place, not even that of a field she emptied. */
   const [typed, setTyped] = useState<Partial<Record<ContactField, string>>>({});
@@ -128,6 +132,7 @@ function Contact({ locale, whatsApp }: ContactFormProps) {
     };
     const fields = check(written);
     if (fields) return refuse({ fields });
+    const subject = new FormData(event.currentTarget).get("subject") as string;
 
     // The same key while she repeats a text whose answer was lost, or the shop would get it twice. Another text
     // with the old key would be taken for the old one.
@@ -138,6 +143,8 @@ function Contact({ locale, whatsApp }: ContactFormProps) {
     setSending(true);
     setRefusal({});
     try {
+      // Not in turn: she may wait here for a while, and nothing else has to.
+      const token = await readToken();
       await inTurn((api) =>
         api.POST("/api/v1/contact", {
           params: { query: { lang: locale } },
@@ -146,6 +153,8 @@ function Contact({ locale, whatsApp }: ContactFormProps) {
             sendKey,
             type: written.type as MessageType,
             orderNumber: written.orderNumber || null,
+            token,
+            subject,
           },
         }),
       );
@@ -153,6 +162,7 @@ function Contact({ locale, whatsApp }: ContactFormProps) {
       setTyped(({ name, phone }) => ({ name, phone }));
       setView("sent");
     } catch (error) {
+      reset();
       refuse(explain(error));
     }
     setSending(false);
@@ -190,6 +200,7 @@ function Contact({ locale, whatsApp }: ContactFormProps) {
         <form
           method="post"
           noValidate
+          onFocus={start}
           onSubmit={(event) => void send(event)}
           className="grid grid-cols-1 gap-5"
         >
@@ -243,13 +254,25 @@ function Contact({ locale, whatsApp }: ContactFormProps) {
               {t("counter", { used: formatNumber(used, locale) })}
             </p>
           </div>
+          {/* Nobody sees it or reaches it, so whoever fills it in is a program. */}
+          <div aria-hidden className="sr-only">
+            <input name="subject" tabIndex={-1} autoComplete="off" />
+          </div>
           {refusal.text && <Failed text={refusal.text} whatsApp={whatsApp} />}
+          <p role="status" className={isSending && hasBox ? "text-ink" : "sr-only"}>
+            {isSending && t(hasBox ? "tick" : "sending")}
+          </p>
           <Button type="submit" size="lg" loading={isSending} className="justify-self-start">
             {t("send")}
           </Button>
-          <p role="status" className="sr-only">
-            {isSending && t("sending")}
-          </p>
+          {siteKey && (
+            // Room for the box that a few have to tick, so nothing moves when it comes. It is 300 px wide, or on the
+            // narrowest screens 150 px and higher. A line of text under it would make it 7 px higher.
+            <div
+              ref={place}
+              className="min-h-16.25 leading-0 max-[372px]:-mx-3 max-[348px]:min-h-35"
+            />
+          )}
         </form>
       )}
     </div>

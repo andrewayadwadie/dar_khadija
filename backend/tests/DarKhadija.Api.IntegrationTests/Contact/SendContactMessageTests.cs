@@ -43,7 +43,7 @@ public sealed class SendContactMessageTests(Backing backing) : IAsyncLifetime
             (message.Type, message.OrderNumber, message.Message, message.Locale));
         Assert.Equal((ContactMessageStatus.New, Api.Clock.UtcNow, null, null),
             (message.Status, message.SentAt, message.ReadAt, message.HandledByAdminId));
-        Assert.False(message.IsChecked); // Until the check for people is built, in Phase 7.
+        Assert.True(message.IsChecked);
         Assert.Equal(ContactEmailState.Waiting, message.Email.State);
 
         var id = guest.GuestId;

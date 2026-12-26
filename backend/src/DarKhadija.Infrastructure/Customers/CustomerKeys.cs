@@ -41,6 +41,10 @@ internal sealed class CustomerKeys(AuthKeys keys, IOptions<RedisCacheOptions> op
 
     public RedisKey ContactSendsFrom(string address) => Name($"contact-sends-ip:{Hash("address", address)}");
 
+    public RedisKey ContactUncheckedOf(ShopperId shopper) => Name($"contact-unchecked:{Hash(shopper)}");
+
+    public RedisKey ContactUncheckedFrom(string address) => Name($"contact-unchecked-ip:{Hash("address", address)}");
+
     /// <summary>Six digits are guessed in a moment, so without the key a stolen copy of Redis would tell every code.</summary>
     public string HashCode(string challengeId, string code) => Hash("code", $"{challengeId}:{code}");
 

@@ -38,3 +38,7 @@ export function replyLink({ HTML }: Email) {
   const address = new URL(/https:\/\/wa\.me\/[^"]+/.exec(HTML)?.[0] ?? "");
   return { digits: address.pathname.slice(1), greeting: address.searchParams.get("text") };
 }
+
+/** The link with which the staff open the message in the dashboard. */
+export const dashboardLink = ({ HTML }: Email) =>
+  /https?:\/\/[^"]+\/messages\/\d+/.exec(HTML)?.[0] ?? "";

@@ -1,6 +1,7 @@
 import { ApiError } from "@dar-khadija/api-client";
 import { formatNumber, type Locale } from "@dar-khadija/i18n";
 import { useTranslations } from "next-intl";
+import { NotTicked } from "./useHumanCheck";
 
 /** In the order they stand in the form. */
 export const contactFields = ["name", "phone", "type", "orderNumber", "message"] as const;
@@ -17,6 +18,7 @@ export function useContactErrorText(locale: Locale) {
   const t = useTranslations("storefront.contact.form.errors");
 
   return (error: unknown): ContactRefusal => {
+    if (error instanceof NotTicked) return { text: t("notTicked") };
     const { code, errors, retryAfterSeconds } = error instanceof ApiError ? error : {};
     switch (code) {
       case "PHONE_INVALID":
@@ -36,6 +38,8 @@ export function useContactErrorText(locale: Locale) {
         const count = Math.ceil((retryAfterSeconds ?? 60) / 60);
         return { text: t("wait", { count, shown: formatNumber(count, locale) }) };
       }
+      case "CAPTCHA_FAILED":
+        return { text: t("checkFailed") };
       default:
         return { text: t("failed") };
     }

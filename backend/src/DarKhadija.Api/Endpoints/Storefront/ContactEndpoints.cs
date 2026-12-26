@@ -25,7 +25,7 @@ internal sealed class ContactEndpoints : IEndpointGroup
             .WithName("sendContactMessage")
             .WithTags("Storefront")
             .WithSummary("Sends a message to the shop, which reads it in the dashboard and by email")
-            .WithDescription("Repeating it with the same sendKey is fine and makes no second message. 400 PHONE_INVALID for a number without its country code that is no Egyptian mobile, 429 RATE_LIMITED with Retry-After. A refusal saves nothing.")
+            .WithDescription("Repeating it with the same sendKey is fine and makes no second message. 400 PHONE_INVALID for a number without its country code that is no Egyptian mobile, 400 CAPTCHA_FAILED when the check ran and refused, so a new token is needed, 429 RATE_LIMITED with Retry-After. Without a token the message is taken, marked as not checked, and has a stricter limit. A refusal saves nothing.")
             .Produces(StatusCodes.Status204NoContent)
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .Produces<Problem>(StatusCodes.Status413PayloadTooLarge, "application/problem+json");

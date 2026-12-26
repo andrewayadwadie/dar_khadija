@@ -31,7 +31,7 @@ One primary button per view: "إرسال الرسالة" on the contact page, so
 
 | State | What she sees |
 |---|---|
-| Empty | the fields, for a customer with her name and phone filled in; "إرسال الرسالة" and 65px kept free under it |
+| Empty | the fields, for a customer with her name and phone filled in; "إرسال الرسالة" and 65px kept free under it, or 140px on screens under 348px, where Cloudflare's box is narrow and higher |
 | Sending | the button turns its wheel and does not react again; the fields keep their text |
 | Waiting for a tick | Cloudflare's box in the free room under the button, and one line above the button that asks for the tick |
 | Refused, one field | the reason under the field in `danger` with its icon, focus on the first |
@@ -165,6 +165,7 @@ The second one is in the language of the page she wrote from, not of the dashboa
 | On a message in Spam, instead of status and reply | ليست رسالة مزعجة | Not spam |
 | After it | عادت الرسالة إلى الجديدة | The message is New again |
 | Note | ملاحظة الإدارة · تظهر هذه الملاحظة في لوحة الإدارة فقط · حفظ الملاحظة · تم حفظ الملاحظة | Admin note · This note is visible only in the dashboard · Save note · Note saved |
+| Over her note, when a colleague saved another one while she typed (added in Phase 6) | الملاحظة المحفوظة الآن: | The note saved now: |
 | Changed meanwhile | تغيّرت هذه الرسالة. أعيدي تحميلها للاطلاع على حالتها الحالية قبل المحاولة مجدداً. · إعادة تحميل الرسالة | This message changed. Reload it to see its current state before trying again. · Reload message |
 | `MESSAGE_NOT_FOUND` | هذه الرسالة لم تعد موجودة. | This message no longer exists. |
 | `MESSAGE_IS_SPAM` | هذه رسالة مزعجة. اضغطي «ليست رسالة مزعجة» أولاً. | This message is in Spam. Press “Not spam” first. |

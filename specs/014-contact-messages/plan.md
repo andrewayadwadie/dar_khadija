@@ -109,7 +109,7 @@ Check constraints: `CK_ContactMessages_Handled` (HandledByAdminId and HandledAt 
 4. `IContactLimits.CountAsync(shopper, phone, address)`: 3 an hour per visitor, 3 per phone, 30 per address (section `Contact`). Over it: 429 `RATE_LIMITED` with `Retry-After`. It stands before the check, so nobody can make us ask Cloudflare without end; a failed check costs a try.
 5. `IHumanVerifier.CheckAsync(token)`: Failed → 400 `CAPTCHA_FAILED`. Unavailable → `CountUncheckedAsync`: 1 an hour per visitor, 5 per address, else 429.
 6. In one transaction: lock the customer if there is one (`ICustomerLocks`; without `MaySignIn` the answer is `SESSION_ENDED`), add the message and its email row, and with a brand email set the outbox entry `contact.message-received`. Without one the state is NoAddress and nothing is ever sent for it. Two sendings of one key at once: the unique index refuses the second, which answers 204.
-7. A new guest gets her cookie (`IShopper.Keep`), or the limit per visitor would count nothing.
+7. A new guest gets her cookie (`IShopper.Keep`) as soon as she was counted in step 4, also when the check then refuses her, or the limits per visitor would count nothing.
 
 **TurnstileVerifier**: `POST https://challenges.cloudflare.com/turnstile/v0/siteverify` with the secret and the token, 5 seconds, no repeat, and without her network address, which is optional.
 | Answer | Result |
@@ -121,7 +121,7 @@ Check constraints: `CK_ContactMessages_Handled` (HandledByAdminId and HandledAt 
 
 Whoever wants to can leave the token out and be "not checked". That is why these have a limit of their own.
 
-In development without `Turnstile:SecretKey`, `LocalHumanVerifier` takes its place, as `ConsoleOtpSender` does for codes: Cloudflare's test token passes, no token is Unavailable, anything else fails. Elsewhere the API refuses to start without the key or with one of Cloudflare's test keys.
+In development without `Turnstile:SecretKey`, `LocalHumanVerifier` takes its place, as `ConsoleOtpSender` does for codes: Cloudflare's test token passes, no token is Unavailable, anything else fails. Elsewhere the API refuses to start without the key. One of Cloudflare's test keys is refused everywhere: its answers name no `action`, so nobody would pass.
 
 ## Outbox and email
 
@@ -179,7 +179,7 @@ Admin, reads need `messages.read` and writes `messages.write` (all three roles h
 - `sendKey` is made for a text and kept while she repeats it. Changing anything makes a new one, or a corrected text would be taken for the old one.
 - Calls go through the shop's queue (`useInTurn`), because the first one may start a guest.
 
-**`useHumanCheck`**: the first focus in the form loads `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit` and renders one managed widget with `appearance: "interaction-only"`, `size: "flexible"`, `action: "contact"`, `response-field: false` and the page's language and theme. Nearly everyone sees nothing; a few are asked to tick a box, for which 65 px are kept free under the button from the start. On sending it waits up to 8 seconds for a token, longer only while a box waits to be ticked (`before-interactive-callback`), and says so. If she does not tick it, `timeout-callback` ends the waiting: she is told, her text stays, and she can send again. A script that does not load, `error-callback`, `unsupported-callback` or no answer: she sends without a token, which the server counts as "could not run" (FR-007). Only the server says that a check failed. After every sending the widget is reset, because a token works once. `CAPTCHA_FAILED` asks her to try again, with a fresh token.
+**`useHumanCheck`**: the first focus in the form loads `https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit` and renders one managed widget with `appearance: "interaction-only"`, `size: "flexible"` (`"compact"` where 300 px do not fit, on screens under 348 px), `action: "contact"`, `response-field: false` and the page's language and theme. Nearly everyone sees nothing; a few are asked to tick a box, for which 65 px (140 px for the compact one) are kept free under the button from the start. On sending it waits up to 8 seconds for a token, longer only while a box waits to be ticked (`before-interactive-callback`), and says so. If she does not tick it, `timeout-callback` or the error 110620 ends the waiting: she is told, her text stays, and she can send again. A script that does not load, `error-callback`, `unsupported-callback` or no answer: she sends without a token, which the server counts as "could not run" (FR-007). Only the server says that a check failed. After every sending the widget is reset, because a token works once. `CAPTCHA_FAILED` asks her to try again, with a fresh token.
 - The site key comes from `TURNSTILE_SITE_KEY` when the page is drawn. The first copy is drawn during the build, so the key is needed at build and at start, like `IMAGES_ADDRESS`. In development it is Cloudflare's test key; elsewhere without it the form still works, unchecked, and the server says so in its log once.
 
 **WhatsApp**: `WhatsAppButton` gets `text`; the floating button and the one on the page open with "مرحباً دار خديجة، لديّ استفسار." / "Hello Dar Khadija, I have a question."

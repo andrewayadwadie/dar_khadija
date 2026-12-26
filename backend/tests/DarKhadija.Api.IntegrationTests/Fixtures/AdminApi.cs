@@ -50,6 +50,7 @@ public sealed class AdminApi : IAsyncDisposable
             TestServices = all =>
             {
                 all.AddSingleton<IClock>(Clock);
+                all.AddSingleton<IHumanVerifier>(Humans);
                 all.AddSingleton<IStartupFilter, CallerAddress>();
 
                 // Tests share one Redis, but each has its own database and so its own answers.
@@ -60,6 +61,8 @@ public sealed class AdminApi : IAsyncDisposable
     }
 
     public FakeClock Clock { get; } = new();
+
+    internal FakeHumanVerifier Humans { get; } = new();
 
     public string UploadsFolder { get; } = Path.Combine(Path.GetTempPath(), $"dk-uploads-{Guid.NewGuid():N}");
 

@@ -137,10 +137,10 @@ public sealed class MessageInboxTests(Backing backing) : IAsyncLifetime
     {
         var text = "First line\r\n\r\n  second line " + new string('x', 200);
         var id = await SendAsync("Zeinab Shaker", orderNumber: "DK-261223-4821", message: text, type: "OrderIssue");
-        await SendAsync("Short", message: "0123456789");
+        await SendAsync("Short", message: "0123456789", token: null);
 
         var rows = await _inbox.ItemsAsync();
-        Assert.Equal("0123456789", rows[0].GetProperty("excerpt").GetString());
+        Assert.Equal(("0123456789", false), (TextOf(rows[0], "excerpt"), rows[0].GetProperty("isChecked").GetBoolean()));
         var row = rows[1];
         Assert.Equal(
             [
@@ -149,7 +149,7 @@ public sealed class MessageInboxTests(Backing backing) : IAsyncLifetime
             row.EnumerateObject().Select(field => field.Name));
         Assert.Equal((id, "Zeinab Shaker", "+201555555555", "OrderIssue", "DK-261223-4821"), (
             CatalogSetup.Id(row), TextOf(row, "name"), TextOf(row, "phone"), TextOf(row, "type"), TextOf(row, "orderNumber")));
-        Assert.Equal(("New", false, false, "Waiting", null), (
+        Assert.Equal(("New", false, true, "Waiting", null), (
             TextOf(row, "status"), row.GetProperty("isRead").GetBoolean(), row.GetProperty("isChecked").GetBoolean(),
             TextOf(row, "email"), TextOf(row, "handledBy")));
 
@@ -197,7 +197,7 @@ public sealed class MessageInboxTests(Backing backing) : IAsyncLifetime
         Assert.Equal((id, "Zeinab Shaker", "+201555555555", "Complaint", "the blue one", "One\n<b>two</b>", "Ar"), (
             CatalogSetup.Id(message), TextOf(message, "name"), TextOf(message, "phone"), TextOf(message, "type"),
             TextOf(message, "orderNumber"), TextOf(message, "message"), TextOf(message, "locale")));
-        Assert.Equal((false, true, "New", false), (
+        Assert.Equal((true, true, "New", false), (
             message.GetProperty("isChecked").GetBoolean(), message.GetProperty("hasAccount").GetBoolean(), TextOf(message, "status"),
             message.GetProperty("isRead").GetBoolean()));
         Assert.All(
@@ -352,9 +352,9 @@ public sealed class MessageInboxTests(Backing backing) : IAsyncLifetime
     /// <param name="from">Another guest each time, unless a customer is named.</param>
     private async Task<int> SendAsync(
         string name = "Zeinab Shaker", string phone = ContactSetup.Phone, string type = "Inquiry", string? orderNumber = null,
-        string message = ContactSetup.Text, Shopper? from = null)
+        string message = ContactSetup.Text, Shopper? from = null, string? token = FakeHumanVerifier.Person)
     {
-        (await (from ?? new Shopper(Api)).WriteAsync(name, phone, type, orderNumber, message)).Ok();
+        (await (from ?? new Shopper(Api)).WriteAsync(name, phone, type, orderNumber, message, token: token)).Ok();
         return await Api.WithDbAsync(db => db.ContactMessages.MaxAsync(sent => sent.Id, Token));
     }
 

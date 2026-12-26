@@ -37,6 +37,29 @@ internal sealed class FakeEmailSender : IEmailSender
     }
 }
 
+/// <summary>In place of Cloudflare: the token itself says what comes out. Without one the check could not run.</summary>
+internal sealed class FakeHumanVerifier : IHumanVerifier
+{
+    public const string Person = "token-of-a-person";
+
+    public const string Bot = "token-of-a-bot";
+
+    private int _asked;
+
+    public int Asked => _asked;
+
+    public Task<HumanCheck> CheckAsync(string? token, CancellationToken cancellationToken)
+    {
+        Interlocked.Increment(ref _asked);
+        return Task.FromResult(token switch
+        {
+            null => HumanCheck.Unavailable,
+            Person => HumanCheck.Passed,
+            _ => HumanCheck.Failed,
+        });
+    }
+}
+
 /// <summary>What the tests of 014 send, and what they read from the database.</summary>
 internal static class ContactSetup
 {
@@ -52,6 +75,8 @@ internal static class ContactSetup
         ["Contact:SendsPerVisitorPerHour"] = "10000",
         ["Contact:SendsPerPhonePerHour"] = "10000",
         ["Contact:SendsPerAddressPerHour"] = "10000",
+        ["Contact:UncheckedPerVisitorPerHour"] = "10000",
+        ["Contact:UncheckedPerAddressPerHour"] = "10000",
     };
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
@@ -59,10 +84,11 @@ internal static class ContactSetup
     /// <summary>Sends the contact form. Each call is another message, unless it gets the key of an earlier one.</summary>
     public static Task<Answer> WriteAsync(
         this Shopper shopper, string? name = "Zeinab Shaker", string? phone = Phone, string? type = "Inquiry",
-        string? orderNumber = null, string? message = Text, Guid? sendKey = null, string lang = "en") =>
+        string? orderNumber = null, string? message = Text, Guid? sendKey = null, string lang = "en",
+        string? token = FakeHumanVerifier.Person, string? subject = null) =>
         shopper.SendAsync(HttpMethod.Post, $"/contact?lang={lang}", new
         {
-            sendKey = sendKey ?? Guid.NewGuid(), name, phone, type, orderNumber, message,
+            sendKey = sendKey ?? Guid.NewGuid(), name, phone, type, orderNumber, message, token, subject,
         });
 
     /// <summary>Every message with its email, the oldest first.</summary>

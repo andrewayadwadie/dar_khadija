@@ -176,6 +176,8 @@ public sealed class ContactLimitTests(Backing backing) : IAsyncLifetime
     [InlineData("SendsPerVisitorPerHour")]
     [InlineData("SendsPerPhonePerHour")]
     [InlineData("SendsPerAddressPerHour")]
+    [InlineData("UncheckedPerVisitorPerHour")]
+    [InlineData("UncheckedPerAddressPerHour")]
     public async Task The_api_does_not_start_with_a_limit_of_nothing(string setting)
     {
         await using var api = new ApiFactory(Backing.DeadSql, Backing.DeadRedis)

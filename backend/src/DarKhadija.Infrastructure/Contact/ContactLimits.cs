@@ -18,4 +18,12 @@ internal sealed class ContactLimits(WindowCounters counters, CustomerKeys keys, 
                 new WindowCounter(keys.ContactSendsFrom(address), settings.SendsPerAddressPerHour, Hour),
             ],
             cancellationToken);
+
+    public Task<TimeSpan?> CountUncheckedAsync(ShopperId shopper, string address, CancellationToken cancellationToken) =>
+        counters.CountAsync(
+            [
+                new WindowCounter(keys.ContactUncheckedOf(shopper), settings.UncheckedPerVisitorPerHour, Hour),
+                new WindowCounter(keys.ContactUncheckedFrom(address), settings.UncheckedPerAddressPerHour, Hour),
+            ],
+            cancellationToken);
 }

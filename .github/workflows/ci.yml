@@ -154,13 +154,15 @@ jobs:
           - part: catalog
             tests: --project=dashboard-api catalog-
           - part: dashboard
-            tests: --project=dashboard-api dashboard- settings- --grep-invert "^dashboard-api dashboard-(coupons|orders|reviews)"
+            tests: --project=dashboard-api dashboard- settings- --grep-invert "^dashboard-api dashboard-(coupons|messages|orders|reviews)"
           - part: orders-coupons
             tests: --project=dashboard-api dashboard-coupons dashboard-orders
           - part: reviews
             tests: --project=dashboard-api dashboard-reviews storefront-reviews storefront-a11y --grep "-reviews\.spec\.ts|reading reviews"
+          - part: contact
+            tests: --project=dashboard-api storefront-contact dashboard-messages
           - part: rest
-            tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-reviews|catalog-|dashboard-|settings-)"
+            tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -195,6 +197,10 @@ jobs:
             echo "Contact__SendsPerVisitorPerHour=1000"
             echo "Contact__SendsPerPhonePerHour=1000"
             echo "Contact__SendsPerAddressPerHour=100000"
+            echo "Contact__UncheckedPerVisitorPerHour=1000"
+            echo "Contact__UncheckedPerAddressPerHour=100000"
+            # Cloudflare's own key for tests. The browser tests put another script in the place of Turnstile's.
+            echo "TURNSTILE_SITE_KEY=1x00000000000000000000AA"
             echo "API_PROXY_TARGET=https://localhost:7001"
             # The storefront reads its settings here. Playwright gives it the same secret.
             echo "API_URL=https://localhost:7001"

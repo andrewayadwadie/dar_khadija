@@ -46,6 +46,7 @@ public sealed class ApiFactory(string sql, string redis) : WebApplicationFactory
         builder.UseSetting("Email:Password", "test");
         builder.UseSetting("Email:From", "Dar Khadija <shop@example.com>");
         builder.UseSetting("Dashboard:Address", "https://dashboard.example.com");
+        builder.UseSetting("Turnstile:SecretKey", "0x-test");
 
         // Empty, so an Owner from a developer's own secrets never appears in a test database.
         builder.UseSetting("Seed:OwnerEmail", "");

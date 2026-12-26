@@ -9,6 +9,7 @@ import en from "../../../../../../../packages/i18n/src/messages/en.json";
 import { fakeShopApi, type Refusal, refusals } from "@/lib/shop/fakeShopApi";
 import { ShopProvider, useFavourite } from "@/lib/shop/ShopProvider";
 import { ContactForm } from "./ContactForm";
+import { fakeTurnstile } from "./fakeTurnstile";
 
 const SEND = "POST /contact";
 const NUMBER = "+201012345678";
@@ -34,13 +35,18 @@ function Heart() {
   return <button onClick={() => void toggle()}>Heart</button>;
 }
 
-function show(locale: "ar" | "en" = "en", whatsApp: string | null = NUMBER) {
+/** Without a site key nothing is checked, so most tests need no script. */
+function show(
+  locale: "ar" | "en" = "en",
+  whatsApp: string | null = NUMBER,
+  siteKey: string | null = null,
+) {
   render(
     <NextIntlClientProvider messages={{ ar, en }[locale]} locale={locale} timeZone="Africa/Cairo">
       <LocaleProvider locale={locale}>
         <ShopProvider>
           <Heart />
-          <ContactForm locale={locale} whatsApp={whatsApp} />
+          <ContactForm locale={locale} whatsApp={whatsApp} siteKey={siteKey} />
         </ShopProvider>
       </LocaleProvider>
     </NextIntlClientProvider>,
@@ -94,6 +100,8 @@ it("sends what she wrote in the language of the page, then confirms it and takes
     {
       ...written,
       message: "The dress is one size\ntoo small.",
+      token: null,
+      subject: "",
       sendKey: expect.stringMatching(/^[0-9a-f-]{36}$/) as string,
     },
   ]);
@@ -400,4 +408,126 @@ it("reads phones and order numbers from left to right, and her text its own way"
   expect(field("رسالتكِ")).not.toHaveAttribute("dir");
   type(field("رسالتكِ"), "Hello, I have a question");
   expect(field("رسالتكِ")).toHaveAttribute("dir", "auto");
+});
+
+/** The form while Turnstile checks who fills it in. She is in its first field, and its script has come. */
+async function showChecked() {
+  const api = fakeShopApi();
+  const cloudflare = fakeTurnstile();
+  show("en", NUMBER, "site-key");
+  expect(cloudflare.scripts()).toHaveLength(0);
+  await userEvent.click(field("Name"));
+  await cloudflare.load();
+  fillIn();
+  return { api, cloudflare };
+}
+
+it("sends the token of the check, and takes the check away with the form", async () => {
+  const { api, cloudflare } = await showChecked();
+  await cloudflare.tell("callback", "token-1");
+  await press();
+  await screen.findByText("We received your message");
+  expect(sent(api).map(({ token }) => token)).toEqual(["token-1"]);
+  expect(cloudflare.remove).toHaveBeenCalledOnce();
+
+  // The focus comes into the next form by itself, and that is enough.
+  await press("Send another message");
+  await waitFor(() => expect(cloudflare.render).toHaveBeenCalledTimes(2));
+  fillIn();
+  await cloudflare.tell("callback", "token-2");
+  await press();
+  await screen.findByText("We received your message");
+  expect(sent(api).map(({ token }) => token)).toEqual(["token-1", "token-2"]);
+});
+
+it("asks her to tick the box, and sends once she has", async () => {
+  const { api, cloudflare } = await showChecked();
+  // The box may show before she is done. It speaks for itself.
+  await cloudflare.tell("before-interactive-callback");
+  expect(screen.queryByText(/^Tick the box/)).toBeNull();
+  await press();
+  const request = await screen.findByText("Tick the box under the button to finish sending.");
+  expect(request).toHaveAttribute("role", "status");
+  expect(request).not.toHaveClass("sr-only");
+  expect(sent(api)).toEqual([]);
+
+  await cloudflare.tell("callback", "token-1");
+  await screen.findByText("We received your message");
+  expect(sent(api)[0]?.token).toBe("token-1");
+});
+
+it("says that nothing was sent when she does not tick it, and keeps her text", async () => {
+  const { api, cloudflare } = await showChecked();
+  await cloudflare.tell("before-interactive-callback");
+  await press();
+  await cloudflare.tell("timeout-callback");
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent("Your message has not been sent yet.");
+  expect(alert).toHaveTextContent("Or message us on WhatsApp now.");
+  expect(screen.queryByText(/^Tick the box/)).toBeNull();
+  expect(field("Your message")).toHaveValue(written.message);
+  expect(sent(api)).toEqual([]);
+
+  await press();
+  await cloudflare.tell("before-interactive-callback");
+  await cloudflare.tell("callback", "token-2");
+  await screen.findByText("We received your message");
+  expect(sent(api)[0]?.token).toBe("token-2");
+});
+
+it.each<[string, Refusal, string]>([
+  [
+    "a failed check",
+    { status: 400, code: "CAPTCHA_FAILED" },
+    "The check did not go through, so your message was not sent. Try again.",
+  ],
+  ["no connection", "offline", "We couldn’t send your message."],
+])("keeps her text and gets a fresh token after %s", async (_, refusal, text) => {
+  const { api, cloudflare } = await showChecked();
+  api.refuse(SEND, refusal);
+  await cloudflare.tell("callback", "token-1");
+  await press();
+  const alert = await screen.findByRole("alert");
+  expect(alert).toHaveTextContent(text);
+  expect(within(alert).getByRole("link", { name: "Chat with us on WhatsApp" })).toBeVisible();
+  expect(field("Your message")).toHaveValue(written.message);
+  expect(cloudflare.reset).toHaveBeenCalledOnce();
+
+  await press();
+  await cloudflare.tell("callback", "token-2");
+  await screen.findByText("We received your message");
+  const [first, second] = sent(api);
+  expect([first?.token, second?.token]).toEqual(["token-1", "token-2"]);
+  expect(second?.sendKey).toBe(first?.sendKey);
+});
+
+it("sends without a token when her browser blocks the check", async () => {
+  const api = fakeShopApi();
+  const cloudflare = fakeTurnstile();
+  show("en", NUMBER, "site-key");
+  await userEvent.click(field("Name"));
+  await cloudflare.block();
+  fillIn();
+  await press();
+  await cloudflare.block();
+  await screen.findByText("We received your message");
+  expect(sent(api).map(({ token }) => token)).toEqual([null]);
+});
+
+it("has a field that only a program finds and fills in", async () => {
+  const api = fakeShopApi();
+  show();
+  const hidden = document.querySelector<HTMLInputElement>('input[name="subject"]');
+  if (!hidden) throw new Error("There must be a hidden field.");
+  expect(hidden).toHaveAttribute("tabindex", "-1");
+  expect(hidden).toHaveAttribute("autocomplete", "off");
+  expect(hidden).not.toHaveAttribute("type", "hidden");
+  expect(hidden.closest("[aria-hidden=true]")).toHaveClass("sr-only");
+  expect(screen.getAllByRole("textbox")).toHaveLength(4);
+
+  fillIn();
+  hidden.value = "Cheap watches";
+  await press();
+  await screen.findByText("We received your message");
+  expect(sent(api)[0]?.subject).toBe("Cheap watches");
 });

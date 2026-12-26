@@ -8,6 +8,10 @@ public static class ContactErrors
     public static Error TooManySent(TimeSpan wait) =>
         new("RATE_LIMITED", "Too many messages were sent.", ErrorType.RateLimited) { RetryAfter = wait };
 
+    /// <summary>The check for bots ran and refused her browser (FR-007). With a new token she may try again.</summary>
+    public static readonly Error CheckFailed = new(
+        "CAPTCHA_FAILED", "The check did not go through. Try again with a new token.", ErrorType.Validation);
+
     /// <summary>For the staff. Its shopper may have deleted her account since the list was read.</summary>
     public static readonly Error NotFound = new("MESSAGE_NOT_FOUND", "There is no such message.", ErrorType.NotFound);
 

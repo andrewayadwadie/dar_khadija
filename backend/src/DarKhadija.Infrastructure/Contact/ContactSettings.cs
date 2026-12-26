@@ -11,6 +11,8 @@ internal sealed class ContactSettings
         SendsPerVisitorPerHour = Read(settings, nameof(SendsPerVisitorPerHour), 3);
         SendsPerPhonePerHour = Read(settings, nameof(SendsPerPhonePerHour), 3);
         SendsPerAddressPerHour = Read(settings, nameof(SendsPerAddressPerHour), 30);
+        UncheckedPerVisitorPerHour = Read(settings, nameof(UncheckedPerVisitorPerHour), 1);
+        UncheckedPerAddressPerHour = Read(settings, nameof(UncheckedPerAddressPerHour), 5);
     }
 
     /// <summary>Of a customer or a guest.</summary>
@@ -20,6 +22,11 @@ internal sealed class ContactSettings
 
     /// <summary>More than a visitor has, because many phones of one mobile network share an address.</summary>
     public int SendsPerAddressPerHour { get; }
+
+    /// <summary>Few, because a bot can leave the check out whenever it wants to.</summary>
+    public int UncheckedPerVisitorPerHour { get; }
+
+    public int UncheckedPerAddressPerHour { get; }
 
     private static int Read(IConfigurationSection settings, string name, int usual) =>
         settings.GetValue(name, usual) is var number and > 0

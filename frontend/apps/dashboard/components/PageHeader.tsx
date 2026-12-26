@@ -37,7 +37,7 @@ export function PageHeader({
         <RevealWords
           as="h1"
           tabIndex={takesFocus ? -1 : undefined}
-          className={`font-display text-heading-1 text-ink-heading outline-none ${titleOneLine ? "truncate" : ""}`}
+          className={`font-display text-heading-1 text-ink-heading outline-none ${titleOneLine ? "truncate" : "wrap-anywhere"}`}
         >
           {title}
         </RevealWords>

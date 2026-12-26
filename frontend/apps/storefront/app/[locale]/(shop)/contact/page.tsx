@@ -9,6 +9,7 @@ import { getPublicSettings } from "@/lib/api";
 import { createListingMetadata } from "@/lib/metadata";
 import { ContactDetails, hasContactDetails } from "./_components/ContactDetails";
 import { ContactForm } from "./_components/ContactForm";
+import { turnstileSiteKey } from "./siteKey";
 
 type Props = PageProps<"/[locale]/contact">;
 
@@ -65,7 +66,11 @@ export default async function ContactPage({ params }: Props) {
             timeZone="Africa/Cairo"
             messages={{ storefront: { contact: { greeting, whatsApp, form } } }}
           >
-            <ContactForm locale={locale} whatsApp={settings.whatsApp} />
+            <ContactForm
+              locale={locale}
+              whatsApp={settings.whatsApp}
+              siteKey={turnstileSiteKey()}
+            />
           </NextIntlClientProvider>
         </SectionTransition>
       </div>
