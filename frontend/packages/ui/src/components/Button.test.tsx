@@ -44,3 +44,15 @@ it("can say more than it shows, also as a link", () => {
     "Rate this product",
   );
 });
+
+it("keeps this page open when its link leads to another site", () => {
+  render(
+    <Button href="https://wa.me/201012345678" newTab>
+      Chat
+    </Button>,
+  );
+
+  const link = screen.getByRole("link", { name: "Chat" });
+  expect(link).toHaveAttribute("target", "_blank");
+  expect(link).toHaveAttribute("rel", "noopener noreferrer");
+});

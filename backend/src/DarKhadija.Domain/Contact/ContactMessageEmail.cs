@@ -6,6 +6,9 @@ namespace DarKhadija.Domain.Contact;
 /// </summary>
 public sealed class ContactMessageEmail
 {
+    /// <summary>One that has not gone by then means that emails are not getting through (FR-013).</summary>
+    public static readonly TimeSpan ExpectedWithin = TimeSpan.FromHours(1);
+
     private ContactMessageEmail()
     {
     }

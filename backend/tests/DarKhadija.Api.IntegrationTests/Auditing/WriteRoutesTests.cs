@@ -2,6 +2,7 @@ using System.Text.Json;
 using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Domain.Admins;
 using DarKhadija.Domain.Auditing;
+using DarKhadija.Domain.Contact;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Reviews;
@@ -23,6 +24,7 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
         "POST /auth/2fa/setup", // Nothing is on until it is confirmed.
         "POST /orders/search", // A read: names and phones must not be in an address (011).
         "POST /customers/search", // The same (012).
+        "POST /messages/search", // The same (014).
     ];
 
     private const string StaffNote = "Her neighbour opens the door";
@@ -355,6 +357,26 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 var (id, version) = await ReviewAsync();
                 return () => _owner.PutAsync($"/reviews/{id}/note", new { note = StaffNote, version });
             }),
+            ["POST /messages/{id:int}/read"] = (AuditActions.Updated, async () =>
+            {
+                var (id, _) = await MessageAsync();
+                return () => _owner.PostAsync($"/messages/{id}/read");
+            }),
+            ["POST /messages/{id:int}/take"] = (AuditActions.Updated, async () =>
+            {
+                var (id, _) = await MessageAsync();
+                return () => _owner.PostAsync($"/messages/{id}/take");
+            }),
+            ["PUT /messages/{id:int}/status"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await MessageAsync();
+                return () => _owner.PutAsync($"/messages/{id}/status", new { status = "Spam", version });
+            }),
+            ["PUT /messages/{id:int}/note"] = (AuditActions.Updated, async () =>
+            {
+                var (id, version) = await MessageAsync();
+                return () => _owner.PutAsync($"/messages/{id}/note", new { note = StaffNote, version });
+            }),
             ["POST /search-synonyms"] = (AuditActions.Created, () => Task.FromResult(
                 () => _owner.PostAsync("/search-synonyms", GroupOf("عباية", "abaya")))),
             ["PUT /search-synonyms/{id:int}"] = (AuditActions.Created, async () =>
@@ -435,6 +457,7 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             AdminApi.Password, Temporary, "passwordHash", "twoFactorSecret", "recoveryCode", .. _ownerApp.RecoveryCodes,
             StaffNote, "Ordering Customer", "Ordered Street", "Corrected", "20105555", "1155555555", // Of an order (011).
             "Reviewed in private", // Of a review (013).
+            "Writing Shopper", "Written in private", "1255555555", // Of a contact message (014).
         ];
         Assert.All((await _api.AuditAsync()).Where(entry => entry.ChangesJson is not null), entry => Assert.All(secrets,
             secret => Assert.DoesNotContain(secret, entry.ChangesJson, StringComparison.OrdinalIgnoreCase)));
@@ -475,6 +498,18 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             return (review.Id, Convert.ToHexString(review.RowVersion));
         });
     }
+
+    /// <summary>A guest's message from the contact page.</summary>
+    private Task<(int Id, string Version)> MessageAsync() => _api.SaveAsync(async db =>
+    {
+        var message = ContactMessage.Send(
+            Guid.NewGuid(), null, ContactText.Create("Writing Shopper", "Written in private", null).Value,
+            PhoneNumber.Create("01255555555").Value, ContactMessageType.Inquiry, Language.Ar, isChecked: true, hasBrandEmail: false,
+            _api.Clock.UtcNow);
+        db.ContactMessages.Add(message);
+        await db.SaveChangesAsync();
+        return (message.Id, Convert.ToHexString(message.RowVersion));
+    });
 
     /// <summary>An order as a customer placed it, then taken through these steps.</summary>
     private async Task<(int Id, string Version)> OrderAsync(params OrderStatus[] steps)

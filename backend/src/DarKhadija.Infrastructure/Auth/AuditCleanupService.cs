@@ -1,5 +1,6 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins.Audit;
+using DarKhadija.Application.Contact;
 using DarKhadija.Application.Customers.Auth;
 using DarKhadija.Application.Search;
 using DarKhadija.Infrastructure.Outbox;
@@ -11,7 +12,9 @@ using Microsoft.Extensions.Logging;
 
 namespace DarKhadija.Infrastructure.Auth;
 
-/// <summary>Deletes old sign-in entries, finished sessions, old search logs and ended rows of the outbox once a day.</summary>
+/// <summary>
+/// Deletes old sign-in entries, finished sessions, old search logs, old contact messages and ended rows of the outbox once a day.
+/// </summary>
 internal sealed partial class AuditCleanupService(IServiceScopeFactory scopes, ILogger<AuditCleanupService> logger)
     : BackgroundService
 {
@@ -28,6 +31,7 @@ internal sealed partial class AuditCleanupService(IServiceScopeFactory scopes, I
         await RepeatAsync(new DeleteExpiredRefreshTokens(BatchSize), cancellationToken);
         await RepeatAsync(new DeleteEndedCustomerTokens(BatchSize), cancellationToken);
         await RepeatAsync(new DeleteOldSearchLogs(BatchSize), cancellationToken);
+        await RepeatAsync(new DeleteOldMessages(BatchSize), cancellationToken);
         await DeleteEndedOutboxRowsAsync(cancellationToken);
     }
 

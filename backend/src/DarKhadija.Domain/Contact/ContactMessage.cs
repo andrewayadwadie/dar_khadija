@@ -1,5 +1,6 @@
 using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Search;
 using DarKhadija.Domain.ValueObjects;
 
@@ -127,6 +128,17 @@ public sealed class ContactMessage : AuditableEntity<int>, IAggregateRoot, IAudi
 
     /// <summary>False when it changed since <paramref name="version"/> was read.</summary>
     public bool HasVersion(IReadOnlyList<byte> version) => version.SequenceEqual(RowVersion);
+
+    /// <summary>
+    /// Whether she is on this order: with her account, or with a phone that the order or its customer has. Otherwise
+    /// anybody could have read its number somewhere.
+    /// </summary>
+    /// <param name="customerPhone">Of the account that ordered. Null once it is deleted.</param>
+    public bool IsFromSomebodyOn(Order order, PhoneNumber? customerPhone)
+    {
+        ArgumentNullException.ThrowIfNull(order);
+        return CustomerId == order.CustomerId || Phone == order.RecipientPhone || Phone == order.ExtraPhone || Phone == customerPhone;
+    }
 
     /// <summary>It stays New: that somebody opened it answers nobody.</summary>
     public void Read(DateTime now) => ReadAt ??= now;

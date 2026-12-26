@@ -105,7 +105,9 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
           legal={t("footer.legal", { year })}
         />
       </Reveal>
-      {settings.whatsApp && <OrderOnWhatsApp phone={settings.whatsApp} />}
+      {settings.whatsApp && (
+        <OrderOnWhatsApp phone={settings.whatsApp} greeting={t("contact.greeting")} />
+      )}
     </div>
   );
 }

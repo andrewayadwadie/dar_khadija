@@ -126,6 +126,13 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["POST /reviews/status"] = ManagerUp,
         ["PUT /reviews/{id:int}/featured"] = ManagerUp,
         ["PUT /reviews/{id:int}/note"] = ManagerUp,
+        ["POST /messages/search"] = SignedIn, // Everyone in the dashboard answers shoppers (014).
+        ["GET /messages/counts"] = SignedIn,
+        ["GET /messages/{id:int}"] = SignedIn,
+        ["POST /messages/{id:int}/read"] = SignedIn,
+        ["POST /messages/{id:int}/take"] = SignedIn,
+        ["PUT /messages/{id:int}/status"] = SignedIn,
+        ["PUT /messages/{id:int}/note"] = SignedIn,
         ["POST /customers/search"] = SignedIn,
     };
 

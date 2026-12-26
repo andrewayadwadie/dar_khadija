@@ -6,6 +6,7 @@ import { Alert, Button, StarInput, TextArea } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { type SubmitEvent, useId, useLayoutEffect, useRef, useState } from "react";
 import { type ReviewRefusal, useReviewErrorText } from "@/components/reviews/useReviewErrorText";
+import { plainText } from "@/lib/plain-text";
 import { useInTurn } from "@/lib/shop/ShopProvider";
 import { OwnRating } from "./OwnRating";
 
@@ -23,10 +24,6 @@ const MAX_LENGTH = 1000;
 const NEAR_THE_END = 900;
 
 const starValues = [1, 2, 3, 4, 5] as const;
-
-/** Tabs and the like come with pasted text, and the server takes only plain text. */
-const plain = (text: string) =>
-  text.replace(/\p{Cc}/gu, (character) => (character === "\n" ? character : " ")).trim();
 
 /** Her rating of this product: what she sent, or the form to send or change it (013 US1). */
 export function RatingForm({ locale, productId, mine, onClose }: RatingFormProps) {
@@ -104,7 +101,7 @@ function Fields({
   const area = useRef<HTMLTextAreaElement>(null);
   const counterId = useId();
 
-  const comment = plain(typed);
+  const comment = plainText(typed);
   const used = comment.length;
 
   function refuse(reason: ReviewRefusal) {

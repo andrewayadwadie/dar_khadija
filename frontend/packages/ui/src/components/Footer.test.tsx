@@ -2,7 +2,6 @@ import { render, screen, within } from "@testing-library/react";
 import { expect, it, vi } from "vitest";
 import { Footer, type FooterProps } from "./Footer";
 import { SocialIcon, socialPlatforms } from "./SocialIcon";
-import { WhatsAppButton } from "./WhatsAppButton";
 
 vi.mock("next/navigation", () => ({ usePathname: () => "/ar" }));
 
@@ -77,13 +76,4 @@ it("has an icon of its own for each of the nine platforms", () => {
 
   const drawings = [...container.querySelectorAll("svg")].map((icon) => icon.innerHTML);
   expect(new Set(drawings).size).toBe(9);
-});
-
-it("opens a WhatsApp chat in English too", () => {
-  render(<WhatsAppButton phone="+201012345678" locale="en" />);
-
-  expect(screen.getByRole("link", { name: "Order on WhatsApp" })).toHaveAttribute(
-    "href",
-    "https://wa.me/201012345678",
-  );
 });

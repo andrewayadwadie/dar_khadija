@@ -73,6 +73,9 @@ async function fillStore(page: Page) {
   await save(page);
 }
 
+/** With the greeting ready to be sent (014). */
+const opensChat = (digits: string) => new RegExp(`^https://wa\\.me/${digits}\\?text=.`);
+
 /** The icons of the footer, in their order. */
 const socialNames = (page: Page) =>
   footer(page)
@@ -101,7 +104,7 @@ test("changes reach both footers", async ({ page, context }) => {
   const chat = (name: string) => store.getByRole("link", { name, exact: true });
 
   await inStore(store, "/ar", async () => {
-    await expect(chat("اطلبي على واتساب")).toHaveAttribute("href", "https://wa.me/201012345678");
+    await expect(chat("اطلبي على واتساب")).toHaveAttribute("href", opensChat("201012345678"));
     expect(await socialNames(store)).toEqual(["إنستجرام", "فيسبوك", "تيك توك"]);
   });
   await expect(footer(store)).toContainText("١٢ شارع التحرير، الدقي، الجيزة");
@@ -117,11 +120,11 @@ test("changes reach both footers", async ({ page, context }) => {
   await save(page);
 
   await inStore(store, "/ar", async () => {
-    await expect(chat("اطلبي على واتساب")).toHaveAttribute("href", "https://wa.me/201123456789");
+    await expect(chat("اطلبي على واتساب")).toHaveAttribute("href", opensChat("201123456789"));
     expect(await socialNames(store)).toEqual(["فيسبوك", "إنستجرام"]);
   });
   await inStore(store, "/en", async () => {
-    await expect(chat("Order on WhatsApp")).toHaveAttribute("href", "https://wa.me/201123456789");
+    await expect(chat("Order on WhatsApp")).toHaveAttribute("href", opensChat("201123456789"));
     expect(await socialNames(store)).toEqual(["Facebook", "Instagram"]);
   });
   await expect(footer(store)).toContainText("12 Tahrir St, Dokki, Giza");

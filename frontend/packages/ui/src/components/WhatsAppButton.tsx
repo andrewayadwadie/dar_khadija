@@ -2,31 +2,30 @@
 
 import { cx } from "../cx";
 import { type Locale, useLocale } from "../locale/LocaleProvider";
+import { whatsAppLink } from "../whats-app-link";
 import { Icon } from "./Icon";
 
 export interface WhatsAppButtonProps {
   /** International: "+201012345678". */
   phone: string;
+  /** What the chat opens with, ready to be sent. Never with a name or a phone in it. */
+  text?: string;
   locale?: Locale;
   className?: string;
 }
-
-/** Opens a chat with an international number, with `text` ready to be sent. Never put a name or a phone in it. */
-export const whatsAppLink = (phone: string, text?: string) =>
-  `https://wa.me/${phone.replace(/\D/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 
 /**
  * Floats over the page at the inline end. On a phone only its icon shows. The storefront keeps
  * focused controls clear of it: `data-whatsapp` widens the page's `scroll-padding` (globals.css).
  */
-export function WhatsAppButton({ phone, locale, className }: WhatsAppButtonProps) {
+export function WhatsAppButton({ phone, text, locale, className }: WhatsAppButtonProps) {
   const { t } = useLocale(locale);
 
   return (
     // A landmark of its own: it belongs to no other part of the page.
     <aside aria-label={t("whatsApp")} data-whatsapp>
       <a
-        href={whatsAppLink(phone)}
+        href={whatsAppLink(phone, text)}
         target="_blank"
         rel="noopener noreferrer"
         className={cx(

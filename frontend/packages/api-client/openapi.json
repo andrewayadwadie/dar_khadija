@@ -6775,6 +6775,420 @@
         }
       }
     },
+    "/api/v1/admin/messages/search": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Messages newest first, by status, topic, phone, order number or name; all but spam unless it is asked for",
+        "description": "A read, but a POST so that names and phones are never part of an address.",
+        "operationId": "searchMessages",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SearchMessages"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PagedListOfAdminMessageRow"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/messages/counts": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "How many messages each status has, and whether their emails are not getting through",
+        "operationId": "countMessages",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MessageCounts"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/messages/{id}": {
+      "get": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "One message with its order, note and email; it does not count as reading it",
+        "operationId": "getMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMessageView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/messages/{id}/read": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Notes that somebody opened the message; a second time changes nothing",
+        "operationId": "markMessageRead",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMessageView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/messages/{id}/take": {
+      "post": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Takes a new message; any other one stays as it is (409 CONCURRENCY_CONFLICT)",
+        "description": "Sent together with opening WhatsApp. The answer names who has the message now. Of two who take it at the same moment the second gets a 409.",
+        "operationId": "takeMessage",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMessageView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/messages/{id}/status": {
+      "put": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Changes the status of a message; spam can only become new again (409 MESSAGE_IS_SPAM, CONCURRENCY_CONFLICT)",
+        "operationId": "setMessageStatus",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SetMessageStatusBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMessageView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/messages/{id}/note": {
+      "put": {
+        "tags": [
+          "Messages"
+        ],
+        "summary": "Saves a note of the staff on a message; empty takes it away (409 CONCURRENCY_CONFLICT)",
+        "operationId": "saveMessageNote",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveMessageNoteBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminMessageView"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/orders/{id}/print": {
       "get": {
         "tags": [
@@ -10162,6 +10576,209 @@
           }
         }
       },
+      "AdminMessageEmail": {
+        "required": [
+          "state",
+          "sentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ContactEmailState"
+          },
+          "sentAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminMessageOrder": {
+        "required": [
+          "id",
+          "number",
+          "isOfAnotherPhone"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "number": {
+            "type": "string"
+          },
+          "isOfAnotherPhone": {
+            "type": "boolean"
+          }
+        }
+      },
+      "AdminMessageRow": {
+        "required": [
+          "id",
+          "name",
+          "phone",
+          "type",
+          "orderNumber",
+          "excerpt",
+          "status",
+          "isRead",
+          "isChecked",
+          "email",
+          "handledBy",
+          "sentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ContactMessageType"
+          },
+          "orderNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "excerpt": {
+            "type": "string"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContactMessageStatus"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "isChecked": {
+            "type": "boolean"
+          },
+          "email": {
+            "$ref": "#/components/schemas/ContactEmailState"
+          },
+          "handledBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "AdminMessageView": {
+        "required": [
+          "id",
+          "version",
+          "name",
+          "phone",
+          "type",
+          "orderNumber",
+          "order",
+          "message",
+          "locale",
+          "isChecked",
+          "hasAccount",
+          "status",
+          "isRead",
+          "handledBy",
+          "handledAt",
+          "internalNote",
+          "email",
+          "sentAt"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "version": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "phone": {
+            "type": "string"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ContactMessageType"
+          },
+          "orderNumber": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "order": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AdminMessageOrder"
+              }
+            ]
+          },
+          "message": {
+            "type": "string"
+          },
+          "locale": {
+            "$ref": "#/components/schemas/Language"
+          },
+          "isChecked": {
+            "type": "boolean"
+          },
+          "hasAccount": {
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ContactMessageStatus"
+          },
+          "isRead": {
+            "type": "boolean"
+          },
+          "handledBy": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "handledAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "internalNote": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "$ref": "#/components/schemas/AdminMessageEmail"
+          },
+          "sentAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "AdminOrderCoupon": {
         "required": [
           "id",
@@ -12344,6 +12961,23 @@
           }
         }
       },
+      "ContactEmailState": {
+        "enum": [
+          "Waiting",
+          "Sent",
+          "Failed",
+          "NoAddress"
+        ]
+      },
+      "ContactMessageStatus": {
+        "enum": [
+          "New",
+          "InProgress",
+          "Replied",
+          "Closed",
+          "Spam"
+        ]
+      },
       "ContactMessageType": {
         "enum": [
           "Inquiry",
@@ -14374,6 +15008,42 @@
           }
         }
       },
+      "MessageCounts": {
+        "required": [
+          "new",
+          "inProgress",
+          "replied",
+          "closed",
+          "spam",
+          "emailsFail"
+        ],
+        "type": "object",
+        "properties": {
+          "new": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "inProgress": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "replied": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "closed": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "spam": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "emailsFail": {
+            "type": "boolean"
+          }
+        }
+      },
       "MyOrderDelivery": {
         "required": [
           "recipientName",
@@ -15022,6 +15692,35 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AdminDetails"
+            }
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "total": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "PagedListOfAdminMessageRow": {
+        "required": [
+          "items",
+          "page",
+          "pageSize",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminMessageRow"
             }
           },
           "page": {
@@ -18275,6 +18974,23 @@
           }
         }
       },
+      "SaveMessageNoteBody": {
+        "required": [
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "string"
+          },
+          "note": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
       "SavePageDraftRequest": {
         "required": [
           "titleAr",
@@ -18470,6 +19186,47 @@
             "items": {
               "$ref": "#/components/schemas/TextWithoutResults"
             }
+          }
+        }
+      },
+      "SearchMessages": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContactMessageStatus"
+              }
+            ]
+          },
+          "type": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ContactMessageType"
+              }
+            ]
+          },
+          "q": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "page": {
+            "type": "integer",
+            "format": "int32",
+            "default": 1
+          },
+          "pageSize": {
+            "type": "integer",
+            "format": "int32",
+            "default": 24
           }
         }
       },
@@ -18837,6 +19594,21 @@
         "properties": {
           "isActive": {
             "type": "boolean"
+          },
+          "version": {
+            "type": "string"
+          }
+        }
+      },
+      "SetMessageStatusBody": {
+        "required": [
+          "status",
+          "version"
+        ],
+        "type": "object",
+        "properties": {
+          "status": {
+            "$ref": "#/components/schemas/ContactMessageStatus"
           },
           "version": {
             "type": "string"
@@ -20283,6 +21055,9 @@
     },
     {
       "name": "Customers"
+    },
+    {
+      "name": "Messages"
     },
     {
       "name": "Orders"

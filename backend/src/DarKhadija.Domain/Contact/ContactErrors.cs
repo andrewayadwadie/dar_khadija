@@ -8,6 +8,13 @@ public static class ContactErrors
     public static Error TooManySent(TimeSpan wait) =>
         new("RATE_LIMITED", "Too many messages were sent.", ErrorType.RateLimited) { RetryAfter = wait };
 
+    /// <summary>For the staff. Its shopper may have deleted her account since the list was read.</summary>
+    public static readonly Error NotFound = new("MESSAGE_NOT_FOUND", "There is no such message.", ErrorType.NotFound);
+
+    /// <summary>For the staff: a colleague changed the message after it was read (FR-015).</summary>
+    public static readonly Error OldVersion = new(
+        "CONCURRENCY_CONFLICT", "This message was changed by someone else. Reload and try again.", ErrorType.Conflict);
+
     /// <summary>For the staff: a message in Spam is New again before it is anything else (FR-009).</summary>
     public static readonly Error IsSpam = new(
         "MESSAGE_IS_SPAM", "This message is marked as spam. It can only become new again.", ErrorType.Conflict);

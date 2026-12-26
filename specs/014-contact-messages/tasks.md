@@ -94,15 +94,15 @@
 
 ### Tests
 
-- [ ] T022 [P] [US1] Write failing component tests in `UI/SocialLinks.test.tsx`, `UI/WhatsAppButton.test.tsx` (`text` in the link) and `STORE/components/OrderOnWhatsApp.test.tsx` (greeting per language)
-- [ ] T023 [P] [US1] Write failing component tests in `CONTACT/_components/ContactForm.test.tsx`: each refusal at its field with the focus on the first; the others above the button with the waiting time and WhatsApp, or without it; what she typed stays; counter; prefilled for a customer without overwriting; `sendKey` kept while she repeats and new after a change; the shop's queue; sending also without cookies; confirmation takes the focus; another message starts empty except name and phone; and in `ContactDetails.test.tsx` every part missing, one after the other
+- [X] T022 [P] [US1] Write failing component tests in `UI/SocialLinks.test.tsx`, `UI/WhatsAppButton.test.tsx` (`text` in the link) and `STORE/components/OrderOnWhatsApp.test.tsx` (greeting per language)
+- [X] T023 [P] [US1] Write failing component tests in `CONTACT/_components/ContactForm.test.tsx`: each refusal at its field with the focus on the first; the others above the button with the waiting time and WhatsApp, or without it; what she typed stays; counter; prefilled for a customer without overwriting; `sendKey` kept while she repeats and new after a change; the shop's queue; sending also without cookies; confirmation takes the focus; another message starts empty except name and phone; and in `ContactDetails.test.tsx` every part missing, one after the other
 
 ### Implementation
 
-- [ ] T024 [P] [US1] Take `SocialLinks` out of `UI/Footer.tsx` with a look for light surfaces, add `text` to `WhatsAppButton`, show both in the gallery and in `docs/03-design-system.md`; the greeting in `STORE/components/Shell.tsx` and `OrderOnWhatsApp.tsx` (T022)
-- [ ] T025 [US1] Build `CONTACT/page.tsx` (metadata, `revalidate` as in `about/page.tsx`) with `ContactDetails` and its motion (T023, T024)
-- [ ] T026 [US1] Build `ContactForm` and `useContactErrorText` in `CONTACT/_components/`, with its texts passed only on this page (T019, T023, T025)
-- [ ] T027 [US1] Write `frontend/e2e/storefront-contact.spec.ts`: a guest sends in Arabic with the keyboard, a customer finds her name and phone, the email is in Mailpit (`frontend/e2e/support/mailbox.ts`), a repeated sending after a lost answer gives one email, the links of the page and of the floating button; add it to `withApi`, and the limits of `Contact` raised in the e2e job of `.github/workflows/ci.yml`; weigh the page (265 KB) and measure that nothing shifts (T020, T026)
+- [X] T024 [P] [US1] Take `SocialLinks` out of `UI/Footer.tsx` with a look for light surfaces, add `text` to `WhatsAppButton`, show both in the gallery and in `docs/03-design-system.md`; the greeting in `STORE/components/Shell.tsx` and `OrderOnWhatsApp.tsx` (T022)
+- [X] T025 [US1] Build `CONTACT/page.tsx` (metadata, `revalidate` as in `about/page.tsx`) with `ContactDetails` and its motion (T023, T024)
+- [X] T026 [US1] Build `ContactForm` and `useContactErrorText` in `CONTACT/_components/`, with its texts passed only on this page (T019, T023, T025)
+- [X] T027 [US1] Write `frontend/e2e/storefront-contact.spec.ts`: a guest sends in Arabic with the keyboard, a customer finds her name and phone, the email is in Mailpit (`frontend/e2e/support/mailbox.ts`), a repeated sending after a lost answer gives one email, the links of the page and of the floating button; add it to `withApi`, and the limits of `Contact` raised in the e2e job of `.github/workflows/ci.yml`; weigh the page (265 KB) and measure that nothing shifts (T020, T026)
 
 **Checkpoint**: US1 is complete. Stop and look at the page and at the email in Mailpit (http://localhost:8025).
 
@@ -116,16 +116,16 @@
 
 ### Tests
 
-- [ ] T028 [P] [US2] Write failing integration tests in `API_TESTS/Contact/MessageInboxTests.cs`: each filter and their combination; all without Spam; `q` by whole phone (local, foreign), number and its beginning, words of the name in another order and spelling, and nothing found; counts; pages; the order's link, `isOfAnotherPhone` for the recipient's, extra and customer's phone, her account, a stranger, and an order whose customer deleted her account; every email state; `emailsFail` with the newest due message sent, waiting for 59 and 61 minutes, failed, without a brand email, and after emails go out again
-- [ ] T029 [P] [US2] Write failing integration tests in `API_TESTS/Contact/HandleMessageTests.cs`: read twice; take a New, a taken and a Spam one; the race of two; status and note with an old version; back to New clears who has it; Spam and back, and Spam to Closed refused; one audit entry per change without name, phone, text or note, also for the first reading, none for a second one or for searching; all three roles may, a shopper may not
-- [ ] T030 [P] [US2] Write failing integration tests in `API_TESTS/Contact/OldMessagesTests.cs`: Spam after 30 days, Replied and Closed 12 months after the last change (a note moves it), New and In progress never; more than one batch; `ContactMessage` and `MessageSelection` agree
+- [X] T028 [P] [US2] Write failing integration tests in `API_TESTS/Contact/MessageInboxTests.cs`: each filter and their combination; all without Spam; `q` by whole phone (local, foreign), number and its beginning, words of the name in another order and spelling, and nothing found; counts; pages; the order's link, `isOfAnotherPhone` for the recipient's, extra and customer's phone, her account, a stranger, and an order whose customer deleted her account; every email state; `emailsFail` with the newest due message sent, waiting for 59 and 61 minutes, failed, without a brand email, and after emails go out again
+- [X] T029 [P] [US2] Write failing integration tests in `API_TESTS/Contact/HandleMessageTests.cs`: read twice; take a New, a taken and a Spam one; the race of two; status and note with an old version; back to New clears who has it; Spam and back, and Spam to Closed refused; one audit entry per change without name, phone, text or note, also for the first reading, none for a second one or for searching; all three roles may, a shopper may not
+- [X] T030 [P] [US2] Write failing integration tests in `API_TESTS/Contact/OldMessagesTests.cs`: Spam after 30 days, Replied and Closed 12 months after the last change (a note moves it), New and In progress never; more than one batch; `ContactMessage` and `MessageSelection` agree
 
 ### Implementation
 
-- [ ] T031 [US2] Implement `MessageSelection`, `SearchMessages`, `CountMessages` and `GetMessage` with their validators in `APP/Contact/Admin/` (T028)
-- [ ] T032 [US2] Implement `MarkMessageRead`, `TakeMessage`, `SetMessageStatus` and `SaveMessageNote` with their validators in `APP/Contact/Admin/` (T029, T031)
-- [ ] T033 [US2] Map the seven routes in `API/Endpoints/Admin/MessagesEndpoints.cs` with their rows in `EndpointPolicyTests.cs` and `WriteRoutesTests.cs`; run `gen:api` (T031, T032)
-- [ ] T034 [US2] Implement `DeleteOldMessages` in `APP/Contact/` and call it in `INFRA/Auth/AuditCleanupService.cs` (T030, T031)
+- [X] T031 [US2] Implement `MessageSelection`, `SearchMessages`, `CountMessages` and `GetMessage` with their validators in `APP/Contact/Admin/` (T028)
+- [X] T032 [US2] Implement `MarkMessageRead`, `TakeMessage`, `SetMessageStatus` and `SaveMessageNote` with their validators in `APP/Contact/Admin/` (T029, T031)
+- [X] T033 [US2] Map the seven routes in `API/Endpoints/Admin/MessagesEndpoints.cs` with their rows in `EndpointPolicyTests.cs` and `WriteRoutesTests.cs`; run `gen:api` (T031, T032)
+- [X] T034 [US2] Implement `DeleteOldMessages` in `APP/Contact/` and call it in `INFRA/Auth/AuditCleanupService.cs` (T030, T031)
 
 ---
 

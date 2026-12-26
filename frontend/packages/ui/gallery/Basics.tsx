@@ -17,6 +17,7 @@ import {
   Price,
   Rating,
   SocialIcon,
+  SocialLinks,
   socialPlatforms,
   ThemeToggle,
   useSocialName,
@@ -28,6 +29,7 @@ export function Layout() {
   const text = useSample();
   const nameOf = useSocialName();
   const links = text.nav.map((label, index) => ({ label, href: `#link-${index}` }));
+  const social = socialPlatforms.map((platform) => ({ platform, url: `#${platform}` }));
 
   return (
     <Group title={text.groups.layout}>
@@ -62,17 +64,20 @@ export function Layout() {
             mapUrl: "https://maps.google.com",
             workingHours: text.hours,
           }}
-          social={socialPlatforms.map((platform) => ({ platform, url: `#${platform}` }))}
+          social={social}
           legal={text.legal}
         />
       </Example>
       <Example name="WhatsAppButton">
-        <WhatsAppButton phone="+201012345678" className="static!" />
+        <WhatsAppButton phone="+201012345678" text={text.whatsAppText} className="static!" />
       </Example>
       <Example name="SocialIcon" className={row}>
         {socialPlatforms.map((platform) => (
           <SocialIcon key={platform} platform={platform} label={nameOf(platform)} size={24} />
         ))}
+      </Example>
+      <Example name="SocialLinks">
+        <SocialLinks links={social} />
       </Example>
     </Group>
   );

@@ -300,6 +300,54 @@
       "helpLead": "Message us on WhatsApp and we’ll reply as soon as we can.",
       "helpAction": "Message us on WhatsApp"
     },
+    "contact": {
+      "title": "Contact us",
+      "lead": "Message us on WhatsApp or write to us here, and we’ll reply as soon as we can.",
+      "leadFormOnly": "Write to us here, and we’ll reply as soon as we can.",
+      "description": "Reach Dar Khadija on WhatsApp or by phone, or send us your question or complaint here.",
+      "whatsApp": "Chat with us on WhatsApp",
+      "greeting": "Hello Dar Khadija, I have a question.",
+      "phone": "Phone",
+      "address": "Address",
+      "openMap": "Open the map",
+      "hours": "Working hours",
+      "social": "Follow us",
+      "form": {
+        "title": "Send us a message",
+        "name": "Name",
+        "phone": "Phone number",
+        "phoneHint": "For a landline or a number outside Egypt, start with + and the country code.",
+        "topic": "Topic",
+        "chooseTopic": "Choose a topic",
+        "topics": {
+          "Inquiry": "Question",
+          "Complaint": "Complaint",
+          "OrderIssue": "Problem with an order",
+          "Other": "Something else"
+        },
+        "orderNumber": "Order number (optional)",
+        "orderNumberHint": "It starts with DK. You’ll find it in “My orders”.",
+        "message": "Your message",
+        "counter": "{used} of 2,000 characters",
+        "send": "Send message",
+        "sending": "Sending your message",
+        "sent": "We received your message",
+        "sentLead": "We’ll reply soon, on WhatsApp or by calling the number you gave us.",
+        "again": "Send another message",
+        "errors": {
+          "noName": "Enter your name.",
+          "nameTooLong": "Your name is longer than 100 characters. Shorten it a little.",
+          "phone": "Check the number: an Egyptian mobile, or any other number with its country code.",
+          "noTopic": "Choose a topic.",
+          "orderNumberTooLong": "The order number is longer than 30 characters.",
+          "messageTooShort": "Write at least 10 characters.",
+          "messageTooLong": "Your message is longer than 2,000 characters. Shorten it a little.",
+          "wait": "We got too many messages in a short time. Try again in {count, plural, one {1 minute} other {{shown} minutes}}.",
+          "failed": "We couldn’t send your message. Check your connection and try again.",
+          "orWhatsApp": "Or message us on WhatsApp now."
+        }
+      }
+    },
     "product": {
       "gallery": "Product pictures",
       "similar": "You may also like",

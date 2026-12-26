@@ -155,7 +155,7 @@ Admin, reads need `messages.read` and writes `messages.write` (all three roles h
 | Method | Path | Body → answer |
 |---|---|---|
 | POST | /admin/messages/search | `{ status?, type?, q?, page, pageSize: 24 }` → a page of `{ id, name, phone, type, orderNumber?, excerpt, status, isRead, isChecked, email, handledBy?, sentAt }`, newest first. Without `status`: all but Spam. `q` is a whole phone, an order number or its beginning, or words of the name |
-| GET | /admin/messages/counts | `{ new, inProgress, replied, closed, spam, emailsFail }`. `emailsFail`: of the messages that should have been emailed (not NoAddress) and are more than an hour old, the newest is not Sent. It ends by itself as soon as emails go out again |
+| GET | /admin/messages/counts | `{ new, inProgress, replied, closed, spam, emailsFail }`. `emailsFail`: of the messages that should have been emailed (not NoAddress) and are more than an hour old, the newest is not Sent. One that was emailed counts at once, so the warning ends by itself as soon as emails go out again |
 | GET | /admin/messages/{id} | the message: `{ id, version, name, phone, type, orderNumber?, order?: { id, number, isOfAnotherPhone }, message, locale, isChecked, hasAccount, status, isRead, handledBy?, handledAt?, internalNote?, email: { state, sentAt? }, sentAt }` |
 | POST | /admin/messages/{id}/read | → the message. Needs only `messages.read`. The first time leaves an audit entry; a second time changes nothing |
 | POST | /admin/messages/{id}/take | → the message, with whoever has it now. No version: it changes only a New one |

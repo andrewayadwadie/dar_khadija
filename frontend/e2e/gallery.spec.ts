@@ -13,6 +13,7 @@ const components = [
   "AnnouncementBar",
   "Header",
   "Footer",
+  "SocialLinks",
   "Button",
   "IconButton",
   "Icon",
