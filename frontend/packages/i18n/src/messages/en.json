@@ -3223,6 +3223,22 @@
     "bilingual": {
       "complete": "complete",
       "missing": "{count, plural, one {{n} field missing} other {{n} fields missing}}"
+    },
+    "find": {
+      "title": "Search results",
+      "prompt": "Type an order number, a mobile number, a name or a product in the search box.",
+      "results": "Results for “<text></text>”",
+      "none": "Nothing found for “<text></text>”. Search by order number, whole mobile number, name, or a product’s name or code.",
+      "more": "The first 5 customers are shown. Type the full name or the mobile number to find her sooner.",
+      "orders": "Orders ({n})",
+      "customers": "Customers",
+      "products": "Products ({n})",
+      "allOrders": "All matching orders",
+      "allProducts": "All matching products",
+      "back": "Back to all results",
+      "noOrders": "No matching orders",
+      "noCustomers": "No matching customers",
+      "noProducts": "No matching products"
     }
   }
 }

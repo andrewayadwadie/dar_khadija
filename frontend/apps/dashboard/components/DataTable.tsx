@@ -42,6 +42,8 @@ export interface Paging {
   page: number;
   pageSize: number;
   total: number;
+  /** Excludes a summary row from the displayed range. */
+  shown?: number;
   /** A page is a link, so it can be reloaded, sent and gone back to. */
   href: (page: number) => string;
 }
@@ -49,6 +51,8 @@ export interface Paging {
 export interface DataTableProps<Row> {
   /** Read out as the table's name. */
   caption: string;
+  /** Label each value in a stacked row on narrow screens. */
+  cards?: boolean;
   columns: Column<Row>[];
   rows: Row[];
   rowKey: (row: Row) => Key;
@@ -90,6 +94,7 @@ function nextSorting(column: string, directions: readonly Direction[], now: Sort
  */
 export function DataTable<Row extends RowData>({
   caption,
+  cards,
   columns,
   rows,
   rowKey,
@@ -190,7 +195,15 @@ export function DataTable<Row extends RowData>({
             {row.getAllCells().map((data) => {
               const column = data.column.columnDef.meta as Column<Row> | undefined;
               return (
-                <td key={data.id} className={`${cell} ${column?.className ?? ""}`}>
+                <td
+                  key={data.id}
+                  className={`${cell} ${column?.className ?? ""} ${cards ? "max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:py-1.5" : ""}`}
+                >
+                  {cards && (
+                    <span className="text-ink-muted sm:hidden" aria-hidden>
+                      {column?.header}
+                    </span>
+                  )}
                   {selection && data.column.id === "select" ? (
                     <CheckBox
                       label={t("table.selectRow", { name: selection.rowLabel(row.original) })}
@@ -228,7 +241,10 @@ export function DataTable<Row extends RowData>({
         tabIndex={0}
         className="relative overflow-x-auto rounded-lg border border-line bg-surface-raised"
       >
-        <table aria-busy={loading} className="w-full text-label font-normal text-ink">
+        <table
+          aria-busy={loading}
+          className={`w-full text-label font-normal text-ink ${cards ? "max-sm:[&_tbody_tr]:block max-sm:[&_tbody_tr]:py-3 max-sm:[&_thead]:sr-only" : ""}`}
+        >
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-surface-sunken text-body-sm text-ink-muted">
             {table.getHeaderGroups().map((group) => (
@@ -282,7 +298,9 @@ export function DataTable<Row extends RowData>({
           <tbody className="divide-y divide-line">{body}</tbody>
         </table>
       </div>
-      {paging && !error && !loading && <Pages table={caption} {...paging} shown={rows.length} />}
+      {paging && !error && !loading && (
+        <Pages table={caption} {...paging} shown={paging.shown ?? rows.length} />
+      )}
     </div>
   );
 }
