@@ -500,7 +500,7 @@
         "lead": "You can delete your account for good. We send you a code to confirm it first.",
         "start": "Delete account",
         "warningTitle": "This is final",
-        "warning": "We erase your details, addresses, bag, favourites and comments at once, and they can’t be brought back. The stars you gave stay, without your name. All your devices are signed out.",
+        "warning": "We erase your details, addresses, bag, favourites, comments and messages to us at once, and they can’t be brought back. The stars you gave stay, without your name. All your devices are signed out.",
         "send": "Send the code",
         "confirm": "Delete my account for good"
       },

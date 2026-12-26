@@ -1,0 +1,18 @@
+using DarKhadija.Domain.Common;
+
+namespace DarKhadija.Domain.Contact;
+
+public static class ContactErrors
+{
+    /// <summary>She, her phone number or everyone at her address sent too many (FR-005).</summary>
+    public static Error TooManySent(TimeSpan wait) =>
+        new("RATE_LIMITED", "Too many messages were sent.", ErrorType.RateLimited) { RetryAfter = wait };
+
+    /// <summary>For the staff: a message in Spam is New again before it is anything else (FR-009).</summary>
+    public static readonly Error IsSpam = new(
+        "MESSAGE_IS_SPAM", "This message is marked as spam. It can only become new again.", ErrorType.Conflict);
+
+    /// <summary>The same code as a request the validator refuses.</summary>
+    internal static Error Invalid(IReadOnlyDictionary<string, string[]> fields) =>
+        new("VALIDATION_FAILED", "One or more fields are invalid.", ErrorType.Validation) { Fields = fields };
+}

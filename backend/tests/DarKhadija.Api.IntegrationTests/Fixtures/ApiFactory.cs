@@ -38,6 +38,15 @@ public sealed class ApiFactory(string sql, string redis) : WebApplicationFactory
             builder.UseSetting($"WhatsApp:{name}", "test");
         }
 
+        // The same for emails: nothing listens on this port, so what a test promises waits in the outbox.
+        builder.UseSetting("Email:Host", "127.0.0.1");
+        builder.UseSetting("Email:Port", "1");
+        builder.UseSetting("Email:Security", "StartTls");
+        builder.UseSetting("Email:UserName", "test");
+        builder.UseSetting("Email:Password", "test");
+        builder.UseSetting("Email:From", "Dar Khadija <shop@example.com>");
+        builder.UseSetting("Dashboard:Address", "https://dashboard.example.com");
+
         // Empty, so an Owner from a developer's own secrets never appears in a test database.
         builder.UseSetting("Seed:OwnerEmail", "");
         foreach (var (name, value) in Settings)

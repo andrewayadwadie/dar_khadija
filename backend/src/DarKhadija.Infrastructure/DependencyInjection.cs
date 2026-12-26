@@ -4,10 +4,13 @@ using DarKhadija.Application.Storefront.Newsletter;
 using DarKhadija.Infrastructure.Auth;
 using DarKhadija.Infrastructure.Caching;
 using DarKhadija.Infrastructure.Catalog;
+using DarKhadija.Infrastructure.Contact;
 using DarKhadija.Infrastructure.Content;
 using DarKhadija.Infrastructure.Customers;
+using DarKhadija.Infrastructure.Email;
 using DarKhadija.Infrastructure.Health;
 using DarKhadija.Infrastructure.Orders;
+using DarKhadija.Infrastructure.Outbox;
 using DarKhadija.Infrastructure.Promotions;
 using DarKhadija.Infrastructure.Persistence;
 using DarKhadija.Infrastructure.Persistence.Interceptors;
@@ -58,7 +61,11 @@ public static class DependencyInjection
         services.AddScoped<IFavoritesStore, Shopping.ShopperFavoritesStore>();
         services.AddSingleton<INewGuestLimit, Shopping.NewGuestLimit>();
         services.AddSingleton<ICouponTryLimits, CouponTryLimits>();
+        services.AddSingleton<Shopping.WindowCounters>();
         AddReviews(services);
+        AddOutbox(services);
+        services.AddSingleton<ContactSettings>();
+        services.AddSingleton<IContactLimits, ContactLimits>();
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: HealthTimeout)
@@ -74,7 +81,7 @@ public static class DependencyInjection
         .AddHostedService<DatabaseInitializer>();
 
     /// <summary>
-    /// Stops a start with settings that are missing or make no sense, instead of failing at the first sign-in or review.
+    /// Stops a start with settings that are missing or make no sense, instead of failing at the first sign-in or message.
     /// </summary>
     public static void CheckSettings(this IServiceProvider services)
     {
@@ -82,6 +89,8 @@ public static class DependencyInjection
         services.GetRequiredService<OtpSettings>();
         services.GetRequiredService<IOtpSender>();
         services.GetRequiredService<ReviewSettings>();
+        services.GetRequiredService<ContactSettings>();
+        services.GetRequiredService<EmailSettings>();
     }
 
     /// <summary>Where uploaded images are on this machine. Null when they are kept in R2.</summary>
@@ -152,6 +161,15 @@ public static class DependencyInjection
         services.AddSingleton<IReviewLimits, ReviewLimits>();
         services.AddScoped<IRatingLocks, RatingLocks>();
         services.AddScoped<IGuestNumbers, GuestNumbers>();
+    }
+
+    private static void AddOutbox(IServiceCollection services)
+    {
+        services.AddScoped<IOutbox, Outbox.Outbox>();
+        services.AddHostedService<OutboxProcessor>();
+        services.AddSingleton<EmailSettings>();
+        services.AddSingleton(provider => provider.GetRequiredService<EmailSettings>().Dashboard);
+        services.AddSingleton<IEmailSender, SmtpEmailSender>();
     }
 
     private static void AddSettings(IServiceCollection services)

@@ -4,6 +4,7 @@ using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Contact;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Newsletter;
 using DarKhadija.Domain.Orders;
@@ -110,6 +111,10 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<Review> Reviews => Set<Review>();
 
     public DbSet<ProductRating> ProductRatings => Set<ProductRating>();
+
+    public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
+
+    public DbSet<ContactMessageEmail> ContactMessageEmails => Set<ContactMessageEmail>();
 
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)

@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Domain.Contact;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Reviews;
@@ -15,6 +16,7 @@ namespace DarKhadija.Api.IntegrationTests.Customers;
 /// <summary>
 /// T036 (010, US3, FR-009): deleting her account takes effect at once and is final. T034 (011, FR-014): not while an
 /// order is open, and her orders keep only what was sold. T027 (013, FR-011): of her reviews only the stars and dates stay.
+/// T015 (014, FR-011): her messages go, also the ones she sent as a guest.
 /// </summary>
 public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
 {
@@ -29,11 +31,14 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
 
     private CatalogSetup _catalog = null!;
 
+    private readonly FakeEmailSender _mail = new();
+
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
     public async ValueTask InitializeAsync()
     {
-        _shop = await OrderSetup.StartAsync(backing);
+        _shop = await OrderSetup.StartAsync(
+            backing, ContactSetup.NoLimits, services => services.WithoutOutboxJob().AddSingleton<IEmailSender>(_mail));
         (_api, _messages, _catalog) = (_shop.Api, _shop.Messages, _shop.Catalog);
     }
 
@@ -265,6 +270,54 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         Assert.Equal(System.Text.Json.JsonValueKind.Null, (await shopper.MyReviewAsync(products[1])).Json.GetProperty("review").ValueKind);
         (await shopper.RateAsync(products[1], 1)).Ok();
         Assert.Equal((2, 3m), ((await _api.RatingAsync(products[1])).Count, (await _api.RatingAsync(products[1])).Average));
+    }
+
+    [Fact]
+    public async Task Her_messages_go_whoever_she_was_when_she_sent_them()
+    {
+        await _api.SetBrandEmailAsync();
+        foreach (var status in Enum.GetValues<ContactMessageStatus>())
+        {
+            (await new Shopper(_api).WriteAsync(phone: CustomerSignIn.Mobile, message: $"Zeinab as a guest, {status}")).Ok();
+        }
+
+        var shopper = await SignedInAsync();
+        foreach (var status in Enum.GetValues<ContactMessageStatus>())
+        {
+            (await shopper.WriteAsync("Zeinab's sister", "01234567890", message: $"Zeinab with her account, {status}")).Ok();
+        }
+
+        foreach (var message in await _api.MessagesAsync())
+        {
+            var status = Enum.GetValues<ContactMessageStatus>().Single(value => message.Message.EndsWith($" {value}", StringComparison.Ordinal));
+            await _api.HandleAsync(message.Id, (found, admin) =>
+            {
+                Assert.True(found.SetStatus(status, admin, _api.Clock.UtcNow).IsSuccess);
+                Assert.True(found.WriteNote("Zeinab is polite", _api.Clock.UtcNow).IsSuccess);
+            });
+        }
+
+        // A neighbour with an account and a guest, who wrote in the same minute.
+        var neighbour = await SignedInAsync("01198765432");
+        (await neighbour.WriteAsync("Neighbour", "01198765432")).Ok();
+        (await new Shopper(_api).WriteAsync("Passer-by", "01112223334")).Ok();
+        Assert.Equal(
+            ["InternalNote", "Message", "Name", "SearchName"],
+            (await ColumnsWithAsync("Zeinab")).Where(column => column.Contains("[ContactMessages]", StringComparison.Ordinal))
+                .Select(column => column.Split('[', ']')[^2]).Order());
+
+        (await ConfirmAsync(shopper, await SendAsync(shopper))).Ok();
+
+        Assert.Empty(await ColumnsWithAsync("Zeinab"));
+        Assert.Empty(await ColumnsWithAsync(HerDigits));
+        Assert.Equal(["Neighbour", "Passer-by"], (await _api.MessagesAsync()).Select(message => message.Name));
+        Assert.Equal(2, await _api.WithDbAsync(db => db.ContactMessageEmails.CountAsync(Token)));
+
+        // Ten emails were still waiting. None of them goes out.
+        Assert.Equal(12, await _api.RunOutboxAsync());
+        Assert.Equal(2, _mail.Sent.Count);
+        Assert.DoesNotContain(_mail.Sent, email => email.Text.Contains("Zeinab", StringComparison.Ordinal));
+        Assert.All(await _api.OutboxAsync(), row => Assert.NotNull(row.ProcessedAt));
     }
 
     private Task<List<(int, int, decimal)>> FiguresAsync() => _api.WithDbAsync(async db => (await db.ProductRatings.AsNoTracking()

@@ -350,6 +350,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/contact": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sends a message to the shop, which reads it in the dashboard and by email
+         * @description Repeating it with the same sendKey is fine and makes no second message. 400 PHONE_INVALID for a number without its country code that is no Egyptian mobile, 429 RATE_LIMITED with Retry-After. A refusal saves nothing.
+         */
+        post: operations["sendContactMessage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/favorites": {
         parameters: {
             query?: never;
@@ -3042,6 +3062,8 @@ export interface components {
             code: string;
             challengeToken?: null | string;
         };
+        /** @enum {unknown} */
+        ContactMessageType: "Inquiry" | "Complaint" | "OrderIssue" | "Other";
         ContactSettings: {
             brandEmail: null | string;
             addressAr: null | string;
@@ -4561,6 +4583,15 @@ export interface components {
             phone: string;
             locale: components["schemas"]["Language"];
         };
+        SendContactMessageBody: {
+            /** Format: uuid */
+            sendKey: string;
+            name: string;
+            phone: string;
+            type: components["schemas"]["ContactMessageType"];
+            message: string;
+            orderNumber?: null | string;
+        };
         SendPhoneCode: {
             newPhone: string;
         };
@@ -5954,6 +5985,76 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    sendContactMessage: {
+        parameters: {
+            query?: {
+                /** @description ar or en, the page she writes on: she is answered in it. Without it, Accept-Language decides. */
+                lang?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SendContactMessageBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Error */

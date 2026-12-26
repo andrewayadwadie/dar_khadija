@@ -31,7 +31,9 @@ it("says what is erased and that it is final before a code is sent", async () =>
   await press("Delete account");
   const warning = screen.getByRole("alert");
   expect(warning).toHaveTextContent("This is final");
-  expect(warning).toHaveTextContent("your details, addresses, bag, favourites and comments");
+  expect(warning).toHaveTextContent(
+    "your details, addresses, bag, favourites, comments and messages to us",
+  );
   expect(warning).toHaveTextContent("The stars you gave stay, without your name.");
   expect(page.network).not.toHaveBeenCalled();
 
