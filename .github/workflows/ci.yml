@@ -170,7 +170,7 @@ jobs:
           - part: catalog
             tests: --project=dashboard-api catalog-
           - part: dashboard
-            tests: --project=dashboard-api dashboard- settings- --grep-invert "^dashboard-api dashboard-(coupons|messages|orders|find|overview|reviews)"
+            tests: --project=dashboard-api dashboard- settings- --grep-invert "^dashboard-api dashboard-(coupons|messages|orders|find|reports|overview|reviews)"
           - part: orders-coupons
             tests: --project=dashboard-api dashboard-coupons dashboard-orders
           - part: reviews
@@ -178,7 +178,7 @@ jobs:
           - part: contact
             tests: --project=dashboard-api storefront-contact dashboard-messages storefront-a11y --grep "-(contact|messages)\.spec\.ts|writing to the shop"
           - part: customers-reports
-            tests: --project=dashboard-api dashboard-find dashboard-overview
+            tests: --project=dashboard-api dashboard-find dashboard-reports dashboard-overview
           - part: rest
             tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
     steps:

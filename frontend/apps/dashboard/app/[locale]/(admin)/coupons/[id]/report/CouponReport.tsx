@@ -60,6 +60,7 @@ export function CouponReport({ id }: { id: number }) {
       <div className="-mt-3">
         <CouponStatusBadge status={coupon.status} />
       </div>
+      <p className="text-body-sm text-ink-muted">{t("report.basis")}</p>
       {report.isError && !report.data ? (
         <LoadError onRetry={() => void report.refetch()} />
       ) : (

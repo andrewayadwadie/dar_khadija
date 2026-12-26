@@ -1,6 +1,7 @@
 import { isLocale } from "@dar-khadija/i18n";
 import type { IconProps } from "@dar-khadija/ui";
 import {
+  ChartColumn,
   History,
   LayoutDashboard,
   Mail,
@@ -26,6 +27,7 @@ export interface Section {
     | "lowStock"
     | "search"
     | "coupons"
+    | "reports"
     | "reviews"
     | "customers"
     | "messages"
@@ -86,6 +88,7 @@ export const storeSections: Section[] = [
     write: "catalog.write",
   },
   { key: "coupons", path: "/coupons", icon: Ticket, permission: "coupons.read" },
+  { key: "reports", path: "/reports", icon: ChartColumn, permission: "reports.read" },
   { key: "reviews", path: "/reviews", icon: "star", permission: "reviews.read" },
   { key: "customers", path: "/customers", icon: Users, permission: "customers.read" },
   { key: "messages", path: "/messages", icon: Mail, permission: "messages.read" },

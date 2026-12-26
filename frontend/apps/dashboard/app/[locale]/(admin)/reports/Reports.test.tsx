@@ -14,6 +14,7 @@ const { downloadCsv, address } = vi.hoisted(() => ({
   downloadCsv: vi.fn(),
   address: { path: "", query: "" },
 }));
+vi.mock("next/image", () => ({ default: () => null }));
 vi.mock("next/navigation", () => ({
   usePathname: () => address.path,
   useSearchParams: () => new URLSearchParams(address.query),
@@ -71,7 +72,7 @@ function open(tab: keyof typeof tabs, data: object, allowed = true, tooLarge = f
       if (url.pathname.endsWith("/export")) {
         bodies.push(await request.json());
         return tooLarge
-          ? Response.json({ code: "EXPORT_TOO_LARGE" }, { status: 400 })
+          ? Response.json({ code: "EXPORT_TOO_LARGE", status: 400 }, { status: 400 })
           : new Response("ملف");
       }
       if (!url.pathname.endsWith("/reports/" + tab)) throw Error(url.pathname);
@@ -176,7 +177,7 @@ it("shows an empty result and explains a refused export", async () => {
   expect(downloadCsv).not.toHaveBeenCalled();
 });
 it("shows loading rows and offers another try", async () => {
-  open("sales", Response.json({}, { status: 403 }));
+  open("sales", Response.json({ code: "FORBIDDEN", status: 403 }, { status: 403 }));
   expect(await screen.findByRole("table", { busy: true })).toBeInTheDocument();
   expect(await screen.findByRole("button", { name: "إعادة المحاولة" })).toBeVisible();
 });
@@ -184,4 +185,28 @@ it("does not ask for a report for order staff", async () => {
   const { requests } = open("sales", {}, false);
   expect(await screen.findByText(/صفحة التقارير متاحة/)).toBeVisible();
   expect(requests).toEqual([]);
+});
+
+it("shows a quiet sales chart with zero totals for a period without deliveries", async () => {
+  const empty = { ...sale, delivered: 0, revenue: 0, discount: 0, deliveryFees: 0, collected: 0 };
+  open("sales", { rows: [empty], total: empty });
+  expect(await last("المبيعات")).toHaveTextContent(/الإجمالي.*٤.*٠/);
+  expect(screen.getByText(/لا توجد طلبات تم توصيلها/)).toBeVisible();
+  expect(screen.getAllByRole("table")).toHaveLength(1);
+});
+
+it("exports every product, without sending a page or a sales grouping", async () => {
+  address.query = "period=Last30&page=2";
+  const { requests, bodies } = open("products", {
+    items: [item],
+    page: 2,
+    pageSize: 50,
+    total: 51,
+    totals,
+  });
+  await last("المنتجات");
+  expect(requests[0]?.searchParams.get("page")).toBe("2");
+  expect(screen.getByText("عرض ٥١–٥١ من ٥١")).toBeVisible();
+  fireEvent.click(screen.getByRole("button", { name: "تصدير CSV" }));
+  await waitFor(() => expect(bodies).toEqual([{ report: "Products", period: "Last30" }]));
 });

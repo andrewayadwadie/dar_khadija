@@ -327,3 +327,13 @@ describe("catalogue values", () => {
     expect(screen.getByText("DK-12-BLK-M")).toHaveAttribute("dir", "ltr");
   });
 });
+
+it("names the exported report, grouping and days in the audit log", () => {
+  const t = texts();
+  expect(t.action("ReportExported")).toBe("تم تصدير تقرير");
+  expect(t.entity("Report")).toBe("تقرير");
+  expect(t.field("count", "Report")).toBe("عدد الصفوف");
+  expect(t.value("report", "Sales", "Report")).toBe("المبيعات");
+  expect(t.value("groupBy", "Week", "Report")).toBe("الأسبوع");
+  expect(t.value("from", "2026-01-03", "Report")).toContain("يناير");
+});

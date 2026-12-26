@@ -187,6 +187,7 @@ describe("for the Owner and Managers", () => {
   });
 
   it("shows what sold best, and says when a product is gone", async () => {
+    address = "period=Last30";
     showOverview(MANAGER);
     const products = await screen.findByRole("table", { name: t.products.title });
     await within(products).findByText("عباية الندى");
@@ -198,6 +199,14 @@ describe("for the Owner and Managers", () => {
     const rows = within(coupons).getAllByRole("row");
     expect(plain(rows[1]?.textContent)).toBe("EID25٦٩٠٠ ج.م٥٬١٠٠ ج.م");
     expect(rows[2]).toHaveTextContent("VIP وأكواد أخرى");
+    expect(screen.getByRole("link", { name: "تقرير المنتجات" })).toHaveAttribute(
+      "href",
+      "/ar/reports/products?period=Last30",
+    );
+    expect(screen.getByRole("link", { name: "تقرير الكوبونات" })).toHaveAttribute(
+      "href",
+      "/ar/reports/coupons?period=Last30",
+    );
   });
 
   it("marks the searches that found nothing, of the same days", async () => {

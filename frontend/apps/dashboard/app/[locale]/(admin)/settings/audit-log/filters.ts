@@ -35,6 +35,7 @@ export const entityTypes = [
   "SizeGuide",
   "PopularSearch",
   "SearchSynonym",
+  "Report",
   "Order",
   "Coupon",
   "Review",

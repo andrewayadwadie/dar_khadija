@@ -847,7 +847,8 @@
         "product": "Product",
         "pieces": "Pieces",
         "revenue": "Revenue",
-        "empty": "No orders were delivered in this period."
+        "empty": "No orders were delivered in this period.",
+        "report": "Products report"
       },
       "searches": {
         "report": "Search report",
@@ -861,7 +862,8 @@
         "discount": "Discount given",
         "revenue": "Revenue",
         "batch": "<code></code> and other codes",
-        "empty": "No orders with a coupon were delivered in this period."
+        "empty": "No orders with a coupon were delivered in this period.",
+        "report": "Coupons report"
       },
       "brandEmailMissing": "Brand email is not set",
       "brandEmailMissingLead": "Messages from the contact page are kept in the inbox, but they won’t reach any email until you add it in the store settings.",
@@ -925,7 +927,8 @@
       "admins": "Admins",
       "auditLog": "Audit log",
       "viewOnly": "View",
-      "pendingOrders": "{count, plural, one {One pending order} other {{shown} pending orders}}"
+      "pendingOrders": "{count, plural, one {One pending order} other {{shown} pending orders}}",
+      "reports": "Reports"
     },
     "roles": {
       "Owner": "Owner",
@@ -1173,7 +1176,8 @@
         "RecoveryCodesReplaced": "New recovery codes",
         "RecoveryCodeUsed": "Recovery code used",
         "SessionReused": "Suspicious session ended",
-        "ImageUploaded": "Image uploaded"
+        "ImageUploaded": "Image uploaded",
+        "ReportExported": "Report exported"
       },
       "entities": {
         "Order": "Order",
@@ -1204,7 +1208,8 @@
         "SearchSynonym": "Search synonym",
         "Coupon": "Coupon",
         "Review": "Review",
-        "ContactMessage": "Message"
+        "ContactMessage": "Message",
+        "Report": "Report"
       },
       "fields": {
         "email": "Email",
@@ -1409,6 +1414,13 @@
           "readAt": "First read",
           "handledByAdminId": "Handled by",
           "internalNote": "Admin note"
+        },
+        "Report": {
+          "count": "Rows",
+          "report": "Report",
+          "from": "From",
+          "to": "To",
+          "groupBy": "Show by"
         }
       },
       "inDraft": "{field} (draft)",
@@ -2252,7 +2264,8 @@
           "code": "Code",
           "order": "Used in order"
         },
-        "notUsed": "Not used"
+        "notUsed": "Not used",
+        "basis": "Counts orders on the day they were placed, also those still on their way. “Reports” counts only what was delivered."
       }
     },
     "reviews": {
@@ -3223,6 +3236,64 @@
     "bilingual": {
       "complete": "complete",
       "missing": "{count, plural, one {{n} field missing} other {{n} fields missing}}"
+    },
+    "reports": {
+      "tabs": {
+        "Sales": "Sales",
+        "Categories": "Categories",
+        "Products": "Products",
+        "Governorates": "Governorates",
+        "Coupons": "Coupons",
+        "Cancellations": "Cancellations and returns"
+      },
+      "notes": {
+        "Sales": "Revenue counts on the day of delivery, after discounts, without shipping and returns. With the delivery fees it is the cash collected. Orders placed count on the day of the order.",
+        "Categories": "Pieces delivered and not returned, in the category each product is in now. A main category includes its sub-categories.",
+        "Products": "Pieces delivered and not returned, highest revenue first. A deleted product stays here with its last name.",
+        "Governorates": "Delivered orders, by the governorate they went to.",
+        "Coupons": "Orders delivered in this period. A coupon’s own report also counts orders still on their way, on the day of the order.",
+        "Cancellations": "The orders placed in this period, and what became of them so far."
+      },
+      "total": "Total",
+      "empty": "No orders were delivered in this period.",
+      "tooLarge": "A file has room for 10,000 rows, and this report has more. Choose a shorter period.",
+      "groups": {
+        "Day": "Day",
+        "Week": "Week",
+        "Month": "Month"
+      },
+      "showBy": "Show by",
+      "weekNote": "A week starts on Saturday.",
+      "placed": "Orders placed",
+      "delivered": "Delivered",
+      "revenue": "Revenue",
+      "discounts": "Discounts",
+      "fees": "Delivery fees",
+      "collected": "Cash collected",
+      "category": "Category",
+      "pieces": "Pieces",
+      "product": "Product",
+      "governorate": "Governorate",
+      "orders": "Orders",
+      "coupon": "Coupon",
+      "discount": "Discount",
+      "waived": "Free shipping",
+      "open": "Still open",
+      "cancelled": "Cancelled",
+      "returned": "Returned as a whole",
+      "returnedValue": "Value of returned pieces",
+      "reason": "Cancellation reason",
+      "by": "Cancelled by",
+      "count": "Number",
+      "Customer": "Customer",
+      "Staff": "Shop",
+      "noCoupon": "No coupon",
+      "deleted": "Deleted",
+      "cancelledRate": "Cancellation rate, of all orders placed",
+      "returnedRate": "Return rate, of orders that were delivered or came back as a whole",
+      "valueNote": "After discounts, including pieces refused at the door and never paid for.",
+      "noneCancelled": "No cancelled orders in this period.",
+      "openNote": "{count, plural, one {One order is} other {{shown} orders are}} still open, so the rates can change."
     },
     "find": {
       "title": "Search results",

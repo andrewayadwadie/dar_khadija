@@ -7,6 +7,8 @@ import type { ReactNode } from "react";
 import { Card } from "@/components/Card";
 import { ProductCover } from "@/components/catalog/ProductCover";
 import { type Column, DataTable } from "@/components/DataTable";
+import { usePeriod } from "@/components/PeriodPicker";
+import { periodPath } from "@/lib/period";
 import { LoadError } from "@/components/PageGuard";
 import { useProductName } from "../catalog/products/products";
 import { useOverviewSales, useOverviewTop } from "./queries";
@@ -41,6 +43,17 @@ const useTopState = () => {
   };
 };
 
+function ReportLink({ tab }: { tab: "products" | "coupons" }) {
+  const { lang } = useLocale();
+  const period = usePeriod();
+  const t = useTranslations("dashboard.overview");
+  return (
+    <Button variant="link" href={periodPath(`/${lang}/reports/${tab}`, period)}>
+      {t(`${tab}.report`)}
+    </Button>
+  );
+}
+
 function TopProducts() {
   const t = useTranslations("dashboard");
   const { num } = useLocale();
@@ -58,7 +71,9 @@ function TopProducts() {
             <ProductCover cover={product.cover} size="sm" />
           </span>
           <span className="grid min-w-24 justify-items-start gap-1">
-            <span className="font-semibold text-ink-heading">{productName(product)}</span>
+            <bdi className="font-semibold wrap-anywhere text-ink-heading">
+              {productName(product)}
+            </bdi>
             {product.isDeleted && <Badge>{t("reviews.deletedProduct")}</Badge>}
           </span>
         </div>
@@ -77,7 +92,7 @@ function TopProducts() {
   ];
 
   return (
-    <Card title={t("overview.products.title")}>
+    <Card title={t("overview.products.title")} action={<ReportLink tab="products" />}>
       <DataTable
         {...state}
         caption={t("overview.products.title")}
@@ -126,7 +141,7 @@ function TopCoupons() {
   ];
 
   return (
-    <Card title={t("title")}>
+    <Card title={t("title")} action={<ReportLink tab="coupons" />}>
       <DataTable
         {...state}
         caption={t("title")}

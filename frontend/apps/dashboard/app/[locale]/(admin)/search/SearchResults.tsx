@@ -10,6 +10,7 @@ import { Card } from "@/components/Card";
 import { DashboardSearch } from "@/components/DashboardSearch";
 import { DataTable, type Column, type Paging } from "@/components/DataTable";
 import { PageHeader } from "@/components/PageHeader";
+import { pageNumber } from "@/lib/page-number";
 import { useSearchText } from "@/lib/search-text";
 import { type Product, useProductName } from "../catalog/products/products";
 import { useContactColumns } from "../customers/columns";
@@ -40,8 +41,7 @@ function Matches() {
   const params = useSearchParams();
   const group = params.get("group");
   const all = group === "products" || group === "orders" ? group : null;
-  const at = Number(params.get("page"));
-  const page = all && Number.isSafeInteger(at) && at > 0 && at <= 2147483647 ? at : 1;
+  const page = all ? pageNumber(params) : 1;
   const body = { q: text, page, pageSize: all ? pageSize : preview };
   const api = useApi();
   const orderColumns = useOrderColumns().filter(({ id }) =>

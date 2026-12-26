@@ -189,9 +189,9 @@
 
 ### Implementation
 
-- [ ] T055 [US3] Build `ADMIN/reports/layout.tsx` (tabs, `PeriodPicker`, CSV button) and `sales/page.tsx` with its chart; `/reports` leads to it; add the section `reports` after the coupons to `DASH/lib/navigation.ts` (T001, T024, T053, T054)
-- [ ] T056 [US3] Build `categories`, `products`, `governorates`, `coupons` and `cancellations` in `ADMIN/reports/`; say in `ADMIN/coupons/[id]/report/CouponReport.tsx` (012) that it counts uses on the day of the order, also of orders on their way; link the lists of best products and coupons in `ADMIN/_overview/TopLists.tsx` to their reports, whose pages did not exist in Phase 4 (T055)
-- [ ] T057 [US3] Add `ReportExported` with its texts to `ADMIN/settings/audit-log/` (T053)
+- [X] T055 [US3] Build `ADMIN/reports/layout.tsx` (tabs, `PeriodPicker`, CSV button) and `sales/page.tsx` with its chart; `/reports` leads to it; add the section `reports` after the coupons to `DASH/lib/navigation.ts` (T001, T024, T053, T054)
+- [X] T056 [US3] Build `categories`, `products`, `governorates`, `coupons` and `cancellations` in `ADMIN/reports/`; say in `ADMIN/coupons/[id]/report/CouponReport.tsx` (012) that it counts uses on the day of the order, also of orders on their way; link the lists of best products and coupons in `ADMIN/_overview/TopLists.tsx` to their reports, whose pages did not exist in Phase 4 (T055)
+- [X] T057 [US3] Add `ReportExported` with its texts to `ADMIN/settings/audit-log/` (T053)
 - [ ] T058 [US3] Write `frontend/e2e/dashboard-reports.spec.ts`: one period through all tabs with one total, the file of a report, order staff kept out; add it to `withApi` and to the part `customers-reports` (T044, T056)
 
 **Checkpoint**: compare the reports with a few orders by hand before going on.
