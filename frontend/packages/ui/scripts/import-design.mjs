@@ -65,9 +65,10 @@ if (!surface) throw new Error("Missing light surface token");
 writeFileSync(resolve(icons, "surface.json"), JSON.stringify({ surface }) + "\n");
 const publicFolder = resolve(ui, "../../apps/storefront/public");
 mkdirSync(publicFolder, { recursive: true });
-await sharp(resolve(docs, "brand/logo-full-outlined.png"))
-  .resize(1200, 630, { fit: "contain", background: surface })
-  .flatten({ background: surface })
+// The artwork is square and its logo sits below the middle, between rows 427 and 974 of 1200.
+await sharp(resolve(docs, "brand/logo-full-on-pattern.png"))
+  .resize(1200, 1200)
+  .extract({ left: 0, top: 385, width: 1200, height: 630 })
   .jpeg({ quality: 88 })
   .toFile(resolve(publicFolder, "share.jpg"));
 
