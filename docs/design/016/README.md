@@ -253,6 +253,6 @@ Andrew approves from screenshots: Arabic, light, mobile and desktop where it app
 | The words on this page | Approved by Andrew, 2026-12-27 |
 | The WhatsApp templates, before the Owner sends them to Meta | Approved by Andrew, 2026-12-27 |
 | Order page with messages: arrived, not delivered with the alert on top | with T021 |
-| Product page: sold-out choice, waiting; the dialog, both steps | with T041 |
+| Product page: sold-out choice, waiting; the dialog, both steps | Approved by Andrew, 2026-12-27, from the phone screens and the dialog on desktop |
 | Active sessions, with the question before ending | with T044 |
 | Error pages of both apps | with T057 |
