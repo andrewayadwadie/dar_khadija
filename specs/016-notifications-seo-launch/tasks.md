@@ -170,9 +170,9 @@
 
 **Independent Test**: sign in with two browsers, end one from the other: its next request leads to sign-in, this one goes on.
 
-- [ ] T043 [P] [US5] Write failing tests: `APP_TESTS/Admins/UserAgentNameTests.cs` (the usual browsers and systems, an unknown one, an empty one) and `API_TESTS/Admins/SessionListTests.cs` (only her own, only running ones, the current one marked and first, sign-in time over many renewals, no token or hash in the answer; ending one refuses its next request at once and leaves the others; ended already → 204; another admin's and an unknown id → the same 404; audit entry) (FR-010)
-- [ ] T044 [US5] Implement `ListSessions`, `EndSession` and `UserAgentName` in `APP/Admins/Auth/`, map both routes in `API/Endpoints/Admin/AdminAuthEndpoints.cs` with their rows in both route tests and `SessionEnded` in `AuditActions.cs`; run `gen:api`; build `ADMIN/profile/SessionsList.tsx` in `SecurityCard.tsx` with component tests, a confirmation before ending and the audit words (T007, T043)
-- [ ] T045 [US5] Extend `frontend/e2e/dashboard-profile.spec.ts` with two browsers, a session that ended while the list was open, keyboard and axe (T044)
+- [X] T043 [P] [US5] Write failing tests: `APP_TESTS/Admins/UserAgentNameTests.cs` (the usual browsers and systems, an unknown one, an empty one) and `API_TESTS/Admins/SessionListTests.cs` (only her own, only running ones, the current one marked and first, sign-in time over many renewals, no token or hash in the answer; ending one refuses its next request at once and leaves the others; ended already → 204; another admin's and an unknown id → the same 404; audit entry) (FR-010)
+- [X] T044 [US5] Implement `ListSessions`, `EndSession` and `UserAgentName` in `APP/Admins/Auth/`, map both routes in `API/Endpoints/Admin/AdminAuthEndpoints.cs` with their rows in both route tests and `SessionEnded` in `AuditActions.cs`; run `gen:api`; build `ADMIN/profile/SessionsList.tsx` in `SecurityCard.tsx` with component tests, a confirmation before ending and the audit words (T007, T043)
+- [X] T045 [US5] Extend `frontend/e2e/dashboard-profile.spec.ts` with two browsers, a session that ended while the list was open, keyboard and axe (T044)
 
 ---
 

@@ -84,6 +84,14 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 var browser = await _api.SignInAsync((await AddAsync()).Email);
                 return () => browser.PostAsync("/auth/logout-all");
             }),
+            ["DELETE /auth/sessions/{id:guid}"] = (AuditActions.SessionEnded, async () =>
+            {
+                var (email, _) = await AddAsync();
+                var other = await _api.SignInAsync(email);
+                var id = (await other.GetAsync("/auth/sessions")).Ok().Json[0].GetProperty("id").GetGuid();
+                var browser = await _api.SignInAsync(email);
+                return () => browser.DeleteAsync($"/auth/sessions/{id}");
+            }),
             ["PUT /auth/me"] = (AuditActions.Updated, async () =>
             {
                 var browser = await _api.SignInAsync((await AddAsync()).Email);

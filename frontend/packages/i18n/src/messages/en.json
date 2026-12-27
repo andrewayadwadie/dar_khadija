@@ -1196,7 +1196,8 @@
         "CustomerUnblocked": "Customer unblocked",
         "CustomersExported": "Customers exported",
         "ReportExported": "Report exported",
-        "OrderMessageResent": "WhatsApp message sent again"
+        "OrderMessageResent": "WhatsApp message sent again",
+        "SessionEnded": "Session ended"
       },
       "entities": {
         "Order": "Order",
@@ -1485,7 +1486,24 @@
       "create": "Create codes",
       "turnOffTitle": "Turn off two-step verification?",
       "turnOffText": "Your email and password alone will open your account. Enter a code from your authenticator app to confirm.",
-      "turnedOff": "Two-step verification is off."
+      "turnedOff": "Two-step verification is off.",
+      "sessions": {
+        "title": "Active sessions",
+        "lead": "If you see a device you don’t know, end its session, then change your password.",
+        "name": "{browser} on {system}",
+        "unknownBrowser": "Unknown browser on {system}",
+        "unknownDevice": "Unknown device",
+        "signedIn": "Signed in {date}",
+        "lastActive": "Last active {date}",
+        "current": "This device",
+        "end": "End",
+        "endNamed": "End the session {name}",
+        "noOthers": "No sessions on other devices.",
+        "question": "End this session?",
+        "consequence": "<device></device>, <ip></ip>. That device has to sign in again, and anything not saved on it is lost.",
+        "endSession": "End session",
+        "ended": "Session ended"
+      }
     },
     "errors": {
       "ORDER_NOT_FOUND": "This order could not be found.",
@@ -1514,6 +1532,7 @@
       "AUTH_CHALLENGE_EXPIRED": "This step has expired. Sign in again.",
       "AUTH_2FA_INVALID": "The code is incorrect or was already used.",
       "AUTH_PASSWORD_WRONG": "The current password is incorrect.",
+      "SESSION_NOT_FOUND": "This session does not exist. The list is up to date now.",
       "PASSWORD_TOO_SHORT": "The password is shorter than 10 characters.",
       "PASSWORD_TOO_LONG": "The password is longer than 128 characters.",
       "PASSWORD_TOO_COMMON": "This is a common password. Choose another one.",

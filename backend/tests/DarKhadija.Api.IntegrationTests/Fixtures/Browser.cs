@@ -19,6 +19,8 @@ public sealed class Browser(HttpClient client, string ip)
 
     public string Ip => ip;
 
+    public string UserAgent { get; set; } = "TestBrowser/1.0";
+
     public async Task<Answer> LoginAsync(string email, string password = AdminApi.Password) =>
         Keep(await PostAsync("/auth/login", new { email, password }));
 
@@ -64,7 +66,7 @@ public sealed class Browser(HttpClient client, string ip)
     {
         using var request = new HttpRequestMessage(method, "/api/v1/admin" + path);
         request.Headers.Add(AddressHeader, ip);
-        request.Headers.UserAgent.ParseAdd("TestBrowser/1.0");
+        request.Headers.UserAgent.ParseAdd(UserAgent);
         if (AccessToken is not null)
         {
             request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", AccessToken);

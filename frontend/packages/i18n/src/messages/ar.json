@@ -1196,7 +1196,8 @@
         "CustomerUnblocked": "إلغاء حظر عميلة",
         "CustomersExported": "تم تصدير العملاء",
         "ReportExported": "تم تصدير تقرير",
-        "OrderMessageResent": "إعادة إرسال رسالة واتساب"
+        "OrderMessageResent": "إعادة إرسال رسالة واتساب",
+        "SessionEnded": "إنهاء جلسة"
       },
       "entities": {
         "Order": "الطلب",
@@ -1485,7 +1486,24 @@
       "create": "إنشاء الرموز",
       "turnOffTitle": "إيقاف التحقق بخطوتين؟",
       "turnOffText": "سيكفي البريد وكلمة المرور للدخول إلى حسابك. اكتبي رمزاً من تطبيق المصادقة للتأكيد.",
-      "turnedOff": "تم إيقاف التحقق بخطوتين."
+      "turnedOff": "تم إيقاف التحقق بخطوتين.",
+      "sessions": {
+        "title": "الجلسات النشطة",
+        "lead": "إن ظهر جهاز غير معروف، ننصح بإنهاء جلسته ثم تغيير كلمة المرور.",
+        "name": "{browser} على {system}",
+        "unknownBrowser": "متصفح غير معروف على {system}",
+        "unknownDevice": "جهاز غير معروف",
+        "signedIn": "الدخول {date}",
+        "lastActive": "آخر نشاط {date}",
+        "current": "هذا الجهاز",
+        "end": "إنهاء",
+        "endNamed": "إنهاء جلسة {name}",
+        "noOthers": "لا توجد جلسات على أجهزة أخرى.",
+        "question": "إنهاء هذه الجلسة؟",
+        "consequence": "<device></device>، <ip></ip>. سيُطلب تسجيل الدخول من جديد على هذا الجهاز، ويضيع ما لم يُحفظ عليه.",
+        "endSession": "إنهاء الجلسة",
+        "ended": "انتهت الجلسة"
+      }
     },
     "errors": {
       "ORDER_NOT_FOUND": "لم نعثر على هذا الطلب.",
@@ -1514,6 +1532,7 @@
       "AUTH_CHALLENGE_EXPIRED": "انتهت مهلة هذه الخطوة. سجّلي الدخول من جديد.",
       "AUTH_2FA_INVALID": "الرمز غير صحيح أو استُخدم من قبل.",
       "AUTH_PASSWORD_WRONG": "كلمة المرور الحالية غير صحيحة.",
+      "SESSION_NOT_FOUND": "هذه الجلسة غير موجودة. القائمة محدّثة الآن.",
       "PASSWORD_TOO_SHORT": "كلمة المرور أقصر من ١٠ أحرف.",
       "PASSWORD_TOO_LONG": "كلمة المرور أطول من ١٢٨ حرفاً.",
       "PASSWORD_TOO_COMMON": "هذه الكلمة من كلمات المرور الشائعة. اختاري غيرها.",

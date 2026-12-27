@@ -62,6 +62,10 @@ public static class AdminErrors
     public static readonly Error NotFound = new(
         "ADMIN_NOT_FOUND", "No admin has this id or email.", ErrorType.NotFound);
 
+    /// <summary>The same answer for another admin's session and for one that does not exist (016).</summary>
+    public static readonly Error SessionNotFound = new(
+        "SESSION_NOT_FOUND", "You have no session with this id.", ErrorType.NotFound);
+
     /// <summary>
     /// Says when the lockout ends, rounded up to whole seconds: the same form whether or not the email has an
     /// account, and never a moment at which she would still be refused.

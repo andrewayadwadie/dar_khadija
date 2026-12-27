@@ -205,7 +205,7 @@ A number with an account and one without read the same words everywhere here. Th
 | Done, also when it had ended already | انتهت الجلسة | Session ended |
 | `SESSION_NOT_FOUND` | هذه الجلسة غير موجودة. القائمة محدّثة الآن. | This session does not exist. The list is up to date now. |
 
-IP addresses, browsers and systems are shown LTR. The last activity can be up to 15 minutes old.
+A system has the name in the image of 002: "iPhone" and "iPad", not iOS. A browser whose system is not known stands alone. IP addresses, browsers and systems are shown LTR. The last activity can be up to 15 minutes old.
 
 ### Error pages
 
@@ -254,5 +254,5 @@ Andrew approves from screenshots: Arabic, light, mobile and desktop where it app
 | The WhatsApp templates, before the Owner sends them to Meta | Approved by Andrew, 2026-12-27 |
 | Order page with messages: arrived, not delivered with the alert on top | with T021 |
 | Product page: sold-out choice, waiting; the dialog, both steps | Approved by Andrew, 2026-12-27, from the phone screens and the dialog on desktop |
-| Active sessions, with the question before ending | with T044 |
+| Active sessions, with the question before ending | Approved by Andrew, 2026-12-27, from the profile on desktop and phone and the question on the phone |
 | Error pages of both apps | with T057 |

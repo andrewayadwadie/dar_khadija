@@ -14,6 +14,7 @@ import { useToast } from "@/components/ToastProvider";
 import { CODE_LENGTH, RECOVERY_CODE_COUNT } from "@/lib/auth/code";
 import { useSignOut } from "@/lib/auth/use-sign-out";
 import { useRefresh } from "@/lib/use-refresh";
+import { SessionsList } from "./SessionsList";
 
 type Dialog = "newCodes" | "turnOff";
 
@@ -88,6 +89,7 @@ export function SecurityCard({ admin }: { admin: components["schemas"]["AdminPro
           </Button>
         )}
       </div>
+      <SessionsList />
       <Modal
         open={dialog?.kind === "newCodes" && dialog.open}
         onClose={close}

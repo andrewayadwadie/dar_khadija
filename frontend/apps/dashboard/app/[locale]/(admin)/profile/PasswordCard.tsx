@@ -48,6 +48,7 @@ export function PasswordCard({ admin }: { admin: components["schemas"]["AdminPro
         onSuccess: () => {
           form.reset();
           refresh.me();
+          refresh.sessions(); // The others ended with it.
           toast("success", t("profile.passwordChanged"));
         },
       },

@@ -5023,6 +5023,75 @@
         }
       }
     },
+    "/api/v1/admin/auth/sessions": {
+      "get": {
+        "tags": [
+          "Admin sign-in"
+        ],
+        "summary": "Where the signed-in admin is signed in, this session first",
+        "operationId": "adminSessions",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AdminSessionView"
+                  }
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/auth/sessions/{id}": {
+      "delete": {
+        "tags": [
+          "Admin sign-in"
+        ],
+        "summary": "Ends one of her own sessions, also when it is over already (404 SESSION_NOT_FOUND)",
+        "operationId": "adminEndSession",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/auth/me": {
       "get": {
         "tags": [
@@ -13501,6 +13570,53 @@
           "Manager",
           "OrdersStaff"
         ]
+      },
+      "AdminSessionView": {
+        "required": [
+          "id",
+          "browser",
+          "system",
+          "ip",
+          "signedInAt",
+          "lastActiveAt",
+          "isCurrent"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "browser": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "system": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "ip": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "signedInAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "lastActiveAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "isCurrent": {
+            "type": "boolean"
+          }
+        }
       },
       "AdminSettings": {
         "required": [

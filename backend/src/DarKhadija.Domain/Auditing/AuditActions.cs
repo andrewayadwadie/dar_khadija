@@ -26,6 +26,9 @@ public static class AuditActions
     public const string SignedOut = nameof(SignedOut);
     public const string SignedOutEverywhere = nameof(SignedOutEverywhere);
 
+    /// <summary>She ended one of her own sessions from the list on her profile (016). It names no device.</summary>
+    public const string SessionEnded = nameof(SessionEnded);
+
     public const string PasswordChanged = nameof(PasswordChanged);
     public const string PasswordReset = nameof(PasswordReset);
     public const string TwoFactorTurnedOn = nameof(TwoFactorTurnedOn);
