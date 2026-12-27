@@ -445,6 +445,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Takes an error of a page of the storefront or the dashboard, for the error tracker
+         * @description Email addresses, long numbers, quoted and Arabic text and everything after a ? are taken out before it is kept, and nothing about the visitor is noted. 20 an hour from one address.
+         */
+        post: operations["reportProblem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reviews": {
         parameters: {
             query?: never;
@@ -5022,6 +5042,20 @@ export interface components {
             /** Format: double */
             remaining?: null | number;
         };
+        ProblemBody: {
+            /** @description Which website it happened on. */
+            app: components["schemas"]["Website"];
+            /** @description How it was noticed. */
+            kind: components["schemas"]["ProblemKind"];
+            /** @description The text of the error. */
+            message: string;
+            /** @description Its stack as the browser writes it. Only places in script files are read. */
+            stack: null | string;
+            /** @description The pattern of the page, such as /ar/account/orders/[number]. */
+            page: string;
+            /** @description The commit the page was built from. */
+            release: string;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -5030,6 +5064,8 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
+        /** @enum {unknown} */
+        ProblemKind: "Script" | "Promise" | "Page" | "Server";
         ProductAlternates: {
             ar: string;
             en: string;
@@ -6174,6 +6210,8 @@ export interface components {
             code?: null | string;
             recoveryCode?: null | string;
         };
+        /** @enum {unknown} */
+        Website: "Storefront" | "Dashboard";
     };
     responses: never;
     parameters: never;
@@ -7533,6 +7571,64 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    reportProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
                 };
             };
             /** @description Error */

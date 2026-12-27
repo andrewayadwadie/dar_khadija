@@ -33,8 +33,13 @@ export async function read<T>(page: Page, path: string): Promise<T> {
   return (await answer.json()) as T;
 }
 
-/** A plain PNG of one colour. */
-function png([r, g, b]: [number, number, number]) {
+type Rgb = readonly [number, number, number];
+
+/** A small PNG of one colour. */
+const plain = (color: Rgb) => png(200, 250, () => color);
+
+/** A PNG whose dots `paint` gives. */
+export function png(width: number, height: number, paint: (x: number, y: number) => Rgb) {
   const chunk = (type: string, data: Buffer) => {
     const head = Buffer.alloc(4);
     head.writeUInt32BE(data.length);
@@ -43,29 +48,35 @@ function png([r, g, b]: [number, number, number]) {
     check.writeUInt32BE(crc32(named));
     return Buffer.concat([head, named, check]);
   };
-  const [width, height] = [200, 250];
   const header = Buffer.alloc(13);
   header.writeUInt32BE(width, 0);
   header.writeUInt32BE(height, 4);
   header.writeUInt8(8, 8); // 8 bits a channel
   header.writeUInt8(2, 9); // RGB
-  const row = Buffer.alloc(1 + width * 3);
-  for (let x = 0; x < width; x++) row.set([r, g, b], 1 + x * 3);
+  const rows = Array.from({ length: height }, (_, y) => {
+    const row = Buffer.alloc(1 + width * 3);
+    for (let x = 0; x < width; x++) row.set(paint(x, y), 1 + x * 3);
+    return row;
+  });
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk("IHDR", header),
-    chunk("IDAT", deflateSync(Buffer.concat(Array.from({ length: height }, () => row)))),
+    chunk("IDAT", deflateSync(Buffer.concat(rows))),
     chunk("IEND", Buffer.alloc(0)),
   ]);
 }
 
 const nulls = (keys: string[]) => Object.fromEntries(keys.map((key) => [key, null]));
 
-export async function addProductPicture(page: Page, id: number, color: [number, number, number]) {
+export async function addProductPicture(page: Page, id: number, picture: Rgb | Buffer) {
   const uploaded = await page.request.post(`/api/v1/admin/products/${id}/images`, {
     headers: { Authorization: `Bearer ${await token(page)}`, Origin: dashboardUrl },
     multipart: {
-      files: { name: "listed.png", mimeType: "image/png", buffer: png(color) },
+      files: {
+        name: "listed.png",
+        mimeType: "image/png",
+        buffer: Buffer.isBuffer(picture) ? picture : plain(picture),
+      },
     },
   });
   expect(uploaded.ok(), `picture: ${await uploaded.text()}`).toBe(true);

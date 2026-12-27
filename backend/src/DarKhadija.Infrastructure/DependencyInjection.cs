@@ -12,6 +12,7 @@ using DarKhadija.Infrastructure.Email;
 using DarKhadija.Infrastructure.Health;
 using DarKhadija.Infrastructure.Orders;
 using DarKhadija.Infrastructure.Outbox;
+using DarKhadija.Infrastructure.Problems;
 using DarKhadija.Infrastructure.Promotions;
 using DarKhadija.Infrastructure.Persistence;
 using DarKhadija.Infrastructure.Persistence.Interceptors;
@@ -70,6 +71,7 @@ public static partial class DependencyInjection
         AddOutbox(services);
         AddBackInStock(services);
         AddContact(services);
+        AddProblems(services);
 
         services.AddHealthChecks()
             .AddCheck<DatabaseHealthCheck>("database", timeout: HealthTimeout)
@@ -97,6 +99,7 @@ public static partial class DependencyInjection
         services.GetRequiredService<ContactSettings>();
         services.GetRequiredService<TurnstileSettings>();
         services.GetRequiredService<EmailSettings>();
+        services.GetRequiredService<ProblemSettings>();
         if (services.GetRequiredService<WhatsAppSettings>().Mode is WhatsAppMode.Mailbox)
         {
             LogMailbox(services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(WhatsAppSettings).FullName!));
@@ -194,6 +197,15 @@ public static partial class DependencyInjection
         services.AddSingleton<IHumanVerifier>(provider => provider.GetRequiredService<TurnstileSettings>().SecretKey is null
             ? new LocalHumanVerifier()
             : ActivatorUtilities.CreateInstance<TurnstileVerifier>(provider));
+    }
+
+    /// <summary>The log is made with it, so nothing here may ask for a logger.</summary>
+    private static void AddProblems(IServiceCollection services)
+    {
+        services.AddSingleton<ProblemSettings>();
+        services.AddSingleton<IProblemReports>(provider => provider.GetRequiredService<ProblemSettings>().Dsn is null
+            ? new NoProblemReports()
+            : ActivatorUtilities.CreateInstance<SentryProblemReports>(provider));
     }
 
     private static void AddReviews(IServiceCollection services)

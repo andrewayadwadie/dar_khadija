@@ -5,7 +5,7 @@ const isCi = Boolean(process.env.CI);
 
 /** These change data in the real API, so they share one worker. The others need no API. */
 const withApi =
-  /(security-headers|storefront-(seo|back-in-stock|home|category|product|reviews|contact|login|account|checkout|bag|favorites|search|filters|motion|a11y)|dashboard-(auth|admins|two-factor|audit-log|profile|search|orders|order-messages|customers|coupons|reviews|messages|find|reports|overview)|settings-(contact|pages|shipping|home|manager|a11y)|catalog-(categories|product|product-list|arrange|lookups|stock|a11y))\.spec\.ts/;
+  /(security-headers|storefront-(seo|visits|back-in-stock|home|category|product|reviews|contact|login|account|checkout|bag|favorites|search|filters|motion|a11y)|dashboard-(auth|admins|two-factor|audit-log|profile|search|orders|order-messages|customers|coupons|reviews|messages|find|reports|overview)|settings-(contact|pages|shipping|home|manager|a11y)|catalog-(categories|product|product-list|arrange|lookups|stock|a11y))\.spec\.ts/;
 
 /** Runs against production builds: "API_PROXY_TARGET=https://localhost:7001 pnpm build" first. */
 export default defineConfig({
@@ -52,6 +52,8 @@ export default defineConfig({
         REVALIDATION_SECRET: process.env.Storefront__RevalidationSecret ?? "",
         // The build drew the contact page with it, and the running storefront draws it again.
         TURNSTILE_SITE_KEY: process.env.TURNSTILE_SITE_KEY ?? "",
+        // The same for the counting of visits. Set it only for storefront-visits, which answers in the place of the counter.
+        ANALYTICS_WEBSITE_ID: process.env.ANALYTICS_WEBSITE_ID ?? "",
       },
       url: "http://localhost:3000",
       reuseExistingServer: !isCi,
@@ -59,7 +61,12 @@ export default defineConfig({
     {
       command: `pnpm --filter @dar-khadija/dashboard exec next start --port ${dashboardPort}`,
       // It forwards /api to the API, whose development certificate only this machine trusts.
-      env: { NODE_OPTIONS: "--use-system-ca" },
+      env: {
+        NODE_OPTIONS: "--use-system-ca",
+        // For the reports of its own errors.
+        API_URL: process.env.API_URL ?? process.env.API_PROXY_TARGET ?? "",
+        REVALIDATION_SECRET: process.env.Storefront__RevalidationSecret ?? "",
+      },
       // Not an address: without a session every page redirects.
       port: dashboardPort,
       reuseExistingServer: !isCi,

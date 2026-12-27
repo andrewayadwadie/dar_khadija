@@ -3,6 +3,9 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { fakeLine, fakeShopApi, refusals } from "./fakeShopApi";
 import { createServerShopStore } from "./serverShopStore";
 
+const countEvent = vi.hoisted(() => vi.fn());
+vi.mock("../visits", () => ({ countEvent }));
+
 let stop: () => void = () => {};
 
 /** A store that a page listens to, as the header always does. */
@@ -19,7 +22,10 @@ const line = (variantId: number, quantity: number, productId = 1) => ({
   quantity,
 });
 
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  countEvent.mockReset();
+});
 afterEach(() => {
   stop();
   vi.restoreAllMocks();
@@ -407,4 +413,18 @@ it("says why a code was refused, and what is missing", async () => {
   expect(await shop.cart.applyCoupon("EID20", "en")).toEqual({ problem: "NETWORK_ERROR" });
   api.refuse("DELETE /cart/coupon", "offline");
   expect(await shop.cart.removeCoupon("en")).toEqual({ problem: "failed" });
+});
+
+it("counts an add and a code once the server has taken them, and no refusal (016)", async () => {
+  const api = fakeShopApi({ cart: { 8: 3 } });
+  const { shop } = open();
+  api.refuse("POST /cart/items", "offline");
+  await shop.cart.add({ productId: 1, variantId: 8, quantity: 1 });
+  await shop.cart.applyCoupon("NOPE", "ar");
+  expect(countEvent).not.toHaveBeenCalled();
+
+  expect(await shop.cart.add({ productId: 1, variantId: 8, quantity: 1 })).toBe("added");
+  await shop.cart.applyCoupon("EID20", "ar");
+  await shop.cart.removeCoupon("ar");
+  expect(countEvent.mock.calls).toEqual([["add_to_bag"], ["coupon_applied"]]);
 });

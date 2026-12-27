@@ -13,6 +13,8 @@ export function Document({ locale, children }: { locale: Locale; children: React
       lang={locale}
       dir={directionOf(locale)}
       className={fontVariables}
+      // For lib/visits.ts. The running shop draws every page again, so it is needed at the start and not in the build.
+      data-visits={process.env.ANALYTICS_WEBSITE_ID || undefined}
       suppressHydrationWarning
     >
       <head>

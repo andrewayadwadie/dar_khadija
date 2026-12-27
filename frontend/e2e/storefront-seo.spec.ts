@@ -3,6 +3,7 @@ import type { components } from "../packages/api-client/src/schema";
 import { api, makeCategory, makeProduct, read } from "./support/catalog";
 import { newPhone, registerCustomer, storefront } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { publishPage } from "./support/pages";
 
 async function sitemap(page: Page, path: string, root: "sitemapindex" | "urlset") {
   const response = await page.request.get(new URL(path, storefront).href);
@@ -133,23 +134,7 @@ test("the sitemap lists public pages in both languages and drops hidden products
   );
   await signIn(page);
   const run = Date.now().toString(36);
-  for (const key of ["about", "returns"]) {
-    const path = "/pages/" + key;
-    const current = await read<components["schemas"]["PageDetails"]>(page, path);
-    if (current.publishedAt) continue;
-    const saved = await api(page, "PUT", path + "/draft", {
-      ...current.draft,
-      version: current.version,
-      titleAr: "دار خديجة",
-      titleEn: "Dar Khadija",
-      bodyHtmlAr: "<p>دار خديجة</p>",
-      bodyHtmlEn: "<p>Dar Khadija</p>",
-    });
-    expect(saved.ok(), await saved.text()).toBe(true);
-    expect(
-      (await api(page, "POST", path + "/publish", { version: (await saved.json()).version })).ok(),
-    ).toBe(true);
-  }
+  for (const key of ["about", "returns"]) await publishPage(page, key);
   const id = await makeCategory(page, "فساتين", "Dresses " + run, false);
   const item = await makeProduct(
     page,

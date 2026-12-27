@@ -3,6 +3,7 @@ using DarKhadija.Api.Commands;
 using DarKhadija.Api.Endpoints;
 using DarKhadija.Api.Middleware;
 using DarKhadija.Api.OpenApi;
+using DarKhadija.Api.Problems;
 using DarKhadija.Api.Shopping;
 using DarKhadija.Application;
 using DarKhadija.Application.Abstractions;
@@ -12,6 +13,7 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.Extensions.FileProviders;
 using Scalar.AspNetCore;
 using Serilog;
+using Serilog.Core;
 using IPNetwork = System.Net.IPNetwork;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -21,6 +23,9 @@ builder.Services.AddSerilog((services, logging) => logging
     .ReadFrom.Configuration(builder.Configuration)
     .ReadFrom.Services(services)
     .Enrich.FromLogContext(), preserveStaticLogger: true);
+
+// Serilog finds it there. It has to stay free of loggers, which are not ready when it is made.
+builder.Services.AddSingleton<ILogEventSink, ProblemLogSink>();
 
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure();
@@ -41,6 +46,7 @@ builder.Services.AddRateLimiter(options =>
     options.AddAdminPolicies();
     options.AddSearchPolicies();
     options.AddCustomerPolicies();
+    options.AddProblemPolicies();
 });
 builder.Services.AddResponseCompression();
 builder.Services.Configure<ForwardedHeadersOptions>(options =>

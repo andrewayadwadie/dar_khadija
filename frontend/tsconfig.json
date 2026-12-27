@@ -1,7 +1,9 @@
 {
   "extends": "@dar-khadija/config/tsconfig/base",
   "compilerOptions": {
-    "types": ["node"]
+    "types": ["node"],
+    // Node runs the files in "scripts" as they are, and needs the whole name of what they import.
+    "allowImportingTsExtensions": true
   },
-  "include": ["*.ts", "e2e"]
+  "include": ["*.ts", "e2e", "scripts"]
 }

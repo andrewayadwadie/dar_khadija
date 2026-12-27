@@ -1922,6 +1922,71 @@
         }
       }
     },
+    "/api/v1/problems": {
+      "post": {
+        "tags": [
+          "Problems"
+        ],
+        "summary": "Takes an error of a page of the storefront or the dashboard, for the error tracker",
+        "description": "Email addresses, long numbers, quoted and Arabic text and everything after a ? are taken out before it is kept, and nothing about the visitor is noted. 20 an hour from one address.",
+        "operationId": "reportProblem",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProblemBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Payload Too Large",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Too Many Requests",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/reviews": {
       "get": {
         "tags": [
@@ -19839,6 +19904,46 @@
           }
         }
       },
+      "ProblemBody": {
+        "required": [
+          "app",
+          "kind",
+          "message",
+          "stack",
+          "page",
+          "release"
+        ],
+        "type": "object",
+        "properties": {
+          "app": {
+            "description": "Which website it happened on.",
+            "$ref": "#/components/schemas/Website"
+          },
+          "kind": {
+            "description": "How it was noticed.",
+            "$ref": "#/components/schemas/ProblemKind"
+          },
+          "message": {
+            "type": "string",
+            "description": "The text of the error."
+          },
+          "stack": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Its stack as the browser writes it. Only places in script files are read."
+          },
+          "page": {
+            "type": "string",
+            "description": "The pattern of the page, such as /ar/account/orders/[number]."
+          },
+          "release": {
+            "type": "string",
+            "description": "The commit the page was built from."
+          }
+        }
+      },
       "ProblemDetails": {
         "type": "object",
         "properties": {
@@ -19874,6 +19979,14 @@
             ]
           }
         }
+      },
+      "ProblemKind": {
+        "enum": [
+          "Script",
+          "Promise",
+          "Page",
+          "Server"
+        ]
       },
       "ProductAlternates": {
         "required": [
@@ -24594,6 +24707,12 @@
             ]
           }
         }
+      },
+      "Website": {
+        "enum": [
+          "Storefront",
+          "Dashboard"
+        ]
       }
     }
   },
@@ -24636,6 +24755,9 @@
     },
     {
       "name": "Pages"
+    },
+    {
+      "name": "Problems"
     },
     {
       "name": "Reports"

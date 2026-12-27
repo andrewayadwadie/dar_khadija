@@ -9,6 +9,7 @@ import { HomeSkeleton } from "./home/HomeSkeleton";
 import { ListingSkeleton } from "./listing/ListingSkeleton";
 import { OrderOnWhatsApp } from "./OrderOnWhatsApp";
 import { ShopHeader } from "./ShopHeader";
+import { ShopWhatsApp } from "./ShopWhatsApp";
 
 /** Announcement bar, header, main and footer. The categories and announcement come from the API. */
 export async function Shell({ locale, children }: { locale: Locale; children: ReactNode }) {
@@ -73,7 +74,7 @@ export async function Shell({ locale, children }: { locale: Locale; children: Re
           <ListingSkeleton locale={locale} />
         </div>
         <div className="contents group-has-[[data-home-pending]]/shop:hidden group-has-[[data-listing-pending]]/shop:hidden">
-          {children}
+          <ShopWhatsApp phone={settings.whatsApp}>{children}</ShopWhatsApp>
         </div>
       </main>
       <Reveal>

@@ -1,4 +1,4 @@
-import { ApiError, type components, createApi } from "@dar-khadija/api-client";
+import { ApiError, type components, createApi, SECRET_HEADER } from "@dar-khadija/api-client";
 import type { Locale } from "@dar-khadija/i18n";
 import { getTranslations } from "next-intl/server";
 import { headers } from "next/headers";
@@ -45,9 +45,8 @@ function api(...tags: Tag[]) {
   );
 }
 
-/** Both names are fixed by the API (SearchRateLimit.cs). */
+/** Its name is fixed by the API (ShopperAddress.cs). */
 const SHOPPER_HEADER = "X-Dk-Shopper-Address";
-const SECRET_HEADER = "X-Dk-Storefront-Secret";
 
 let toldAboutAddress = false;
 

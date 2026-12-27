@@ -1,4 +1,5 @@
 import { type Api, ApiError, type components } from "@dar-khadija/api-client";
+import { countEvent } from "../visits";
 import { handOver } from "./handOver";
 import { createTurns } from "./inTurn";
 import type {
@@ -201,6 +202,7 @@ export function createServerShopStore(
           if (!data) return "failed";
           count = data.itemsCount;
           changed();
+          countEvent("add_to_bag");
           return "added";
         } catch (error) {
           return reason(error, addRefusals);
@@ -248,9 +250,14 @@ export function createServerShopStore(
         waiting?.join(removing);
         return removing;
       },
-      applyCoupon(code, lang) {
+      async applyCoupon(code, lang) {
         const request = { params: { query: { lang } }, body: { code } };
-        return changeBag((api) => api.POST("/api/v1/cart/coupon", request), couponProblem);
+        const change = await changeBag(
+          (api) => api.POST("/api/v1/cart/coupon", request),
+          couponProblem,
+        );
+        if ("cart" in change) countEvent("coupon_applied");
+        return change;
       },
       removeCoupon(lang) {
         const request = { params: { query: { lang } }, keepalive: true };

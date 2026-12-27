@@ -1,15 +1,11 @@
 import Link from "next/link";
 import type { ButtonHTMLAttributes, MouseEvent, MouseEventHandler, ReactNode } from "react";
+import { type ButtonLook, buttonClasses } from "../button-classes";
 import { cx } from "../cx";
 import { Icon, type IconProps } from "./Icon";
 
-export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children"> {
-  /** One primary per view. */
-  variant?: "primary" | "secondary" | "outline" | "ghost" | "link";
-  size?: "sm" | "md" | "lg";
-  block?: boolean;
-  /** Takes no presses meanwhile, but keeps the focus, which a disabled button loses. */
-  loading?: boolean;
+export interface ButtonProps
+  extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "children">, ButtonLook {
   iconStart?: IconProps["name"];
   iconEnd?: IconProps["name"];
   /** Makes it a link that looks like a button. `onClick` and `loading` still apply. */
@@ -20,23 +16,6 @@ export interface ButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   children?: ReactNode;
 }
 
-const variants = {
-  primary:
-    "border-transparent bg-primary text-on-primary enabled:hover:bg-primary-hover enabled:hover:shadow-pink [a&]:hover:bg-primary-hover [a&]:hover:shadow-pink",
-  secondary:
-    "border-transparent bg-secondary text-on-secondary enabled:hover:bg-secondary-hover [a&]:hover:bg-secondary-hover",
-  outline:
-    "border-line-strong text-ink enabled:hover:bg-surface-sunken [a&]:hover:bg-surface-sunken",
-  ghost: "border-transparent text-ink enabled:hover:bg-surface-sunken [a&]:hover:bg-surface-sunken",
-  link: "border-transparent text-accent-text underline underline-offset-4",
-};
-
-const sizes = {
-  sm: "h-9 px-4 text-body-sm",
-  md: "h-11.5 px-5 text-button",
-  lg: "h-13.5 px-8 text-title",
-};
-
 /** Arrows move a little in the reading direction. */
 const nudge =
   "transition-[translate] duration-fast motion-safe:group-hover/button:translate-x-1 motion-safe:rtl:group-hover/button:-translate-x-1";
@@ -45,8 +24,8 @@ const nudge =
 const ignore = (event: MouseEvent) => event.preventDefault();
 
 export function Button({
-  variant = "primary",
-  size = "md",
+  variant,
+  size,
   block,
   loading,
   iconStart,
@@ -62,15 +41,7 @@ export function Button({
   ...rest
 }: ButtonProps) {
   const iconSize = size === "sm" ? 16 : 20;
-  const classes = cx(
-    "group/button items-center justify-center gap-2 rounded-pill border-[1.5px] font-sans font-semibold whitespace-nowrap no-underline",
-    "transition duration-fast motion-safe:active:scale-97 disabled:cursor-not-allowed disabled:active:scale-100 aria-disabled:cursor-not-allowed aria-disabled:active:scale-100",
-    loading ? "opacity-80" : "disabled:opacity-45",
-    block ? "flex w-full" : "inline-flex",
-    variants[variant],
-    variant === "link" ? "min-h-6 text-button" : sizes[size],
-    className,
-  );
+  const classes = buttonClasses({ variant, size, block, loading, className });
   const content = (
     <>
       {loading && (

@@ -9,6 +9,8 @@ import createNextIntlPlugin from "next-intl/plugin";
 const apiProxyTarget = process.env.API_PROXY_TARGET;
 
 const config: NextConfig = {
+  // The commit, for the reports of problems. "next build" writes it into the scripts.
+  env: { RELEASE: process.env.RELEASE ?? "" },
   poweredByHeader: false,
   // Our rules are in CLAUDE.md; without these two, "next dev" adds its own AGENTS.md.
   agentRules: false,

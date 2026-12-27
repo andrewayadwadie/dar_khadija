@@ -293,6 +293,13 @@
       "home": "Back to home",
       "shop": "Shop new in"
     },
+    "error": {
+      "title": "Something went wrong",
+      "text": "The problem is on our side, and your bag is safe. Try again, or message us on WhatsApp.",
+      "textWithoutContact": "The problem is on our side, and your bag is safe. Try again.",
+      "retry": "Try again",
+      "greeting": "Hello Dar Khadija, I got an error on your website."
+    },
     "page": {
       "updated": "Last updated: {date}",
       "shop": "Shop new arrivals",
@@ -908,6 +915,10 @@
       "title": "This page does not exist",
       "lead": "The link may have changed, or this section is not ready yet.",
       "home": "Back to the dashboard"
+    },
+    "error": {
+      "title": "Something went wrong",
+      "text": "What was typed on this page was not saved; what was saved before has not changed. If it happens again, tell whoever looks after the website the time: {time}."
     },
     "common": {
       "cancel": "Cancel",

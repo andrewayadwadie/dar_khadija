@@ -188,6 +188,10 @@ jobs:
     runs-on: ubuntu-24.04
     # The tests on the real API share its data, so within a part they run one at a time. Each part has its own API.
     timeout-minutes: 15
+    # Any number switches the counting of visits on. Only storefront-visits answers in the place of the counter; elsewhere
+    # the browser would note that there is none, and the tests of the shell take every such note for a mistake.
+    env:
+      ANALYTICS_WEBSITE_ID: ${{ matrix.part == 'launch' && '00000000-0000-4000-8000-000000000000' || '' }}
     strategy:
       fail-fast: false
       matrix:
@@ -219,9 +223,11 @@ jobs:
           - part: overview-reports
             tests: --project=dashboard-api dashboard-overview dashboard-reports
           - part: launch
-            tests: --project=dashboard-api storefront-seo storefront-back-in-stock security-headers
+            tests: --project=dashboard-api storefront-seo storefront-visits storefront-back-in-stock security-headers
+          # Runs no browser tests: Lighthouse alone, so that nothing else takes its time.
+          - part: lighthouse
           - part: rest
-            tests: --grep-invert "^dashboard-api (security-headers|storefront-seo|storefront-back-in-stock|storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
+            tests: --grep-invert "^dashboard-api (security-headers|storefront-seo|storefront-visits|storefront-back-in-stock|storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -278,6 +284,7 @@ jobs:
           wait-for: /health
 
       - name: Install the test browser
+        if: matrix.tests
         working-directory: frontend
         run: pnpm exec playwright install --with-deps --only-shell chromium
 
@@ -286,6 +293,7 @@ jobs:
         run: pnpm build
 
       - name: Browser tests
+        if: matrix.tests
         working-directory: frontend
         run: pnpm e2e ${{ matrix.tests }}
 
@@ -294,6 +302,20 @@ jobs:
         if: matrix.part == 'rest'
         working-directory: frontend
         run: pnpm e2e:gallery
+
+      # Both look at whole pages with products in them. They use the Chrome of the runner.
+      - uses: ./.github/actions/run-demo-shop
+        if: matrix.part == 'launch' || matrix.part == 'lighthouse'
+
+      - name: Weight of the pages
+        if: matrix.part == 'launch'
+        working-directory: frontend
+        run: pnpm page-weight
+
+      - name: Lighthouse
+        if: matrix.part == 'lighthouse'
+        working-directory: frontend
+        run: pnpm lighthouse
 
       - name: Keep the browser report
         if: failure()

@@ -258,5 +258,5 @@ Andrew approves from screenshots: Arabic, light, mobile and desktop where it app
 | Order page with messages: arrived, not delivered with the alert on top | with T021 |
 | Product page: sold-out choice, waiting; the dialog, both steps | Approved by Andrew, 2026-12-27, from the phone screens and the dialog on desktop |
 | Active sessions, with the question before ending | Approved by Andrew, 2026-12-27, from the profile on desktop and phone and the question on the phone |
-| Error pages of both apps | with T057 |
+| Error pages of both apps | Approved by Andrew, 2026-12-27, from desktop and phone |
 | The dashboard from an unknown network | Approved by Andrew, 2026-12-27, from desktop and phone |

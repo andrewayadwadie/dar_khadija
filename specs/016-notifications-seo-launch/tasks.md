@@ -205,16 +205,16 @@
 
 ### Tests
 
-- [ ] T053 [P] [US4] Write failing tests in `STORE/lib/visits.test.ts` (pattern instead of order numbers, no query, only the host of a referrer, no title, nothing without an id, a blocked or failing address changes nothing) and `frontend/e2e/storefront-visits.spec.ts` (every event once, everything sent is searched for what she typed) (FR-005)
-- [ ] T054 [P] [US4] Write failing tests in `APP_TESTS/Problems/ProblemTextTests.cs` (emails, digits in both scripts, addresses with a query, a refused duplicate of the database), `API_TESTS/Problems/ProblemTests.cs` (limit, size, given-up messages and emails reported, no personal data, GlitchTip away) and `STORE/lib/problems.test.ts` (FR-006)
+- [X] T053 [P] [US4] Write failing tests in `STORE/lib/visits.test.ts` (pattern instead of order numbers, no query, only the host of a referrer, no title, nothing without an id, a blocked or failing address changes nothing) and `frontend/e2e/storefront-visits.spec.ts` (every event once, everything sent is searched for what she typed) (FR-005)
+- [X] T054 [P] [US4] Write failing tests in `APP_TESTS/Problems/ProblemTextTests.cs` (emails, digits in both scripts, addresses with a query, a refused duplicate of the database), `API_TESTS/Problems/ProblemTests.cs` (limit, size, given-up messages and emails reported, no personal data, GlitchTip away) and `STORE/lib/problems.test.ts` (FR-006)
 
 ### Implementation
 
-- [ ] T055 [P] [US4] Build `STORE/lib/visits.ts` and call it for page views and at the five places named in plan.md, Visits and problems (T053)
-- [ ] T056 [US4] Implement `ReportProblem` and `ProblemText` in `APP/Problems/`, `INFRA/Problems/` with Sentry's SDK and its cleaning, and `API/Endpoints/Storefront/ProblemsEndpoints.cs` with its OpenAPI description; run `gen:api`; without an address of GlitchTip reports only go to the log. Check once against a real GlitchTip that a report of the API and one of a page arrive (T009, T054)
-- [ ] T057 [US4] Build `ErrorScreen` in `UI/` with gallery entry, `error.tsx`, `global-error.tsx`, `instrumentation.ts` and `lib/problems.ts` in both apps (path and type from the generated client), with "try again" and a way to the shop's WhatsApp in the storefront (T054, T056)
-- [ ] T058 [P] [US4] Write `frontend/scripts/page-weight.ts` with `page-weight.json` for every kind of page, and run it in the CI part `launch`; if a page is above the budget, make it lighter in this task (T041, T055, T057)
-- [ ] T059 [US4] Write `frontend/scripts/lighthouse.ts` and a CI part `lighthouse` with the demo shop, and set the limits of plan.md, Budgets; run it five times to see that it does not fail by chance (T031, T058) (FR-004)
+- [X] T055 [P] [US4] Build `STORE/lib/visits.ts` and call it for page views and at the five places named in plan.md, Visits and problems (T053)
+- [X] T056 [US4] Implement `ReportProblem` and `ProblemText` in `APP/Problems/`, `INFRA/Problems/` with Sentry's SDK and its cleaning, and `API/Endpoints/Storefront/ProblemsEndpoints.cs` with its OpenAPI description; run `gen:api`; without an address of GlitchTip reports only go to the log. Check once against a real GlitchTip that a report of the API and one of a page arrive (T009, T054)
+- [X] T057 [US4] Build `ErrorScreen` in `UI/` with gallery entry, `error.tsx`, `global-error.tsx`, `instrumentation.ts` and `lib/problems.ts` in both apps (path and type from the generated client), with "try again" and a way to the shop's WhatsApp in the storefront (T054, T056)
+- [X] T058 [P] [US4] Write `frontend/scripts/page-weight.ts` with `page-weight.json` for every kind of page, and run it in the CI part `launch`; if a page is above the budget, make it lighter in this task (T041, T055, T057)
+- [X] T059 [US4] Write `frontend/scripts/lighthouse.ts` and a CI part `lighthouse` with the demo shop, and set the limits of plan.md, Budgets; run it five times to see that it does not fail by chance (T031, T058) (FR-004)
 
 **Checkpoint**: everything of 016 that runs without the server is built; CI is green and its parts stay under 15 minutes.
 

@@ -6,6 +6,7 @@ import {
   type AlertProps,
   Button,
   Drawer,
+  ErrorScreen,
   Modal,
   Popover,
   Skeleton,
@@ -17,7 +18,7 @@ import { Example, Group, useSample } from "./Example";
 
 export function Feedback() {
   const text = useSample();
-  const [open, setOpen] = useState<"toast" | "modal" | "drawer" | "sheet" | "popover">();
+  const [open, setOpen] = useState<"toast" | "modal" | "drawer" | "sheet" | "popover" | "error">();
   const popoverAnchor = useRef<HTMLSpanElement>(null);
   const close = () => setOpen(undefined);
 
@@ -107,6 +108,19 @@ export function Feedback() {
             </Button>
           </div>
         </Popover>
+      </Example>
+      <Example name="ErrorScreen">
+        {/* It takes the focus when it appears, so it waits for a press here. */}
+        <Button variant="outline" onClick={() => setOpen("error")}>
+          {text.alertTitle}
+        </Button>
+        {open === "error" && (
+          <ErrorScreen {...text.errorScreen} onRetry={close} homeHref="/">
+            <Button size="lg" variant="outline" onClick={close}>
+              {text.cancel}
+            </Button>
+          </ErrorScreen>
+        )}
       </Example>
       <Example name="Skeleton" className="grid gap-3">
         <Skeleton className="h-6 w-1/2" />

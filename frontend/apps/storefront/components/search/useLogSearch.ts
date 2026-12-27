@@ -1,6 +1,7 @@
 import { createApi } from "@dar-khadija/api-client";
 import type { Locale } from "@dar-khadija/i18n";
 import { useEffect } from "react";
+import { countEvent } from "@/lib/visits";
 import { searchText } from "./useSearchSuggest";
 
 /** Texts sent since she came. It lives as long as the tab, so a reload does not count a search twice. */
@@ -38,6 +39,7 @@ export function logSearch(typed: string, locale: Locale) {
   const logged = alreadyLogged();
   if (!text || logged.includes(same)) return;
   remember([...logged, same]);
+  countEvent("search");
   void createApi(window.location.origin)
     .POST("/api/v1/search/log", {
       params: { query: { lang: locale } },

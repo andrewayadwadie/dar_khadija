@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
   <PropertyGroup>
     <UserSecretsId>dar-khadija-api</UserSecretsId>
+    <!-- Its class about the build would be sent with every report. SentryCleaning takes nothing from it anyway. -->
+    <SentryDisableSourceGenerator>true</SentryDisableSourceGenerator>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="../DarKhadija.Application/DarKhadija.Application.csproj" />

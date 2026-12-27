@@ -6,10 +6,12 @@
       "dependsOn": ["^build"],
       "env": [
         "NEXT_PUBLIC_*",
+        "ANALYTICS_WEBSITE_ID",
         "ENABLE_GALLERY",
         "API_PROXY_TARGET",
         "API_URL",
         "IMAGES_ADDRESS",
+        "RELEASE",
         "SITE_URL",
         "TURNSTILE_SITE_KEY"
       ],
@@ -19,6 +21,7 @@
       "cache": false,
       "persistent": true,
       "passThroughEnv": [
+        "ANALYTICS_WEBSITE_ID",
         "API_PROXY_TARGET",
         "API_URL",
         "IMAGES_ADDRESS",

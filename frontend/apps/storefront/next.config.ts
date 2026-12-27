@@ -21,8 +21,8 @@ const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/$/, "");
 
 const config: NextConfig = {
   images,
-  // For StoredImage, which has to know what was set when building.
-  env: { IMAGES_ADDRESS: imagesAddress ?? "" },
+  // For StoredImage and the reports of problems, which have to know what was set when building.
+  env: { IMAGES_ADDRESS: imagesAddress ?? "", RELEASE: process.env.RELEASE ?? "" },
   poweredByHeader: false,
   // Our rules are in CLAUDE.md; without these two, "next dev" adds its own AGENTS.md.
   agentRules: false,
@@ -49,4 +49,16 @@ const config: NextConfig = {
   ],
 };
 
-export default createNextIntlPlugin("../../packages/i18n/src/request.ts")(config);
+export default createNextIntlPlugin({
+  requestConfig: "../../packages/i18n/src/request.ts",
+  experimental: {
+    // Reads the placeholders and plurals of the texts when building, so shoppers do not download the 9 KB that would do it
+    // in their browser. t.raw() does not work with it.
+    messages: {
+      path: "../../packages/i18n/src/messages",
+      format: "json",
+      locales: "infer",
+      precompile: true,
+    },
+  },
+})(config);

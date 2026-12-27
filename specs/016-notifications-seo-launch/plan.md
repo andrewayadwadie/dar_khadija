@@ -17,7 +17,7 @@ Revised after clarify and against the code of 010 to 015. What changed from the 
 | the API needs the WhatsApp keys to start | `WhatsApp:Mode`: `Meta` or `Mailbox` | the closed shop runs before the Meta account exists. In `Mailbox` every code and message goes as an email to one address of the shop, so all of it can be tried on the real server. The shop cannot be opened in this mode |
 | CSP with nonces for both apps | nonces in the dashboard, a fixed list of sources in the storefront | nonces make every page dynamic (Next.js documentation) and would end the cached pages of 005 |
 | Turnstile allowed on `/contact` only | on all pages of the storefront | going from page to page keeps the policy of the first page |
-| Sentry or GlitchTip SDKs in the browser | GlitchTip on our server; the API reports with Sentry's .NET SDK, the browser with a few lines of our own | the browser SDK alone is far more than the 1.2 KB of scripts the product page has left |
+| Sentry or GlitchTip SDKs in the browser | GlitchTip on our server; the API reports with Sentry's .NET SDK, through a client and a log sink of our own, the browser with a few lines of our own | the browser SDK alone is far more than the 1.2 KB of scripts the product page has left |
 | Plausible or Umami with its script | Umami on our server, without its script: `lib/visits.ts` sends to its public endpoint | smaller, and only our code decides what leaves the page |
 | `ImageResponse` with text for shared pictures | the product's photo as a JPEG of 1200 × 630, no text | `ImageResponse` does not join Arabic letters reliably; our pictures are WebP, which not every app shows in a preview |
 | OpenTelemetry, a log sink | neither; Docker keeps the logs for 14 days | one server and one API; the speed tests watch the queries |
@@ -26,7 +26,7 @@ Revised after clarify and against the code of 010 to 015. What changed from the 
 
 ## Technical Context
 **Language/Version**: C# 15 / .NET 11; TypeScript / Next.js 16.5; Bash for the server
-**Dependencies**: `Sentry.AspNetCore` and `Sentry.Serilog` (API), `sharp` named in the storefront (Next.js brings it already). On the server: Caddy 2, PostgreSQL 18 (only for the two tools), Umami 3, GlitchTip, restic. In CI: Lighthouse 13, gitleaks. Exact versions are pinned when each is added. GlitchTip's pages do not name .NET; the first task that uses it checks a report from each side
+**Dependencies**: `Sentry` (API; not its packages for ASP.NET Core and Serilog, which attach the request and the log lines before an error by themselves), `sharp` named in the storefront (Next.js brings it already). On the server: Caddy 2, PostgreSQL 18 (only for the two tools), Umami 3, GlitchTip, restic. In CI: Lighthouse 13, gitleaks. Exact versions are pinned when each is added. GlitchTip's pages do not name .NET; the first task that uses it checks a report from each side
 **Storage**: SQL Server (below). Redis: counters of asked codes (010), a guest's proven number for 24 hours. PostgreSQL: Umami and GlitchTip, a database each
 **Performance Goals**: 99% of order messages handed to Meta within 1 minute (SC-001), usually within 10 seconds; alerts within 2 minutes; `/sitemap.xml` under 1 second
 **Constraints**: 265 KB of scripts per page; no layout shift; no page becomes dynamic that is cached today; SQL Server Express uses at most 4 cores and 1,410 MB for its pages
@@ -46,7 +46,7 @@ Revised after clarify and against the code of 010 to 015. What changed from the 
 | VIII Webhook signature, CSP, HSTS, scanning, allowlist, own database login for the API, secrets only on the server | Pass |
 | IX The sitemap is read with the existing cache tags. A release clears all tags of the new copy | Pass |
 | X Unit tests for every rule, integration tests with a fake Meta, Playwright, budgets in CI, a rehearsal of release and restore in CI | Pass |
-| Technology Baseline | Amended to 1.1.1 in T001: hosting and the tools named above |
+| Technology Baseline | Amended to 1.1.1 in T001: hosting and the tools named above. To 1.1.2 in T056: only the `Sentry` package |
 
 ## Project Structure
 ```text
@@ -66,12 +66,12 @@ backend/src/
 ├── DarKhadija.Infrastructure/Problems/ SentryProblemReports, SentryCleaning
 └── DarKhadija.Api/ Commands/AdminCommands (+ migrate, can-open), Middleware/{SecurityHeaders, AdminNetworks}, Endpoints/{Storefront/BackInStock, Storefront/Seo, Storefront/Problems, Webhooks/WhatsApp}
 frontend/apps/storefront/
-├── app/ health/route.ts, sitemap.xml/route.ts, sitemap/[part]/route.ts, robots.ts, api/share-image/[kind]/[slug]/route.ts, [locale]/error.tsx, global-error.tsx, instrumentation.ts
+├── app/ health/route.ts, sitemap.xml/route.ts, sitemap/[part]/route.ts, robots.ts, api/share-image/[kind]/[slug]/route.ts, [locale]/(shop)/error.tsx (inside the menu), global-error.tsx, instrumentation.ts
 ├── app/[locale]/(shop)/p/[slug]/_components/ NotifyMe (button), NotifyMeDialog (loaded when opened)
 └── lib/ seo/{jsonld, share-image}, visits.ts, problems.ts, security.ts
-frontend/apps/dashboard/ proxy.ts (+ nonce), profile/SessionsList.tsx, orders/[id]/OrderMessage.tsx, app/[locale]/error.tsx, global-error.tsx, instrumentation.ts
+frontend/apps/dashboard/ proxy.ts (+ nonce), profile/SessionsList.tsx, orders/[id]/OrderMessage.tsx, app/[locale]/(admin)/error.tsx (inside the menu), app/[locale]/error.tsx, global-error.tsx, instrumentation.ts
 frontend/packages/ui/ SizePicker, ColorSwatches (sold out can be chosen), ErrorScreen
-frontend/scripts/ page-weight.ts, lighthouse.ts
+frontend/scripts/ page-weight.ts (+ .json), lighthouse.ts, demo-pages.ts; frontend/e2e/demo-shop.ts with playwright.demo.config.ts
 backend/Dockerfile · frontend/Dockerfile (targets storefront, dashboard) · .dockerignore
 infra/ data.compose.yml, app.compose.yml, Caddyfile, env.example/, scripts/{setup, release, shop, backup, restore, drill, remote}.sh (not `bin/`, which `.gitignore` leaves out), systemd/, test/
 .github/ dependabot.yml, workflows/{ci (+ parts), deploy, shop}.yml
@@ -198,10 +198,11 @@ A session is a `FamilyId`: its first token says when she signed in, its newest w
 - `GET /back-in-stock` is asked only when something of the product is sold out. The card's "Notify me" stays a link to the product.
 
 ## Visits and problems
-- **`lib/visits.ts`** sends `{ website, hostname, language, screen, url, referrer, name? }` with `sendBeacon` to `/visits`, which Caddy hands to Umami's `/api/send`. `url` is the pattern of the page for `/account/orders/[number]` and `/checkout/success/[number]` and the path without its query for every other; `referrer` only the other site's host; no title. Events: `add_to_bag` (`serverShopStore`), `begin_checkout`, `order_placed` (before the page is loaded afresh), `coupon_applied`, `search`, all without data. Without `ANALYTICS_WEBSITE_ID` nothing is sent, and nothing waits for an answer.
+- **`lib/visits.ts`** sends `{ type: "event", payload: { website, hostname, language, screen, url, referrer?, name? } }` with `sendBeacon` to `/visits`, which Caddy hands to Umami's `/api/send`. `url` is the pattern of the page for `/account/orders/[number]` and `/checkout/success/[number]` and the path without its query for every other; `referrer` only on the first page and only the other site's host, as `https://host`, because Umami takes nothing else; no title. Events: `add_to_bag` (`serverShopStore`), `begin_checkout`, `order_placed` (before the page is loaded afresh), `coupon_applied`, `search`, all without data. Without `ANALYTICS_WEBSITE_ID` nothing is sent, and nothing waits for an answer.
 - **Umami** sets no cookie. It must not keep network addresses: a test looks through its database after a visit. If it does, Caddy hands it a shortened address.
-- **`lib/problems.ts`**: `error`, `unhandledrejection` and the new error pages send kind, message, stack and page pattern to `POST /problems`, at most 5 a visit. `instrumentation.ts` does the same for errors on the servers of both apps, with the shared secret.
-- **ProblemText** takes out email addresses, runs of 5 or more digits (Latin and Arabic) and everything after a `?` in an address. Of a `SqlException` only number, procedure and stack are kept, because its text can hold a value. `SentryCleaning` runs every report of the API through it; no request bodies, headers, users or breadcrumbs.
+- **`lib/problems.ts`** (its work is in `packages/api-client/src/problems.ts`): `error`, `unhandledrejection` and the new error pages send kind, message, stack and page pattern to `POST /problems`, the same one once and at most 5 a visit. `instrumentation.ts` does the same for errors on the servers of both apps, with the shared secret; from them 600 an hour are taken. `ErrorScreen` needs neither the image nor the link of Next.js, because every page downloads it beforehand.
+- **Settings**: `Problems__Dsn` and `Problems__Release` (API), `RELEASE` when building the apps, `ANALYTICS_WEBSITE_ID` when building and running the storefront. The dashboard needs `API_URL` and `REVALIDATION_SECRET` while running, for the errors of its own server.
+- **ProblemText** takes out email addresses, runs of 5 or more digits (Latin and Arabic), everything after a `?` in an address, and text in double quotes or in Arabic letters, which may be a name. Of a `SqlException` only number, procedure and stack are kept, because its text can hold a value. `SentryCleaning` runs every report of the API through it; no request bodies, headers, users or breadcrumbs.
 - **Alerts**: every new kind of error, a message or email that was given up, a failed backup or restore test: GlitchTip sends an email. Every 5 minutes a check from outside asks the shop's `/health`, since nothing on the server can report that the server is gone. The storefront answers it after asking the API's own (database and Redis), so it fails when any of them does.
 
 ## Security
@@ -245,8 +246,8 @@ Any failure before step 4 stops the new colour and exits with an error; the old 
 **Backups** (systemd timers, scripts on the host): at 03:30 Cairo time a full backup of the shop's database, every hour a differential one, both checked (`RESTORE VERIFYONLY`); with them the databases of the tools (daily), Redis's file and the settings. restic encrypts and compresses all of it into a bucket in another place and keeps 24 hours and 14 days. At worst one hour of orders is lost. Every Sunday `drill.sh` restores the newest one into a database server of its own, runs `DBCC CHECKDB`, compares row counts and writes down how long it took (SC-003). Each script calls a heartbeat of GlitchTip; one that stays away sends an email. Pictures are not part of it: they are on R2 (named in the handbook).
 
 ## Budgets in CI
-- **`page-weight.ts`** adds up the gzipped scripts named in the HTML of every kind of page, as was done by hand since 009, and fails above 265 KB or when a page grows by more than 10% against `page-weight.json`.
-- **`lighthouse.ts`**: `/ar`, `/ar/c/{demo}` and `/ar/p/{demo}`, mobile, three runs each after one that warms the pictures; the median must reach 90 for performance and 95 for accessibility, SEO 100 and CLS 0. A part of CI of its own, with the demo shop.
+- **`page-weight.ts`** adds up the gzipped scripts named in the HTML of every kind of page, as was done by hand since 009, and fails above 265 KB or when a page grows by more than 10% against `page-weight.json`. The storefront compiles its texts when building (`precompile` of next-intl), so the 8 KB that read plurals and placeholders no longer go to the browser; that paid for the visits, the reports and the error pages. `t.raw()` does not work with it.
+- **`lighthouse.ts`**: `/ar`, `/ar/c/{demo}` and `/ar/p/{demo}`, mobile, three runs each after one that warms the pictures; the median must reach 90 for performance and 95 for accessibility, SEO 100 and CLS 0. A part of CI of its own, with the demo shop: `pnpm demo-shop` fills an empty shop with 18 pieces whose pictures weigh as much as photos.
 - **`release` rehearsal**: a part of CI starts `infra/` with random secrets, releases twice while requests run without a pause (none may fail), once a copy that cannot start (the old one goes on), closes and opens, backs up to a bucket in a container and restores it.
 
 ## Testing

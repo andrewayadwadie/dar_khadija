@@ -53,3 +53,47 @@ The overview ran twice on Express, so it has two times. 014 has no speed test.
 **What the live server changes**: 4 or more real x86 cores without emulation, against 2 emulated ones here. Memory was no problem: the test's SQL Server never used more than about 1.1 GB. T074 runs the tests once more on Express, with the laptop on mains power.
 
 **A trap when renting**: Express uses 4 cores, but of *one* processor. Some rented machines show every core as a processor of its own, and Express would then run on a single core. `setup.sh` checks this (T067). To see it by hand, look for "using … logical processors" in the log of SQL Server.
+
+## Weight and speed of the pages (T058, T059, 27 Dec 2026)
+
+Both checks look at the production build with the API and both apps running, on a database without other products:
+
+```sh
+pnpm -C frontend demo-shop    # once: 18 pieces with pictures as heavy as photos
+pnpm -C frontend page-weight  # --save writes page-weight.json anew after a wanted change
+pnpm -C frontend lighthouse
+```
+
+**Scripts per page**, gzipped, at most 265 KB. "013" is the last time that all of them were weighed:
+
+| Page                        |      013 |      Now |
+| --------------------------- | -------: | -------: |
+| Home                        | 254.3 KB | 252.8 KB |
+| Category, new, best sellers | 258.4 KB | 256.9 KB |
+| Product                     | 264.0 KB | 262.8 KB |
+| Search                      | 259.2 KB | 257.8 KB |
+| `/reviews`                  | 245.3 KB | 244.0 KB |
+| Text page                   |          | 228.0 KB |
+| Contact                     |          | 238.0 KB |
+| Bag                         | 237.7 KB | 236.5 KB |
+| Favourites                  | 248.4 KB | 247.2 KB |
+| Sign-in                     | 250.0 KB | 248.7 KB |
+| Checkout                    | 258.2 KB | 257.0 KB |
+| Account, the heaviest       | 252.5 KB | 251.2 KB |
+
+The visits, the reports of errors and the error pages would have taken the product page to 268.5 KB. Compiling the texts when building (`precompile` of next-intl) saved 8 KB on every page.
+
+**Lighthouse**, as a phone, on a laptop on battery in low-power mode. Five times in a row, each time the median of three runs:
+
+| Page     | Performance | Accessibility | SEO | Shift | Largest paint |
+| -------- | ----------: | ------------: | --: | ----: | ------------: |
+| Home     |     98 – 99 |           100 | 100 |     0 |         1.2 s |
+| Category |    99 – 100 |           100 | 100 |     0 |         1.1 s |
+| Product  |          99 |           100 | 100 |     0 |         1.1 s |
+
+The limits are 90, 95, 100 and no shift at all. The machines of CI have not run it yet.
+
+## The two tools, tried once with real ones (T056, 27 Dec 2026)
+
+- **GlitchTip 7.0.3**: an error of the API, of a page and of the storefront's own server arrived. The errors held a phone number, an email address, a name in an address and a query; a search through everything GlitchTip had stored found none of them. It needed no Redis: `VALKEY_URL` empty, 0.2 GB of memory.
+- **Umami 3.5.1** took the page views and the search event, of the other site only `google.com`. It has no column for network addresses.
