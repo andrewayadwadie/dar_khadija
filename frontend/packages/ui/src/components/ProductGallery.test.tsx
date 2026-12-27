@@ -126,6 +126,20 @@ describe("ProductGallery", () => {
     expect(slideOf(player as HTMLElement)).not.toHaveAttribute("aria-hidden");
   });
 
+  it.each([
+    ["one picture", images.slice(0, 1)],
+    ["no picture", []],
+  ])("keeps no column for thumbnails with %s", (_, few) => {
+    const { container, rerender } = render(<ProductGallery images={few} locale="ar" />);
+    const gallery = screen.getByRole("group");
+
+    expect(container.querySelector("[data-gallery-thumbs]")).toBeNull();
+    expect(gallery.className).not.toContain("grid-cols");
+    rerender(<ProductGallery images={images} locale="ar" />);
+    expect(container.querySelector("[data-gallery-thumbs]")).not.toBeNull();
+    expect(gallery.className).toContain("md:grid-cols-[4.5rem_minmax(0,1fr)]");
+  });
+
   it("opens a video page that the browser cannot play in a new tab", () => {
     render(
       <ProductGallery

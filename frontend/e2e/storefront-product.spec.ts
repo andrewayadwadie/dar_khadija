@@ -90,6 +90,16 @@ test("a shopper chooses a colour and a size, adds it and keeps the choice in the
       await expect(page.getByRole("heading", { level: 1, name: name.ar })).toBeVisible();
     });
 
+    await test.step("its only picture takes the whole width of the gallery", async () => {
+      const widthOf = async (selector: string) =>
+        (await page.locator(selector).boundingBox())?.width ?? 0;
+      const gallery = await widthOf(
+        '[aria-roledescription="carousel"]:has([data-gallery-viewport])',
+      );
+      expect(gallery).toBeGreaterThan(400);
+      expect(await widthOf("[data-gallery-viewport]")).toBeCloseTo(gallery, 0);
+    });
+
     await test.step("a sold-out size stays in place, named, and offers to notify her (016)", async () => {
       await page.getByRole("radio", { name: black.nameAr }).check();
       await page.getByRole("radio", { name: "M, نفدت الكمية" }).check();
