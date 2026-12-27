@@ -131,15 +131,15 @@
 
 ### Tests
 
-- [ ] T032 [P] [US2] Write failing integration tests in `API_TESTS/BackInStock/AskTests.cs`: a customer without a code; a guest with one; a wrong, old or foreign code asks for nothing; the same answers for numbers with and without an account; a second size within 24 hours without a code; asked twice; the 21st; a size in stock, hidden or unknown; taking it back; what she waits for; shared limits of the codes; one code for signing in does not work here (FR-002)
-- [ ] T033 [P] [US2] Write failing integration tests in `API_TESTS/BackInStock/TellTests.cs`: each way a size comes back (stock by an admin, a cancelled order, a return, the matrix, publishing, a category shown) and each way it is still not for sale; all 12 for 5 pieces; two servers; sold out again before sending; no answer in time; a blocked account; 500 alerts in 5 minutes (SC-005); `SellableNow` agrees with `BagLineQuantity.IsSellable`; the number in no log and no key
-- [ ] T034 [P] [US2] Extend `API_TESTS/Customers/ProfileTests.cs` (a new number takes her alerts along), `DeleteAccountTests` (they are gone, also those she asked for as a guest) and add `API_TESTS/BackInStock/DeleteOldAlertsTests.cs`
+- [X] T032 [P] [US2] Write failing integration tests in `API_TESTS/BackInStock/AskTests.cs`: a customer without a code; a guest with one; a wrong, old or foreign code asks for nothing; the same answers for numbers with and without an account; a second size within 24 hours without a code; asked twice; the 21st; a size in stock, hidden or unknown; taking it back; what she waits for; shared limits of the codes; one code for signing in does not work here (FR-002)
+- [X] T033 [P] [US2] Write failing integration tests in `API_TESTS/BackInStock/TellTests.cs`: each way a size comes back (stock by an admin, a cancelled order, a return, the matrix, publishing, a category shown) and each way it is still not for sale; all 12 for 5 pieces; two servers; sold out again before sending; no answer in time; a blocked account; 500 alerts in 5 minutes (SC-005); `SellableNow` agrees with `BagLineQuantity.IsSellable`; the number in no log and no key
+- [X] T034 [P] [US2] Extend `API_TESTS/Customers/ProfileTests.cs` (a new number takes her alerts along), `DeleteAccountTests` (they are gone, also those she asked for as a guest) and add `API_TESTS/BackInStock/DeleteOldAlertsTests.cs`
 
 ### Implementation
 
-- [ ] T035 [US2] Implement `AskAlert`, `AskCode`, `ConfirmAlert`, `CancelAlert` and `GetAlerts` in `APP/BackInStock/`, `IProvenPhones` with `INFRA/BackInStock/ProvenPhones.cs`, and map `API/Endpoints/Storefront/BackInStockEndpoints.cs`; run `gen:api` (T008, T032)
-- [ ] T036 [US2] Implement `SellableNow`, `FindReturnedSizes` and `SendBackInStock` in `APP/BackInStock/` and `INFRA/BackInStock/BackInStockWatcher.cs` (every minute; tests can switch it off as `WithoutOutboxJob()` does) (T009, T011, T012, T033)
-- [ ] T037 [US2] Move her alerts in `APP/Customers/Profile/ConfirmPhone.cs`, delete them in `DeleteAccount.cs`, and add `DeleteOldAlerts` to `INFRA/Auth/AuditCleanupService.cs`; give the namespace `BackInStock` to the backend part `customers-reports` in `.github/workflows/ci.yml` and leave it out of `rest` (T034, T035)
+- [X] T035 [US2] Implement `AskAlert`, `AskCode`, `ConfirmAlert`, `CancelAlert` and `GetAlerts` in `APP/BackInStock/`, `IProvenPhones` with `INFRA/BackInStock/ProvenPhones.cs`, and map `API/Endpoints/Storefront/BackInStockEndpoints.cs`; run `gen:api` (T008, T032)
+- [X] T036 [US2] Implement `SellableNow`, `FindReturnedSizes` and `SendBackInStock` in `APP/BackInStock/` and `INFRA/BackInStock/BackInStockWatcher.cs` (every minute; tests can switch it off as `WithoutOutboxJob()` does) (T009, T011, T012, T033)
+- [X] T037 [US2] Move her alerts in `APP/Customers/Profile/ConfirmPhone.cs`, delete them in `DeleteAccount.cs`, and add `DeleteOldAlerts` to `INFRA/Auth/AuditCleanupService.cs`; give the namespace `BackInStock` to the backend part `customers-reports` in `.github/workflows/ci.yml` and leave it out of `rest` (T034, T035)
 
 ---
 
@@ -151,14 +151,14 @@
 
 ### Tests
 
-- [ ] T038 [P] [US2] Extend `UI/SizePicker.test.tsx` and `UI/ColorSwatches.test.tsx`: a sold-out choice can be chosen with mouse and keyboard and is read out as sold out; and `STORE/lib/variants.test.ts`: on the product page another colour keeps a size that is sold out in it, quick add clears and refuses it as before
-- [ ] T039 [P] [US2] Write failing component tests in `PDP/_components/NotifyMe.test.tsx`: customer, guest with and without a proven number, both steps with their refusals, waiting, taking back, back in stock while the page was open, one primary button, nothing asked for a product that has everything
+- [X] T038 [P] [US2] Extend `UI/pickers.test.tsx` (SizePicker and ColorSwatches): a sold-out choice can be chosen with mouse and keyboard and is read out as sold out; and `STORE/lib/variants.test.ts`: on the product page another colour keeps a size that is sold out in it, quick add clears and refuses it as before
+- [X] T039 [P] [US2] Write failing component tests in `PDP/_components/NotifyMe.test.tsx`: customer, guest with and without a proven number, both steps with their refusals, waiting, taking back, back in stock while the page was open, one primary button, nothing asked for a product that has everything
 
 ### Implementation
 
-- [ ] T040 [US2] Let `UI/SizePicker.tsx` and `UI/ColorSwatches.tsx` offer sold-out choices where a page allows it, show it in the gallery and `docs/03-design-system.md`, add the option to `chooseColor` in `STORE/lib/variants.ts`, and use both in `PDP/_components/VariantSelector.tsx`; `STORE/components/variant-picker/` stays as it is (T038)
-- [ ] T041 [US2] Build `NotifyMe.tsx` and `NotifyMeDialog.tsx` (loaded when opened, with the steps of `/login`) in `PDP/_components/` and place them in `AddToBag.tsx` and `StickyAddBar.tsx`; the Arabic word of the link on a sold-out card (`quickAdd.notify`) becomes "أبلغيني" like the button; weigh the product page (T035, T039, T040)
-- [ ] T042 [US2] Write `frontend/e2e/storefront-back-in-stock.spec.ts`: guest, customer, second size, reload, restock and message, the link chooses the size, keyboard, axe, nothing shifts; add it to the part `launch`; correct what the tests of 006 and 007 expect of sold-out sizes (T036, T041)
+- [X] T040 [US2] Let `UI/SizePicker.tsx` and `UI/ColorSwatches.tsx` offer sold-out choices where a page allows it, show it in the gallery and `docs/03-design-system.md`, add the option to `chooseColor` in `STORE/lib/variants.ts`, and use both in `PDP/_components/VariantSelector.tsx`; `STORE/components/variant-picker/` stays as it is (T038)
+- [X] T041 [US2] Build `NotifyMe.tsx` and `NotifyMeDialog.tsx` (loaded when opened, with the steps of `/login`) in `PDP/_components/` and place them in `AddToBag.tsx` and `StickyAddBar.tsx`; the Arabic word of the link on a sold-out card (`quickAdd.notify`) becomes "أبلغيني" like the button; weigh the product page (T035, T039, T040)
+- [X] T042 [US2] Write `frontend/e2e/storefront-back-in-stock.spec.ts`: guest, customer, second size, reload, restock and message, the link chooses the size, keyboard, axe, nothing shifts; add it to the part `launch`; correct what the tests of 006 and 007 expect of sold-out sizes (T036, T041)
 
 **Checkpoint**: US2 works end to end.
 

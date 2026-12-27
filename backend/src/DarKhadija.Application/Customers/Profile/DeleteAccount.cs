@@ -15,7 +15,7 @@ namespace DarKhadija.Application.Customers.Profile;
 /// Erases her at once and for good, with a code sent to her phone (FR-009), but not while an order of hers is open
 /// (011, FR-014). The empty row stays for her orders, which lose everything about her, and the phone can register again.
 /// Of her reviews only the stars and dates stay, and they are nobody's (013, FR-011). Her messages go, also those she
-/// sent as a guest (014, FR-011).
+/// sent as a guest (014, FR-011), and with them every alert of her number (016, FR-002).
 /// </summary>
 public sealed record DeleteAccount(string ChallengeId, string Code) : ICommand<Unit>, IWithoutTransaction, ICodeAnswer, IPublicChange
 {
@@ -71,6 +71,7 @@ internal sealed class DeleteAccountHandler(
             await db.CouponCustomers.Where(row => row.CustomerId == id).ExecuteDeleteAsync(token);
             await lists.DeleteAsync(id, token);
             await EraseMessagesAsync(customer, token);
+            await db.BackInStockAlerts.Where(alert => alert.Phone == customer.Phone).ExecuteDeleteAsync(token);
             command.ChangedTags = await EraseReviewsAsync(id, token);
             customer.Delete(now);
             await db.SaveChangesAsync(token);

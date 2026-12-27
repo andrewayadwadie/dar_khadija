@@ -1,6 +1,7 @@
 using System.Net;
 using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Application.Abstractions.Auth;
+using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.ValueObjects;
 using Microsoft.EntityFrameworkCore;
@@ -9,7 +10,10 @@ using Serilog.Core;
 
 namespace DarKhadija.Api.IntegrationTests.Customers;
 
-/// <summary>T035 (US3, FR-006): her details, and a new phone that she has to prove.</summary>
+/// <summary>
+/// T035 (US3, FR-006): her details, and a new phone that she has to prove. T034 (016, FR-002): what she waits for goes with her
+/// to that phone.
+/// </summary>
 public sealed class ProfileTests(Backing backing) : IAsyncLifetime
 {
     private const string NewMobile = "01198765432";
@@ -142,6 +146,29 @@ public sealed class ProfileTests(Backing backing) : IAsyncLifetime
         _api.Clock.Advance(TimeSpan.FromMinutes(1));
         Assert.Equal("registrationRequired", (await new Shopper(_api).ProveAsync(_messages)).Text("status"));
         AssertNothingPersonalInTheLogs();
+    }
+
+    [Fact]
+    public async Task What_she_waits_for_goes_to_the_new_number()
+    {
+        var variants = await (await CatalogSetup.StartAsync(await _api.SignInAsOwnerAsync())).ThirtyOneVariantsAsync();
+        await _api.SellOutAsync([.. variants]);
+        var (dress, scarf, bag, told) = (variants[0], variants[1], variants[2], variants[3]);
+        var shopper = await SignedInAsync();
+        await _api.WaitAsync(CustomerSignIn.Mobile, [dress, scarf, told]);
+        await _api.SetAlertsAsync(AlertState.Sent, _api.Clock.UtcNow, told);
+        await _api.WaitAsync(NewMobile, [scarf, bag], Language.En); // She asked with this number as a guest.
+        await _api.WaitAsync("01234567890", [dress]);
+
+        _api.Clock.Advance(TimeSpan.FromMinutes(1));
+        (await ConfirmAsync(shopper, await SendAsync(shopper, NewMobile))).Ok();
+
+        const string New = "+201198765432";
+        Assert.Equal(
+            [(dress, New, Language.Ar), (told, New, Language.Ar), (scarf, New, Language.En), (bag, New, Language.En), (dress, "+201234567890", Language.Ar)],
+            (await _api.AlertsAsync()).Select(alert => (alert.VariantId, alert.Phone.Value, alert.Locale)));
+        var product = await _api.WithDbAsync(db => db.ProductVariants.Where(variant => variant.Id == dress).Select(variant => variant.ProductId).SingleAsync(Token));
+        Assert.Equal([dress, scarf, bag], (await shopper.WaitsForAsync(product)).Variants);
     }
 
     [Fact]

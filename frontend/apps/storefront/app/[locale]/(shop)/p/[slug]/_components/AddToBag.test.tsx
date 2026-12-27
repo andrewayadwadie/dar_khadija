@@ -1,4 +1,5 @@
 import { LocaleProvider } from "@dar-khadija/ui";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -44,11 +45,13 @@ function show({ search = "?size=S", locale = "en" as "ar" | "en", options = rows
     <NextIntlClientProvider messages={{ ar, en }[locale]} locale={locale} timeZone="Africa/Cairo">
       <LocaleProvider locale={locale}>
         <NuqsTestingAdapter hasMemory searchParams={search}>
-          <ShopProvider>
-            <ProductSelectionProvider productId={7} colors={[]} sizes={sizes} rows={options}>
-              <AddToBag />
-            </ProductSelectionProvider>
-          </ShopProvider>
+          <QueryClientProvider client={new QueryClient()}>
+            <ShopProvider>
+              <ProductSelectionProvider productId={7} colors={[]} sizes={sizes} rows={options}>
+                <AddToBag name="Linen dress" />
+              </ProductSelectionProvider>
+            </ShopProvider>
+          </QueryClientProvider>
         </NuqsTestingAdapter>
       </LocaleProvider>
     </NextIntlClientProvider>,
@@ -103,9 +106,15 @@ it.each([
   expect(push).not.toHaveBeenCalled();
 });
 
-it("is off when the piece is sold out", () => {
+it("goes away when the piece is sold out", () => {
   show({ options: rows.map((row) => ({ ...row, stock: "out" as const })) });
+  expect(screen.queryByRole("button", { name: "Buy now" })).toBeNull();
+});
+
+it("is off, like Add to bag, for a product without anything to choose from", () => {
+  show({ options: [] });
   expect(buyNow()).toBeDisabled();
+  expect(screen.getByRole("button", { name: "Sold out" })).toBeDisabled();
 });
 
 it("is not the page's primary button", () => {

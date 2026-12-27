@@ -192,6 +192,9 @@ A session is a `FamilyId`: its first token says when she signed in, its newest w
 - A sold-out colour or size can be chosen now. It keeps its line and slash and is read out as sold out; the address keeps it as before. `aria-disabled` is not used, since it does something. `chooseColor` in `lib/variants.ts` clears a size today that is sold out in the new colour; on the product page it stays. Quick add on the cards keeps refusing sold-out choices, so the rule gets an option instead of changing for both.
 - With such a choice the one primary button is "أبلغيني عند التوفر" in the place of "أضيفي إلى الحقيبة", also in the sticky bar; "Buy now" goes away. When everything is sold out and nothing is chosen yet, it asks for a size first, as adding does.
 - Signed in or with a proven number: one tap, then "سنخبركِ على واتساب حين يتوفر" with "إلغاء" in its place. A guest gets `NotifyMeDialog` (Modal, on phones Drawer): number, then code with `PhoneField` and `CodeInput` as on `/login`. It is loaded when she taps.
+- A size that sells out while she adds it stays chosen (007 took it away and asked for another), so she can ask for it at once.
+- A colour's size that is not made at all stays disabled, "غير متوفر بهذا اللون"; what is sold out reads "نفدت الكمية".
+- A code on its way is kept for this browser tab as on `/login`, since her phone may drop the page while she reads WhatsApp.
 - `GET /back-in-stock` is asked only when something of the product is sold out. The card's "Notify me" stays a link to the product.
 
 ## Visits and problems

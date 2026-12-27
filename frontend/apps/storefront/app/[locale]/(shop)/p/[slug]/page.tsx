@@ -117,6 +117,7 @@ export default async function ProductPage({ params, searchParams }: Props) {
                 />
                 {/* On a phone, a sticky bar repeats it once it scrolls away (US7). */}
                 <AddToBag
+                  name={product.name}
                   price={{
                     locale,
                     amount: product.price,

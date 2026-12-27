@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
@@ -21,7 +21,11 @@ vi.mock("next/navigation", async (original) => ({
 }));
 
 const add = vi.hoisted(() => vi.fn<(request: AddRequest) => Promise<AddOutcome>>());
-vi.mock("@/lib/shop/ShopProvider", () => ({ useAddToCart: () => add }));
+vi.mock("@/lib/shop/ShopProvider", () => ({
+  useAddToCart: () => add,
+  useIsCustomer: () => false,
+  useInTurn: () => async () => ({ variantIds: [], hasProvenPhone: false }),
+}));
 
 afterEach(() => {
   add.mockReset();
@@ -137,7 +141,7 @@ function renderPurchase(rows: readonly VariantRow[]) {
           >
             <PriceBlock locale="ar" amount={500} />
             <VariantSelector locale="ar" />
-            <AddToBag />
+            <AddToBag name="Linen dress" />
           </LiveProductSelectionProvider>
         </NuqsTestingAdapter>
       </QueryClientProvider>
@@ -145,18 +149,17 @@ function renderPurchase(rows: readonly VariantRow[]) {
   );
 }
 
-it("replaces Add with a disabled sold-out button when every variant is out", async () => {
+it("replaces Add with Notify me when every variant is out", async () => {
   const rows = available.map((row): VariantRow => ({ ...row, stock: "out" }));
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => wireAvailability(rows)),
   );
   renderPurchase(rows);
-  const soldOut = screen.getByRole("button", { name: "نفدت الكمية" });
-  expect(soldOut).toBeDisabled();
+  expect(await screen.findByRole("button", { name: "أبلغيني عند التوفر" })).toBeEnabled();
   expect(screen.queryByRole("button", { name: "أضيفي إلى الحقيبة" })).not.toBeInTheDocument();
-  await userEvent.click(soldOut);
-  expect(add).not.toHaveBeenCalled();
+  // Let the reads of the page end with the test.
+  await act(async () => {});
 });
 
 it("disables Add and explains when server validation says the product is gone", async () => {
@@ -179,7 +182,7 @@ it("disables Add and explains when server validation says the product is gone", 
   });
 });
 
-it("refreshes sizes and asks for another size when validation refuses a sold-out variant", async () => {
+it("keeps a size that sold out meanwhile, says so, and offers to notify her", async () => {
   const fetch = vi
     .fn(async () => wireAvailability(available))
     .mockImplementationOnce(async () => wireAvailability(available))
@@ -191,11 +194,10 @@ it("refreshes sizes and asks for another size when validation refuses a sold-out
   renderPurchase(available);
   await userEvent.click(screen.getByRole("button", { name: "أضيفي إلى الحقيبة" }));
 
-  expect(await screen.findByText("اختاري المقاس")).toBeVisible();
-  expect(screen.getByRole("radio", { name: "M, غير متوفر بهذا اللون" })).toBeDisabled();
-  expect(screen.getByRole("radio", { name: "M, غير متوفر بهذا اللون" })).not.toBeChecked();
-  expect(screen.getByRole("radio", { name: "S" })).toHaveFocus();
-  expect(screen.getByText("متوفر")).toBeVisible();
+  expect(await screen.findByText("نفد هذا الخيار")).toBeVisible();
+  expect(screen.getByRole("radio", { name: "M, نفدت الكمية" })).toBeChecked();
+  // The button she pressed is gone, so what came in its place has the keyboard.
+  expect(await screen.findByRole("button", { name: "أبلغيني عند التوفر" })).toHaveFocus();
   expect(fetch).toHaveBeenCalledTimes(2);
   expect(add).toHaveBeenCalledExactlyOnceWith({
     productId: 42,

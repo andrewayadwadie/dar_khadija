@@ -1,5 +1,6 @@
 import { LocaleProvider } from "@dar-khadija/ui";
-import { act, render, screen, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
 import { NuqsTestingAdapter } from "nuqs/adapters/testing";
@@ -83,12 +84,14 @@ function show({
     >
       <LocaleProvider locale={locale}>
         <NuqsTestingAdapter hasMemory searchParams={search}>
-          <ShopProvider>
-            <ProductSelectionProvider productId={7} colors={colors} sizes={sizes} rows={options}>
-              <VariantSelector locale={locale} />
-              <AddToBag price={{ locale, amount: 1295, compareAt: 1650 }} />
-            </ProductSelectionProvider>
-          </ShopProvider>
+          <QueryClientProvider client={new QueryClient()}>
+            <ShopProvider>
+              <ProductSelectionProvider productId={7} colors={colors} sizes={sizes} rows={options}>
+                <VariantSelector locale={locale} />
+                <AddToBag name="Linen dress" price={{ locale, amount: 1295, compareAt: 1650 }} />
+              </ProductSelectionProvider>
+            </ShopProvider>
+          </QueryClientProvider>
         </NuqsTestingAdapter>
       </LocaleProvider>
     </NextIntlClientProvider>,
@@ -204,11 +207,16 @@ it("scrolls to the size picker and highlights it when no size is chosen", async 
   expect(screen.getByRole("radio", { name: "S" })).toHaveFocus();
 });
 
-it("is disabled and says sold out when the main button does", () => {
-  show({ options: rows.map((row) => ({ ...row, stock: "out" })) });
+it("offers Notify me when the main button does, and keeps the keyboard where she pressed", async () => {
+  shop = fakeShopApi({ isCustomer: true });
+  show({ search: "?color=2&size=M", options: rows.map((row) => ({ ...row, stock: "out" })) });
   scrolledPast();
-  const both = screen.getAllByRole("button", { name: "Sold out" });
-  expect(both).toHaveLength(2);
-  for (const button of both) expect(button).toBeDisabled();
-  expect(bar()).toContainElement(barButton());
+  expect(await screen.findAllByRole("button", { name: "Notify me" })).toHaveLength(2);
+  await userEvent.click(barButton());
+  const waiting = await within(bar()).findByText("We’ll tell you on WhatsApp when it’s back");
+  expect(waiting).toHaveFocus();
+  expect([...shop.saved.alerts]).toEqual([202]);
+  await userEvent.click(within(bar()).getByRole("button", { name: "Cancel the alert" }));
+  await waitFor(() => expect(barButton()).toHaveAccessibleName("Notify me"));
+  expect(barButton()).toHaveFocus();
 });

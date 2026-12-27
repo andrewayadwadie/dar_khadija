@@ -24,6 +24,7 @@ How each part behaves is in [plan.md](../../../specs/016-notifications-seo-launc
 |---|---|---|---|
 | Colours and sizes on the product page | a sold-out one cannot be chosen | it can; it keeps its line and slash and is still read out as sold out | T040 |
 | Product page with a sold-out choice | "أضيفي إلى الحقيبة" is switched off | "أبلغيني عند التوفر" stands in its place, also in the bar at the bottom; "اشتري الآن" goes away | T041 |
+| Product page, when the size sells out while she adds it | "نفد هذا الخيار", her size is taken away and she is asked for another | the same words, but her size stays, and "أبلغيني عند التوفر" is there for it | T041 |
 | Product cards, sold out | the link says "نبّهيني" | "أبلغيني", the same word as on the product page. In English both already say "Notify me" | T041 |
 | Order page of the dashboard | the history shows steps only | under a step its message; an `Alert` on top when the newest message did not arrive | T021 |
 | Audit log | — | a message sent again, a session ended | T021, T044 |
@@ -97,7 +98,9 @@ The amount and the discount are those of the order, written as the shop writes t
 |---|---|---|---|
 | `dk_back_in_stock` | product · colour and size | المنتج الذي انتظرتِه متوفر من جديد في دار خديجة: {{1}}. اللون والمقاس: {{2}}. قد تنفد الكمية مرة أخرى، ولا نحجز قطعة لكِ. هذا هو التنبيه الوحيد الذي طلبتِه. | The item you waited for is back at Dar Khadija: {{1}}. Colour and size: {{2}}. It may sell out again, and we don’t hold one for you. This is the only alert you asked for. |
 
-Examples for Meta: `فستان سهرة ساتان` / `Satin evening dress` · `أسود، M` / `Black, M` · `satin-evening-dress?color=black&size=m`.
+Examples for Meta: `فستان سهرة ساتان` / `Satin evening dress` · `أسود، M` / `Black, M` · `satin-evening-dress?color=12&size=M`.
+
+Of a product without a size or without a colour only the other one is named; of one with neither the second value says "مقاس واحد" / "One size", because WhatsApp refuses an empty value.
 
 **The two of 010**, so that the list is complete:
 

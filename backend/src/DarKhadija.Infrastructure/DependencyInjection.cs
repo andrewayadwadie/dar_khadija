@@ -2,6 +2,7 @@ using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Application.Storefront.Newsletter;
 using DarKhadija.Infrastructure.Auth;
+using DarKhadija.Infrastructure.BackInStock;
 using DarKhadija.Infrastructure.Caching;
 using DarKhadija.Infrastructure.Catalog;
 using DarKhadija.Infrastructure.Contact;
@@ -67,6 +68,7 @@ public static partial class DependencyInjection
         services.AddSingleton<Shopping.WindowCounters>();
         AddReviews(services);
         AddOutbox(services);
+        AddBackInStock(services);
         AddContact(services);
 
         services.AddHealthChecks()
@@ -209,6 +211,13 @@ public static partial class DependencyInjection
         services.AddSingleton<EmailSettings>();
         services.AddSingleton(provider => provider.GetRequiredService<EmailSettings>().Dashboard);
         services.AddSingleton<IEmailSender, SmtpEmailSender>();
+    }
+
+    private static void AddBackInStock(IServiceCollection services)
+    {
+        services.AddSingleton<IProvenPhones, ProvenPhones>();
+        services.AddScoped<IAlertLocks, AlertLocks>();
+        services.AddHostedService<BackInStockWatcher>();
     }
 
     private static void AddSettings(IServiceCollection services)

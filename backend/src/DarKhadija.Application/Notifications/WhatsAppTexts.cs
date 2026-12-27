@@ -107,7 +107,16 @@ public static class WhatsAppTexts
             _ => throw new ArgumentOutOfRangeException(nameof(type), type, "It has no words yet."),
         };
 
-    /// <param name="choice">Colour and size, such as "Black, M".</param>
+    /// <summary>
+    /// Colour and size as an alert names them. WhatsApp takes no empty value, so a product without either has words too.
+    /// </summary>
+    public static string Choice(string? color, string? size, Language language)
+    {
+        var chosen = string.Join(language == Language.En ? ", " : "، ", new[] { color, size }.Where(value => !string.IsNullOrWhiteSpace(value)));
+        return chosen.Length > 0 ? chosen : language == Language.En ? "One size" : "مقاس واحد";
+    }
+
+    /// <param name="choice">From <see cref="Choice"/>, such as "Black, M".</param>
     /// <param name="page">The product's slug, with colour and size chosen.</param>
     public static WhatsAppMessage BackInStock(string product, string choice, string page, Language language) =>
         new(BackAgain, language, [product, choice], page);

@@ -365,7 +365,7 @@
         "chooseColor": "Choose a colour",
         "chooseSize": "Choose a size",
         "sizeUnavailable": "unavailable in this colour",
-        "colorSoldOut": "sold out"
+        "soldOut": "sold out"
       },
       "add": {
         "addToBag": "Add to bag",
@@ -376,6 +376,21 @@
         "optionSoldOut": "That option is sold out",
         "failed": "Could not add to your bag. Try again",
         "lineFull": "Your bag can hold up to {max} of each option"
+      },
+      "notify": {
+        "button": "Notify me",
+        "toAccount": "One message on WhatsApp, to the number of your account.",
+        "toConfirmed": "One message on WhatsApp, to the number you confirmed.",
+        "noAccount": "One message on WhatsApp, no account needed.",
+        "waiting": "We’ll tell you on WhatsApp when it’s back",
+        "cancel": "Cancel",
+        "cancelLabel": "Cancel the alert",
+        "cancelled": "Alert cancelled",
+        "lead": "Enter your mobile number and we’ll send you a code on WhatsApp to confirm it.",
+        "hint": "We use the number only for this alert.",
+        "inStock": "This option is in stock now. You can add it to your bag.",
+        "limit": "You’re waiting for 20 options, which is the most we allow. Cancel an alert to add another.",
+        "failed": "We couldn’t save the alert. Check your connection and try again."
       },
       "stock": {
         "inStock": "In stock",

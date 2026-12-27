@@ -1,16 +1,49 @@
 "use client";
 
 import { useReducedMotionSafe } from "@dar-khadija/motion";
-import { Button, Toast, useLocale } from "@dar-khadija/ui";
+import { Button, Skeleton, Toast, useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import {
+  type ComponentType,
+  lazy,
+  type MouseEvent,
+  Suspense,
+  useCallback,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  useTransition,
+} from "react";
 import { type Flight, FlyToBag, flightFrom } from "@/components/FlyToBag";
 import { useAddToCart } from "@/lib/shop/ShopProvider";
 import type { AddOutcome } from "@/lib/shop/shopStore";
-import { MAX_PER_LINE, sellable } from "@/lib/variants";
+import { isSoldOut, MAX_PER_LINE, sellable } from "@/lib/variants";
+import type { NotifyMeProps } from "./NotifyMe";
 import { useProductSelection } from "./selection";
 import { StickyAddBar, type StickyPrice } from "./StickyAddBar";
+
+/** Only a product with something sold out loads its code, after the page (`next/dynamic` would cost more than it saves). */
+const NotifyMe = lazy<ComponentType<NotifyMeProps>>(() =>
+  import("./NotifyMe").then(
+    ({ NotifyMe }) => ({ default: NotifyMe }),
+    () => ({ default: SoldOut }),
+  ),
+);
+
+/** What there is to say when that code could not be loaded. */
+function SoldOut({ soldOut }: NotifyMeProps) {
+  const t = useTranslations("storefront.product.stock");
+  return (
+    soldOut && (
+      <Button block size="lg" disabled>
+        {t("soldOut")}
+      </Button>
+    )
+  );
+}
+
+const never = () => () => {};
 
 type Problem = Exclude<AddOutcome, "added"> | "soldOut";
 
@@ -19,21 +52,26 @@ type Problem = Exclude<AddOutcome, "added"> | "soldOut";
  * it; then the count goes up, a screen reader hears "أُضيفت إلى الحقيبة" and the picture flies to the
  * bag. A refusal or a network failure leaves the bag as it was and says why, never how many are left.
  * With `price`, the phone's sticky bar (US7) repeats the same button once this one has scrolled away.
+ * For a sold-out choice "Notify me" (016) takes the place of both.
  */
-export function AddToBag({ price }: { price?: StickyPrice }) {
+export function AddToBag({ name, price }: { name: string; price?: StickyPrice }) {
   const t = useTranslations("storefront.product");
   const shared = useTranslations("storefront.quickAdd");
   const { num, lang } = useLocale();
   const router = useRouter();
   const reduced = useReducedMotionSafe();
   const add = useAddToCart();
-  const choice = useProductSelection();
   const { productId, colors, rows, selection, variant, quantity, askFor, refreshAvailability } =
-    choice;
-  const latestChoice = useRef(choice);
-  useEffect(() => {
-    latestChoice.current = choice;
-  }, [choice]);
+    useProductSelection();
+  const soldOut = isSoldOut(rows, selection);
+  const isBrowser = useSyncExternalStore(
+    never,
+    () => true,
+    () => false,
+  );
+  /** Once something was sold out, what "Notify me" has to say stays, also about a size that is back. */
+  const [canWait, setCanWait] = useState(soldOut);
+  if (!canWait && (soldOut || (isBrowser && !rows.every(sellable)))) setCanWait(true);
 
   const pending = useRef(false);
   /** The button that waits for the server. */
@@ -45,38 +83,33 @@ export function AddToBag({ price }: { price?: StickyPrice }) {
   const [flight, setFlight] = useState<Flight | null>(null);
   const finishFlight = useCallback(() => setFlight(null), []);
   const main = useRef<HTMLDivElement>(null);
-  const soldOut = !rows.some(sellable);
+  const [bar, setBar] = useState<HTMLElement | null>(null);
+  /** Where she pressed a button that may go. What comes in its place takes the focus, unless she has moved on. */
+  const pressed = useRef<Element | null>(null);
+  const leave = useCallback((part: Element | null) => void (pressed.current = part), []);
+  const settle = useCallback(() => {
+    const at = document.activeElement;
+    if (at === document.body || at?.closest("dialog:not([open])"))
+      pressed.current?.querySelector<HTMLElement>("p, button")?.focus();
+    pressed.current = null;
+  }, []);
+  /** Taken off the shop, or without anything to choose from. */
+  const isOff = removed || rows.length === 0;
 
-  async function handleRefusal(rejectedVariantId: number) {
+  /** Her choice stays when it has just sold out, and the button becomes "Notify me". */
+  async function handleRefusal(rejectedVariantId: number, button: Element) {
+    leave(button.closest("[data-buy]") ?? main.current);
     const refreshed = await refreshAvailability?.();
-    if (!refreshed || refreshed.some((row) => row.id === rejectedVariantId && sellable(row)))
-      return;
-
-    setProblem("soldOut");
-    const current = latestChoice.current;
-    // Keep any selection made while the approval and refresh were in flight.
-    if (
-      current.selection.colorId !== selection.colorId ||
-      current.selection.sizeId !== selection.sizeId
-    ) {
-      return;
-    }
-
-    const alternatives = refreshed.filter(sellable);
-    if (alternatives.some((row) => row.colorId === selection.colorId)) {
-      current.select({ ...selection, sizeId: null });
-      current.askFor("size");
-    } else if (alternatives.length > 0) {
-      current.select({ colorId: null, sizeId: null });
-      current.askFor("color");
-    }
+    if (refreshed && !refreshed.some((row) => row.id === rejectedVariantId && sellable(row)))
+      setProblem("soldOut");
+    else leave(null);
   }
 
   /** "Buy now" goes on to the checkout with at least her quantity, so going back and pressing again adds nothing. */
-  async function addToBag(intent: "add" | "buy") {
+  async function addToBag(intent: "add" | "buy", { currentTarget }: MouseEvent) {
     const atLeast = intent === "buy";
-    if (pending.current || removed || soldOut) return;
-    if (!variant || variant.stock === "out") {
+    if (pending.current || isOff) return;
+    if (!variant) {
       askFor(colors.length > 0 && selection.colorId === null ? "color" : "size");
       return;
     }
@@ -88,7 +121,7 @@ export function AddToBag({ price }: { price?: StickyPrice }) {
       if (outcome !== "added") {
         setProblem(outcome);
         if (outcome === "gone") setRemoved(true);
-        if (outcome === "refused") await handleRefusal(variant.id);
+        if (outcome === "refused") await handleRefusal(variant.id, currentTarget);
         return;
       }
       if (atLeast) {
@@ -115,35 +148,47 @@ export function AddToBag({ price }: { price?: StickyPrice }) {
   } satisfies Record<Problem, string>;
 
   // One action, drawn twice: large here, medium in the sticky bar, where the price shares the row.
-  const button = (size: "md" | "lg") => (
-    <Button
-      block
-      size={size}
-      iconStart={soldOut ? undefined : "bag"}
-      disabled={removed || soldOut}
-      loading={busy === "add"}
-      onClick={() => void addToBag("add")}
-    >
-      {soldOut ? t("stock.soldOut") : t("add.addToBag")}
-    </Button>
-  );
+  const button = (size: "md" | "lg") =>
+    !soldOut && (
+      <Button
+        block
+        size={size}
+        iconStart={rows.length > 0 ? "bag" : undefined}
+        disabled={isOff}
+        loading={busy === "add"}
+        onClick={(event) => void addToBag("add", event)}
+      >
+        {rows.length > 0 ? t("add.addToBag") : t("stock.soldOut")}
+      </Button>
+    );
 
   return (
     <div className="grid gap-3">
-      <div ref={main}>{button("lg")}</div>
-      <Button
-        block
-        size="lg"
-        variant="secondary"
-        disabled={removed || soldOut}
-        loading={busy === "buy" || isLeaving}
-        onClick={() => void addToBag("buy")}
-      >
-        {t("add.buyNow")}
-      </Button>
+      <div ref={main} data-buy className="grid gap-3">
+        {button("lg")}
+        {canWait && (
+          <Suspense fallback={soldOut && <Skeleton className="h-30 rounded-lg" />}>
+            <NotifyMe name={name} soldOut={soldOut} bar={bar} onLeave={leave} onSettled={settle} />
+          </Suspense>
+        )}
+      </div>
+      {!soldOut && (
+        <Button
+          block
+          size="lg"
+          variant="secondary"
+          disabled={isOff}
+          loading={busy === "buy" || isLeaving}
+          onClick={(event) => void addToBag("buy", event)}
+        >
+          {t("add.buyNow")}
+        </Button>
+      )}
       {price && (
         <StickyAddBar target={main} price={price}>
-          {button("md")}
+          <div ref={setBar} data-buy>
+            {button("md")}
+          </div>
         </StickyAddBar>
       )}
       <p role="status" aria-atomic="true" className="sr-only">

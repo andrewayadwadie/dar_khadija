@@ -1,4 +1,5 @@
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Notifications;
 using DarKhadija.Domain.ValueObjects;
 using static DarKhadija.Domain.Catalog.AlertEvent;
 using static DarKhadija.Domain.Catalog.AlertState;
@@ -114,6 +115,10 @@ public sealed class BackInStockAlert : Entity<int>
     /// <summary>The states in which an event counts.</summary>
     public static IReadOnlyList<AlertState> StatesFor(AlertEvent happened) =>
         [.. All.Where(from => Next(from, happened) is not null)];
+
+    /// <summary>How long to leave it alone because its report may still come, as with a message about an order.</summary>
+    public static TimeSpan? WaitForReport(AlertState state, DateTime stateAt, DateTime now) =>
+        state is Sending && stateAt + NotificationRules.ReportWithin - now is var left && left > TimeSpan.Zero ? left : null;
 
     /// <summary>Whether it is deleted: open ones 6 months after she asked, the others 30 days after they ended.</summary>
     public static bool IsOver(AlertState state, DateTime askedAt, DateTime stateAt, DateTime now) => state switch

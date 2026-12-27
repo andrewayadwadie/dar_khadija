@@ -60,6 +60,7 @@ export type Refusal =
       code: string;
       remaining?: number;
       retryAfterSeconds?: number;
+      attemptsLeft?: number;
       /** What is wrong, by field. */
       errors?: Record<string, string[]>;
     }
@@ -77,6 +78,10 @@ export const refusals = {
   badCode: { status: 409, code: "COUPON_INVALID" },
   bagEmpty: { status: 409, code: "CART_EMPTY" },
   down: { status: 503, code: "SERVICE_UNAVAILABLE" },
+  notProven: { status: 403, code: "PHONE_NOT_PROVEN" },
+  backInStock: { status: 409, code: "VARIANT_IN_STOCK" },
+  variantGone: { status: 404, code: "VARIANT_NOT_FOUND" },
+  alertsFull: { status: 409, code: "ALERT_LIMIT" },
   /** Her access token has ended, or with POST /auth/refresh her whole sign-in. */
   sessionEnded: { status: 401, code: "SESSION_ENDED" },
 } satisfies Record<string, Refusal>;
@@ -93,6 +98,7 @@ interface Call {
  * `other` answers what is not about her lists, such as a product's availability. Renewing her session works.
  * She has one review, of whatever product is asked for. `ratings` is how many the product has with hers.
  * Every message she sends from the contact page arrives.
+ * She waits for the sizes in `alerts`. The code that proves a guest's number is 482913 (016).
  * It knows one discount code, EID20: 20% off a bag of 300 pounds or more.
  */
 export function fakeShopApi({
@@ -103,6 +109,8 @@ export function fakeShopApi({
   review = null,
   name = null,
   ratings = 5,
+  alerts = [],
+  hasProvenPhone = isCustomer,
   other,
 }: {
   favourites?: number[];
@@ -113,9 +121,18 @@ export function fakeShopApi({
   /** How she signs; null for a guest without a number. */
   name?: string | null;
   ratings?: number;
+  alerts?: number[];
+  hasProvenPhone?: boolean;
   other?: (request: Request) => unknown;
 } = {}) {
-  const saved = { favourites: [...favourites], cart: new Map(entries(cart)), coupon, review };
+  const saved = {
+    favourites: [...favourites],
+    cart: new Map(entries(cart)),
+    coupon,
+    review,
+    alerts: new Set(alerts),
+    hasProvenPhone,
+  };
   const calls: Call[] = [];
   const refused: { call: string; refusal: Refusal }[] = [];
   const answers: { call: string; body: unknown }[] = [];
@@ -159,7 +176,8 @@ export function fakeShopApi({
     const path = new URL(request.url).pathname.replace("/api/v1", "");
     const text = await request.clone().text();
     const call = `${method} ${path}`;
-    const list = /^\/(shopper|cart|favorites|contact|products\/\d+\/my-review)\b/.test(path);
+    const list =
+      /^\/(shopper|cart|favorites|contact|back-in-stock|products\/\d+\/my-review)\b/.test(path);
     if (list) calls.push({ method, path, body: text ? JSON.parse(text) : undefined });
 
     const refuseWith = (refusal: Exclude<Refusal, "offline">) =>
@@ -236,6 +254,24 @@ export function fakeShopApi({
       });
     }
     const id = Number(path.split("/").at(-1));
+    if (path.startsWith("/back-in-stock")) {
+      if (method === "GET")
+        return Response.json({
+          variantIds: [...saved.alerts],
+          hasProvenPhone: saved.hasProvenPhone,
+        });
+      if (path.endsWith("/code"))
+        return Response.json({ challengeId: "c", resendAfterSeconds: 60, expiresInSeconds: 300 });
+      if (method === "DELETE") saved.alerts.delete(id);
+      else {
+        const { variantId, code } = JSON.parse(text) as { variantId: number; code?: string };
+        if (code === "482913") saved.hasProvenPhone = true;
+        else if (code) return refuseWith({ status: 400, code: "OTP_INVALID", attemptsLeft: 4 });
+        if (!saved.hasProvenPhone) return refuseWith(refusals.notProven);
+        saved.alerts.add(variantId);
+      }
+      return new Response(null, { status: 204 });
+    }
     if (path.startsWith("/cart/items/")) {
       if (method === "DELETE") saved.cart.delete(id);
       else saved.cart.set(id, (JSON.parse(text) as { quantity: number }).quantity);

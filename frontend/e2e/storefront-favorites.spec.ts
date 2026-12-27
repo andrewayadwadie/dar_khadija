@@ -121,7 +121,7 @@ for (const device of ["Desktop Chrome", "Pixel 7"] as const) {
         ]);
         await expect(page.locator('meta[name="robots"]')).toHaveAttribute("content", /noindex/);
         await expect(card(page, names.bag).getByText("نفدت الكمية")).toBeVisible();
-        await expect(card(page, names.bag).getByRole("link", { name: "نبّهيني" })).toHaveAttribute(
+        await expect(card(page, names.bag).getByRole("link", { name: "أبلغيني" })).toHaveAttribute(
           "href",
           `/ar/p/${soldOut.slug}`,
         );

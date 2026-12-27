@@ -25,6 +25,9 @@ public static class OtpPolicy
     /// <summary>How long she has to complete her profile after a correct code.</summary>
     public static readonly TimeSpan RegistrationLifetime = TimeSpan.FromMinutes(15);
 
+    /// <summary>How long a guest may ask for more alerts with the number she confirmed (016, FR-002).</summary>
+    public static readonly TimeSpan ProvenPhoneLifetime = TimeSpan.FromHours(24);
+
     public static int TriesLeft(int wrongTries) => Math.Max(0, MaxTries - wrongTries);
 
     /// <summary>

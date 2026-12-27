@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Net;
 using DarKhadija.Api.IntegrationTests.Fixtures;
 using DarKhadija.Application.Abstractions;
+using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Contact;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Orders;
@@ -16,7 +17,7 @@ namespace DarKhadija.Api.IntegrationTests.Customers;
 /// <summary>
 /// T036 (010, US3, FR-009): deleting her account takes effect at once and is final. T034 (011, FR-014): not while an
 /// order is open, and her orders keep only what was sold. T027 (013, FR-011): of her reviews only the stars and dates stay.
-/// T015 (014, FR-011): her messages go, also the ones she sent as a guest.
+/// T015 (014, FR-011): her messages go, also the ones she sent as a guest. T034 (016, FR-002): so do all alerts of her number.
 /// </summary>
 public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
 {
@@ -58,7 +59,9 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         (await shopper.SaveFavoriteAsync(product)).Ok();
         (await shopper.RateAsync(product, 4)).Ok();
         (await SaveAddressAsync(shopper, CustomerSignIn.Mobile)).Ok();
+        var alerts = await WaitingAsync();
         Assert.Contains("[dbo].[CustomerAddresses].[ExtraPhoneE164]", await ColumnsWithAsync(HerDigits));
+        Assert.Contains("[dbo].[BackInStockAlerts].[Phone]", await ColumnsWithAsync(HerDigits));
 
         var challenge = await SendAsync(shopper);
         Assert.Equal("+201012345678", _messages.Phone);
@@ -75,6 +78,7 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         Assert.Equal((_api.Clock.UtcNow, null, null, null), (gone.DeletedAt, gone.DateOfBirth, gone.Gender, gone.Email));
         Assert.Equal((null, null), (gone.FullName, gone.SearchName));
         Assert.Equal((0, 0, 0, 0, 0), await RowsOfAsync(gone.Id));
+        Assert.Equal(alerts, Assert.Single(await _api.AlertsAsync()).Id);
 
         // Nobody else lost anything.
         (await neighbour.ProfileAsync()).Ok();
@@ -318,6 +322,21 @@ public sealed class DeleteAccountTests(Backing backing) : IAsyncLifetime
         Assert.Equal(2, _mail.Sent.Count);
         Assert.DoesNotContain(_mail.Sent, email => email.Text.Contains("Zeinab", StringComparison.Ordinal));
         Assert.All(await _api.OutboxAsync(), row => Assert.NotNull(row.ProcessedAt));
+    }
+
+    /// <summary>Her number waits for three sizes, one of them asked for as a guest and one that has been sent, and a neighbour's for one.</summary>
+    /// <returns>The neighbour's alert.</returns>
+    private async Task<int> WaitingAsync()
+    {
+        var (_, scarf) = await _catalog.StockedAsync(0, "Silk scarf");
+        var (_, bag) = await _catalog.StockedAsync(0, "Small bag");
+        var (_, belt) = await _catalog.StockedAsync(0, "Thin belt");
+        await new Shopper(_api).ProveAndAskAsync(_messages, scarf, "01198765432");
+        _api.Clock.Advance(TimeSpan.FromMinutes(1));
+        await new Shopper(_api).ProveAndAskAsync(_messages, scarf);
+        await _api.WaitAsync(CustomerSignIn.Mobile, [bag, belt]);
+        await _api.SetAlertsAsync(AlertState.Sent, _api.Clock.UtcNow, belt);
+        return (await _api.AlertsAsync())[0].Id;
     }
 
     private Task<List<(int, int, decimal)>> FiguresAsync() => _api.WithDbAsync(async db => (await db.ProductRatings.AsNoTracking()

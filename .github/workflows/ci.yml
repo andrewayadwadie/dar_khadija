@@ -59,6 +59,7 @@ jobs:
           - part: customers-reports
             tests: >-
               --project backend/tests/DarKhadija.Api.IntegrationTests --filter-namespace
+              DarKhadija.Api.IntegrationTests.BackInStock
               DarKhadija.Api.IntegrationTests.Customers
               DarKhadija.Api.IntegrationTests.Reports
           - part: rest
@@ -77,6 +78,7 @@ jobs:
               DarKhadija.Api.IntegrationTests.Notifications
               DarKhadija.Api.IntegrationTests.Outbox
               DarKhadija.Api.IntegrationTests.Shopping
+              DarKhadija.Api.IntegrationTests.BackInStock
               DarKhadija.Api.IntegrationTests.Customers
               DarKhadija.Api.IntegrationTests.Reports
     steps:
@@ -186,9 +188,9 @@ jobs:
           - part: overview-reports
             tests: --project=dashboard-api dashboard-overview dashboard-reports
           - part: launch
-            tests: --project=dashboard-api storefront-seo
+            tests: --project=dashboard-api storefront-seo storefront-back-in-stock
           - part: rest
-            tests: --grep-invert "^dashboard-api (storefront-seo|storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
+            tests: --grep-invert "^dashboard-api (storefront-seo|storefront-back-in-stock|storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

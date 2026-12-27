@@ -1,6 +1,7 @@
-import { type Browser, expect, type Page, test } from "@playwright/test";
+import { type Browser, expect, test } from "@playwright/test";
 import { asOwner, BRAND, fillIn, received, saveStore, STORE, type Store } from "./support/contact";
 import { newPhone, registerCustomer, storefront } from "./support/customer";
+import { watchShifts } from "./support/layout-shift";
 import { emailsWith, replyLink, theEmailWith } from "./support/mailbox";
 import { inStore } from "./support/storefront";
 import { blockTurnstile, replaceTurnstile } from "./support/turnstile";
@@ -30,22 +31,6 @@ async function visitor(browser: Browser, width = 390) {
   });
   await replaceTurnstile(context, "passes");
   return context;
-}
-
-/** What moved on the page without a press of hers. */
-async function watchShifts(page: Page) {
-  await page.addInitScript(() => {
-    const seen = { shift: 0 };
-    Object.assign(window, { seen });
-    new PerformanceObserver((list) => {
-      for (const entry of list.getEntries() as (PerformanceEntry & {
-        value: number;
-        hadRecentInput: boolean;
-      })[])
-        if (!entry.hadRecentInput) seen.shift += entry.value;
-    }).observe({ type: "layout-shift", buffered: true });
-  });
-  return () => page.evaluate(() => (window as unknown as { seen: { shift: number } }).seen.shift);
 }
 
 test("a guest writes in Arabic with the keyboard alone, and the shop gets her email (US1)", async ({

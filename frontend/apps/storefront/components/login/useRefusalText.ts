@@ -31,7 +31,10 @@ type FormCode =
   | "ADDRESS_NOT_FOUND"
   | "GOVERNORATE_NOT_SERVED"
   | "ORDER_NOT_FOUND"
-  | "ORDER_NOT_CANCELLABLE";
+  | "ORDER_NOT_CANCELLABLE"
+  | "VARIANT_IN_STOCK"
+  | "VARIANT_NOT_FOUND"
+  | "ALERT_LIMIT";
 
 /** Says why a call was refused, and how long to wait or how many tries are left. */
 export function useRefusalText(locale: Locale) {

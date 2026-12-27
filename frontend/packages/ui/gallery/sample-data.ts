@@ -96,6 +96,7 @@ const ar = {
     error: "اختاري منتجاً واحداً على الأقل.",
   },
   size: "المقاس",
+  soldOut: "نفدت الكمية",
   sizeGuide: "دليل المقاسات",
   color: "اللون",
   colors: [
@@ -316,6 +317,7 @@ const en: Sample = {
     error: "Choose at least one product.",
   },
   size: "Size",
+  soldOut: "sold out",
   sizeGuide: "Size guide",
   color: "Colour",
   colors: [

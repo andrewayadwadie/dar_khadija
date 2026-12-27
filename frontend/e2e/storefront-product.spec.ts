@@ -90,14 +90,16 @@ test("a shopper chooses a colour and a size, adds it and keeps the choice in the
       await expect(page.getByRole("heading", { level: 1, name: name.ar })).toBeVisible();
     });
 
-    await test.step("a sold-out size stays in place, disabled and named", async () => {
+    await test.step("a sold-out size stays in place, named, and offers to notify her (016)", async () => {
       await page.getByRole("radio", { name: black.nameAr }).check();
-      await expect(page.getByRole("radio", { name: "M, غير متوفر بهذا اللون" })).toBeDisabled();
-      await expect(page.getByRole("radio", { name: "M, غير متوفر بهذا اللون" })).toBeVisible();
+      await page.getByRole("radio", { name: "M, نفدت الكمية" }).check();
+      await expect(page.getByRole("button", { name: "أبلغيني عند التوفر" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "أضيفي إلى الحقيبة" })).toBeHidden();
+      await page.getByRole("radio", { name: "L", exact: true }).check();
     });
 
     await test.step("Add without a size asks for one", async () => {
-      await page.getByRole("radio", { name: rose.nameAr }).check();
+      await page.goto(`${storefront}${new URL(page.url()).pathname}?color=${rose.id}`);
       await page.getByRole("button", { name: "أضيفي إلى الحقيبة" }).click();
       await expect(page.getByRole("alert").filter({ hasText: "اختاري المقاس" })).toBeVisible();
     });

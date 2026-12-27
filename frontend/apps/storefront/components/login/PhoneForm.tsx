@@ -7,10 +7,11 @@ import { type ReactNode, useRef, useState } from "react";
 import type { CodeSent } from "@/lib/auth/signInSteps";
 import { isRefusal, useRefusalText } from "./useRefusalText";
 
-/** Asks for a phone and sends a code to it: at the sign-in, and for a new number of her account. */
+/** Asks for a phone and sends a code to it: at the sign-in, for a new number of her account, and to wait for a size. */
 export function PhoneForm({
   locale,
   label,
+  hint,
   phone: typed = "",
   notice,
   ownNumber,
@@ -20,6 +21,8 @@ export function PhoneForm({
 }: {
   locale: Locale;
   label: string;
+  /** Under the field. */
+  hint?: string;
   phone?: string;
   /** Why she is back at this step. */
   notice?: string;
@@ -61,6 +64,7 @@ export function PhoneForm({
         <PhoneField
           ref={field}
           label={label}
+          hint={hint}
           error={wrong || undefined}
           value={phone}
           onChange={setPhone}

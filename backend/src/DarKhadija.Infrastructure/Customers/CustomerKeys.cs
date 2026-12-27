@@ -10,7 +10,7 @@ using StackExchange.Redis;
 namespace DarKhadija.Infrastructure.Customers;
 
 /// <summary>
-/// Names of what 010 keeps in Redis, and of the counters of 012, 013 and 014. Tokens, phones, addresses and guests stand in them
+/// Names of what 010 and 016 keep in Redis, and of the counters of 012, 013 and 014. Tokens, phones, addresses and guests stand in them
 /// only as hashes with the key of the codes: a phone or an address could be guessed back from a plain hash.
 /// </summary>
 internal sealed class CustomerKeys(AuthKeys keys, IOptions<RedisCacheOptions> options)
@@ -26,6 +26,8 @@ internal sealed class CustomerKeys(AuthKeys keys, IOptions<RedisCacheOptions> op
     public RedisKey SentFrom(string address) => Name($"otp:sent-ip:{Hash("address", address)}");
 
     public RedisKey Registration(string token) => Name($"register:{Hash("registration", token)}");
+
+    public RedisKey ProvenPhone(ShopperId guest) => Name($"proven-phone:{Hash(guest)}");
 
     public RedisKey CouponTriesOf(ShopperId shopper) => Name($"coupon-tries:{Hash(shopper)}");
 

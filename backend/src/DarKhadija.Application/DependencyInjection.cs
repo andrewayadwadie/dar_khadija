@@ -2,6 +2,7 @@ using System.Reflection;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins;
 using DarKhadija.Application.Admins.Auth;
+using DarKhadija.Application.BackInStock;
 using DarKhadija.Application.Behaviors;
 using DarKhadija.Application.Contact;
 using DarKhadija.Application.Customers.Addresses;
@@ -57,8 +58,10 @@ public static class DependencyInjection
         services.AddScoped<ReviewDesk>();
         services.AddScoped<ReviewMerge>();
         services.AddScoped<OrderNotices>();
+        services.AddScoped<AlertDesk>();
         services.AddScoped<IOutboxHandler, SendContactEmail>();
         services.AddScoped<IOutboxHandler, SendOrderNotification>();
+        services.AddScoped<IOutboxHandler, SendBackInStock>();
 
         return services;
     }

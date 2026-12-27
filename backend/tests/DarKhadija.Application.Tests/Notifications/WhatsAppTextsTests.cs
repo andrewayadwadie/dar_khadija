@@ -132,6 +132,17 @@ public sealed partial class WhatsAppTextsTests
         Assert.Equal("/p/satin-evening-dress?color=black&size=m", message.ButtonPath);
     }
 
+    /// <summary>WhatsApp refuses a message with an empty value.</summary>
+    [Theory]
+    [InlineData("أسود", "M", Language.Ar, "أسود، M")]
+    [InlineData("Black", "38/40", Language.En, "Black, 38/40")]
+    [InlineData("Black", null, Language.En, "Black")]
+    [InlineData(null, "M", Language.Ar, "M")]
+    [InlineData(null, null, Language.Ar, "مقاس واحد")]
+    [InlineData(null, null, Language.En, "One size")]
+    public void An_alert_names_the_choice_as_the_page_does(string? color, string? size, Language language, string expected) =>
+        Assert.Equal(expected, WhatsAppTexts.Choice(color, size, language));
+
     [Theory]
     [InlineData(1295, Language.Ar, "١٬٢٩٥ ج.م")]
     [InlineData(1295, Language.En, "1,295 EGP")]

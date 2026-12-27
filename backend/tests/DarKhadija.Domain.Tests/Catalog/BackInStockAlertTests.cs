@@ -68,6 +68,15 @@ public sealed class BackInStockAlertTests
         Assert.Equal(waits, BackInStockAlert.WaitingStates.Contains(state));
 
     [Fact]
+    public void Ten_minutes_belong_to_the_report_while_nobody_knows_whether_it_was_sent()
+    {
+        Assert.Equal(TimeSpan.FromMinutes(10), BackInStockAlert.WaitForReport(Sending, Noon, Noon));
+        Assert.Equal(TimeSpan.FromSeconds(1), BackInStockAlert.WaitForReport(Sending, Noon, Noon.AddSeconds(599)));
+        Assert.Null(BackInStockAlert.WaitForReport(Sending, Noon, Noon.AddMinutes(10)));
+        Assert.All([Open, Due, Sent, Failed], state => Assert.Null(BackInStockAlert.WaitForReport(state, Noon, Noon)));
+    }
+
+    [Fact]
     public void It_is_deleted_six_months_after_asking_or_thirty_days_after_its_end()
     {
         Assert.Equal(Noon.AddMonths(-6), BackInStockAlert.AskedBefore(Noon));
