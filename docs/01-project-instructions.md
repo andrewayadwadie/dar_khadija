@@ -32,4 +32,4 @@ An e-commerce **storefront** and a separate **admin dashboard** for Dar Khadija,
 9. Security defaults: validate every input server-side (FluentValidation), rate-limit OTP/login/review/contact endpoints, store refresh tokens hashed, never trust prices or stock from the client.
 
 ## Decisions
-All closed on 15 Dec 2026 (see `02-product-spec.md` §6), except hosting, which is decided at the end.
+All closed on 15 Dec 2026 (see `02-product-spec.md` §6); hosting followed on 27 Dec 2026.

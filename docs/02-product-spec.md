@@ -51,8 +51,8 @@ From the card the shopper can:
 
 Feature 007 delivers the localized, server-rendered page at `/{locale}/p/{slug}`.
 
-- Show the name, description, price with compare-at price and discount, favourite, and a primary Add to bag action. Show the rating average and count from 3 ratings. Checkout adds Buy now in 011, the rating form and storage arrive in 013, and the WhatsApp back-in-stock alert arrives in 016.
-- Show product and colour × size availability. Unavailable choices stay visible and are marked and announced as unavailable. Show a warning such as "بقي ٣ قطع فقط / Only 3 left" only when the selected variant has between 1 and the configured threshold minus 1 pieces (default threshold 5). Before selection, show the overall In stock or Sold out status. A fully sold-out product has a disabled Sold out action.
+- Show the name, description, price with compare-at price and discount, favourite, and a primary Add to bag action. Show the rating average and count from 3 ratings. Checkout adds Buy now in 011, the rating form and storage arrive in 013, and the WhatsApp back-in-stock alert in 016: customers ask with one tap, guests confirm their number with a code.
+- Show product and colour × size availability. Unavailable choices stay visible and are marked and announced as unavailable. Show a warning such as "بقي ٣ قطع فقط / Only 3 left" only when the selected variant has between 1 and the configured threshold minus 1 pieces (default threshold 5). Before selection, show the overall In stock or Sold out status. On the product page a sold-out choice can still be chosen, to ask for a WhatsApp message when it is back; "Notify me" then takes the place of adding to the bag (016).
 - Cap the quantity stepper at the disclosed low-stock count, or at 10 for normal stock. The page refreshes its display from the availability API. Every add, from the page or from a card, is checked by the server against live stock and the line limit as it is saved (009). A refusal leaves the bag as it was and returns an error code without a stock count. The bag checks stock again whenever it is read, and checkout (011) when the order is placed.
 - The gallery displays colour-linked photos, thumbnails, desktop hover zoom, mobile swipe, full-screen pinch/zoom and an optional final video. Colours without linked photos show the full gallery.
 - Details include the description, fabric, care, fit and model information. Size & fit includes the size guide, also available in a drawer beside the size picker. Delivery & returns shows the delivery estimate and the Owner's optional summary for the page language. Link to the full policy when it is published. The Owner can save, reopen and clear either summary independently in dashboard Shipping.
@@ -103,8 +103,8 @@ Registration fields: **full name, phone number (verified by WhatsApp OTP), date 
 - **[S]** Checkout requires login (phone OTP) so every order has a verified phone. It is one page: delivery, her pieces, payment and note, then the total with one button; with a saved address one press orders. Address fields: governorate (select), city/area, street, building, floor/apartment, landmark, extra phone (optional), notes. She can name another recipient (name and phone) for that order only.
 - **[S]** Shipping fee per governorate (set in dashboard) and optional free-shipping threshold.
 - **[A]** Coupons — fully managed from the dashboard; see §2.12 and `specs/012-coupons/spec.md`.
-- On confirm: re-validate prices and stock server-side, reserve stock, create order with number `DK-YYMMDD-XXXX`. The WhatsApp confirmation **[S]** comes in 016. The Owner sets a maximum order total and how many open orders a customer may have (3 by default).
-- Order statuses: `Pending` → `Confirmed` → `Preparing` → `Shipped` (out for delivery) → `Delivered`; plus `Cancelled` and `Returned`. Customer sees a status timeline. Whole lines can be returned, at the door or later; the order is `Returned` once every line is back. **[S]** Customer can cancel while `Pending`. **[S]** WhatsApp notification on each status change (016).
+- On confirm: re-validate prices and stock server-side, reserve stock, create order with number `DK-YYMMDD-XXXX`. The WhatsApp confirmation **[S]** (016) names the order number, the amount to pay and the discount. The Owner sets a maximum order total and how many open orders a customer may have (3 by default).
+- Order statuses: `Pending` → `Confirmed` → `Preparing` → `Shipped` (out for delivery) → `Delivered`; plus `Cancelled` and `Returned`. Customer sees a status timeline. Whole lines can be returned, at the door or later; the order is `Returned` once every line is back. **[S]** Customer can cancel while `Pending`. **[S]** WhatsApp messages when the order is received, confirmed, on its way, delivered and cancelled; "preparing" and returns are seen in her account only (016).
 
 ### 2.9 Ratings and reviews **[A]**
 - Any shopper can rate a product (1–5 stars) and add a comment.
@@ -191,7 +191,7 @@ For the Owner and Managers, at most 366 days, each with a CSV: sales by day, wee
 4. Checkout (COD), orders, order tracking, dashboard orders.
 5. Reviews and moderation, "What our customers say".
 6. About, contact form + email, social/contact settings in footer.
-7. Polish: SEO, performance, analytics, WhatsApp notifications, promo codes.
+7. Polish: SEO, performance, analytics (own server, no cookies), WhatsApp notifications, promo codes.
 
 ---
 
@@ -203,5 +203,5 @@ For the Owner and Managers, at most 366 days, each with a CSV: sales by day, wee
 5. WhatsApp OTP and notifications: Meta WhatsApp Cloud API behind `IOtpSender` / `INotificationSender`.
 6. Image storage: Cloudflare R2 behind `IFileStorage`.
 7. Dashboard: Next.js (App Router), same as the storefront.
-8. Hosting: decided at the end of the project, before feature 016.
+8. Hosting: one rented Linux server with Docker, for everything, with SQL Server 2025 Express (decided 27 Dec 2026, 016). Country and provider are chosen when it is rented.
 9. Coupons: one per order; a cancelled order restores the coupon use, a returned order does not. **Confirmed.**
