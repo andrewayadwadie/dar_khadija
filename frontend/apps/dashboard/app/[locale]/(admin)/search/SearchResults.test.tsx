@@ -32,7 +32,7 @@ function Keys() {
   }, [client]);
   return null;
 }
-function open(fail = false) {
+function open(fail = false, products?: Promise<void>) {
   const requests: Request[] = [];
   showOrders(
     <SearchTextProvider>
@@ -56,6 +56,7 @@ function open(fail = false) {
         total: 100,
       }));
       if (group === "customers") return Response.json(rows);
+      if (group === "products") await products;
       if (group === "products" && fail)
         return Response.json({ code: "FAIL", status: 400 }, { status: 400 });
       return Response.json({
@@ -115,6 +116,19 @@ it("asks for text after a reload or a blank search, then shows five per group wi
   expect(await screen.findByText(/لا توجد نتائج/)).toBeVisible();
   expect(screen.queryAllByRole("table")).toHaveLength(0);
   expect(requests).toHaveLength(6);
+});
+it("shows the groups together, and brings her to where the results begin", async () => {
+  let answer = () => {};
+  const requests = open(false, new Promise((resolve) => (answer = resolve)));
+  search("ندى");
+  const summary = screen.getByText(/نتائج/, { selector: "p" });
+  expect(summary).toHaveFocus();
+  await waitFor(() => expect(requests).toHaveLength(3));
+  expect(await screen.findByRole("status", { name: "جارٍ التحميل" })).toBeInTheDocument();
+  expect(screen.queryAllByRole("table")).toHaveLength(0);
+  answer();
+  await waitFor(() => expect(screen.getAllByRole("table")).toHaveLength(3));
+  expect(summary).toHaveFocus();
 });
 it("keeps the other two groups when products fail", async () => {
   open(true);

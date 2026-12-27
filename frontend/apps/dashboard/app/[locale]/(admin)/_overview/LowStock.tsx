@@ -30,7 +30,7 @@ export function LowStock() {
       {isLoadingError ? (
         <LoadError onRetry={() => void refetch()} />
       ) : !data ? (
-        <Skeleton className="h-60 rounded-md!" />
+        <Skeleton className="h-57 rounded-md!" />
       ) : data.items.length === 0 ? (
         <p className="text-body text-ink-muted">{t("catalog.lowStock.empty")}</p>
       ) : (

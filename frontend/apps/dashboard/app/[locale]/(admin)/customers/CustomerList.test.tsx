@@ -72,6 +72,17 @@ describe("the list", () => {
     expect(screen.getByText(t.note)).toBeInTheDocument();
   });
 
+  it("says what its figures count only under the rows", async () => {
+    const api = fakeApi();
+    let answer: (response: Response) => void = () => {};
+    api.refuse("/customers/list", () => new Promise((resolve) => (answer = resolve)));
+    show(<CustomerList />, api);
+    await waitFor(() => expect(api.paths()).toContain("/customers/list"));
+    expect(screen.queryByText(t.note)).not.toBeInTheDocument();
+    answer(Response.json({ items: [aRow(1)], page: 1, pageSize: 24, total: 1 }));
+    expect(await screen.findByText(t.note)).toBeInTheDocument();
+  });
+
   it("asks for what she types in the body, and keeps it out of the address and the keys", async () => {
     address = "isBlocked=false&page=2";
     const { lists, sent } = open();

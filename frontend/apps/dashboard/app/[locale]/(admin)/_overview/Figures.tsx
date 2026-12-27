@@ -1,6 +1,7 @@
 "use client";
 
 import type { components } from "@dar-khadija/api-client";
+import { cairoDay } from "@dar-khadija/i18n";
 import { type StatChange, StatTile, type StatTileProps, useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
@@ -64,21 +65,25 @@ function PlacedTile({ placed }: { placed?: Schemas["CountFigure"] }) {
 /** Tiles side by side, under them what goes for all, and what could not be loaded. */
 function Tiles({
   children,
-  isComparedUntilNow = false,
+  isComparedUntilNow,
   failed,
 }: {
   children: ReactNode;
+  /** Undefined until the API has said so. */
   isComparedUntilNow?: boolean;
   failed: { refetch: () => unknown }[];
 }) {
   const t = useTranslations("dashboard.overview");
+  const { period, to } = usePeriod();
   // For today the words of each tile already say "at this time".
-  const isExplained = usePeriod().period === "Today";
+  const isExplained = period === "Today";
+  // What the API will say of a period that ends today: a line that came later would push away the cards below.
+  const endsToday = period !== "Custom" || to === cairoDay(new Date());
 
   return (
     <section aria-label={t("figures")} className="grid gap-3">
       <dl className="grid gap-4 empty:hidden sm:grid-cols-2 xl:grid-cols-5">{children}</dl>
-      {isComparedUntilNow && !isExplained && (
+      {(isComparedUntilNow ?? endsToday) && !isExplained && (
         <p className="text-body-sm text-ink-muted">{t("comparedUntilNow")}</p>
       )}
       {failed.length > 0 && (
@@ -95,7 +100,7 @@ export function OrdersFigure() {
 
   return (
     <Tiles
-      isComparedUntilNow={data?.isComparedUntilNow}
+      isComparedUntilNow={!orders.isLoadingError && data?.isComparedUntilNow}
       failed={orders.isLoadingError ? [orders] : []}
     >
       {!orders.isLoadingError && <PlacedTile placed={data?.placed} />}
@@ -119,7 +124,10 @@ export function Figures() {
     );
 
   return (
-    <Tiles isComparedUntilNow={(data ?? orders.data)?.isComparedUntilNow} failed={failed}>
+    <Tiles
+      isComparedUntilNow={failed.length < 2 && (data ?? orders.data)?.isComparedUntilNow}
+      failed={failed}
+    >
       {tile(
         {
           label: t("overview.delivered"),

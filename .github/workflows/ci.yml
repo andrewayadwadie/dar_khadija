@@ -177,8 +177,10 @@ jobs:
             tests: --project=dashboard-api dashboard-reviews storefront-reviews storefront-a11y --grep "-reviews\.spec\.ts|reading reviews"
           - part: contact
             tests: --project=dashboard-api storefront-contact dashboard-messages storefront-a11y --grep "-(contact|messages)\.spec\.ts|writing to the shop"
-          - part: customers-reports
-            tests: --project=dashboard-api dashboard-customers dashboard-find dashboard-reports dashboard-overview
+          - part: customers
+            tests: --project=dashboard-api dashboard-customers dashboard-find
+          - part: overview-reports
+            tests: --project=dashboard-api dashboard-overview dashboard-reports
           - part: rest
             tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
     steps:

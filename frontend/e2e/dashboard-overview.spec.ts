@@ -11,7 +11,10 @@ import {
 import { api, read } from "./support/catalog";
 import { newPhone, registerCustomer } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { tabStops } from "./support/keyboard";
+import { answerOneByOne, layoutShift } from "./support/layout-shift";
 import { fillBag, openShop, orderBag, saveAddress } from "./support/orders";
+import { expectWholeTablesOnPhone, overviewRequests, pretendBusyShop } from "./support/overview";
 
 type Schemas = components["schemas"];
 
@@ -229,4 +232,124 @@ test("restocking a sold-out variant removes it from the overview", async ({ brow
     await page.context().close();
     await shop.close();
   }
+});
+
+const looks = {
+  ar: {
+    periods: ["اليوم", "آخر ٧ أيام", "آخر ٣٠ يوماً", "هذا الشهر", "أيام محددة"],
+    days: "أيام محددة",
+    apply: "عرض الفترة",
+    missing: "اختاري اليوم الأول واليوم الأخير.",
+    comparedUntilNow: "اليوم لم ينتهِ بعد، لذلك تتوقف المقارنة عند نفس الوقت.",
+    links: [
+      "كل الطلبات",
+      `بانتظار التأكيد: ${formatNumber(6, "ar")}، عرض الطلبات`,
+      "كل المخزون القليل",
+      "تقرير المنتجات",
+      "تقرير الكوبونات",
+      "تقرير البحث",
+      "كل الطلبات المتأخرة",
+      "مراجعة التقييمات",
+      "كل الرسائل",
+    ],
+  },
+  en: {
+    periods: ["Today", "Last 7 days", "Last 30 days", "This month", "Chosen dates"],
+    days: "Chosen dates",
+    apply: "Show dates",
+    missing: "Choose the first and the last day.",
+    comparedUntilNow: "Today is not over, so the comparison stops at the same time of day.",
+    links: [
+      "All orders",
+      "Pending: 6, show the orders",
+      "All low stock",
+      "Products report",
+      "Coupons report",
+      "Search report",
+      "All late orders",
+      "Review them",
+      "All messages",
+    ],
+  },
+};
+
+// Arabic and light first, as everywhere; then English, then dark.
+for (const [locale, colorScheme] of [
+  ["ar", "light"],
+  ["en", "light"],
+  ["ar", "dark"],
+  ["en", "dark"],
+] as const)
+  test(`the overview works from the keyboard and fits every width, ${locale} ${colorScheme}`, async ({
+    browser,
+  }) => {
+    test.slow();
+    const text = looks[locale];
+    const [today = "", lastWeek = "", , , chosen = ""] = text.periods;
+    const context = await browser.newContext({
+      baseURL: dashboardUrl,
+      viewport: { width: 1280, height: 900 },
+      colorScheme,
+      reducedMotion: "reduce",
+    });
+    const page = await context.newPage();
+    await signIn(page);
+    await pretendBusyShop(page);
+    await page.goto(`/${locale}?period=Last30`);
+    await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+    await expect(page.getByText(text.comparedUntilNow)).toBeVisible();
+    await expect(page.getByRole("link", { name: text.links[0], exact: true })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expectAccessibleOnEveryScreen(page);
+    await expectWholeTablesOnPhone(page);
+
+    // Through the page to its end: every stop has a name and shows that it has the focus.
+    await chip(page, today).focus();
+    const stops = await tabStops(page, 60);
+    expect(stops.slice(0, 4)).toEqual(text.periods.slice(1));
+    expect(stops.filter((stop) => text.links.includes(stop))).toEqual(text.links);
+
+    await chip(page, chosen).focus();
+    await page.keyboard.press("Enter");
+    const days = page.getByRole("form", { name: text.days });
+    await expect(days).toBeVisible();
+    await days.getByRole("button", { name: text.apply }).focus();
+    await page.keyboard.press("Enter");
+    await expect(days.getByText(text.missing)).toBeVisible();
+    await expectAccessibleOnEveryScreen(page);
+
+    // The next one is chosen without losing the place.
+    await chip(page, lastWeek).focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(`/${locale}?period=Last7`);
+    await expect(days).toBeHidden();
+    await expect(chip(page, lastWeek)).toBeFocused();
+    await context.close();
+  });
+
+test("nothing on the overview moves while its cards arrive", async ({ browser }) => {
+  test.slow();
+  const page = await openOverview(browser);
+  await pretendBusyShop(page);
+  const turn = await answerOneByOne(page, overviewRequests);
+  for (const reducedMotion of ["reduce", "no-preference"] as const) {
+    await page.emulateMedia({ reducedMotion });
+    for (const order of ["downwards", "upwards"] as const) {
+      turn.order = order;
+      for (const size of [
+        { width: 390, height: 844 },
+        { width: 1440, height: 900 },
+      ])
+        for (const path of ["/ar", "/ar?period=Last30"]) {
+          await page.setViewportSize(size);
+          await page.goto(path);
+          await page.waitForLoadState("networkidle");
+          expect(
+            await layoutShift(page),
+            `${path} ${size.width}px ${order} ${reducedMotion}`,
+          ).toBeLessThan(0.01);
+        }
+    }
+  }
+  await page.context().close();
 });

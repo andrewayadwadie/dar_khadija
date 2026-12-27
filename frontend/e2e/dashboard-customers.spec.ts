@@ -9,6 +9,7 @@ import {
   toast,
 } from "./support/admins";
 import { api } from "./support/catalog";
+import { putCode } from "./support/coupons";
 import {
   newPhone,
   NEXT_CODE,
@@ -18,7 +19,10 @@ import {
   CODE,
 } from "./support/customer";
 import { dashboardUrl, signIn } from "./support/dashboard";
+import { checkTrap, tabStops } from "./support/keyboard";
+import { answerOneByOne, layoutShift } from "./support/layout-shift";
 import { fillBag, openShop, orderBag, saveAddress } from "./support/orders";
+import { expectWholeTablesOnPhone } from "./support/overview";
 
 const LIST = "/ar/customers";
 const name = "سلمى فؤاد";
@@ -248,4 +252,251 @@ test("order staff find one customer at a time, and are sent nothing more", async
     expect((await api(page, "POST", path, {})).status(), path).toBe(403);
   await page.context().close();
   await owner.context().close();
+});
+
+const looks = {
+  ar: {
+    fields: [
+      "ابحثي بالاسم، أو بالموبايل أو البريد كاملاً",
+      "النوع",
+      "الطلبات",
+      "الحساب",
+      "الترتيب",
+      "العمر من",
+      "العمر إلى",
+      "تاريخ التسجيل من",
+      "تاريخ التسجيل إلى",
+    ],
+    export: "تصدير CSV",
+    note: "قبل تنزيل بيانات العميلات",
+    cards: ["الأرقام", "الطلبات", "الرسائل", "التقييمات", "الكوبونات", "البيانات", "العناوين"],
+    contact: ["واتساب العميلة", "اتصال", "حظر العميلة"],
+    block: "حظر العميلة",
+    blocking: /^حظر/,
+    reason: "سبب الحظر",
+    tooShort: "اكتبي ٣ أحرف على الأقل.",
+    isBlocked: "هذه العميلة محظورة",
+    unblock: "إلغاء الحظر",
+    unblocking: /^إلغاء حظر/,
+  },
+  en: {
+    fields: [
+      "Search by name, or by the whole mobile number or email",
+      "Gender",
+      "Orders",
+      "Account",
+      "Sort by",
+      "Age from",
+      "Age to",
+      "Registered from",
+      "Registered to",
+    ],
+    export: "Export CSV",
+    note: "Before you download customer data",
+    cards: ["Figures", "Orders", "Messages", "Reviews", "Coupons", "Details", "Addresses"],
+    contact: ["Customer WhatsApp", "Call", "Block customer"],
+    block: "Block customer",
+    blocking: /^Block/,
+    reason: "Reason for the block",
+    tooShort: "Write at least 3 characters.",
+    isBlocked: "This customer is blocked",
+    unblock: "Unblock",
+    unblocking: /^Unblock/,
+  },
+};
+
+test.describe("a customer with something on every card", () => {
+  // Shares what beforeAll makes.
+  test.describe.configure({ mode: "default" });
+  const dress = "فستان الكرت";
+  const phone = newPhone();
+  let shop: Awaited<ReturnType<typeof openShop>>;
+  let number: string;
+
+  test.beforeAll(async ({ browser }) => {
+    test.setTimeout(120_000);
+    shop = await openShop(browser, { [dress]: 300 });
+    const hers = await browser.newContext({ baseURL: storefront });
+    await registerCustomer(hers, phone, name);
+    await saveAddress(hers, "المنزل");
+    await fillBag(hers, [[shop.piece(dress), 2]]);
+    await putCode(hers, await shop.makeCoupon());
+    number = await orderBag(hers);
+    const comment = "القماش ناعم والخياطة متقنة، والمقاس مضبوط كما في الدليل.";
+    const review = await hers.request.put(
+      `${storefront}/api/v1/products/${shop.piece(dress).id}/my-review`,
+      { data: { rating: 5, comment } },
+    );
+    expect(review.ok(), await review.text()).toBe(true);
+    const message = await hers.request.post(`${storefront}/api/v1/contact?lang=ar`, {
+      data: {
+        sendKey: crypto.randomUUID(),
+        name,
+        phone: `0${phone}`,
+        type: "OrderIssue",
+        orderNumber: number,
+        message: "الطلب متأخر عن الموعد يومين. متى يصل؟",
+      },
+    });
+    expect(message.ok(), await message.text()).toBe(true);
+    await hers.close();
+  });
+
+  test.afterAll(() => shop.close());
+
+  // Arabic and light first, as everywhere; then English, then dark.
+  for (const [locale, colorScheme] of [
+    ["ar", "light"],
+    ["en", "light"],
+    ["ar", "dark"],
+    ["en", "dark"],
+  ] as const)
+    test(`the customers work from the keyboard and fit every width, ${locale} ${colorScheme}`, async ({
+      browser,
+    }) => {
+      test.slow();
+      const text = looks[locale];
+      const context = await browser.newContext({
+        baseURL: dashboardUrl,
+        viewport: { width: 1280, height: 900 },
+        colorScheme,
+        reducedMotion: "reduce",
+      });
+      const page = await context.newPage();
+      await signIn(page);
+      const link = page.getByRole("main").getByRole("table").getByRole("link");
+
+      await test.step("the list, its filters and the note before the file", async () => {
+        await page.goto(`/${locale}/customers?gender=Female`);
+        await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+        await search(page).fill(`0${phone}`);
+        await expect(link).toHaveText([name]);
+        await expectAccessibleOnEveryScreen(page);
+        await search(page).focus();
+        await page.keyboard.press("Shift+Tab");
+        const stops = await tabStops(page, 24);
+        // A day has a stop for each of its parts.
+        expect([...new Set(stops.filter((stop) => text.fields.includes(stop)))]).toEqual(
+          text.fields,
+        );
+        expect(stops).toContain(name);
+
+        const download = button(page, text.export);
+        await expect(download).toBeEnabled();
+        await download.focus();
+        await page.keyboard.press("Enter");
+        const note = page.getByRole("dialog", { name: text.note });
+        await checkTrap(page, note, 4);
+        await expectAccessibleOnEveryScreen(page);
+        await page.keyboard.press("Escape");
+        await expect(note).toBeHidden();
+        await expect(download).toBeFocused();
+      });
+
+      await test.step("her page", async () => {
+        await link.focus();
+        await page.keyboard.press("Enter");
+        await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+        await expect(
+          card(page, text.cards[1] ?? "").getByRole("link", { name: number }),
+        ).toBeVisible();
+        await page.waitForLoadState("networkidle");
+        const headings = page.getByRole("main").getByRole("heading", { level: 2 });
+        await expect(headings).toHaveText(text.cards);
+        await expectAccessibleOnEveryScreen(page);
+        await expectWholeTablesOnPhone(page);
+        await page.getByRole("link", { name: text.contact[0] }).focus();
+        await page.keyboard.press("Shift+Tab");
+        const stops = await tabStops(page, 30);
+        expect(stops.filter((stop) => text.contact.includes(stop))).toEqual(text.contact);
+        expect(stops.filter((stop) => stop === number)).toHaveLength(2); // Her orders and her coupons.
+      });
+
+      await test.step("the dialog keeps the focus and gives it back", async () => {
+        const block = button(page, text.block);
+        await block.focus();
+        await page.keyboard.press("Enter");
+        const dialog = page.getByRole("dialog", { name: text.blocking });
+        await checkTrap(page, dialog, 5);
+        await expectAccessibleOnEveryScreen(page);
+        await page.keyboard.press("Escape");
+        await expect(dialog).toBeHidden();
+        await expect(block).toBeFocused();
+
+        await page.keyboard.press("Enter");
+        const confirm = dialog.getByRole("button", { name: text.block });
+        await confirm.focus();
+        await page.keyboard.press("Enter");
+        await expect(dialog.getByText(text.tooShort)).toBeVisible();
+        await expect(dialog.getByRole("textbox", { name: text.reason })).toBeFocused();
+        await expectAccessibleOnEveryScreen(page);
+        await page.keyboard.type(REASON);
+        await confirm.focus();
+        await page.keyboard.press("Enter");
+        await expect(dialog).toBeHidden();
+      });
+
+      await test.step("blocked, and let in again", async () => {
+        const unblock = button(page, text.unblock);
+        await expect(unblock).toBeFocused();
+        const why = page.getByRole("alert").filter({ hasText: REASON });
+        await expect(why).toContainText(text.isBlocked);
+        await expectAccessibleOnEveryScreen(page);
+        await unblock.focus();
+        await page.keyboard.press("Enter");
+        const dialog = page.getByRole("dialog", { name: text.unblocking });
+        await checkTrap(page, dialog, 4);
+        await expectAccessibleOnEveryScreen(page);
+        await dialog.getByRole("button", { name: text.unblock }).focus();
+        await page.keyboard.press("Enter");
+        await expect(dialog).toBeHidden();
+        await expect(button(page, text.block)).toBeFocused();
+        await expect(why).toHaveCount(0);
+      });
+      await context.close();
+    });
+
+  test("nothing in the customers moves while the cards arrive", async ({ browser }) => {
+    test.slow();
+    const page = await openDashboard(browser);
+    await openCustomer(page, phone);
+    const hers = new URL(page.url()).pathname;
+    const id = hers.split("/").at(-1);
+    const change = async (path: "block" | "unblock") => {
+      const changed = await api(page, "POST", `/customers/${id}/${path}`, { reason: REASON });
+      expect(changed.ok(), await changed.text()).toBe(true);
+    };
+    const turn = await answerOneByOne(page, [
+      "customers/list",
+      `customers/${id}/details`,
+      "orders/search",
+      "messages/search",
+      "admin/reviews?",
+      `customers/${id}/coupons`,
+    ]);
+    const expectStill = async (path: string, what: string) => {
+      for (const [order, reducedMotion] of [
+        ["downwards", "reduce"],
+        ["upwards", "no-preference"],
+      ] as const) {
+        turn.order = order;
+        await page.emulateMedia({ reducedMotion });
+        for (const size of [
+          { width: 390, height: 844 },
+          { width: 1440, height: 900 },
+        ]) {
+          await page.setViewportSize(size);
+          await page.goto(path);
+          await page.waitForLoadState("networkidle");
+          expect(await layoutShift(page), `${what} ${size.width}px ${order}`).toBeLessThan(0.01);
+        }
+      }
+    };
+    await expectStill(LIST, "the list");
+    await expectStill(hers, "her page");
+    await change("block");
+    await expectStill(hers, "her page while she is blocked");
+    await change("unblock");
+    await page.context().close();
+  });
 });

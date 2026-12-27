@@ -1,7 +1,8 @@
-import { expect, type Page, test } from "@playwright/test";
+import { expect, test } from "@playwright/test";
 import { expectAccessible, expectToFitEveryWidth } from "./support/admins";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { tabStops } from "./support/keyboard";
+import { layoutShift } from "./support/layout-shift";
 
 /**
  * T063, on the real API. The other settings specs check each tab in Arabic, light and dark. These add
@@ -60,25 +61,6 @@ test("the keyboard reaches the announcement form with a visible focus", async ({
   expect(names.length).toBeGreaterThan(3);
   expect(names.join(" | ")).toContain("النص بالإنجليزي");
 });
-
-/** Layout shifts on the page since it loaded, without those that follow a click or a key. */
-async function layoutShift(page: Page) {
-  return page.evaluate(
-    () =>
-      new Promise<number>((done) => {
-        let total = 0;
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries() as (PerformanceEntry & {
-            value: number;
-            hadRecentInput: boolean;
-          })[]) {
-            if (!entry.hadRecentInput) total += entry.value;
-          }
-        }).observe({ type: "layout-shift", buffered: true });
-        setTimeout(() => done(total), 1500);
-      }),
-  );
-}
 
 test("the storefront pages of 003 do not move while they load", async ({ page }) => {
   test.setTimeout(180_000);

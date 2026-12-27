@@ -3,6 +3,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible, expectToFitEveryWidth } from "./support/admins";
 import { dashboardUrl, signIn } from "./support/dashboard";
 import { tabStops } from "./support/keyboard";
+import { layoutShift } from "./support/layout-shift";
 
 /**
  * 004 T064 and 008 T055, on the real API: every catalogue screen and the search page in Arabic and English, light and dark, on a desktop and a
@@ -391,25 +392,6 @@ test("the pictures are put in order with the keyboard", async ({ page }) => {
     .poll(async () => (await api(page, "GET", `/products/${made.productId}`)).images[1].id)
     .toBe(first);
 });
-
-/** Layout shifts since the page loaded, without those that follow a click or a key. */
-async function layoutShift(page: Page) {
-  return page.evaluate(
-    () =>
-      new Promise<number>((done) => {
-        let total = 0;
-        new PerformanceObserver((list) => {
-          for (const entry of list.getEntries() as (PerformanceEntry & {
-            value: number;
-            hadRecentInput: boolean;
-          })[]) {
-            if (!entry.hadRecentInput) total += entry.value;
-          }
-        }).observe({ type: "layout-shift", buffered: true });
-        setTimeout(() => done(total), 1500);
-      }),
-  );
-}
 
 test("the catalogue screens do not move while they load", async ({ page }) => {
   test.setTimeout(180_000);

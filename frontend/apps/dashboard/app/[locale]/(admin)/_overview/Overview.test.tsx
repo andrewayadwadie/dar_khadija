@@ -119,6 +119,17 @@ describe("for the Owner and Managers", () => {
       ]);
   });
 
+  it.each([
+    ["period=Last30", 1],
+    ["period=Custom&from=2026-12-01&to=2026-12-26", 1],
+    ["period=Custom&from=2026-12-01&to=2026-12-25", 0],
+  ])("knows from the days alone whether today is part of them: %s", async (days, lines) => {
+    address = days;
+    showOverview(MANAGER, { "/overview/sales": never, "/overview/orders": never });
+    await screen.findByText(t.delivered, { selector: "dt" });
+    expect(screen.queryAllByText(t.comparedUntilNow)).toHaveLength(lines);
+  });
+
   it("says nothing about today when the words of the tiles already do, or it is no part of it", async () => {
     showOverview(MANAGER);
     await screen.findByText(n(t.updated.replace("{time}", "{n}"), "١٠:٤٢ ص"));
@@ -191,13 +202,16 @@ describe("for the Owner and Managers", () => {
     showOverview(MANAGER);
     const products = await screen.findByRole("table", { name: t.products.title });
     await within(products).findByText("عباية الندى");
+    const cells = (row?: HTMLElement) =>
+      row && Array.from(row.children, ({ textContent }) => plain(textContent));
     const [, first, second] = within(products).getAllByRole("row");
-    expect(plain(first?.textContent)).toBe("عباية الندى١٢٩٬٦٠٠ ج.م");
+    // The number is there twice: a phone shows it under the name, and not the column.
+    expect(cells(first)).toEqual(["عباية الندىالقطع: ١٢", "١٢", "٩٬٦٠٠ ج.م"]);
     expect(second).toHaveTextContent(words.reviews.deletedProduct);
 
     const coupons = screen.getByRole("table", { name: t.coupons.title });
     const rows = within(coupons).getAllByRole("row");
-    expect(plain(rows[1]?.textContent)).toBe("EID25٦٩٠٠ ج.م٥٬١٠٠ ج.م");
+    expect(cells(rows[1])).toEqual(["EID25الطلبات: ٦", "٦", "٩٠٠ ج.م", "٥٬١٠٠ ج.م"]);
     expect(rows[2]).toHaveTextContent("VIP وأكواد أخرى");
     expect(screen.getByRole("link", { name: "تقرير المنتجات" })).toHaveAttribute(
       "href",

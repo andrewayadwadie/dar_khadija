@@ -86,7 +86,8 @@ export function CustomerList() {
             }
           }
         />
-        <p className="text-body-sm text-ink-muted">{t("note")}</p>
+        {/* The rows would push it down. */}
+        {!list.isPending && <p className="text-body-sm text-ink-muted">{t("note")}</p>}
       </div>
     </>
   );

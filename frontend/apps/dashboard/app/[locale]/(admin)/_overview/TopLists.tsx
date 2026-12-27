@@ -66,7 +66,6 @@ function TopProducts() {
       header: t("overview.products.product"),
       cell: (product) => (
         <div className="flex items-center gap-3">
-          {/* On a phone its place goes to the revenue, which was cut off at the edge. */}
           <span className="max-sm:hidden">
             <ProductCover cover={product.cover} size="sm" />
           </span>
@@ -75,6 +74,7 @@ function TopProducts() {
               {productName(product)}
             </bdi>
             {product.isDeleted && <Badge>{t("reviews.deletedProduct")}</Badge>}
+            <UnderName label={t("overview.products.pieces")}>{num(product.pieces)}</UnderName>
           </span>
         </div>
       ),
@@ -82,6 +82,7 @@ function TopProducts() {
     {
       id: "pieces",
       header: t("overview.products.pieces"),
+      className: "max-sm:hidden",
       cell: ({ pieces }) => <span className="tabular-nums">{num(pieces)}</span>,
     },
     {
@@ -114,21 +115,26 @@ function TopCoupons() {
     {
       id: "coupon",
       header: t("coupon"),
-      cell: ({ code, isBatch }) => (
-        <span className="font-semibold text-ink-heading">
-          {/* A batch goes by what its codes begin with. */}
-          {isBatch ? t.rich("batch", { code: () => <Code>{code}</Code> }) : <Code>{code}</Code>}
+      cell: ({ code, isBatch, orders }) => (
+        <span className="grid justify-items-start gap-1">
+          <span className="font-semibold text-ink-heading">
+            {/* A batch goes by what its codes begin with. */}
+            {isBatch ? t.rich("batch", { code: () => <Code>{code}</Code> }) : <Code>{code}</Code>}
+          </span>
+          <UnderName label={t("orders")}>{num(orders)}</UnderName>
         </span>
       ),
     },
     {
       id: "orders",
       header: t("orders"),
+      className: "max-sm:hidden",
       cell: ({ orders }) => <span className="tabular-nums">{num(orders)}</span>,
     },
     {
       id: "discount",
       header: t("discount"),
+      className: "max-sm:hidden",
       cell: ({ discountTotal }) => (
         <Price amount={discountTotal} size="sm" className="whitespace-nowrap" />
       ),
@@ -153,6 +159,13 @@ function TopCoupons() {
     </Card>
   );
 }
+
+/** A phone has room for the name and the revenue only. Another column would push the revenue beyond the edge. */
+const UnderName = ({ label, children }: { label: string; children: ReactNode }) => (
+  <span className="text-body-sm text-ink-muted tabular-nums sm:hidden">
+    {label}: {children}
+  </span>
+);
 
 const Code = ({ children }: { children: ReactNode }) => (
   <bdi dir="ltr" className="whitespace-nowrap">
@@ -188,7 +201,7 @@ function TopSearches() {
       {isWithoutDays || report.isLoadingError ? (
         <LoadError onRetry={() => void (isWithoutDays ? top : report).refetch()} />
       ) : !searches ? (
-        <Skeleton className="h-56 rounded-md!" />
+        <Skeleton className="h-55 rounded-md!" />
       ) : searches.length === 0 ? (
         <p className="text-body text-ink-muted">{t("insights.report.topEmpty")}</p>
       ) : (

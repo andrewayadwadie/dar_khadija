@@ -7,10 +7,10 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Card } from "@/components/Card";
 import { LoadError } from "@/components/PageGuard";
+import { useSettled } from "@/lib/use-settled";
 import { useWhen } from "@/lib/use-when";
 import { filtersPath as ordersPath } from "../orders/filters";
 import { useReviewNames } from "../reviews/reviews";
-import { useSettled } from "./queries";
 
 /** Colleagues work on the same lists: she sees what is left whenever she comes back. */
 const fresh = { staleTime: 0 };

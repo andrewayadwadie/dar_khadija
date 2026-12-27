@@ -14,9 +14,9 @@ How each screen behaves is in [plan.md](../../../specs/015-dashboard-overview-cu
 | Period, on the overview and the reports | `Chip`s, and for chosen days the two date fields and the button of the search report (008) | none: a combination, described in docs/03 and not in the gallery | T024 |
 | Customers, `/customers`, Owner and Managers | search, filters, `DataTable` and CSV button as in the orders list (011), `Badge`, `Modal` for the note before the file | none | T040 |
 | Customers, `/customers`, order staff | `PageHeader`, search field, `DataTable` | none | T040 |
-| One customer, `/customers/{id}` | the frame and cards of the order page (011), `Badge`, `Alert`, `DataTable` | none | T041 |
+| One customer, `/customers/{id}` | the frame and cards of the order page (011), `Badge`, `Alert`, `DataTable` (on phones one card per row, as in the reports) | none | T041 |
 | Blocking and unblocking | `Modal`, `TextArea` with its counter (013), danger `Button` | none | T042 |
-| Reports, `/reports/…` | tabs as links as in the search section (008), `DataTable`, `Card` for figures, CSV button, `BarChart` | none | T055, T056 |
+| Reports, `/reports/…` | tabs as links as in the search section (008), `DataTable`, `StatTile` for figures, CSV button, `BarChart` | none | T055, T056 |
 | Search, `/search` | `PageHeader`, `Card`, `DataTable` with its pages, `Badge` | none | T066 |
 
 ## What changes on existing screens
@@ -38,8 +38,11 @@ One primary button per view. The overview, a customer's page and the reports hav
 |---|---|---|---|---|
 | Each card of the overview | its own `Skeleton` in the final height | a line of text, never empty axes | "تعذّر تحميل البيانات" with "إعادة المحاولة" in this card; the others stay | not drawn and not asked for |
 | Customers list, reports | skeleton rows of `DataTable` | a line that says what is missing | `LoadError` | `NoAccess`; order staff get their own search instead of the list |
-| Cards of a customer | their own `Skeleton` | a line of text | the same as on the overview | not drawn and not asked for |
-| Groups of the search page | their own `Skeleton` | a line in the group; one text for the page when no group found anything | the same as on the overview | — |
+| Cards of a customer | the page opens with her figures and why she is blocked; her lists come together, with one `Skeleton` until then | a line of text | the same as on the overview | not drawn and not asked for |
+| Groups of the search page | they come together, with one `Skeleton` until then | a line in the group; one text for the page when no group found anything | the same as on the overview | — |
+| Cancellations report | the figures keep their place; the note about open orders and the table come together | a line that says what is missing | `LoadError` | `NoAccess` |
+
+Cards that stand below one another come together where the length of the first depends on its answer. Otherwise each answer would push away what she is reading (T068).
 
 ## Tones
 
@@ -321,9 +324,9 @@ Andrew approves from screenshots in T071: Arabic, light, mobile and desktop wher
 | What | Status |
 |---|---|
 | The words on this page | Approved by Andrew, 2026-12-26 |
-| Overview as Owner, and as order staff | Not built yet |
-| Customers list, the note before the file, the search of order staff | Not built yet |
-| One customer, blocked and not blocked; the block dialog | Not built yet |
-| Orders list and order page with a blocked customer | Not built yet |
-| Six reports, and the new sentence on a coupon's own report | Not built yet |
-| Search page | Not built yet |
+| Overview as Owner, and as order staff | Approved by Andrew, 2026-12-27 |
+| Customers list, the note before the file, the search of order staff | Approved by Andrew, 2026-12-27 |
+| One customer, blocked and not blocked; the block dialog | Approved by Andrew, 2026-12-27 |
+| Orders list and order page with a blocked customer | Approved by Andrew, 2026-12-27 |
+| Six reports, and the new sentence on a coupon's own report | Approved by Andrew, 2026-12-27 |
+| Search page | Approved by Andrew, 2026-12-27 |

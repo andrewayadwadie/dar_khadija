@@ -36,6 +36,7 @@ interface Asked<Row, Key extends QueryKey> {
 export function usePages<Row, Key extends QueryKey>(
   queryKey: QueryKey,
   ask: (page: number) => Asked<Row, Key>,
+  enabled: boolean,
 ) {
   return useInfiniteQuery({
     queryKey,
@@ -48,6 +49,7 @@ export function usePages<Row, Key extends QueryKey>(
       page * pageSize < total ? page + 1 : undefined,
     // Colleagues work on the same orders and messages.
     staleTime: 0,
+    enabled,
   });
 }
 

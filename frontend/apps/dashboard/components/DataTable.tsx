@@ -143,6 +143,8 @@ export function DataTable<Row extends RowData>({
   const width = definitions.length;
 
   const cardCell = cards ? "max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:py-1.5" : "";
+  // A cell alone in its row is as wide as the row, so what it says stays in the middle.
+  const wholeRow = `px-4 py-12 text-center ${cards ? "max-sm:block" : ""}`;
   const cardLabel = (label: ReactNode) =>
     cards && (
       <span className="text-ink-muted sm:hidden" aria-hidden>
@@ -154,7 +156,7 @@ export function DataTable<Row extends RowData>({
   if (error) {
     body = (
       <tr>
-        <td colSpan={width} className="px-4 py-12 text-center">
+        <td colSpan={width} className={wholeRow}>
           <div role="alert" className="grid justify-items-center gap-3 text-ink-muted">
             {t("common.loadFailed")}
             {onRetry && (
@@ -179,7 +181,7 @@ export function DataTable<Row extends RowData>({
   } else if (rows.length === 0) {
     body = (
       <tr>
-        <td colSpan={width} className="px-4 py-12 text-center text-ink-muted">
+        <td colSpan={width} className={`${wholeRow} text-ink-muted`}>
           {empty}
         </td>
       </tr>

@@ -151,6 +151,35 @@ describe("for the Owner and Managers", () => {
     expect(await reviews.findByText(aReview(1).comment ?? "")).toBeInTheDocument();
   });
 
+  it("shows her lists together, so that no answer moves the next one", async () => {
+    const api = fakeApi();
+    let answer: (response: Response) => void = () => {};
+    api.refuse("/orders/search", () => new Promise((resolve) => (answer = resolve)));
+    show(<CustomerView id={5} />, api);
+    expect(await value(t.customer.figures, t.customer.allOrders)).toBe("١٢");
+    await waitFor(() => expect(api.paths()).toContain("/reviews"));
+    expect(screen.queryByRole("heading", { name: t.customer.reviews })).not.toBeInTheDocument();
+
+    answer(Response.json({ items: [anOrder(9)], page: 1, pageSize: 5, total: 1 }));
+    const orders = await card(t.customer.orders);
+    expect(orders.getByRole("link", { name: "DK-261220-0009" })).toBeInTheDocument();
+    expect(screen.getByText(aReview(1).comment ?? "")).toBeInTheDocument();
+  });
+
+  it("opens with the reason of a block, and not before it is there", async () => {
+    const api = fakeApi({ customer: aCustomer({ isBlocked: true }) });
+    let answer: (response: Response) => void = () => {};
+    api.refuse("/customers/5/details", () => new Promise((resolve) => (answer = resolve)));
+    show(<CustomerView id={5} />, api);
+    await waitFor(() => expect(api.paths()).toContain("/customers/5/details"));
+    expect(screen.queryByText(t.block.isBlocked)).not.toBeInTheDocument();
+
+    const block = { reason: "طلبات وهمية", by: "ندى", at: "2026-12-26T09:00:00Z" };
+    answer(Response.json(someDetails({ block })));
+    expect(await screen.findByText(t.block.isBlocked)).toBeInTheDocument();
+    expect(screen.getByText("طلبات وهمية")).toBeInTheDocument();
+  });
+
   it("shows who blocked her, when and why, as plain text", async () => {
     open({
       customer: aCustomer({ isBlocked: true }),
@@ -189,12 +218,12 @@ describe("for order staff", () => {
   });
 });
 
-it("says that she is gone, and asks for nothing else", async () => {
+it("says that she is gone, and asks for none of her lists", async () => {
   const api = fakeApi();
   api.refuse("/customers/5", () => problem(404, "CUSTOMER_NOT_FOUND"));
   show(<CustomerView id={5} />, api);
   expect(await screen.findByText(words.errors.CUSTOMER_NOT_FOUND)).toBeInTheDocument();
-  expect(api.paths()).toEqual(["/customers/5"]);
+  expect(api.paths()).toEqual(["/customers/5", "/customers/5/details"]);
 });
 
 it("can be tried again as a whole", async () => {

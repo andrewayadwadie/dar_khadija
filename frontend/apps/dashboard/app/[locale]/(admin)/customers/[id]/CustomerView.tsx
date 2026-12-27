@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { usePermissions } from "@/lib/auth/use-permissions";
 import { useDialogState } from "@/lib/use-dialog-state";
 import { errorCode, useErrorText } from "@/lib/use-error-text";
+import { useSettled } from "@/lib/use-settled";
 import { useWhen } from "@/lib/use-when";
 import { OrderLink } from "../../coupons/[id]/report/UsesTable";
 import { MessageBadges } from "../../messages/columns";
@@ -45,6 +46,9 @@ export function CustomerView({ id }: { id: number }) {
     // She may have ordered or been blocked since.
     { staleTime: 0 },
   );
+  const isFull = can("customers.full");
+  // Why she is blocked stands above everything else, so the page opens with it.
+  const isSettled = useSettled(view, useDetails(id, isFull));
   const dialog = useDialogState<"block" | "unblock">();
   const customer = view.data;
   const breadcrumbs = [
@@ -53,7 +57,7 @@ export function CustomerView({ id }: { id: number }) {
   ];
   const isGone = errorCode(view.error) === NOT_FOUND;
 
-  if (!customer || isGone)
+  if (!customer || isGone || !isSettled)
     return (
       <>
         <PageHeader title={t("orders.customer")} breadcrumbs={breadcrumbs} />
@@ -67,7 +71,6 @@ export function CustomerView({ id }: { id: number }) {
       </>
     );
 
-  const isFull = can("customers.full");
   const { isBlocked, phone } = customer;
   return (
     <>
@@ -103,12 +106,7 @@ export function CustomerView({ id }: { id: number }) {
         (isFull ? <WhyBlocked id={id} /> : <Blocked>{t("customers.block.staff")}</Blocked>)}
       {isFull && <Figures id={id} />}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-        <div className="grid min-w-0 gap-6">
-          {can("orders.read") && <Orders id={id} />}
-          {can("messages.read") && <Messages id={id} />}
-          {isFull && can("reviews.read") && <Reviews id={id} />}
-          {isFull && <Coupons id={id} />}
-        </div>
+        <Lists id={id} />
         <div className="grid min-w-0 gap-6">
           {isFull && <Details id={id} phone={phone} />}
           <Addresses addresses={customer.addresses} />
@@ -125,8 +123,8 @@ export function CustomerView({ id }: { id: number }) {
 }
 
 /** The figures, the profile and the block come in one answer. */
-const useDetails = (id: number) =>
-  useApi().useQuery("get", DETAILS, { params: { path: { id } } }, { staleTime: 0 });
+const useDetails = (id: number, enabled = true) =>
+  useApi().useQuery("get", DETAILS, { params: { path: { id } } }, { staleTime: 0, enabled });
 
 function Blocked({ children }: { children?: ReactNode }) {
   const t = useTranslations("dashboard.customers.block");
@@ -140,20 +138,17 @@ function Blocked({ children }: { children?: ReactNode }) {
 function WhyBlocked({ id }: { id: number }) {
   const t = useTranslations("dashboard.customers.block");
   const moment = useMoment();
-  const { data, isPending } = useDetails(id);
-  const block = data?.block;
+  const block = useDetails(id).data?.block;
 
   return (
     <Blocked>
-      {block ? (
+      {block && (
         <>
           <p className="wrap-anywhere whitespace-pre-line">
             {t.rich("why", { reason: () => <bdi>{block.reason}</bdi> })}
           </p>
           <p>{t.rich("who", { admin: () => <bdi>{block.by}</bdi>, date: moment(block.at) })}</p>
         </>
-      ) : (
-        isPending && <Skeleton className="h-11 max-w-80" />
       )}
     </Blocked>
   );
@@ -275,23 +270,51 @@ function Addresses({ addresses }: Pick<Customer, "addresses">) {
   );
 }
 
+/** Her lists stand one below the other. They come together, or every answer would move the next ones. */
+function Lists({ id }: { id: number }) {
+  const { can } = usePermissions();
+  const isFull = can("customers.full");
+  const orders = useOrders(id, can("orders.read"));
+  const messages = useMessages(id, can("messages.read"));
+  const reviews = useReviews(id, isFull && can("reviews.read"));
+  const coupons = useCoupons(id, isFull);
+
+  if (!useSettled(orders, messages, reviews, coupons))
+    return <Skeleton className="h-96 rounded-lg!" />;
+  return (
+    <div className="grid min-w-0 gap-6">
+      {can("orders.read") && <Orders list={orders} />}
+      {can("messages.read") && <Messages list={messages} />}
+      {isFull && can("reviews.read") && <Reviews list={reviews} />}
+      {isFull && <Coupons list={coupons} />}
+    </div>
+  );
+}
+
+function useOrders(id: number, enabled: boolean) {
+  const api = useApi();
+  return usePages(
+    ["dashboard-orders", "customer", id],
+    (page) =>
+      api.queryOptions("post", "/api/v1/admin/orders/search", {
+        body: { customerId: id, page, pageSize: PAGE_SIZE },
+      }),
+    enabled,
+  );
+}
+
 const orderColumns = new Set(["number", "status", "placed", "total"]);
 
-function Orders({ id }: { id: number }) {
+function Orders({ list }: { list: ReturnType<typeof useOrders> }) {
   const t = useTranslations("dashboard.customers.customer");
-  const api = useApi();
   const columns = useOrderColumns().filter((column) => orderColumns.has(column.id));
-  const list = usePages(["dashboard-orders", "customer", id], (page) =>
-    api.queryOptions("post", "/api/v1/admin/orders/search", {
-      body: { customerId: id, page, pageSize: PAGE_SIZE },
-    }),
-  );
 
   return (
     <MoreCard title={t("orders")} list={list} rowKey={(order) => order.id} empty={t("noOrders")}>
       {(rows) => (
         <DataTable
           caption={t("orders")}
+          cards
           columns={columns}
           rows={rows}
           rowKey={(order) => order.id}
@@ -302,16 +325,22 @@ function Orders({ id }: { id: number }) {
   );
 }
 
-function Messages({ id }: { id: number }) {
+function useMessages(id: number, enabled: boolean) {
+  const api = useApi();
+  return usePages(
+    ["dashboard-messages", "customer", id],
+    (page) =>
+      api.queryOptions("post", "/api/v1/admin/messages/search", {
+        body: { customerId: id, page, pageSize: PAGE_SIZE },
+      }),
+    enabled,
+  );
+}
+
+function Messages({ list }: { list: ReturnType<typeof useMessages> }) {
   const t = useTranslations("dashboard");
   const { lang } = useLocale();
   const when = useWhen();
-  const api = useApi();
-  const list = usePages(["dashboard-messages", "customer", id], (page) =>
-    api.queryOptions("post", "/api/v1/admin/messages/search", {
-      body: { customerId: id, page, pageSize: PAGE_SIZE },
-    }),
-  );
 
   return (
     <MoreCard
@@ -352,16 +381,22 @@ function Messages({ id }: { id: number }) {
   );
 }
 
-function Reviews({ id }: { id: number }) {
+function useReviews(id: number, enabled: boolean) {
+  const api = useApi();
+  return usePages(
+    ["dashboard-reviews", "customer", id],
+    (page) =>
+      api.queryOptions("get", "/api/v1/admin/reviews", {
+        params: { query: { customerId: id, page, pageSize: PAGE_SIZE } },
+      }),
+    enabled,
+  );
+}
+
+function Reviews({ list }: { list: ReturnType<typeof useReviews> }) {
   const t = useTranslations("dashboard");
   const when = useWhen();
   const { productName } = useReviewNames();
-  const api = useApi();
-  const list = usePages(["dashboard-reviews", "customer", id], (page) =>
-    api.queryOptions("get", "/api/v1/admin/reviews", {
-      params: { query: { customerId: id, page, pageSize: PAGE_SIZE } },
-    }),
-  );
 
   return (
     <MoreCard
@@ -397,15 +432,21 @@ function Reviews({ id }: { id: number }) {
   );
 }
 
-function Coupons({ id }: { id: number }) {
+function useCoupons(id: number, enabled: boolean) {
+  const api = useApi();
+  return usePages(
+    ["dashboard-coupons", "customer", id],
+    (page) =>
+      api.queryOptions("get", "/api/v1/admin/customers/{id}/coupons", {
+        params: { path: { id }, query: { page, pageSize: PAGE_SIZE } },
+      }),
+    enabled,
+  );
+}
+
+function Coupons({ list }: { list: ReturnType<typeof useCoupons> }) {
   const t = useTranslations("dashboard.customers.customer");
   const { lang, money } = useLocale();
-  const api = useApi();
-  const list = usePages(["dashboard-coupons", "customer", id], (page) =>
-    api.queryOptions("get", "/api/v1/admin/customers/{id}/coupons", {
-      params: { path: { id }, query: { page, pageSize: PAGE_SIZE } },
-    }),
-  );
   type Use = NonNullable<typeof list.data>["pages"][number]["items"][number];
   const columns: Column<Use>[] = [
     {
@@ -449,6 +490,7 @@ function Coupons({ id }: { id: number }) {
       {(rows) => (
         <DataTable
           caption={t("coupons")}
+          cards
           columns={columns}
           rows={rows}
           rowKey={(use) => use.orderId}

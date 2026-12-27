@@ -2,7 +2,7 @@
 
 import { type components, useApi } from "@dar-khadija/api-client";
 import { focusManager, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { usePeriod } from "@/components/PeriodPicker";
 
 export type Sales = components["schemas"]["OverviewSales"];
@@ -43,20 +43,4 @@ export function useFreshFigures(updatedAt: number) {
       }),
     [queryClient, updatedAt],
   );
-}
-
-interface Asked {
-  isLoading: boolean;
-  failureCount: number;
-}
-
-/**
- * True once each of them has an answer, or has failed a first time. It stays true when one is asked again,
- * so what opened on it does not close.
- */
-export function useSettled(...queries: Asked[]) {
-  const isWaiting = queries.some(({ isLoading, failureCount }) => isLoading && failureCount === 0);
-  const [isSettled, setSettled] = useState(!isWaiting);
-  if (!isWaiting && !isSettled) setSettled(true);
-  return isSettled || !isWaiting;
 }

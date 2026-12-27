@@ -53,7 +53,12 @@ beforeEach(() => {
   address.query = custom;
   downloadCsv.mockClear();
 });
-function open(tab: keyof typeof tabs, data: object, allowed = true, tooLarge = false) {
+function open(
+  tab: keyof typeof tabs,
+  data: object | Promise<object>,
+  allowed = true,
+  tooLarge = false,
+) {
   address.path = "/ar/reports/" + tab;
   const View = tabs[tab];
   const requests: URL[] = [];
@@ -76,8 +81,8 @@ function open(tab: keyof typeof tabs, data: object, allowed = true, tooLarge = f
           : new Response("ملف");
       }
       if (!url.pathname.endsWith("/reports/" + tab)) throw Error(url.pathname);
-      if (data instanceof Response) return data;
-      return Response.json({ range, ...data });
+      const given = await data;
+      return given instanceof Response ? given : Response.json({ range, ...given });
     },
   );
   return { requests, bodies };
@@ -151,18 +156,28 @@ it("links the coupon report, explains its different basis, and keeps orders with
   expect(screen.getByText("بدون كوبون")).toBeVisible();
   expect(screen.getByText(/تقرير كل كوبون/)).toBeVisible();
 });
+const cancellations = {
+  placed: 4,
+  open: 3,
+  delivered: 0,
+  cancelled: 1,
+  cancelledRate: 0.25,
+  returned: 0,
+  returnedRate: null,
+  returnedLinesValue: 0,
+  byReason: [{ reason: "NoAnswer", by: "Staff", count: 1 }],
+};
+it("keeps the place of the figures, and shows the note about open orders with the table", async () => {
+  let answer: (data: object) => void = () => {};
+  open("cancellations", new Promise<object>((resolve) => (answer = resolve)));
+  expect(await screen.findByText(/^نسبة الإلغاء/)).toBeVisible();
+  expect(screen.queryByRole("table")).not.toBeInTheDocument();
+  answer(cancellations);
+  expect(await screen.findByRole("table", { name: "الإلغاء والإرجاع" })).toBeVisible();
+  expect(screen.getByText(/فقد تتغير النسب/)).toBeVisible();
+});
 it("explains open orders, absent rates and cancellation reasons", async () => {
-  open("cancellations", {
-    placed: 4,
-    open: 3,
-    delivered: 0,
-    cancelled: 1,
-    cancelledRate: 0.25,
-    returned: 0,
-    returnedRate: null,
-    returnedLinesValue: 0,
-    byReason: [{ reason: "NoAnswer", by: "Staff", count: 1 }],
-  });
+  open("cancellations", cancellations);
   expect(await screen.findByText(/فقد تتغير النسب/)).toHaveTextContent("٣");
   expect(screen.getByText(/٢٥٪/)).toBeVisible();
   expect(screen.getByText("—")).toBeVisible();
