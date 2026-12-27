@@ -16,6 +16,7 @@ How each part behaves is in [plan.md](../../../specs/016-notifications-seo-launc
 | Its dialog, for guests | `Modal`, on phones `Drawer`; `PhoneField` and `CodeInput` with the steps of `/login` (010) | none | T041 |
 | Message in the order's history | the history list of the order page (011), `Badge`, outline `Button`, `Icon` | `OrderMessage`, on this page only | T021 |
 | Error page, both apps | the layout of the 404 page (002), `Button`, `WhatsAppButton` | `ErrorScreen`, in the gallery | T057 |
+| The dashboard from an unknown network | the layout of `NoAccess` (002), which became `Refused`, `Button` | none | T048 |
 | Active sessions, on the profile | `SecurityCard` (002), `Badge`, ghost `Button`, `Modal`, `Skeleton` | `SessionsList`, on this page only | T044 |
 
 ## What changes on existing screens
@@ -229,6 +230,8 @@ Only when the server allows certain networks (`Admin:AllowedNetworks`), as a pag
 |---|---|---|
 | `ADDRESS_NOT_ALLOWED` | لا يمكن فتح لوحة التحكم من هذه الشبكة. استخدمي شبكة المتجر، أو اطلبي من المسؤول عن الموقع السماح بهذه الشبكة. | The dashboard can’t be opened from this network. Use the shop’s network, or ask whoever looks after the website to allow this one. |
 
+The first sentence is the title and has no full stop there, the second the text. The one button is "إعادة المحاولة" · "Try again" (exists, 002), for when she has changed the network. The page stands in the place of every other, without the menu, as soon as the server refuses a call; on the sign-in page that is when she signs in.
+
 ### Audit log
 
 | Where | Arabic | English |
@@ -256,3 +259,4 @@ Andrew approves from screenshots: Arabic, light, mobile and desktop where it app
 | Product page: sold-out choice, waiting; the dialog, both steps | Approved by Andrew, 2026-12-27, from the phone screens and the dialog on desktop |
 | Active sessions, with the question before ending | Approved by Andrew, 2026-12-27, from the profile on desktop and phone and the question on the phone |
 | Error pages of both apps | with T057 |
+| The dashboard from an unknown network | Approved by Andrew, 2026-12-27, from desktop and phone |

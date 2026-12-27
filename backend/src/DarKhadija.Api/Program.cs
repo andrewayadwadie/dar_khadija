@@ -75,11 +75,13 @@ app.Services.CheckSettings();
 
 app.UseForwardedHeaders();
 app.UseCorrelationId();
+app.UseSecurityHeaders();
 // Without its own logger it would write to the static one, which is not set up here.
 app.UseSerilogRequestLogging(options => options.Logger = app.Services.GetRequiredService<Serilog.ILogger>());
 app.UseResponseCompression();
 app.UseApiErrors();
 app.UseCors();
+app.UseAdminNetworks();
 app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
@@ -91,7 +93,6 @@ if (app.Environment.IsDevelopment() && app.Services.LocalUploadsFolder() is { } 
     {
         FileProvider = new PhysicalFileProvider(uploads),
         RequestPath = "/uploads",
-        OnPrepareResponse = file => file.Context.Response.Headers.XContentTypeOptions = "nosniff",
     });
 }
 
@@ -101,7 +102,7 @@ app.MapEndpointGroups();
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.MapScalarApiReference().WithMetadata(new ShowsPage());
 }
 
 await app.RunAsync();

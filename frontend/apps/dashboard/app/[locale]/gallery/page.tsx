@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 
-/** Read when the app is built: a release build answers with the normal 404 page. */
+/** Read when the app runs: a release sets none, and answers with the normal 404 page. */
 const enabled = process.env.NODE_ENV === "development" || process.env.ENABLE_GALLERY === "true";
 
 export const metadata: Metadata = { robots: { index: false, follow: false } };

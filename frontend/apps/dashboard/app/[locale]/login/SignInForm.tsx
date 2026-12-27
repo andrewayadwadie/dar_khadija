@@ -7,7 +7,6 @@ import { KeyRound, Lock } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import { z } from "zod";
 import { AuthTitle } from "@/components/auth/AuthTitle";
 import { LockoutNotice } from "@/components/auth/LockoutNotice";
 import { FormError } from "@/components/FormError";
@@ -15,6 +14,7 @@ import { safeReturnPath } from "@/lib/auth/return-path";
 import { useLockout } from "@/lib/auth/use-lockout";
 import { useSignIn } from "@/lib/auth/use-sign-in";
 import { errorCode } from "@/lib/use-error-text";
+import { z } from "@/lib/zod";
 
 export function SignInForm() {
   const t = useTranslations("dashboard.auth");

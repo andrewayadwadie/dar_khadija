@@ -54,6 +54,8 @@ The API refuses to start in production without the first two. Keep them in the h
 | `Auth__TwoFactorKey` | Another `openssl rand -base64 32`. **Back it up.** Without it nobody's authenticator codes can be checked, and each admin needs `admin disable-2fa` |
 | `Auth__CookieDomain` | The parent domain of the API and the dashboard, for example `.example.com` |
 | `Cors__AdminOrigins__0` | The dashboard's address |
-| `NEXT_PUBLIC_API_URL` | The API's address, when building the dashboard. Leave `API_PROXY_TARGET` empty |
+| `API_PROXY_TARGET` | Leave it empty when building the dashboard. Since 016 the browser may call only the dashboard's own address, so the proxy in front hands `/api/v1` to the API |
+| `IMAGES_ADDRESS` | Where the uploaded pictures are, when starting the dashboard (016). Without it the browser shows none of them |
+| `Admin__AllowedNetworks__0`, `__1`… | Only these networks may use the dashboard (016), such as `41.0.0.0/24`, or `41.0.0.1/32` for one address. Empty: everybody. A wrong entry stops the start |
 
 Do not set `Seed__OwnerPassword` in production: run `admin create-owner` once and type the password.

@@ -27,13 +27,15 @@ interface Options {
   baseUrl: string;
   /** Called when there is no session any more. */
   onSignedOut: () => void;
+  /** Called when the server does not answer admins in this network (016). */
+  onRefused: () => void;
 }
 
 /**
  * The signed-in admin's access token. It is kept in memory only, so a reload starts without one and
  * renews it from the HttpOnly cookie.
  */
-export function createSession({ baseUrl, onSignedOut }: Options) {
+export function createSession({ baseUrl, onSignedOut, onRefused }: Options) {
   let token: string | null = null;
   let renewal: Promise<void> | null = null;
   let unfinished: UnfinishedSignIn | null = null;
@@ -43,6 +45,15 @@ export function createSession({ baseUrl, onSignedOut }: Options) {
       method: "POST",
       credentials: "include",
     });
+
+  async function send(request: Request) {
+    const response = await sendAsIs(request);
+    if (response.status === 403) {
+      const { code } = await ApiError.fromResponse(response.clone());
+      if (code === "ADDRESS_NOT_ALLOWED") onRefused();
+    }
+    return response;
+  }
 
   function end() {
     token = null;
@@ -108,7 +119,7 @@ export function createSession({ baseUrl, onSignedOut }: Options) {
 
 export type Session = ReturnType<typeof createSession>;
 
-async function send(request: Request) {
+async function sendAsIs(request: Request) {
   try {
     return await fetch(request);
   } catch (error) {

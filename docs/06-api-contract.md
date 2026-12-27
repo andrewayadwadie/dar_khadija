@@ -138,6 +138,7 @@ Product saves (007) reserve `best-sellers` and `cards` for future slug assignmen
 ## Admin sign-in (002)
 - Every answer of a sign-in step has `step`: `SignedIn` (with `accessToken`, `expiresIn` and `admin`), or `TwoFactorCode`, `NewPassword` or `TwoFactorSetup` (with a `challengeToken` for the next call).
 - `admin`, also returned by `/admin/auth/me`: `{ id, fullName, email, role, permissions, twoFactorEnabled, twoFactorEnabledAt, recoveryCodesLeft, passwordChangedAt, preferredLocale, preferredTheme }`. `twoFactorEnabledAt` and `recoveryCodesLeft` are null while 2FA is off; the two dates are also null when not known.
+- Every address under `/admin` answers `ADDRESS_NOT_ALLOWED` (403) to a caller outside `Admin:AllowedNetworks`, before anything else is looked at (016). The list is empty by default.
 - `AUTH_LOCKED` (429) has `lockoutEndsAt` (UTC, whole seconds) next to `code`, from sign-in, the 2FA step and the signed-in 2FA endpoints. It is the same for known and unknown emails, and later tries do not move it. No other error has it.
 - `GET /admin/audit-log` filters: `adminId`, `category=(Change|Security|SignIn)`, `entityType`, `from`, `to` (whole days in Cairo), `page`, `pageSize`.
 

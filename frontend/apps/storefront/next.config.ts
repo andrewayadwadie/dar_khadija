@@ -1,5 +1,6 @@
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+import { shopHeaders } from "./lib/security";
 
 /** Where uploaded images are: R2, or the API of a developer's machine. Read when building. */
 const imagesAddress = process.env.IMAGES_ADDRESS?.replace(/\/$/, "");
@@ -15,7 +16,7 @@ const images: NextConfig["images"] = imagesAddress
 
 // Browser code (Load more, the quick-add sheet) calls /api on the storefront's own address, and
 // this forwards it to the API of a developer's machine or of the browser tests. "next build" stores
-// the value, so set it there too. In production both apps share one site, and it stays empty.
+// the value, so set it there too. In production the proxy in front does the same, and it stays empty.
 const apiProxyTarget = process.env.API_PROXY_TARGET?.replace(/\/$/, "");
 
 const config: NextConfig = {
@@ -30,6 +31,9 @@ const config: NextConfig = {
     // Allows app/global-not-found.tsx. A root not-found.tsx that reads the language from the
     // request would stop every other page from being prebuilt.
     globalNotFound: true,
+  },
+  async headers() {
+    return [{ source: "/:path*", headers: shopHeaders(imagesAddress) }];
   },
   async rewrites() {
     // Only the public API; proxy.ts leaves /api out of the language redirect.

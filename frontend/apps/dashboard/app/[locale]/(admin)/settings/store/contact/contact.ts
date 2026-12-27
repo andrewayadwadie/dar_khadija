@@ -2,8 +2,8 @@ import type { components } from "@dar-khadija/api-client";
 import { formatPhone } from "@dar-khadija/i18n";
 import type { SocialPlatform } from "@dar-khadija/ui";
 import type { useTranslations } from "next-intl";
-import { z } from "zod";
 import { mergeFields, mergeRows } from "@/lib/use-settings-form";
+import { z } from "@/lib/zod";
 
 type Schemas = components["schemas"];
 export type AdminSettings = Schemas["AdminSettings"];

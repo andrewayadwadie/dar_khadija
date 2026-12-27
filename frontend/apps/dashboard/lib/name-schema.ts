@@ -1,5 +1,5 @@
 import type { useTranslations } from "next-intl";
-import { z } from "zod";
+import { z } from "./zod";
 
 const MAX_NAME = 100;
 

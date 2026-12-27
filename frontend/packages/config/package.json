@@ -6,6 +6,7 @@
   "exports": {
     "./eslint": "./eslint.config.js",
     "./prettier": "./prettier.config.js",
+    "./security": "./security.ts",
     "./stylelint": "./stylelint.config.js",
     "./tsconfig/*": "./tsconfig/*.json"
   }

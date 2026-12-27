@@ -11,7 +11,6 @@ export API_URL=http://localhost:7080            # or https://localhost:7001 with
 export API_PROXY_TARGET="$API_URL"
 export IMAGES_ADDRESS="$API_URL/uploads"
 export REVALIDATION_SECRET="$Storefront__RevalidationSecret"
-export NEXT_PUBLIC_API_URL="$API_URL"            # the newsletter form posts here from the browser
 pnpm -C frontend build
 pnpm -C frontend --filter @dar-khadija/storefront start
 # In another terminal:

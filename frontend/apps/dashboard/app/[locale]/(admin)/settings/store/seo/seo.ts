@@ -1,6 +1,6 @@
 import type { components } from "@dar-khadija/api-client";
 import type { useTranslations } from "next-intl";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 import { SEO_MAX } from "../pages/pages";
 
 type Schemas = components["schemas"];

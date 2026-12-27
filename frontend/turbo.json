@@ -8,6 +8,7 @@
         "NEXT_PUBLIC_*",
         "ENABLE_GALLERY",
         "API_PROXY_TARGET",
+        "API_URL",
         "IMAGES_ADDRESS",
         "SITE_URL",
         "TURNSTILE_SITE_KEY"

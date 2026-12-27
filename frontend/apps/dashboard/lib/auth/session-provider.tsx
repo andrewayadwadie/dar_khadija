@@ -3,6 +3,7 @@
 import { ApiProvider } from "@dar-khadija/api-client";
 import { defaultLocale, isLocale } from "@dar-khadija/i18n";
 import { createContext, type ReactNode, useContext, useState } from "react";
+import { UnknownNetwork } from "@/components/UnknownNetwork";
 import { signInPath } from "./return-path";
 import { createSession, type Session } from "./session";
 
@@ -10,12 +11,15 @@ const SessionContext = createContext<Session | null>(null);
 
 /** API hooks that send the admin's token. Wrap the app in this once. */
 export function SessionProvider({ baseUrl, children }: { baseUrl: string; children: ReactNode }) {
-  const [session] = useState(() => createSession({ baseUrl, onSignedOut: goToSignIn }));
+  const [isRefused, setRefused] = useState(false);
+  const [session] = useState(() =>
+    createSession({ baseUrl, onSignedOut: goToSignIn, onRefused: () => setRefused(true) }),
+  );
 
   return (
     <SessionContext value={session}>
       <ApiProvider baseUrl={baseUrl} fetch={session.fetch}>
-        {children}
+        {isRefused ? <UnknownNetwork /> : children}
       </ApiProvider>
     </SessionContext>
   );

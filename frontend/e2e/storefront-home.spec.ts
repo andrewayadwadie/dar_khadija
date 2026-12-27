@@ -389,9 +389,6 @@ test("shows the newest published product first and renders the saved promo in bo
 });
 
 test.describe("newsletter", () => {
-  // The local test API uses a development certificate.
-  test.use({ ignoreHTTPSErrors: true });
-
   test("refuses a wrong number and gives the same thanks for repeat signups", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(`${storefront}/ar`);

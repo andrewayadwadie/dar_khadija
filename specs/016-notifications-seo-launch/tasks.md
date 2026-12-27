@@ -184,16 +184,16 @@
 
 ### Tests
 
-- [ ] T046 [P] [US4] Write failing `frontend/e2e/security-headers.spec.ts`: the headers of plan.md, Security on every kind of page of both apps, no violation while walking through shop, bag, checkout, contact (reached from the home page, with Turnstile's replacement), video, the page editor, picture upload and stored pictures of the dashboard; a script written into a page is refused in the dashboard
-- [ ] T047 [P] [US4] Write failing integration tests in `API_TESTS/SecurityHeadersTests.cs` and `API_TESTS/Admins/AdminNetworksTests.cs`: headers of the API; allowlist empty, inside, outside, IPv6, behind the trusted proxy, a wrong entry stops the start, shoppers not touched
+- [X] T046 [P] [US4] Write failing `frontend/e2e/security-headers.spec.ts`: the headers of plan.md, Security on every kind of page of both apps, no violation while walking through shop, bag, checkout, contact (reached from the home page, with Turnstile's replacement), video, the page editor, picture upload and stored pictures of the dashboard; a script written into a page is refused in the dashboard
+- [X] T047 [P] [US4] Write failing integration tests in `API_TESTS/SecurityHeadersTests.cs` and `API_TESTS/Admins/AdminNetworksTests.cs`: headers of the API; allowlist empty, inside, outside, IPv6, behind the trusted proxy, a wrong entry stops the start, shoppers not touched
 
 ### Implementation
 
-- [ ] T048 [US4] Implement `SecurityHeaders` and `AdminNetworks` in `API/Middleware/` and use them in `API/Program.cs` (T047)
-- [ ] T049 [P] [US4] Build `STORE/lib/security.ts` and use it in `STORE/next.config.ts`; let the newsletter form in `STORE/components/` call the shop's own address like everything else, and take `NEXT_PUBLIC_API_URL` out of the storefront (T046)
-- [ ] T050 [US4] Add the nonce to `DASH/proxy.ts`, `ThemeScript` in `frontend/packages/ui/src/theme/` and the dashboard's document, give the dashboard `IMAGES_ADDRESS` (in `scripts/dev.sh` too; CI sets it for both apps already), and draw its pages for each request (T046)
-- [ ] T051 [P] [US4] Add the CI job `scan` (vulnerable NuGet and npm packages, gitleaks over the history) to `.github/workflows/ci.yml` and `.github/dependabot.yml`; mend or explain what they find (FR-008)
-- [ ] T052 [US4] Add `security-headers` to the CI part `launch`, and give `API_URL` to the build in `frontend/turbo.json`, which hides it today (T049, T050)
+- [X] T048 [US4] Implement `SecurityHeaders` and `AdminNetworks` in `API/Middleware/` and use them in `API/Program.cs` (T047)
+- [X] T049 [P] [US4] Build `STORE/lib/security.ts` and use it in `STORE/next.config.ts`; let the newsletter form in `STORE/components/` call the shop's own address like everything else, and take `NEXT_PUBLIC_API_URL` out of the storefront (T046)
+- [X] T050 [US4] Add the nonce to `DASH/proxy.ts`, `ThemeScript` in `frontend/packages/ui/src/theme/` and the dashboard's document, give the dashboard `IMAGES_ADDRESS` (in `scripts/dev.sh` too; CI sets it for both apps already), and draw its pages for each request (T046)
+- [X] T051 [P] [US4] Add the CI job `scan` (vulnerable NuGet and npm packages, gitleaks over the history) to `.github/workflows/ci.yml` and `.github/dependabot.yml`; mend or explain what they find (FR-008)
+- [X] T052 [US4] Add `security-headers` to the CI part `launch`, and give `API_URL` to the build in `frontend/turbo.json`, which hides it today (T049, T050)
 
 ---
 
@@ -234,7 +234,7 @@
 ### Implementation
 
 - [ ] T062 [US4] Add `migrate` and `can-open` to `API/Commands/AdminCommands.cs` (T060)
-- [ ] T063 [P] [US4] Write `backend/Dockerfile`, `frontend/Dockerfile` (both apps, `output: "standalone"` only there), `.dockerignore` and the warming script of the storefront; `deploymentId` is the commit in both apps; run as a user without rights, with a health check each
+- [ ] T063 [P] [US4] Write `backend/Dockerfile`, `frontend/Dockerfile` (both apps, `output: "standalone"` only there; add the `docker` ecosystem to `.github/dependabot.yml`), `.dockerignore` and the warming script of the storefront; `deploymentId` is the commit in both apps; run as a user without rights, with a health check each
 - [ ] T064 [US4] Write `infra/data.compose.yml`, `infra/app.compose.yml`, `infra/Caddyfile` and `infra/env.example/` (every setting with a sentence, no value) as in plan.md, The server, with the volumes for script files (`static`) and resized pictures that both colours share (T062, T063)
 - [ ] T065 [US4] Write `infra/scripts/release.sh` (it also takes script files older than 14 days out of `static`), `shop.sh` and `remote.sh` (T061, T064)
 - [ ] T066 [US4] Write `infra/scripts/backup.sh`, `restore.sh`, `drill.sh` and their timers in `infra/systemd/` (T061, T064) (FR-007)

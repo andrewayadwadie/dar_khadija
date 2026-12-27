@@ -1,8 +1,8 @@
 import type { components } from "@dar-khadija/api-client";
 import type { useTranslations } from "next-intl";
-import { z } from "zod";
 import { latin } from "@/lib/latin";
 import { mergeFields, mergeRows } from "@/lib/use-settings-form";
+import { z } from "@/lib/zod";
 
 type Schemas = components["schemas"];
 export type AdminSettings = Schemas["AdminSettings"];

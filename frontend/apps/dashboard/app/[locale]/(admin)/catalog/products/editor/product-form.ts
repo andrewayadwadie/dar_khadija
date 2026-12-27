@@ -1,11 +1,11 @@
 import type { components } from "@dar-khadija/api-client";
 import type { useTranslations } from "next-intl";
-import { z } from "zod";
 import type { ContentLanguage } from "@/components/BilingualFields";
 import type { ProductImage } from "@/components/catalog/ProductImageManager";
 import { type MatrixRow, type MatrixValue } from "@/components/catalog/VariantMatrix";
 import type { RichText } from "@/components/editor/rich-text";
 import { mergeFields } from "@/lib/use-settings-form";
+import { z } from "@/lib/zod";
 
 type Schemas = components["schemas"];
 export type ProductView = Schemas["ProductView"];

@@ -1,5 +1,5 @@
 import type { components } from "@dar-khadija/api-client";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export type CategoryNode = components["schemas"]["CategoryNode"];
 export type CategoryView = components["schemas"]["CategoryView"];

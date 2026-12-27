@@ -1,14 +1,11 @@
-import { isLocale, locales } from "@dar-khadija/i18n";
+import { isLocale } from "@dar-khadija/i18n";
 import { setRequestLocale } from "next-intl/server";
 import { notFound } from "next/navigation";
 import { titled } from "@/lib/metadata";
-import { isPageKey, pageKeys } from "../pages";
+import { isPageKey } from "../pages";
 import { PageEditor } from "./PageEditor";
 
 type Props = PageProps<"/[locale]/settings/store/pages/[key]">;
-
-export const generateStaticParams = () =>
-  locales.flatMap((locale) => pageKeys.map((key) => ({ locale, key })));
 
 export async function generateMetadata({ params }: Props) {
   const { key } = await params;

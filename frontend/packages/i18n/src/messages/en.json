@@ -962,6 +962,10 @@
       "owner": "{page} is only open to the Owner. The store Owner can change your role if you need it.",
       "orders": "Back to orders"
     },
+    "unknownNetwork": {
+      "title": "The dashboard can’t be opened from this network",
+      "text": "Use the shop’s network, or ask whoever looks after the website to allow this one."
+    },
     "auth": {
       "slogan": "Elegance tailored for you",
       "about": "Products, orders, coupons, reviews and site settings are managed here.",

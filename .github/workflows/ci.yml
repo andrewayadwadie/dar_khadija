@@ -104,6 +104,37 @@ jobs:
       - name: Unit, architecture and integration tests
         run: dotnet test ${{ matrix.tests }} --no-build
 
+  # Secrets in any commit, and packages with a hole that is known and serious (016 FR-008).
+  scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+
+      - name: Secrets in the whole history
+        run: ./scripts/check-secrets.sh
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+          cache: true
+          cache-dependency-path: |
+            backend/Directory.Packages.props
+            backend/**/*.csproj
+
+      - name: NuGet packages with known holes
+        run: ./scripts/check-nuget.sh
+
+      - uses: ./.github/actions/setup-frontend
+
+      - name: npm packages with known holes
+        if: ${{ !cancelled() }}
+        working-directory: frontend
+        run: pnpm audit --prod --audit-level high
+
   frontend:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -188,9 +219,9 @@ jobs:
           - part: overview-reports
             tests: --project=dashboard-api dashboard-overview dashboard-reports
           - part: launch
-            tests: --project=dashboard-api storefront-seo storefront-back-in-stock
+            tests: --project=dashboard-api storefront-seo storefront-back-in-stock security-headers
           - part: rest
-            tests: --grep-invert "^dashboard-api (storefront-seo|storefront-back-in-stock|storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
+            tests: --grep-invert "^dashboard-api (security-headers|storefront-seo|storefront-back-in-stock|storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

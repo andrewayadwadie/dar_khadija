@@ -196,24 +196,6 @@ public sealed class AdminApi : IAsyncDisposable
         Assert.DoesNotContain("passwordChangedAt", entry.ChangesJson ?? "", StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("twoFactorEnabledAt", entry.ChangesJson ?? "", StringComparison.OrdinalIgnoreCase);
     });
-
-    /// <summary>The test server has no network, so the address comes from a header.</summary>
-    private sealed class CallerAddress : IStartupFilter
-    {
-        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
-        {
-            app.Use((context, rest) =>
-            {
-                if (IPAddress.TryParse(context.Request.Headers[Browser.AddressHeader].ToString(), out var address))
-                {
-                    context.Connection.RemoteIpAddress = address;
-                }
-
-                return rest(context);
-            });
-            next(app);
-        };
-    }
 }
 
 /// <summary>An authenticator app on a phone whose clock can be wrong.</summary>

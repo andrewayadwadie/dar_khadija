@@ -50,8 +50,11 @@ export async function openShop(browser: Browser, prices: Record<string, number>)
   };
   return {
     piece: pieceOf,
-    /** Another price, or a higher one that it had before, which puts it on sale. */
-    async change(name: string, changes: Partial<Pick<ProductView, "price" | "compareAtPrice">>) {
+    /** Another price, or a higher one that it had before, which puts it on sale. Or a video. */
+    async change(
+      name: string,
+      changes: Partial<Pick<ProductView, "price" | "compareAtPrice" | "videoUrl">>,
+    ) {
       const product = await read<ProductView>(owner, `/products/${pieceOf(name).id}`);
       const saved = await api(owner, "PUT", `/products/${product.id}`, { ...product, ...changes });
       expect(saved.ok(), await saved.text()).toBe(true);
