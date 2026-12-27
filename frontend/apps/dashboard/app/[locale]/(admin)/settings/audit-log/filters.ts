@@ -35,10 +35,12 @@ export const entityTypes = [
   "SizeGuide",
   "PopularSearch",
   "SearchSynonym",
+  "Report",
   "Order",
   "Coupon",
   "Review",
   "ContactMessage",
+  "Customer",
 ] as const;
 
 const isDay = (text: string | null) =>

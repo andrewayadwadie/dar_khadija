@@ -23,6 +23,13 @@ public static class Permissions
     public const string ReviewsWrite = "reviews.write";
     public const string CustomersRead = "customers.read";
     public const string CustomersWrite = "customers.write";
+
+    /// <summary>Everything about a customer, not only who she is and her orders (015).</summary>
+    public const string CustomersFull = "customers.full";
+
+    /// <summary>The file with all customers: personal data that leaves the dashboard.</summary>
+    public const string CustomersExport = "customers.export";
+
     public const string MessagesRead = "messages.read";
     public const string MessagesWrite = "messages.write";
 
@@ -35,6 +42,8 @@ public static class Permissions
 
     public const string AuditRead = "audit.read";
 
+    public const string ReportsRead = "reports.read";
+
     private static readonly string[] OrdersStaff =
     [
         OverviewRead, CatalogRead, OrdersRead, OrdersWrite, CustomersRead, MessagesRead, MessagesWrite,
@@ -43,7 +52,7 @@ public static class Permissions
     private static readonly string[] Manager =
     [
         .. OrdersStaff, OverviewFull, CatalogWrite, CouponsRead, CouponsWrite, ReviewsRead, ReviewsWrite,
-        CustomersWrite, SettingsRead,
+        CustomersWrite, CustomersFull, SettingsRead, ReportsRead,
     ];
 
     private static readonly FrozenDictionary<AdminRole, IReadOnlyList<string>> ByRole =
@@ -51,7 +60,7 @@ public static class Permissions
         {
             [AdminRole.OrdersStaff] = OrdersStaff,
             [AdminRole.Manager] = Manager,
-            [AdminRole.Owner] = [.. Manager, SettingsWrite, AdminsManage, AuditRead],
+            [AdminRole.Owner] = [.. Manager, CustomersExport, SettingsWrite, AdminsManage, AuditRead],
         }.ToFrozenDictionary();
 
     public static IReadOnlyList<string> Of(AdminRole role) => ByRole[role];

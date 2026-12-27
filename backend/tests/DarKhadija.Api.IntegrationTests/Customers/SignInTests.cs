@@ -129,7 +129,8 @@ public sealed class SignInTests(Backing backing) : IAsyncLifetime
     public async Task A_blocked_customer_is_told_only_after_the_right_code()
     {
         await new Shopper(_api).SignInAsync(_api, _messages);
-        await _api.WithDbAsync(db => db.Customers.ExecuteUpdateAsync(set => set.SetProperty(customer => customer.IsBlocked, true), Token));
+        await _api.AddOwnerAsync();
+        await _api.WithDbAsync(db => db.BlockAsync(_api.Clock.UtcNow));
         _api.Clock.Advance(TimeSpan.FromMinutes(1));
 
         var shopper = new Shopper(_api);

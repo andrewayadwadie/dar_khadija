@@ -19,11 +19,15 @@ export function ReasonBadge({ reason }: { reason: StockReason }) {
 }
 
 /** Out of stock, low (under the shop's threshold) or the number of pieces. */
-export function StockBadge({ quantity, threshold }: { quantity: number; threshold: number }) {
+export function StockBadge({
+  quantity,
+  threshold,
+  low,
+}: { quantity: number } & ({ threshold: number; low?: never } | { low: true; threshold?: never })) {
   const t = useTranslations("dashboard.catalog.products");
   const { num } = useLocale();
   if (quantity === 0) return <Badge tone="danger">{t("out")}</Badge>;
-  if (quantity < threshold)
+  if (low || quantity < threshold)
     return <Badge tone="warning">{t("left", { count: num(quantity) })}</Badge>;
   return (
     <span className="whitespace-nowrap text-ink-muted">

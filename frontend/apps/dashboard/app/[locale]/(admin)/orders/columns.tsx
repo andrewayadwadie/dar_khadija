@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { formatShortDate, formatTime } from "@dar-khadija/i18n";
 import Link from "next/link";
 import type { Column } from "@/components/DataTable";
+import { BlockedBadge } from "../customers/columns";
 import type { Status } from "./filters";
 
 type OrderRow = components["schemas"]["AdminOrderRow"];
@@ -57,9 +58,12 @@ export function useColumns(): Column<OrderRow>[] {
     {
       id: "customer",
       header: t("customer"),
-      cell: ({ customerName, recipientName, recipientPhone }) => (
+      cell: ({ customerName, recipientName, recipientPhone, customer }) => (
         <div className="grid gap-0.5">
-          <bdi>{customerName ?? recipientName ?? t("deletedCustomer")}</bdi>
+          <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <bdi>{customerName ?? recipientName ?? t("deletedCustomer")}</bdi>
+            {customer?.isBlocked && <BlockedBadge />}
+          </span>
           {recipientPhone && (
             <bdi dir="ltr" className="justify-self-start text-caption text-ink-muted">
               {recipientPhone}

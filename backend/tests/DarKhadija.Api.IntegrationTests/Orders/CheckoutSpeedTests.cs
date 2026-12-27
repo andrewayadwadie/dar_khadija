@@ -198,7 +198,7 @@ public sealed class CheckoutSpeedTests(Backing backing, ITestOutputHelper output
         return took;
     }
 
-    private static string Phone(string network, int number) => string.Create(CultureInfo.InvariantCulture, $"{network}{number:00000000}");
+    internal static string Phone(string network, int number) => string.Create(CultureInfo.InvariantCulture, $"{network}{number:00000000}");
 
     /// <summary>Orders of the last days, 100 a day and most of them closed. One in four goes to somebody else, one in ten is cancelled.</summary>
     /// <param name="orders">A multiple of 500.</param>
@@ -265,7 +265,7 @@ public sealed class CheckoutSpeedTests(Backing backing, ITestOutputHelper output
             new OrderRequest(number, Guid.NewGuid(), null, Language.Ar), customer, delivery.Value,
             CheckoutQuote.For(bag, cairo, null, coupon is null ? null : new CouponCheck(coupon.Code!, coupon, new CouponUsage(0), now)).Value,
             new[] { first, second }.ToDictionary(
-                variant => variant.Id, variant => new OrderedProduct(variant.ProductId, variant.Sku!, name, null, "M", null, null)),
+                variant => variant.Id, variant => new OrderedProduct(variant.ProductId, variant.Sku!, name, null, "M", null, null, null)),
             placed).Value;
 
         // The last three days are still open.
@@ -286,7 +286,7 @@ public sealed class CheckoutSpeedTests(Backing backing, ITestOutputHelper output
         return order;
     }
 
-    private static string Name(int n) => $"{FirstNames[n % FirstNames.Length]} {LastNames[n / 3 % LastNames.Length]} {LastNames[n / 40 % LastNames.Length]}";
+    internal static string Name(int n) => $"{FirstNames[n % FirstNames.Length]} {LastNames[n / 3 % LastNames.Length]} {LastNames[n / 40 % LastNames.Length]}";
 
     private static IEnumerable<int> Batches(int count) => Enumerable.Range(0, count / Batch).Select(batch => batch * Batch);
 }

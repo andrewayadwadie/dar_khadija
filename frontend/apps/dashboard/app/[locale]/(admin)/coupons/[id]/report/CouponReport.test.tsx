@@ -83,6 +83,7 @@ it("shows the figures, and what is not in them", async () => {
   expect(
     await screen.findByRole("heading", { level: 1, name: "تقرير عيد الفطر" }),
   ).toBeInTheDocument();
+  expect(screen.getByText(/يحسب الطلبات بيوم الطلب، حتى التي لم تصل بعد/)).toBeVisible();
   await waitFor(async () => expect(await figure(t.report.uses)).toHaveTextContent("٤"));
   expect(await figure(t.report.uses)).toHaveTextContent("طلبات ملغية غير محسوبة: ٢");
   expect(await figure(t.report.uses)).toHaveTextContent("طلبات مرتجعة: ١");

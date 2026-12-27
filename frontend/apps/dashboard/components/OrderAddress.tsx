@@ -2,8 +2,12 @@ import type { components } from "@dar-khadija/api-client";
 import { useLocale } from "@dar-khadija/ui";
 import { useTranslations } from "next-intl";
 
-/** Paper is always Arabic, so what is printed comes without the English name. */
-type Delivery = NonNullable<components["schemas"]["PrintableOrder"]["delivery"]> & {
+/** Of an order, or of an address that a customer saved. */
+type Delivery = Pick<
+  NonNullable<components["schemas"]["PrintableOrder"]["delivery"]>,
+  "governorateNameAr" | "city" | "area" | "street" | "building" | "floor" | "apartment" | "landmark"
+> & {
+  /** Paper is always Arabic, so what is printed comes without it. */
   governorateNameEn?: string | null;
 };
 

@@ -21,7 +21,9 @@ test.describe("sidebar", () => {
     await page.goto("/ar");
 
     await expect(page).toHaveTitle(/لوحة تحكم دار خديجة/);
-    await expect(page.getByRole("heading", { level: 1, name: "نظرة عامة" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^(صباح|مساء) الخير، ندى$/ }),
+    ).toBeVisible();
     await expect(menuButton(page)).toBeHidden();
     await expect(page.getByText("البريد الإلكتروني للبراند غير مضبوط")).toBeVisible();
     const logo = page.getByRole("complementary").locator("img");
@@ -133,7 +135,9 @@ test.describe("language", () => {
       .click();
     await expect(page).toHaveURL("/en");
     await expect(html(page)).toHaveAttribute("dir", "ltr");
-    await expect(page.getByRole("heading", { level: 1, name: "Overview" })).toBeVisible();
+    await expect(
+      page.getByRole("heading", { level: 1, name: /^(Good morning|Hello), ندى$/ }),
+    ).toBeVisible();
 
     await page.goto("/");
     await expect(page).toHaveURL("/en");
@@ -232,7 +236,8 @@ test.describe("accessibility", () => {
         await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
         await page.setViewportSize(desktop);
         await page.goto(path);
-        // Words that are still fading in have too little contrast.
+        // The overview's title waits for her name. Words that are still fading in have too little contrast.
+        await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
         for (const word of await page.locator("h1 [data-reveal]").all()) {
           await expect(word).toHaveCSS("opacity", "1");
         }

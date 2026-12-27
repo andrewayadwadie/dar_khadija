@@ -61,12 +61,13 @@ export async function openShop(browser: Browser, prices: Record<string, number>)
       const { variants } = await read<ProductView>(owner, `/products/${pieceOf(name).id}`);
       return variants[0]?.stockQuantity;
     },
-    /** Takes an order all the way to her door. */
+    /** Takes an order from where it is all the way to her door. */
     async deliver(number: string) {
       const found = await api(owner, "POST", "/orders/search", { q: number });
       const { items } = (await found.json()) as components["schemas"]["PagedListOfAdminOrderRow"];
       const path = `/orders/${items[0]?.id}`;
-      for (const status of ["Confirmed", "Preparing", "Shipped", "Delivered"]) {
+      const steps = ["Pending", "Confirmed", "Preparing", "Shipped", "Delivered"];
+      for (const status of steps.slice(steps.indexOf(items[0]?.status ?? "Pending") + 1)) {
         const { version } = await read<components["schemas"]["AdminOrderView"]>(owner, path);
         const moved = await api(owner, "PATCH", `${path}/status`, { status, version });
         expect(moved.ok(), await moved.text()).toBe(true);

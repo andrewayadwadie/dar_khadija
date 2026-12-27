@@ -6,6 +6,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { usePermissions } from "@/lib/auth/use-permissions";
 import { type Section, sectionOf } from "@/lib/navigation";
+import { useOrderCounts } from "@/app/[locale]/(admin)/orders/use-order-counts";
 import { useMessageCounts } from "@/app/[locale]/(admin)/messages/messages";
 import { useReviewCounts } from "@/app/[locale]/(admin)/reviews/reviews";
 
@@ -29,10 +30,19 @@ export function SidebarLink({ section }: { section: Section }) {
           {t("viewOnly")}
         </span>
       )}
+      {section.key === "orders" && <PendingOrders />}
       {section.key === "reviews" && <PendingReviews />}
       {section.key === "messages" && <NewMessages />}
     </Link>
   );
+}
+
+function PendingOrders() {
+  const t = useTranslations("dashboard.nav");
+  const { num } = useLocale();
+  const { data, isError } = useOrderCounts();
+  const count = isError ? 0 : (data?.byStatus.Pending ?? 0);
+  return <Waiting count={count} spoken={t("pendingOrders", { count, shown: num(count) })} />;
 }
 
 /** How many comments wait for a decision. */

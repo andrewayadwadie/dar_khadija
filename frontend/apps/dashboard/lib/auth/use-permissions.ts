@@ -7,6 +7,9 @@ export type Permission =
   | "overview.read"
   | "overview.full"
   | `${"catalog" | "orders" | "coupons" | "reviews" | "customers" | "messages" | "settings"}.${"read" | "write"}`
+  | "customers.full"
+  | "customers.export"
+  | "reports.read"
   | "admins.manage"
   | "audit.read";
 

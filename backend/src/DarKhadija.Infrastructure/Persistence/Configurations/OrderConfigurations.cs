@@ -53,9 +53,15 @@ internal sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.HasIndex(order => order.Number).IsUnique();
         builder.HasIndex(order => new { order.CustomerId, order.IdempotencyKey }).IsUnique();
         builder.HasIndex(order => new { order.CustomerId, order.PlacedAt });
-        builder.HasIndex(order => new { order.CustomerId, order.Status });
-        builder.HasIndex(order => new { order.Status, order.PlacedAt });
-        builder.HasIndex(order => order.PlacedAt);
+
+        // The figures of the overview and the reports (015) are read from these alone.
+        builder.HasIndex(order => new { order.CustomerId, order.Status })
+            .IncludeProperties(order => new { order.PlacedAt, order.AmountToCollect, order.ShippingFee });
+        builder.HasIndex(order => new { order.Status, order.PlacedAt })
+            .IncludeProperties(order => new { order.AmountToCollect, order.ShippingFee });
+        builder.HasIndex(order => new { order.Status, order.DeliveredAt })
+            .IncludeProperties(order => new { order.AmountToCollect, order.ShippingFee, order.GovernorateId, order.CouponId });
+        builder.HasIndex(order => order.PlacedAt).IncludeProperties(order => new { order.Status, order.CancelReason });
         builder.HasIndex(order => order.RecipientPhone);
 
         // The uses of a coupon are counted from here, for everybody and for one customer.
@@ -100,9 +106,13 @@ internal sealed class OrderItemConfiguration : IEntityTypeConfiguration<OrderIte
         builder.Property(item => item.ImageUrl).HasMaxLength(WebAddress.MaxLength).IsUnicode(false);
         builder.Property(item => item.UnitPrice).HasPrecision(18, 2);
         builder.Property(item => item.CompareAtPrice).HasPrecision(18, 2);
+        builder.Property(item => item.CostPrice).HasPrecision(18, 2);
         builder.Property(item => item.LineTotal).HasPrecision(18, 2);
         builder.Property(item => item.Discount).HasPrecision(18, 2);
         builder.ToTable(table => table.HasCheckConstraint("CK_OrderItems_Discount", "Discount >= 0 AND Discount <= LineTotal"));
+        builder.ToTable(table => table.HasCheckConstraint("CK_OrderItems_Cost", "CostPrice >= 0"));
+        builder.HasIndex(item => item.OrderId)
+            .IncludeProperties(item => new { item.ProductId, item.Quantity, item.LineTotal, item.Discount, item.ReturnedAt });
 
         // Deleted products are only marked, and a variant with stock movements is never removed.
         builder.HasOne<Product>().WithMany().HasForeignKey(item => item.ProductId).OnDelete(DeleteBehavior.Restrict);

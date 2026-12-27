@@ -179,8 +179,8 @@ public sealed class CustomerSessionTests(Backing backing) : IAsyncLifetime
     public async Task A_blocked_customer_is_signed_out()
     {
         var shopper = await SignedInAsync();
-        await _api.WithDbAsync(db =>
-            db.Customers.ExecuteUpdateAsync(set => set.SetProperty(customer => customer.IsBlocked, true), Token));
+        await _api.AddOwnerAsync();
+        await _api.WithDbAsync(db => db.BlockAsync(_api.Clock.UtcNow));
 
         (await ShopAsync(shopper)).Refused(HttpStatusCode.Unauthorized, "SESSION_ENDED");
         await AssertEndedAsync(shopper);

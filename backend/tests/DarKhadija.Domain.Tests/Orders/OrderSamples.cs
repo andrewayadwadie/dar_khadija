@@ -68,8 +68,8 @@ internal static class OrderSamples
     {
         [Dress] = new(
             1, "DK-1-RED-M", LocalizedText.Create("فستان سهرة", "Evening dress", 200).Value,
-            LocalizedText.Create("أحمر", "Red", 50).Value, "M", "https://cdn.test/1-1600.webp", 1500),
-        [Scarf] = new(2, "DK-2", LocalizedText.Create("وشاح", "Scarf", 200).Value, null, null, null, null),
+            LocalizedText.Create("أحمر", "Red", 50).Value, "M", "https://cdn.test/1-1600.webp", 1500, 430.50m),
+        [Scarf] = new(2, "DK-2", LocalizedText.Create("وشاح", "Scarf", 200).Value, null, null, null, null, null),
     };
 
     public static DeliveryDetails ToHerself() =>

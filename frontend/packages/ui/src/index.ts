@@ -69,6 +69,7 @@ export {
 } from "./components/SocialIcon";
 export { SocialLinks, type SocialLinksProps } from "./components/SocialLinks";
 export { StarInput, type StarInputProps } from "./components/StarInput";
+export { type StatChange, StatTile, type StatTileProps } from "./components/StatTile";
 export { SuccessMark } from "./components/SuccessMark";
 export { Timeline, type TimelineProps, type TimelineStep } from "./components/Timeline";
 export { Switch, type SwitchProps } from "./components/Switch";

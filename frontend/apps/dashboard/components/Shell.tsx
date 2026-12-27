@@ -1,3 +1,4 @@
+import { SearchTextProvider } from "@/lib/search-text";
 import type { Locale } from "@dar-khadija/i18n";
 import { SkipLink } from "@dar-khadija/ui";
 import { getTranslations } from "next-intl/server";
@@ -22,8 +23,10 @@ export async function Shell({ locale, whileLoading, children }: ShellProps) {
         <Sidebar />
       </aside>
       <div className="flex min-w-0 flex-1 flex-col">
-        <TopBar />
-        <PageGuard whileLoading={whileLoading}>{children}</PageGuard>
+        <SearchTextProvider>
+          <TopBar />
+          <PageGuard whileLoading={whileLoading}>{children}</PageGuard>
+        </SearchTextProvider>
       </div>
     </div>
   );

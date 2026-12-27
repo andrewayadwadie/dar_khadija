@@ -8,7 +8,7 @@ const fixture = {
   number: "DK-261223-0042",
   status: "Delivered",
   placedAt: "2026-12-23T10:00:00Z",
-  customer: { name: "سلمى", phone: "+201001234567" },
+  customer: { id: 5, name: "سلمى", phone: "+201001234567", isBlocked: false },
   delivery: {
     recipientName: "مريم",
     hasOtherRecipient: true,

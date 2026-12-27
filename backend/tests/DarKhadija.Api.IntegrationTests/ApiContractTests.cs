@@ -46,6 +46,18 @@ public sealed class ApiContractTests : IAsyncDisposable
             schemas.GetProperty("Problem").GetProperty("properties").GetProperty("status").GetProperty("type").GetString());
     }
 
+    /// <summary>T007 (015): order lines keep the cost price too, and no answer has it.</summary>
+    [Fact]
+    public async Task Only_the_product_editor_knows_the_cost_price()
+    {
+        var document = await GetJsonAsync("/openapi/v1.json");
+        var schemas = document.GetProperty("components").GetProperty("schemas").EnumerateObject().ToList();
+
+        Assert.Equal(["ProductBody", "ProductView"], schemas
+            .Where(schema => schema.Value.GetRawText().Contains("cost", StringComparison.OrdinalIgnoreCase))
+            .Select(schema => schema.Name).Order(StringComparer.Ordinal));
+    }
+
     [Fact]
     public async Task Reference_page_opens_in_development()
     {

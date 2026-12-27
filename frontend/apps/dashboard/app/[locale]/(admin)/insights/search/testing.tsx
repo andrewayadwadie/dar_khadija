@@ -8,6 +8,7 @@ import { ToastProvider } from "@/components/ToastProvider";
 import { ReadOnlyForTests } from "@/lib/write-access";
 
 export const texts = messages.dashboard.insights;
+export const dates = messages.dashboard.period;
 export const errors = messages.dashboard.errors;
 
 export interface Call {

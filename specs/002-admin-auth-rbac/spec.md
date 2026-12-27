@@ -117,11 +117,13 @@ She changes her name, password and preferred dashboard language/theme.
 | Area | Owner | Manager | OrdersStaff |
 |---|---|---|---|
 | Overview | ✓ | ✓ | orders KPIs only |
+| Reports (015) | ✓ | ✓ | — |
 | Catalogue (categories, products, lookups, ordering, stock) | ✓ | ✓ | view only |
 | Orders | ✓ | ✓ | ✓ |
 | Coupons | ✓ | ✓ | — |
 | Reviews | ✓ | ✓ | — |
-| Customers | ✓ | ✓ | view (for orders) |
+| Customers | ✓ | ✓ | view (for orders): search by name or phone, and a basic page (015) |
+| Customers, CSV export (015) | ✓ | — | — |
 | Messages | ✓ | ✓ | ✓ |
 | Settings, home sections, shipping | ✓ | view | — |
 | Admins, audit log | ✓ | — | — |

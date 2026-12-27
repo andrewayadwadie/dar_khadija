@@ -210,7 +210,7 @@ public sealed class SendContactMessageTests(Backing backing) : IAsyncLifetime
         Task<Answer>? late = null;
         await Api.SaveAsync(async db =>
         {
-            await db.Customers.ExecuteUpdateAsync(set => set.SetProperty(her => her.IsBlocked, true), Token);
+            await db.BlockAsync(Api.Clock.UtcNow);
             late = Task.Run(() => customer.WriteAsync(), Token);
             await Eventually.TrueAsync(async () => await RowWaits.CountAsync(db) == 1, TimeSpan.FromSeconds(30));
             return true;

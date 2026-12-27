@@ -184,7 +184,7 @@ public sealed class ReviewSpeedTests(Backing backing, ITestOutputHelper output)
 
     /// <summary>Half are a customer's and half a guest's. Four in five have a comment, and three in four of those are approved.</summary>
     /// <returns>The product that has <see cref="OfOneProduct"/> of them.</returns>
-    private static async Task<int> FillReviewsAsync(AdminApi api)
+    internal static async Task<int> FillReviewsAsync(AdminApi api)
     {
         var now = api.Clock.UtcNow;
         var options = new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(api.ConnectionString, sql => sql.EnableRetryOnFailure()).Options;
@@ -192,8 +192,8 @@ public sealed class ReviewSpeedTests(Backing backing, ITestOutputHelper output)
         var customers = await api.WithDbAsync(db => db.Customers.AsNoTracking().OrderBy(customer => customer.Id).ToListAsync(Token));
 
         // What was ordered comes first, so some of the reviews are of a verified purchase. The home page has these products too.
-        var sold = await api.WithDbAsync(db => db.OrderItems.Select(item => item.ProductId).Distinct().ToListAsync(Token));
-        var products = await api.WithDbAsync(db => db.Products.OrderByDescending(product => sold.Contains(product.Id))
+        var products = await api.WithDbAsync(db => db.Products
+            .OrderByDescending(product => db.OrderItems.Any(item => item.ProductId == product.Id))
             .ThenBy(product => product.Id).Select(product => product.Id).Take(Rated + 1).ToListAsync(Token));
 
         await Parallel.ForEachAsync(Enumerable.Range(0, Reviews / Batch).Select(batch => batch * Batch), AFewAtATime, async (from, token) =>

@@ -136,10 +136,12 @@ Every section animates in, there are transitions between sections, and text, tit
 
 ### 3.1 Auth **[A]**
 - Separate admin login (email + password, **[S]** optional 2FA by authenticator app). JWT access token (15 min) + refresh token (HttpOnly cookie, rotated).
-- **[S]** Roles: `Owner` (everything incl. admins and settings), `Manager` (catalogue, orders, reviews, messages), `OrdersStaff` (orders and messages; catalogue and customers view only). Audit log of admin actions.
+- **[S]** Roles: `Owner` (everything incl. admins and settings), `Manager` (catalogue, orders, coupons, reviews, customers, reports, messages), `OrdersStaff` (orders and messages; catalogue view only; finds a customer by name or phone and sees her contact details, orders and messages). Audit log of admin actions.
 
 ### 3.2 Home / overview **[S]**
-Today's and this month's orders and revenue, orders by status, low-stock variants, pending reviews count, new messages, top products, top searches.
+For today, 7 days, 30 days, this month or chosen days, compared with the period before (until the same time of day when the period ends today): orders placed, delivered and expected revenue (the last without a comparison), average order, new customers, a chart, top products, searches and coupons. Always as of now: orders by status, late orders, low-stock variants, pending reviews, new messages. OrdersStaff see only the figures about orders. The search box in the top bar finds orders, customers and products on one page (015).
+
+**Revenue** is what customers paid for the lines they kept, after discounts and without delivery fees. Delivered revenue counts on the day of delivery, expected revenue (confirmed, not delivered yet) on the day of the order.
 
 ### 3.3 Categories
 CRUD (name ar/en, slug, image, parent, active, products shown on home row), **drag-and-drop order** **[A]**.
@@ -156,7 +158,7 @@ All orders with status filters, search by number/phone/name, order details, chan
 Inbox of comments with product, stars, name, date; actions Approve / Decline / Pending, one by one or many at once; filter by status, stars and product. A decision counts only for the text the admin saw. The menu shows how many are pending. **[S]** Pin/feature on home, internal note.
 
 ### 3.7 Customers **[S]**
-List, details, their orders and reviews, block customer.
+List with search, filters and sorting; a customer's page with her details, addresses, orders, reviews, messages and coupons; block and unblock with a reason that she is never told. A block ends her sessions at once and leaves her orders as they are. The Owner can export the list with emails, without birth dates and addresses (015).
 
 ### 3.8 Contact messages **[S]**
 Inbox from the contact form with status New / In progress / Replied / Closed / Spam, type, search, internal note and the number of new messages in the menu. "Reply on WhatsApp" takes a new message, so everyone sees who answers it. The brand email gets the full message, tried again for a day if sending fails. Spam is deleted after 30 days, a replied or closed message 12 months after its last change, and an account's messages with the account (014).
@@ -166,6 +168,9 @@ Social media links (Facebook, Instagram, TikTok, X, YouTube, Snapchat, Pinterest
 
 ### 3.10 Search **[S]**
 Top searches and searches with no results for a date range, the popular searches shown in the shop (at most 5, ordered, both languages) and synonym groups. Everyone who sees the catalogue can read it; Managers and the Owner can change it.
+
+### 3.11 Reports **[S]**
+For the Owner and Managers, at most 366 days, each with a CSV: sales by day, week (from Saturday) or month with the delivery fees in a column of their own, by category, product, governorate and coupon; cancellations and returns with their reasons. No profit yet: each order line keeps the cost price of its time, shown nowhere (015).
 
 ---
 

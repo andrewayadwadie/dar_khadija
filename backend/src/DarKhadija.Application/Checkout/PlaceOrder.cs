@@ -130,6 +130,7 @@ internal sealed class PlaceOrderHandler(
         var lines = stored.Lines;
         List<int> variantIds = [.. lines.Select(line => line.VariantId)];
         var texts = await CartView.DescribeAsync(db, variantIds, cancellationToken);
+        var costs = await ReadCostsAsync([.. texts.Values.Select(text => text.ProductId)], cancellationToken);
 
         // From here on, buyers of the same pieces, and then of the same offer, wait for each other, so whatever is slow comes before.
         var held = await variants.LockAsync(variantIds, cancellationToken);
@@ -155,7 +156,9 @@ internal sealed class PlaceOrderHandler(
 
         var placed = Order.Place(
             new OrderRequest(number, command.IdempotencyKey, command.Note, command.Language), customer, delivery.Value, quote.Value,
-            quote.Value.Lines.ToDictionary(line => line.VariantId, line => texts[line.VariantId].ToOrdered()), now);
+            quote.Value.Lines.Select(line => (line.VariantId, Text: texts[line.VariantId])).ToDictionary(
+                line => line.VariantId, line => line.Text.ToOrdered(costs.GetValueOrDefault(line.Text.ProductId))),
+            now);
         if (placed.IsFailure)
         {
             return placed.Error;
@@ -186,6 +189,12 @@ internal sealed class PlaceOrderHandler(
             .SingleOrDefaultAsync(row => row.Id == command.AddressId && row.CustomerId == customerId, cancellationToken);
         return saved is null ? CustomerErrors.AddressNotFound : saved.ToDetails();
     }
+
+    /// <summary>What a piece of each product costs the shop now, by product id (015, FR-008). Without an entry nobody knows.</summary>
+    private async Task<Dictionary<int, decimal?>> ReadCostsAsync(List<int> productIds, CancellationToken cancellationToken) =>
+        (await db.Products.Where(product => productIds.Contains(product.Id) && product.CostPrice != null)
+            .Select(product => new { product.Id, product.CostPrice }).ToListAsync(cancellationToken))
+        .ToDictionary(product => product.Id, product => product.CostPrice?.Amount);
 
     /// <summary>Free at the moment. The unique index has the last word.</summary>
     private async Task<string?> FindNumberAsync(DateOnly day, CancellationToken cancellationToken)

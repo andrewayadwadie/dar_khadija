@@ -83,6 +83,15 @@ public sealed class Order : AuditableEntity<int>, IAggregateRoot, IAuditedForAdm
     /// <summary>What the courier takes: the total less what she would have paid for each returned line, and 0 once cancelled or returned (FR-007a).</summary>
     public decimal AmountToCollect { get; private set; }
 
+    /// <summary>
+    /// What she pays for the lines she keeps, after the discount and without the delivery (015, FR-001a). Nothing before
+    /// the shop confirmed the order, and nothing once it was cancelled or came back. It counts on the day of the delivery,
+    /// or on the day of the order as long as it is one of <see cref="OrderPolicy.ExpectedStatuses"/>.
+    /// </summary>
+    /// <remarks>Queries ask OrderRevenue; a test compares the two.</remarks>
+    public decimal Revenue =>
+        Status is OrderStatus.Delivered || OrderPolicy.ExpectedStatuses.Contains(Status) ? AmountToCollect - ShippingFee : 0;
+
     [AuditedWithoutValue]
     public string? RecipientName { get; private set; }
 

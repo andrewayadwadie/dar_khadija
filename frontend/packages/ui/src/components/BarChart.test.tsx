@@ -69,3 +69,75 @@ it("says so in words when there is nothing to draw", () => {
   expect(screen.queryByRole("table")).not.toBeInTheDocument();
   expect(bars()).toEqual([]);
 });
+
+const two = {
+  label: "المبيعات كل يوم",
+  columns: ["اليوم", "تم توصيلها", "متوقعة"],
+  bars: [
+    {
+      id: "1",
+      label: "١ ديسمبر",
+      value: 600,
+      text: "٦٠٠",
+      stacked: { value: 200, text: "٢٠٠", total: "٨٠٠" },
+      hint: "١ ديسمبر: تم توصيل ٦٠٠، متوقع ٢٠٠",
+    },
+    {
+      id: "2",
+      label: "٢ ديسمبر",
+      value: 0,
+      text: "٠",
+      stacked: { value: 400, text: "٤٠٠", total: "٤٠٠" },
+    },
+    {
+      id: "3",
+      label: "٣ ديسمبر",
+      value: 700,
+      text: "٧٠٠",
+      stacked: { value: 0, text: "٠", total: "٧٠٠" },
+    },
+  ],
+} satisfies Partial<BarChartProps>;
+const stacked = () => [...document.querySelectorAll<HTMLElement>("[data-stacked]")];
+
+it("stacks a second number on the first, both on the scale of the highest sum", () => {
+  show(two);
+  expect(bars().map((bar) => bar.style.blockSize)).toEqual(["75%", "0%", "87.5%"]);
+  // What is zero has no edge of its own.
+  expect(stacked().map((bar) => bar.style.blockSize)).toEqual(["25%", "50%"]);
+  const picture = document.querySelector<HTMLElement>("[data-chart]");
+  expect(picture && within(picture).getByText("٨٠٠")).toBeInTheDocument();
+  expect(document.querySelector("[title]")).toHaveAttribute(
+    "title",
+    "١ ديسمبر: تم توصيل ٦٠٠، متوقع ٢٠٠",
+  );
+});
+
+it("names both numbers in a legend, and gives each a column of the table", () => {
+  show(two);
+  const legend = document.querySelector<HTMLElement>("[data-legend]");
+  expect([...(legend?.children ?? [])].map((entry) => entry.textContent)).toEqual([
+    "تم توصيلها",
+    "متوقعة",
+  ]);
+  // The table says it already.
+  expect(legend?.closest("[aria-hidden]")).not.toBeNull();
+  const rows = within(screen.getByRole("table", { name: "المبيعات كل يوم" })).getAllByRole("row");
+  expect(rows.map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([
+    ["اليوم", "تم توصيلها", "متوقعة"],
+    ["١ ديسمبر", "٦٠٠", "٢٠٠"],
+    ["٢ ديسمبر", "٠", "٤٠٠"],
+    ["٣ ديسمبر", "٧٠٠", "٠"],
+  ]);
+});
+
+it("has something to draw when only the second number is over zero", () => {
+  show({ ...two, bars: two.bars.slice(1, 2) });
+  expect(screen.getByRole("table")).toBeInTheDocument();
+});
+
+it("has no legend and no second column for one number", () => {
+  show();
+  expect(document.querySelector("[data-legend]")).toBeNull();
+  expect(stacked()).toEqual([]);
+});

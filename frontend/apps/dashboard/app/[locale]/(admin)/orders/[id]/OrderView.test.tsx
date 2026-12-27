@@ -11,7 +11,7 @@ const order = {
   allowedStatuses: ["Confirmed", "Cancelled"],
   version: "one",
   canCorrectDelivery: true,
-  customer: { name: "سلمى", phone: "+201001234567" },
+  customer: { id: 5, name: "سلمى", phone: "+201001234567", isBlocked: false },
   delivery: {
     recipientName: "مريم",
     recipientPhone: "+201201234567",
@@ -177,6 +177,19 @@ it("previews the new shipping fee and total before submitting a correction", asy
       }),
     ),
   );
+});
+
+it("leads from her name to her page, and says when she is blocked", async () => {
+  open({ changes: { customer: { ...order.customer, isBlocked: true } } });
+  const name = await screen.findByRole("link", { name: "سلمى" });
+  expect(name).toHaveAttribute("href", "/ar/customers/5");
+  expect(within(name.closest("section") as HTMLElement).getByText("محظورة")).toBeVisible();
+});
+
+it("says nothing of a block that is not there", async () => {
+  open();
+  await screen.findByRole("link", { name: "سلمى" });
+  expect(screen.queryByText("محظورة")).not.toBeInTheDocument();
 });
 
 it("hides write controls and contacts when the customer was erased", async () => {

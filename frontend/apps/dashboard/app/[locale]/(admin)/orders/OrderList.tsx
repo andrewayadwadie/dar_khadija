@@ -11,6 +11,7 @@ import { PageHeader } from "@/components/PageHeader";
 import { useColumns } from "./columns";
 import { ExportButton } from "./ExportButton";
 import { type Filters, filtersPath, MAX_SEARCH, readFilters, statuses } from "./filters";
+import { useOrderCounts } from "./use-order-counts";
 import { OrdersNotice, ordersCountsOptions } from "./NewOrders";
 
 const PAGE_SIZE = 24;
@@ -27,7 +28,7 @@ export function OrderList() {
   const [text, setText] = useState("");
   const [search, setSearch] = useState({ text: "", revision: 0 });
   const columns = useColumns();
-  const counts = api.useQuery("get", "/api/v1/admin/orders/counts", undefined, ordersCountsOptions);
+  const counts = useOrderCounts(ordersCountsOptions);
   const governorates = api.useQuery("get", "/api/v1/admin/orders/governorates");
 
   function go(next: Partial<Filters>) {

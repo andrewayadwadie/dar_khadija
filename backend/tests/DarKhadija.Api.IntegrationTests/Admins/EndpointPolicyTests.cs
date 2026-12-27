@@ -72,6 +72,7 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["PUT /categories/{id:int}"] = ManagerUp,
         ["DELETE /categories/{id:int}"] = ManagerUp,
         ["GET /products"] = SignedIn,
+        ["POST /products/search"] = SignedIn,
         ["POST /products"] = ManagerUp,
         ["POST /products/bulk"] = ManagerUp,
         ["POST /products/{id:int}/duplicate"] = ManagerUp,
@@ -133,7 +134,24 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["POST /messages/{id:int}/take"] = SignedIn,
         ["PUT /messages/{id:int}/status"] = SignedIn,
         ["PUT /messages/{id:int}/note"] = SignedIn,
+        ["GET /overview/orders"] = SignedIn, // Order staff see no more of a period than this (015).
+        ["GET /overview/sales"] = ManagerUp,
+        ["GET /overview/top"] = ManagerUp,
+        ["GET /reports/sales"] = ManagerUp,
+        ["GET /reports/categories"] = ManagerUp,
+        ["GET /reports/products"] = ManagerUp,
+        ["GET /reports/governorates"] = ManagerUp,
+        ["GET /reports/coupons"] = ManagerUp,
+        ["GET /reports/cancellations"] = ManagerUp,
+        ["POST /reports/export"] = ManagerUp,
         ["POST /customers/search"] = SignedIn,
+        ["GET /customers/{id:int}"] = SignedIn, // Only what an order needs; the rest is for the Owner and Managers (015).
+        ["GET /customers/{id:int}/details"] = ManagerUp,
+        ["GET /customers/{id:int}/coupons"] = ManagerUp,
+        ["POST /customers/list"] = ManagerUp,
+        ["POST /customers/{id:int}/block"] = ManagerUp,
+        ["POST /customers/{id:int}/unblock"] = ManagerUp,
+        ["POST /customers/export"] = OwnerOnly,
     };
 
     [Fact]

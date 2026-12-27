@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import ar from "../../../../../../../packages/i18n/src/messages/ar.json";
 import en from "../../../../../../../packages/i18n/src/messages/en.json";
 import { AuditTable } from "./AuditTable";
+import { entityTypes } from "./filters";
 import { type Entry, longValue, plainText, useEntryTexts } from "./use-entry-texts";
 
 function texts(locale: "ar" | "en" = "ar", admins?: Parameters<typeof useEntryTexts>[0]) {
@@ -326,4 +327,24 @@ describe("catalogue values", () => {
     );
     expect(screen.getByText("DK-12-BLK-M")).toHaveAttribute("dir", "ltr");
   });
+});
+
+it("names the exported report, grouping and days in the audit log", () => {
+  const t = texts();
+  expect(t.action("ReportExported")).toBe("تم تصدير تقرير");
+  expect(t.entity("Report")).toBe("تقرير");
+  expect(t.field("count", "Report")).toBe("عدد الصفوف");
+  expect(t.value("report", "Sales", "Report")).toBe("المبيعات");
+  expect(t.value("groupBy", "Week", "Report")).toBe("الأسبوع");
+  expect(t.value("from", "2026-01-03", "Report")).toContain("يناير");
+});
+
+it("says what happened to a customer or her data, without naming her", () => {
+  const t = texts();
+  expect(t.action("CustomerBlocked")).toBe("حظر عميلة");
+  expect(t.action("CustomerUnblocked")).toBe("إلغاء حظر عميلة");
+  expect(t.action("CustomersExported")).toBe("تم تصدير العملاء");
+  expect(t.entity("Customer")).toBe("عميلة");
+  expect(t.field("count", "Customer")).toBe("عدد الصفوف");
+  expect(entityTypes).toContain("Customer");
 });

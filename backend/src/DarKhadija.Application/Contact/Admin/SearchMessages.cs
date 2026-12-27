@@ -9,9 +9,11 @@ namespace DarKhadija.Application.Contact.Admin;
 
 /// <summary>The body of POST /messages/search. A read, but names and phones must not end up in an address (014, FR-004).</summary>
 /// <param name="Status">Without one, all but Spam.</param>
+/// <param name="CustomerId">Only what this customer wrote, also as a guest with her phone (015). An id says nothing about her.</param>
 /// <param name="Q">A whole phone, an order number or its beginning, or words of the name.</param>
 public sealed record SearchMessages(
-    ContactMessageStatus? Status = null, ContactMessageType? Type = null, string? Q = null, int Page = 1, int PageSize = 24)
+    ContactMessageStatus? Status = null, ContactMessageType? Type = null, string? Q = null, int Page = 1, int PageSize = 24,
+    int? CustomerId = null)
     : IQuery<PagedList<AdminMessageRow>>;
 
 /// <param name="OrderNumber">As she typed it, so there may be no such order.</param>
@@ -31,6 +33,7 @@ internal sealed class SearchMessagesValidator : AbstractValidator<SearchMessages
     {
         RuleFor(query => query.Status).IsInEnum();
         RuleFor(query => query.Type).IsInEnum();
+        RuleFor(query => query.CustomerId).GreaterThan(0);
         RuleFor(query => query.Q).MaximumLength(MaxTextLength);
         RuleFor(query => query.Page).ValidPage();
         RuleFor(query => query.PageSize).ValidPageSize();
@@ -43,7 +46,15 @@ internal sealed class SearchMessagesHandler(IAppDbContext db) : IQueryHandler<Se
 
     public async Task<Result<PagedList<AdminMessageRow>>> HandleAsync(SearchMessages query, CancellationToken cancellationToken)
     {
-        var page = await db.ContactMessages.AsNoTracking().Matching(query.Status, query.Type, query.Q)
+        var messages = db.ContactMessages.AsNoTracking().Matching(query.Status, query.Type, query.Q);
+        if (query.CustomerId is { } customerId)
+        {
+            var phone = await db.Customers.Where(customer => customer.Id == customerId).Select(customer => customer.Phone)
+                .SingleOrDefaultAsync(cancellationToken);
+            messages = messages.WrittenBy(customerId, phone);
+        }
+
+        var page = await messages
             .OrderByDescending(message => message.SentAt).ThenByDescending(message => message.Id)
             .Select(message => new
             {

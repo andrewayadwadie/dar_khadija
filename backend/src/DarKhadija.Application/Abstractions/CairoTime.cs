@@ -11,11 +11,16 @@ public static class CairoTime
     public static DateOnly DateAt(DateTime utc) => DateOnly.FromDateTime(At(utc));
 
     /// <summary>The UTC time at which this day begins in Cairo.</summary>
-    public static DateTime StartOf(DateOnly day)
+    public static DateTime StartOf(DateOnly day) => UtcOf(day.ToDateTime(TimeOnly.MinValue));
+
+    /// <summary>
+    /// The moment at which a clock in Cairo shows this. A time that comes twice, when winter time starts, is the second one.
+    /// </summary>
+    public static DateTime UtcOf(DateTime clock)
     {
-        var midnight = day.ToDateTime(TimeOnly.MinValue, DateTimeKind.Unspecified);
+        var time = DateTime.SpecifyKind(clock, DateTimeKind.Unspecified);
 
         // Summer time starts at midnight, so on that day the clock goes from 00:00 straight to 01:00.
-        return TimeZoneInfo.ConvertTimeToUtc(Zone.IsInvalidTime(midnight) ? midnight.AddHours(1) : midnight, Zone);
+        return TimeZoneInfo.ConvertTimeToUtc(Zone.IsInvalidTime(time) ? time.Date.AddHours(1) : time, Zone);
     }
 }

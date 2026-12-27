@@ -7,6 +7,8 @@ import {
   formatMoney,
   formatNumber,
   formatPhone,
+  formatFullDate,
+  formatMonth,
   formatShortDate,
   formatTime,
 } from "./formatters";
@@ -101,6 +103,18 @@ describe("formatShortDate", () => {
   it("takes the year from Cairo, where the new one starts earlier", () => {
     expect(formatShortDate("2025-12-31T23:30:00Z", "en", now)).toBe("1 January");
   });
+});
+
+it("formatFullDate names the day of the week in Cairo", () => {
+  expect(formatFullDate("2026-12-25T22:30:00Z", "ar")).toBe("السبت، ٢٦ ديسمبر ٢٠٢٦");
+  expect(formatFullDate("2026-12-25T22:30:00Z", "en")).toBe("Saturday, 26 December 2026");
+});
+
+it("formatMonth leaves out the current year only", () => {
+  const now = new Date("2026-12-16T10:00:00Z");
+  expect(formatMonth("2026-11-01", "ar", now)).toBe("نوفمبر");
+  expect(formatMonth("2025-12-16", "ar", now)).toBe("ديسمبر ٢٠٢٥");
+  expect(formatMonth("2025-12-31T23:30:00Z", "en", now)).toBe("January");
 });
 
 it("formatTime uses 12 hours and Cairo time", () => {

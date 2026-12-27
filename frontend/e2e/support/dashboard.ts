@@ -1,8 +1,10 @@
 import type { BrowserContext, Page } from "@playwright/test";
 import type { components } from "../../packages/api-client/src/schema";
+import { cairoDay } from "../../packages/i18n/src/formatters";
 
-type AdminProfile = components["schemas"]["AdminProfile"];
-type AdminSettings = components["schemas"]["AdminSettings"];
+type Schemas = components["schemas"];
+type AdminProfile = Schemas["AdminProfile"];
+type AdminSettings = Schemas["AdminSettings"];
 
 /** Another port lets the tests run beside a dashboard that is already open on 3001. */
 export const dashboardPort = Number(process.env.DASHBOARD_PORT ?? 3001);
@@ -16,6 +18,9 @@ const owner: AdminProfile = {
   permissions: [
     "overview.read",
     "overview.full",
+    "reports.read",
+    "customers.full",
+    "customers.export",
     ...["catalog", "orders", "coupons", "reviews", "customers", "messages", "settings"].flatMap(
       (area) => [`${area}.read`, `${area}.write`],
     ),
@@ -101,6 +106,45 @@ export async function pretendSignedIn(context: BrowserContext, admin: Partial<Ad
     }),
   );
   await context.route("**/api/v1/admin/settings", (route) => route.fulfill({ json: settings }));
+  await pretendOverview(context);
+}
+
+/** What a store that has sold nothing yet shows on the first page. */
+async function pretendOverview(context: BrowserContext) {
+  const today = cairoDay(new Date());
+  const taken = {
+    range: { from: today, to: today },
+    takenAt: new Date().toISOString(),
+    isComparedUntilNow: true,
+  };
+  const none = { value: 0, previous: 0 };
+  const orders: Schemas["OverviewOrders"] = { ...taken, placed: none };
+  const sales: Schemas["OverviewSales"] = {
+    ...taken,
+    delivered: none,
+    expected: 0,
+    deliveredOrders: none,
+    averageOrder: { value: null, previous: null },
+    newCustomers: none,
+    chart: { unit: "Day", points: [{ ...taken.range, delivered: 0, expected: 0 }] },
+  };
+  const top: Schemas["OverviewTop"] = { range: taken.range, products: [], coupons: [] };
+  const counts: Schemas["OrderCounts"] = { byStatus: {}, late: 0, newestId: null };
+  const searches: Schemas["SearchInsights"] = { total: 0, top: [], zeroResults: [] };
+  const nothing = { items: [], page: 1, pageSize: 3, total: 0 };
+
+  for (const [path, json] of [
+    ["overview/orders**", orders],
+    ["overview/sales**", sales],
+    ["overview/top**", top],
+    ["orders/counts", counts],
+    ["stock/low**", nothing],
+    ["orders/search", nothing],
+    ["reviews?**", nothing],
+    ["messages/search", nothing],
+    ["insights/search**", searches],
+  ] as const)
+    await context.route(`**/api/v1/admin/${path}`, (route) => route.fulfill({ json }));
 }
 
 /** The Owner that the running API made from the same two settings. */

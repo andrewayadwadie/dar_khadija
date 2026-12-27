@@ -23,8 +23,10 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
         "POST /auth/refresh", // The same session goes on.
         "POST /auth/2fa/setup", // Nothing is on until it is confirmed.
         "POST /orders/search", // A read: names and phones must not be in an address (011).
+        "POST /products/search", // A read with the search text in the body (015).
         "POST /customers/search", // The same (012).
         "POST /messages/search", // The same (014).
+        "POST /customers/list", // The same (015).
     ];
 
     private const string StaffNote = "Her neighbour opens the door";
@@ -430,6 +432,21 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             }),
             ["POST /orders/export"] = (AuditActions.OrdersExported, () => Task.FromResult(
                 () => _owner.PostAsync("/orders/export", new { }))),
+            ["POST /customers/{id:int}/block"] = (AuditActions.CustomerBlocked, async () =>
+            {
+                var id = await _api.CustomerAsync("01012345671");
+                return () => _owner.PostAsync($"/customers/{id}/block", new { reason = StaffNote });
+            }),
+            ["POST /customers/{id:int}/unblock"] = (AuditActions.CustomerUnblocked, async () =>
+            {
+                var id = await _api.CustomerAsync("01012345672");
+                (await _owner.PostAsync($"/customers/{id}/block", new { reason = StaffNote })).Ok();
+                return () => _owner.PostAsync($"/customers/{id}/unblock");
+            }),
+            ["POST /customers/export"] = (AuditActions.CustomersExported, () => Task.FromResult(
+                () => _owner.PostAsync("/customers/export", new { }))),
+            ["POST /reports/export"] = (AuditActions.ReportExported, () => Task.FromResult(
+                () => _owner.PostAsync("/reports/export", new { report = "Sales", period = "Today" }))),
 
             // Last, because it changes how everyone signs in.
             ["PUT /security-settings"] = (AuditActions.Created, () => Task.FromResult(
@@ -535,7 +552,7 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
                 new OrderRequest($"DK-261215-{_people:0000}", Guid.NewGuid(), null, Language.Ar), customer,
                 DeliveryDetails.Create("Ordering Customer", phone.Value, customer, address, cairo.Name).Value,
                 CheckoutQuote.For(bag, cairo, freeShippingThreshold: null).Value,
-                new Dictionary<int, OrderedProduct> { [variant] = new(sold.ProductId, "DK-1", name, null, null, null, null) }, now).Value;
+                new Dictionary<int, OrderedProduct> { [variant] = new(sold.ProductId, "DK-1", name, null, null, null, null, null) }, now).Value;
             db.Orders.Add(order);
             await db.SaveChangesAsync();
             var admin = await db.AdminUsers.Select(found => found.Id).FirstAsync();

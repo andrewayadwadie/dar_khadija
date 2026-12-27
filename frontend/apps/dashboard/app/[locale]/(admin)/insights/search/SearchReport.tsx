@@ -2,12 +2,14 @@
 
 import { type components, useApi } from "@dar-khadija/api-client";
 import { cairoDay } from "@dar-khadija/i18n";
-import { Button, Skeleton, TextField, useLocale } from "@dar-khadija/ui";
+import { Button, Skeleton, useLocale } from "@dar-khadija/ui";
 import { keepPreviousData } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { type ReactNode, type SubmitEvent, useState } from "react";
+import { type ReactNode, useState } from "react";
 import { type Column, DataTable } from "@/components/DataTable";
+import { DateRange } from "@/components/DateRange";
+import type { Days } from "@/lib/period";
 import { useReadOnly } from "@/lib/write-access";
 import { filtersPath, readFilters } from "../../settings/audit-log/filters";
 
@@ -23,8 +25,8 @@ const lastDays = () => {
   return { from: cairoDay(new Date(now - (DAYS - 1) * ONE_DAY)), to: cairoDay(new Date(now)) };
 };
 
-const isBackwards = ({ from, to }: { from?: string; to?: string }) =>
-  from !== undefined && to !== undefined && to < from;
+/** One day alone is fine here, and none means the last 30. */
+const isBackwards = ({ from, to }: Days) => from !== undefined && to !== undefined && to < from;
 
 export interface SearchReportProps {
   /** Takes a text to the popular searches. */
@@ -40,6 +42,8 @@ export function SearchReport({ onPopular, onSynonym }: SearchReportProps) {
   const api = useApi();
   const readOnly = useReadOnly();
   const params = useSearchParams();
+  const path = usePathname();
+  const router = useRouter();
   const [usual] = useState(lastDays);
   const { from, to } = readFilters(params);
   const range = (!from && !to) || isBackwards({ from, to }) ? usual : { from, to };
@@ -104,7 +108,13 @@ export function SearchReport({ onPopular, onSynonym }: SearchReportProps) {
   return (
     <>
       {/* The key empties the fields into the new range, also when she goes back. */}
-      <Range key={`${range.from}/${range.to}`} range={range} />
+      <DateRange
+        key={`${range.from}/${range.to}`}
+        label={t("range")}
+        days={range}
+        check={(days) => (isBackwards(days) ? { field: "to", problem: "backwards" } : undefined)}
+        onApply={(days) => router.push(filtersPath(path, { ...days, page: 1 }))}
+      />
       <p className="text-body text-ink" aria-live="polite">
         {data ? (
           t("total", { count: data.total, shown: num(data.total) })
@@ -158,41 +168,5 @@ function Section({
       </div>
       {children}
     </section>
-  );
-}
-
-function Range({ range }: { range: { from?: string; to?: string } }) {
-  const t = useTranslations("dashboard.insights.report");
-  const router = useRouter();
-  const path = usePathname();
-  const [backwards, setBackwards] = useState(false);
-
-  function apply(event: SubmitEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const fields = new FormData(event.currentTarget);
-    const { from, to } = readFilters({ get: (name) => fields.get(name) as string | null });
-    setBackwards(isBackwards({ from, to }));
-    if (!isBackwards({ from, to })) router.push(filtersPath(path, { from, to, page: 1 }));
-  }
-
-  return (
-    <form
-      aria-label={t("range")}
-      onSubmit={apply}
-      className="grid items-start gap-4 rounded-lg bg-surface-sunken p-5 sm:grid-cols-[13rem_13rem_auto] sm:justify-start lg:p-6"
-    >
-      <TextField name="from" type="date" label={t("from")} defaultValue={range.from} />
-      <TextField
-        name="to"
-        type="date"
-        label={t("to")}
-        defaultValue={range.to}
-        error={backwards ? t("backwards") : undefined}
-      />
-      {/* In line with the fields, below their labels. */}
-      <Button type="submit" variant="secondary" className="sm:mt-7">
-        {t("apply")}
-      </Button>
-    </form>
   );
 }

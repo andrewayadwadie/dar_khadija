@@ -297,7 +297,7 @@ public sealed class SendReviewTests(Backing backing) : IAsyncLifetime
         Task<Answer>[] late = [];
         await Api.SaveAsync(async db =>
         {
-            await db.Customers.ExecuteUpdateAsync(set => set.SetProperty(her => her.IsBlocked, true), Token);
+            await db.BlockAsync(Api.Clock.UtcNow);
             late = [Task.Run(() => customer.RateAsync(_product, 1), Token), Task.Run(() => customer.DeleteReviewAsync(_product), Token)];
             await Eventually.TrueAsync(async () => await RowWaits.CountAsync(db) == late.Length, TimeSpan.FromSeconds(30));
             return true;

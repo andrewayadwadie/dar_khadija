@@ -9,7 +9,9 @@ using Serilog.Core;
 
 namespace DarKhadija.Api.IntegrationTests.Customers;
 
-/// <summary>T053 (012, US6): the staff find a customer by her name or her phone.</summary>
+/// <summary>
+/// T053 (012, US6): the staff find a customer by her name or her phone. T028 (015, FR-002a): and see whether she is blocked.
+/// </summary>
 public sealed class FindCustomersTests(Backing backing) : IAsyncLifetime
 {
     private readonly LogCapture _logs = new();
@@ -82,6 +84,24 @@ public sealed class FindCustomersTests(Backing backing) : IAsyncLifetime
         Assert.Equal(10, (await NamesAsync("mona")).Count);
         Assert.Equal([], await NamesAsync("mona 3"));
         Assert.Equal([], await NamesAsync("01000000003"));
+    }
+
+    [Fact]
+    public async Task It_says_who_is_blocked_and_finds_nobody_by_her_email()
+    {
+        await AddAsync("Mona Blocked", "01012345678");
+        await _api.SaveAsync(db => db.BlockAsync(_api.Clock.UtcNow));
+        await AddAsync("Mona Free", "01112345678");
+
+        var found = (await _owner.PostAsync("/customers/search", new { q = "mona" })).Ok().Json.EnumerateArray().ToList();
+
+        Assert.Equal(["id", "name", "phone", "isBlocked"], found[0].EnumerateObject().Select(field => field.Name));
+        Assert.Equal(
+            [("Mona Blocked", true), ("Mona Free", false)],
+            found.Select(row => (row.GetProperty("name").GetString()!, row.GetProperty("isBlocked").GetBoolean())));
+        await _api.SaveAsync(db => db.Customers.ExecuteUpdateAsync(
+            set => set.SetProperty(customer => customer.Email, EmailAddress.Create("mona@example.com").Value), Token));
+        Assert.Equal([], await NamesAsync("mona@example.com"));
     }
 
     [Fact]

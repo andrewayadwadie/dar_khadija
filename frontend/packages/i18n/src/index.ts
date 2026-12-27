@@ -1,4 +1,4 @@
-export { BidiText, Phone, splitLatin } from "./bidi";
+export { BidiText, isolate, Phone, splitLatin } from "./bidi";
 export {
   cairoDay,
   formatCountdown,
@@ -6,6 +6,8 @@ export {
   formatMoney,
   formatNumber,
   formatPhone,
+  formatFullDate,
+  formatMonth,
   formatShortDate,
   formatTime,
 } from "./formatters";

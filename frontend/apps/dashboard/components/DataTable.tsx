@@ -49,6 +49,10 @@ export interface Paging {
 export interface DataTableProps<Row> {
   /** Read out as the table's name. */
   caption: string;
+  /** Label each value in a stacked row on narrow screens. */
+  cards?: boolean;
+  /** One cell per column, starting with a label. Independent of the page of results. */
+  summary?: ReactNode[];
   columns: Column<Row>[];
   rows: Row[];
   rowKey: (row: Row) => Key;
@@ -90,6 +94,8 @@ function nextSorting(column: string, directions: readonly Direction[], now: Sort
  */
 export function DataTable<Row extends RowData>({
   caption,
+  cards,
+  summary,
   columns,
   rows,
   rowKey,
@@ -136,11 +142,21 @@ export function DataTable<Row extends RowData>({
   });
   const width = definitions.length;
 
+  const cardCell = cards ? "max-sm:flex max-sm:justify-between max-sm:gap-3 max-sm:py-1.5" : "";
+  // A cell alone in its row is as wide as the row, so what it says stays in the middle.
+  const wholeRow = `px-4 py-12 text-center ${cards ? "max-sm:block" : ""}`;
+  const cardLabel = (label: ReactNode) =>
+    cards && (
+      <span className="text-ink-muted sm:hidden" aria-hidden>
+        {label}
+      </span>
+    );
+
   let body: ReactNode;
   if (error) {
     body = (
       <tr>
-        <td colSpan={width} className="px-4 py-12 text-center">
+        <td colSpan={width} className={wholeRow}>
           <div role="alert" className="grid justify-items-center gap-3 text-ink-muted">
             {t("common.loadFailed")}
             {onRetry && (
@@ -165,7 +181,7 @@ export function DataTable<Row extends RowData>({
   } else if (rows.length === 0) {
     body = (
       <tr>
-        <td colSpan={width} className="px-4 py-12 text-center text-ink-muted">
+        <td colSpan={width} className={`${wholeRow} text-ink-muted`}>
           {empty}
         </td>
       </tr>
@@ -190,7 +206,8 @@ export function DataTable<Row extends RowData>({
             {row.getAllCells().map((data) => {
               const column = data.column.columnDef.meta as Column<Row> | undefined;
               return (
-                <td key={data.id} className={`${cell} ${column?.className ?? ""}`}>
+                <td key={data.id} className={`${cell} ${column?.className ?? ""} ${cardCell}`}>
+                  {cardLabel(column?.header)}
                   {selection && data.column.id === "select" ? (
                     <CheckBox
                       label={t("table.selectRow", { name: selection.rowLabel(row.original) })}
@@ -228,7 +245,10 @@ export function DataTable<Row extends RowData>({
         tabIndex={0}
         className="relative overflow-x-auto rounded-lg border border-line bg-surface-raised"
       >
-        <table aria-busy={loading} className="w-full text-label font-normal text-ink">
+        <table
+          aria-busy={loading}
+          className={`w-full text-label font-normal text-ink ${cards ? "max-sm:[&_tbody_tr]:block max-sm:[&_tbody_tr]:py-3 max-sm:[&_thead]:sr-only" : ""}`}
+        >
           <caption className="sr-only">{caption}</caption>
           <thead className="bg-surface-sunken text-body-sm text-ink-muted">
             {table.getHeaderGroups().map((group) => (
@@ -280,6 +300,27 @@ export function DataTable<Row extends RowData>({
             ))}
           </thead>
           <tbody className="divide-y divide-line">{body}</tbody>
+          {summary && rows.length > 0 && !loading && !error && (
+            <tfoot className="border-t border-line bg-surface-brand/40 font-bold text-ink-heading tabular-nums">
+              <tr className={cards ? "max-sm:block max-sm:py-3" : undefined}>
+                <th scope="row" className={`${cell} ${cardCell}`}>
+                  {summary[0]}
+                </th>
+                {columns.slice(1).map((column, i) => {
+                  const value = summary[i + 1];
+                  return (
+                    <td
+                      key={column.id}
+                      className={`${cell} ${cards && value == null ? "max-sm:hidden" : cardCell}`}
+                    >
+                      {value != null && cardLabel(column.header)}
+                      {value}
+                    </td>
+                  );
+                })}
+              </tr>
+            </tfoot>
+          )}
         </table>
       </div>
       {paging && !error && !loading && <Pages table={caption} {...paging} shown={rows.length} />}

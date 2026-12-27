@@ -15,9 +15,10 @@ internal sealed record CartLineText(
     public string NameIn(Language language) => (language == Language.En ? NameEn ?? NameAr : NameAr ?? NameEn) ?? "";
 
     /// <summary>Only for a line that can be bought: its product is published, and so has both names.</summary>
-    public OrderedProduct ToOrdered() => new(
+    /// <param name="costPrice">Only an order learns it: nothing that a bag shows is made with it (015).</param>
+    public OrderedProduct ToOrdered(decimal? costPrice) => new(
         ProductId, Sku, LocalizedText.Create(NameAr, NameEn, Product.MaxNameLength).Value, Color?.Name, Size, Image?.Url,
-        CompareAtPrice?.Amount);
+        CompareAtPrice?.Amount, costPrice);
 }
 
 internal sealed record CartLineImage(string Url, int Width, int Height, string Lqip, string? AltAr, string? AltEn)

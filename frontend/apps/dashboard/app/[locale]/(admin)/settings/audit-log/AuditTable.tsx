@@ -12,7 +12,11 @@ type Admin = components["schemas"]["AdminDetails"];
 const tones: Record<string, BadgeProps["tone"]> = {
   Created: "success",
   Updated: "brand",
+  ReportExported: "brand",
   OrdersExported: "brand",
+  CustomersExported: "brand",
+  CustomerBlocked: "danger",
+  CustomerUnblocked: "success",
   CouponUsesExported: "brand",
   CouponCodesExported: "brand",
   Deleted: "danger",

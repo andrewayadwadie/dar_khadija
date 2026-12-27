@@ -26,6 +26,8 @@ const moneyFields = new Set([
   "minSubtotal",
 ]);
 const dateFields = new Set([
+  "from",
+  "to",
   "publishedAt",
   "announcementStartsAt",
   "announcementEndsAt",
@@ -147,6 +149,8 @@ export function useEntryTexts(admins?: Admin[]) {
         ? formatDate(text, lang)
         : `${formatDate(text, lang)} ${formatTime(text, lang)}`;
     }
+    if (entity === "Report" && name === "report") return translated("reports.tabs", text);
+    if (entity === "Report" && name === "groupBy") return translated("reports.groups", text);
     if (name === "role") return translated("roles", text);
     if (name === "preferredTheme") return translated("profile", text);
     if (name === "preferredLocale") return { ar: "العربية", en: "English" }[text] ?? text;

@@ -217,3 +217,15 @@ it("keeps what is in a cell when the page makes its columns anew", async () => {
   rerender(table());
   expect(screen.getByRole("button", { name: "ضغطات 1" })).toHaveFocus();
 });
+
+it("labels the report total separately and excludes it from the page range", () => {
+  show({
+    cards: true,
+    summary: ["الإجمالي", "٢٤٣٠"],
+    paging: { page: 1, pageSize: 2, total: 30, href: String },
+  });
+  expect(screen.getByRole("rowheader", { name: "الإجمالي" }).closest("tr")).toHaveTextContent(
+    "٢٤٣٠",
+  );
+  expect(screen.getByRole("status")).toHaveTextContent("عرض ١–٢ من ٣٠");
+});

@@ -11,6 +11,7 @@ public sealed class PermissionsTests
         // Permission, Manager, OrdersStaff. The Owner has them all.
         { Permissions.OverviewRead, true, true },
         { Permissions.OverviewFull, true, false },
+        { Permissions.ReportsRead, true, false },
         { Permissions.CatalogRead, true, true },
         { Permissions.CatalogWrite, true, false },
         { Permissions.OrdersRead, true, true },
@@ -20,7 +21,9 @@ public sealed class PermissionsTests
         { Permissions.ReviewsRead, true, false },
         { Permissions.ReviewsWrite, true, false },
         { Permissions.CustomersRead, true, true },
+        { Permissions.CustomersFull, true, false },
         { Permissions.CustomersWrite, true, false },
+        { Permissions.CustomersExport, false, false },
         { Permissions.MessagesRead, true, true },
         { Permissions.MessagesWrite, true, true },
         { Permissions.SettingsRead, true, false },
