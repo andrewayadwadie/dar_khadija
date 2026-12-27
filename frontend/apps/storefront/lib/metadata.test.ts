@@ -1,7 +1,12 @@
 // @vitest-environment node
 import { beforeEach, expect, it, vi } from "vitest";
 import type { PublicPage } from "./api";
-import { createListingMetadata, createMetadata, createPageMetadata } from "./metadata";
+import {
+  createHomeMetadata,
+  createListingMetadata,
+  createMetadata,
+  createPageMetadata,
+} from "./metadata";
 
 const seoDefaults = vi.hoisted(() => ({
   current: { title: null, description: null, imageUrl: null } as Record<string, string | null>,
@@ -72,4 +77,30 @@ it("sends search engines from a filtered list to the whole one", async () => {
     robots: { index: false, follow: true },
     alternates: { canonical: "/ar/c/dresses", languages: { en: "/en/c/dresses" } },
   });
+});
+
+it("links the home page and published pages in both languages, defaulting to Arabic", async () => {
+  for (const locale of ["ar", "en"] as const) {
+    for (const [path, meta] of [
+      ["", await createHomeMetadata(locale)],
+      ["/about", await createPageMetadata(page, locale)],
+      ["/policies/returns", await createPageMetadata({ ...page, key: "returns" }, locale)],
+    ] as const) {
+      expect(meta.alternates).toEqual({
+        canonical: `/${locale}${path}`,
+        languages: {
+          ar: "/ar" + path,
+          en: "/en" + path,
+          "x-default": "/ar" + path,
+        },
+      });
+      expect(meta.openGraph).toMatchObject({
+        url: `/${locale}${path}`,
+        images: expect.any(String),
+      });
+    }
+    expect(await createMetadata(locale)).toMatchObject({
+      twitter: { card: "summary_large_image" },
+    });
+  }
 });

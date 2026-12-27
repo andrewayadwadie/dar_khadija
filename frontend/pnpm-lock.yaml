@@ -486,6 +486,9 @@ importers:
       react-hook-form:
         specifier: 'catalog:'
         version: 7.93.0(@types/react@19.3.3)(react@19.3.1)
+      sharp:
+        specifier: 0.35.6
+        version: 0.35.6(@types/node@26.6.12)
     devDependencies:
       '@dar-khadija/config':
         specifier: workspace:*

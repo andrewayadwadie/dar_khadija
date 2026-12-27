@@ -1,3 +1,4 @@
+import { BreadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { formatNumber, isLocale, type Locale } from "@dar-khadija/i18n";
 import { RevealWords, SectionTransition, StaggerItem } from "@dar-khadija/motion";
 import { AlertPanel, Breadcrumbs, Button, Rating } from "@dar-khadija/ui";
@@ -76,6 +77,12 @@ export default async function ReviewsPage({ params, searchParams }: Props) {
     <NuqsAdapter>
       <ReviewMessages locale={locale}>
         <div className="mx-auto grid w-full max-w-max grid-cols-1 gap-8 px-4 pt-8 pb-16 md:px-6 lg:pb-24">
+          <BreadcrumbJsonLd
+            items={[
+              { label: nav("home"), href: `/${locale}` },
+              { label: t("title"), href: `/${locale}/reviews` },
+            ]}
+          />
           <Breadcrumbs
             items={[{ label: nav("home"), href: `/${locale}` }, { label: t("title") }]}
             locale={locale}

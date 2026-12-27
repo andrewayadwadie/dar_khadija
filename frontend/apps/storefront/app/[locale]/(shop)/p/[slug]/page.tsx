@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { notFound, permanentRedirect } from "next/navigation";
 import { NuqsAdapter } from "nuqs/adapters/next/app";
-import { getProduct } from "@/lib/api";
+import { getProduct, getPublicSettings } from "@/lib/api";
 import { createProductMetadata, siteAddress } from "@/lib/metadata";
 import { AddToBag } from "./_components/AddToBag";
 import { DetailsTabs } from "./_components/DetailsTabs";
@@ -59,9 +59,10 @@ export default async function ProductPage({ params, searchParams }: Props) {
   const product = answer?.product;
   if (!product) notFound();
 
-  const [t, details] = await Promise.all([
+  const [t, details, settings] = await Promise.all([
     getTranslations({ locale, namespace: "storefront" }),
     getTranslations({ locale, namespace: "storefront.product.details" }),
+    getPublicSettings(locale),
   ]);
   const canonicalPath = product.seo.alternates[locale];
   const base = siteAddress();
@@ -76,7 +77,12 @@ export default async function ProductPage({ params, searchParams }: Props) {
 
   return (
     <div className="mx-auto grid max-w-max grid-cols-1 gap-6 px-4 pt-6 pb-16 md:gap-8 md:px-6 md:pt-8 lg:pb-24">
-      <ProductJsonLd product={product} locale={locale} breadcrumbs={breadcrumbs} />
+      <ProductJsonLd
+        brand={settings.brandName}
+        product={product}
+        locale={locale}
+        breadcrumbs={breadcrumbs}
+      />
       <Breadcrumbs locale={locale} items={[...breadcrumbs, { label: product.name }]} />
       {/* The choice of colour and size is shared by both columns: the gallery follows the colour (US3). */}
       <NuqsAdapter>

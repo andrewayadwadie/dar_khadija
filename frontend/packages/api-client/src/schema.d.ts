@@ -934,6 +934,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seo/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visible categories, published pages and the number of product sitemap parts */
+        get: operations["getSitemap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seo/sitemap/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visible products in ID order, 10,000 per page starting at page 1 */
+        get: operations["getSitemapProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -2108,6 +2142,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/{id}/notifications/{type}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends a WhatsApp message about the order again after it failed (404 NOTIFICATION_NOT_FOUND, 409 NOTIFICATION_NOT_FAILED, NOTIFICATION_OUTDATED) */
+        post: operations["resendOrderNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/overview/orders": {
         parameters: {
             query?: never;
@@ -3176,6 +3227,14 @@ export interface components {
             /** Format: double */
             discount: number;
         };
+        AdminOrderNotification: {
+            type: components["schemas"]["OrderNotificationType"];
+            state: components["schemas"]["NotificationState"];
+            /** Format: date-time */
+            at: string;
+            failure: null | components["schemas"]["NotificationFailure"];
+            canResend: boolean;
+        };
         AdminOrderRow: {
             /** Format: int32 */
             id: number;
@@ -3226,6 +3285,7 @@ export interface components {
             /** Format: double */
             shippingDiscount: number;
             coupon: null | components["schemas"]["AdminOrderCoupon"];
+            notifications: components["schemas"]["AdminOrderNotification"][];
         };
         AdminProfile: {
             /** Format: int32 */
@@ -4432,6 +4492,10 @@ export interface components {
             recoveryCodes: string[];
         };
         /** @enum {unknown} */
+        NotificationFailure: "NoWhatsApp" | "Refused" | "GivenUp";
+        /** @enum {unknown} */
+        NotificationState: "Waiting" | "Sending" | "Sent" | "Arrived" | "Failed" | "Outdated";
+        /** @enum {unknown} */
         OrderActorType: "Customer" | "Admin";
         OrderCounts: {
             byStatus: {
@@ -4469,6 +4533,8 @@ export interface components {
             id: number;
             isBlocked: boolean;
         };
+        /** @enum {unknown} */
+        OrderNotificationType: "Placed" | "Confirmed" | "Shipped" | "Delivered" | "Cancelled";
         OrderPrintView: {
             order: components["schemas"]["PrintableOrder"];
             qrCode: string;
@@ -5626,6 +5692,22 @@ export interface components {
         };
         /** @enum {unknown} */
         SignInStep: "SignedIn" | "TwoFactorCode" | "NewPassword" | "TwoFactorSetup";
+        Sitemap: {
+            categories: components["schemas"]["SitemapItem"][];
+            pages: components["schemas"]["SitemapPage"][];
+            /** Format: int32 */
+            productPages: number;
+        };
+        SitemapItem: {
+            slug: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SitemapPage: {
+            key: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         /** @enum {unknown} */
         SizeGroup: "Clothing" | "Shoes" | "Bags" | "OneSize";
         SizeGuideBody: {
@@ -9161,6 +9243,75 @@ export interface operations {
             };
         };
     };
+    getSitemap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sitemap"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSitemapProducts: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitemapItem"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminLogin: {
         parameters: {
             query?: never;
@@ -12220,6 +12371,56 @@ export interface operations {
                 "application/json": components["schemas"]["UpdateOrderNoteBody"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resendOrderNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

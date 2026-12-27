@@ -348,3 +348,12 @@ it("says what happened to a customer or her data, without naming her", () => {
   expect(t.field("count", "Customer")).toBe("عدد الصفوف");
   expect(entityTypes).toContain("Customer");
 });
+
+it("names the step of a WhatsApp resend in the order log", () => {
+  const ar = texts();
+  expect(ar.action("OrderMessageResent")).toBe("إعادة إرسال رسالة واتساب");
+  expect(ar.field("type", "Order")).toBe("الرسالة");
+  expect(ar.value("type", "Placed", "Order")).toBe("تم إرسال الطلب");
+  expect(ar.value("type", "Shipped", "Order")).toBe("خرج للتوصيل");
+  expect(texts("en").action("OrderMessageResent")).toBe("WhatsApp message sent again");
+});

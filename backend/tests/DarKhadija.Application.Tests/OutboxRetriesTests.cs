@@ -28,6 +28,16 @@ public sealed class OutboxRetriesTests
     }
 
     [Fact]
+    public void Who_knows_better_says_how_long_to_wait_but_not_for_longer_than_a_day()
+    {
+        var wanted = TimeSpan.FromMinutes(10);
+
+        Assert.Equal(Noon.AddMinutes(10), OutboxRetries.NextTry(1, Noon, Noon, wanted));
+        Assert.Equal(Noon.AddHours(5).AddMinutes(10), OutboxRetries.NextTry(9, Noon, Noon.AddHours(5), wanted));
+        Assert.Null(OutboxRetries.NextTry(28, Noon, Noon.AddDays(1), wanted));
+    }
+
+    [Fact]
     public void An_outage_of_a_day_is_bridged()
     {
         var (now, attempts) = (Noon, 1);

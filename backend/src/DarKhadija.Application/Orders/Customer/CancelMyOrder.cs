@@ -1,5 +1,6 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
+using DarKhadija.Application.Notifications;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Customers;
@@ -26,7 +27,7 @@ public sealed record CancelMyOrder(string Number, CancelReason Reason, Language 
 }
 
 internal sealed class CancelMyOrderHandler(
-    IAppDbContext db, ICurrentCustomer caller, IOrderLocks orders, IVariantLock variants, IClock clock)
+    IAppDbContext db, ICurrentCustomer caller, IOrderLocks orders, IVariantLock variants, OrderNotices notices, IClock clock)
     : ICommandHandler<CancelMyOrder, MyOrderView>
 {
     public async Task<Result<MyOrderView>> HandleAsync(CancelMyOrder command, CancellationToken cancellationToken)
@@ -53,6 +54,7 @@ internal sealed class CancelMyOrderHandler(
 
         command.ChangedTags = await StockChanges.PutBackAsync(
             db, variants, order, order.Items, StockReason.OrderCancel, adminUserId: null, cancellationToken);
+        await notices.AddAsync(order, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await db.OrderHistory.Where(entry => entry.OrderId == known).LoadAsync(cancellationToken); // The answer has every step.
         return MyOrderView.Of(order, command.Language, toRate: []);

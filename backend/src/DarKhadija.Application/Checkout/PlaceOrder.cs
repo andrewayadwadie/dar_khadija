@@ -2,6 +2,7 @@ using System.Text.Json.Serialization;
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
 using DarKhadija.Application.Customers.Addresses;
+using DarKhadija.Application.Notifications;
 using DarKhadija.Application.Orders;
 using DarKhadija.Application.Promotions;
 using DarKhadija.Application.Storefront.Shopping;
@@ -66,7 +67,7 @@ internal sealed class PlaceOrderValidator : AbstractValidator<PlaceOrder>
 
 internal sealed class PlaceOrderHandler(
     IAppDbContext db, ICurrentCustomer caller, ICustomerLocks customers, IVariantLock variants, ICouponLocks coupons, ICartStore carts,
-    IClock clock)
+    OrderNotices notices, IClock clock)
     : ICommandHandler<PlaceOrder, PlacedOrder>
 {
     /// <summary>Locks are always taken in the order customer, order, variants, coupon.</summary>
@@ -166,8 +167,9 @@ internal sealed class PlaceOrderHandler(
 
         var order = placed.Value;
         db.Orders.Add(order);
-        await db.SaveChangesAsync(cancellationToken); // The movements of the stock point to its id.
+        await db.SaveChangesAsync(cancellationToken); // The movements of the stock, and her message, point to its id.
         command.ChangedTags = StockChanges.Take(order, held, rules.LowStockThreshold);
+        await notices.AddAsync(order, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         await carts.RemoveAsync(shopper, [.. order.Items.Select(item => item.VariantId)], cancellationToken);
         if (order.CouponId is not null)

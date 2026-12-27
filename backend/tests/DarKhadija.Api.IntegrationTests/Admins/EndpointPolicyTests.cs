@@ -107,6 +107,7 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["POST /orders/{id:int}/returns"] = SignedIn,
         ["PUT /orders/{id:int}/delivery"] = SignedIn,
         ["PUT /orders/{id:int}/note"] = SignedIn,
+        ["POST /orders/{id:int}/notifications/{type}/resend"] = SignedIn,
         ["GET /orders/{id:int}/print"] = SignedIn,
         ["POST /orders/export"] = SignedIn,
         ["GET /coupons"] = ManagerUp,

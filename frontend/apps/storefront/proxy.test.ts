@@ -105,7 +105,15 @@ describe("the addresses it looks at", () => {
     expect(matches(path)).toBe(true);
   });
 
-  it.each(["/api/revalidate", "/_next/static/a.js"])("leaves %s alone", (path) => {
+  it.each([
+    "/api/revalidate",
+    "/_next/static/a.js",
+    "/health",
+    "/sitemap.xml",
+    "/sitemap/pages.xml",
+    "/robots.txt",
+    "/share.jpg",
+  ])("leaves %s alone", (path) => {
     expect(matches(path)).toBe(false);
   });
 });

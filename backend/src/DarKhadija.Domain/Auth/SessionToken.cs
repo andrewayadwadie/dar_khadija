@@ -27,6 +27,9 @@ public enum RevokeReason : byte
     TwoFactorTurnedOff = 7,
     PhoneChanged = 8,
     Blocked = 9,
+
+    /// <summary>She ended it from the list of her sessions (016).</summary>
+    EndedFromList = 10,
 }
 
 /// <param name="Idle">Sliding: each renewal starts it again.</param>

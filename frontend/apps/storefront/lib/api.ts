@@ -15,7 +15,7 @@ import {
   type ProductQuery,
 } from "./listing";
 import { type PublicReviews, REVIEWS_PAGE_SIZE, reviewsQuery, type Stars } from "./reviews";
-import type { PageKey, Tag } from "./tags";
+import { type PageKey, pageKeys, type Tag } from "./tags";
 
 export type PublicSettings = components["schemas"]["PublicSettings"];
 export type PublicPage = components["schemas"]["PublicPage"];
@@ -434,4 +434,34 @@ export function getProducts(locale: Locale, query: ProductQuery): Promise<Produc
   if (query.categoryId) tags.push(`category:${query.categoryId}`);
   if (query.collection === "best-sellers") tags.push("best-sellers");
   return readProducts(search, tags.join(","));
+}
+
+/** Never turn an API outage into an empty sitemap. */
+export async function getSitemap() {
+  const { data } = await api("catalog", ...pageKeys.map((key) => `content:${key}` as const)).GET(
+    "/api/v1/seo/sitemap",
+  );
+  if (!data) throw new Error("The API sent no sitemap.");
+  return data;
+}
+
+export async function getSitemapProducts(page: number) {
+  const { data } = await api("catalog").GET("/api/v1/seo/sitemap/products", {
+    params: { query: { page } },
+  });
+  if (!data) throw new Error("The API sent no product sitemap.");
+  return data;
+}
+
+export async function isHealthy() {
+  try {
+    const response = await fetch(new URL("/health", process.env.API_URL || DEFAULT_ADDRESS), {
+      cache: "no-store",
+      redirect: "error",
+      signal: AbortSignal.timeout(TIME_LIMIT_MS),
+    });
+    return response.status === 200;
+  } catch {
+    return false;
+  }
 }

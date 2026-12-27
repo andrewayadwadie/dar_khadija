@@ -13,8 +13,9 @@ public static class OutboxRetries
     ];
 
     /// <param name="attempts">How often it was tried, with the try that just failed.</param>
+    /// <param name="wanted">When the handler itself knows how long to wait (016). It is given up after a day all the same.</param>
     /// <returns>Null when it is given up.</returns>
-    public static DateTime? NextTry(int attempts, DateTime createdAt, DateTime now) => now - createdAt >= GivesUpAfter
+    public static DateTime? NextTry(int attempts, DateTime createdAt, DateTime now, TimeSpan? wanted = null) => now - createdAt >= GivesUpAfter
         ? null
-        : now + (attempts > 0 && attempts <= First.Length ? First[attempts - 1] : Usual);
+        : now + (wanted ?? (attempts > 0 && attempts <= First.Length ? First[attempts - 1] : Usual));
 }

@@ -156,6 +156,8 @@ export function useEntryTexts(admins?: Admin[]) {
     if (name === "preferredLocale") return { ar: "العربية", en: "English" }[text] ?? text;
     if (name === "type" && entity === "HomeSection")
       return translated("store.homeSections.types", text);
+    if (name === "type" && entity === "Order")
+      return text === "Placed" ? t("orders.events.Placed") : translated("orders.statuses", text);
     if (name === "type" && entity === "Coupon") return translated("coupons.types", text);
     if (name === "scope" && entity === "Coupon") return translated("coupons.scopes", text);
     if (idLists.has(name)) return ids(text);

@@ -17,6 +17,9 @@ public static class AuditActions
     public const string CustomerBlocked = nameof(CustomerBlocked);
     public const string CustomerUnblocked = nameof(CustomerUnblocked);
 
+    /// <summary>A WhatsApp message about an order, with the order's id and the step it tells of (016).</summary>
+    public const string OrderMessageResent = nameof(OrderMessageResent);
+
     public const string SignedIn = nameof(SignedIn);
     public const string SignInFailed = nameof(SignInFailed);
     public const string LockedOut = nameof(LockedOut);

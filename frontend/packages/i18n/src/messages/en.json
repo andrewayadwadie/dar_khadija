@@ -1180,7 +1180,8 @@
         "CustomerBlocked": "Customer blocked",
         "CustomerUnblocked": "Customer unblocked",
         "CustomersExported": "Customers exported",
-        "ReportExported": "Report exported"
+        "ReportExported": "Report exported",
+        "OrderMessageResent": "WhatsApp message sent again"
       },
       "entities": {
         "Order": "Order",
@@ -1363,7 +1364,8 @@
           "late": "Late",
           "from": "From",
           "to": "To",
-          "count": "Orders"
+          "count": "Orders",
+          "type": "Message"
         },
         "Governorate": {
           "isActive": "Delivery"
@@ -1544,7 +1546,10 @@
       "MESSAGE_NOT_FOUND": "This message no longer exists.",
       "MESSAGE_IS_SPAM": "This message is in Spam. Press “Not spam” first.",
       "CUSTOMER_NOT_FOUND": "This customer does not exist, or she deleted her account.",
-      "CUSTOMER_BLOCK_CHANGED": "Another admin changed this customer before you. This is her state now."
+      "CUSTOMER_BLOCK_CHANGED": "Another admin changed this customer before you. This is her state now.",
+      "NOTIFICATION_NOT_FOUND": "There is no message for this step.",
+      "NOTIFICATION_NOT_FAILED": "This message arrived or is still on its way. Its state is up to date now.",
+      "NOTIFICATION_OUTDATED": "The order has moved on, so this message is no longer needed."
     },
     "sortable": {
       "role": "sortable item",
@@ -2039,6 +2044,23 @@
         "recipientPhone": "Recipient phone",
         "governorateId": "Governorate",
         "extraPhone": "Extra phone"
+      },
+      "message": {
+        "Waiting": "Waiting to be sent",
+        "Sending": "Sending",
+        "Arrived": "Delivered to her phone",
+        "Failed": "Not delivered",
+        "Outdated": "No longer needed",
+        "Sent": "Sent",
+        "label": "WhatsApp message",
+        "NoWhatsApp": "Her account number has no WhatsApp, or can’t receive messages.",
+        "Refused": "WhatsApp did not deliver it to her number.",
+        "GivenUp": "It could not be sent for 24 hours.",
+        "moved": "The order moved on before it was sent.",
+        "queued": "The message will be sent in a moment",
+        "warning": "The customer did not get the message “{step}”",
+        "advice": "She may not know where her order stands. Call her or send it again.",
+        "resend": "Send again"
       }
     },
     "coupons": {

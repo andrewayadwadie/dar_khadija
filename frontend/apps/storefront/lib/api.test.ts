@@ -485,3 +485,18 @@ describe("a list of what one shopper typed or chose", () => {
     expect(isRateLimited(new TypeError("offline"))).toBe(false);
   });
 });
+
+it("checks health without caching, including failures", async () => {
+  const { isHealthy } = await open();
+  network
+    .mockResolvedValueOnce(new Response(null, { status: 200 }))
+    .mockResolvedValueOnce(new Response(null, { status: 503 }))
+    .mockRejectedValueOnce(new Error("offline"));
+  expect(await isHealthy()).toBe(true);
+  expect(network).toHaveBeenCalledWith(
+    new URL("https://api.test/health"),
+    expect.objectContaining({ cache: "no-store" }),
+  );
+  expect(await isHealthy()).toBe(false);
+  expect(await isHealthy()).toBe(false);
+});

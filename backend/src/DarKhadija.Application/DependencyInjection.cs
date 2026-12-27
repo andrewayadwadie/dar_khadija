@@ -7,6 +7,7 @@ using DarKhadija.Application.Contact;
 using DarKhadija.Application.Customers.Addresses;
 using DarKhadija.Application.Customers.Admin;
 using DarKhadija.Application.Customers.Auth;
+using DarKhadija.Application.Notifications;
 using DarKhadija.Application.Promotions.Admin;
 using DarKhadija.Application.Reviews;
 using DarKhadija.Application.Storefront.Shopping;
@@ -55,7 +56,9 @@ public static class DependencyInjection
         services.AddScoped<CouponFiles>();
         services.AddScoped<ReviewDesk>();
         services.AddScoped<ReviewMerge>();
+        services.AddScoped<OrderNotices>();
         services.AddScoped<IOutboxHandler, SendContactEmail>();
+        services.AddScoped<IOutboxHandler, SendOrderNotification>();
 
         return services;
     }

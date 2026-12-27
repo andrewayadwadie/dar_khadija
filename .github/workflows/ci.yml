@@ -35,6 +35,7 @@ jobs:
             tests: >-
               --project backend/tests/DarKhadija.Api.IntegrationTests --filter-namespace
               DarKhadija.Api.IntegrationTests.Catalog
+              DarKhadija.Api.IntegrationTests.Seo
               DarKhadija.Api.IntegrationTests.Search
               DarKhadija.Api.IntegrationTests.Auditing
           - part: admins
@@ -52,6 +53,7 @@ jobs:
             tests: >-
               --project backend/tests/DarKhadija.Api.IntegrationTests --filter-namespace
               DarKhadija.Api.IntegrationTests.Contact
+              DarKhadija.Api.IntegrationTests.Notifications
               DarKhadija.Api.IntegrationTests.Outbox
               DarKhadija.Api.IntegrationTests.Shopping
           - part: customers-reports
@@ -63,6 +65,7 @@ jobs:
             tests: >-
               backend --filter-not-namespace
               DarKhadija.Api.IntegrationTests.Catalog
+              DarKhadija.Api.IntegrationTests.Seo
               DarKhadija.Api.IntegrationTests.Search
               DarKhadija.Api.IntegrationTests.Auditing
               DarKhadija.Api.IntegrationTests.Admins
@@ -71,6 +74,7 @@ jobs:
               DarKhadija.Api.IntegrationTests.Promotions
               DarKhadija.Api.IntegrationTests.Reviews
               DarKhadija.Api.IntegrationTests.Contact
+              DarKhadija.Api.IntegrationTests.Notifications
               DarKhadija.Api.IntegrationTests.Outbox
               DarKhadija.Api.IntegrationTests.Shopping
               DarKhadija.Api.IntegrationTests.Customers
@@ -170,9 +174,9 @@ jobs:
           - part: catalog
             tests: --project=dashboard-api catalog-
           - part: dashboard
-            tests: --project=dashboard-api dashboard- settings- --grep-invert "^dashboard-api dashboard-(coupons|customers|messages|orders|find|reports|overview|reviews)"
+            tests: --project=dashboard-api dashboard- settings- --grep-invert "^dashboard-api dashboard-(coupons|customers|messages|orders|order-messages|find|reports|overview|reviews)"
           - part: orders-coupons
-            tests: --project=dashboard-api dashboard-coupons dashboard-orders
+            tests: --project=dashboard-api dashboard-coupons dashboard-orders dashboard-order-messages
           - part: reviews
             tests: --project=dashboard-api dashboard-reviews storefront-reviews storefront-a11y --grep "-reviews\.spec\.ts|reading reviews"
           - part: contact
@@ -181,8 +185,10 @@ jobs:
             tests: --project=dashboard-api dashboard-customers dashboard-find
           - part: overview-reports
             tests: --project=dashboard-api dashboard-overview dashboard-reports
+          - part: launch
+            tests: --project=dashboard-api storefront-seo
           - part: rest
-            tests: --grep-invert "^dashboard-api (storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
+            tests: --grep-invert "^dashboard-api (storefront-seo|storefront-a11y|storefront-login|storefront-account|storefront-checkout|storefront-contact|storefront-reviews|catalog-|dashboard-|settings-)"
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

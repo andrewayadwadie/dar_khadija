@@ -408,7 +408,7 @@ test("product metadata and structured data are in the server HTML (FR-008)", asy
       picture: true,
       publish: true,
     });
-    const { slug, price, images } = await read<ProductView>(page, `/products/${productId}`);
+    const { slug, price } = await read<ProductView>(page, `/products/${productId}`);
 
     for (const locale of ["ar", "en"] as const) {
       // An HTML-limited crawler receives metadata in the head without running JavaScript.
@@ -441,7 +441,7 @@ test("product metadata and structured data are in the server HTML (FR-008)", asy
       expect(result.canonical).toMatch(new RegExp(`${path}$`));
       expect(result.ar).toMatch(new RegExp(`/ar/p/${slug}$`));
       expect(result.en).toMatch(new RegExp(`/en/p/${slug}$`));
-      expect(result.image).toBe(images[0]?.url);
+      expect(result.image).toContain(`/api/share-image/product/${slug}?v=`);
       expect(result.json).toMatchObject({
         "@graph": [
           {

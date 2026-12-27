@@ -102,15 +102,15 @@ Check constraints: `CK_OrderNotifications_Failure` (Failure exactly when Failed)
 | From | To | When |
 |---|---|---|
 | Waiting | Sending | right before Meta is asked, saved on its own |
-| Sending | Sent | Meta took it, or a report says so |
-| Sent | Arrived | report `delivered` or `read`. That she read it is not kept |
+| Waiting, Sending | Sent | Meta took it, or a report says so, also after an answer that seemed to refuse it |
+| Waiting, Sending, Sent, Failed | Arrived | report `delivered` or `read`. That she read it is not kept. Also from Waiting and Failed: were it ignored, she would get the message twice |
 | Waiting, Sending, Sent | Failed | report `failed`, a refusal that will not change (below), or 24 hours of trying |
 | Sending | Waiting | Meta refused it for now or was not reached, so it has surely not been sent |
 | Waiting, Failed | Outdated | a newer message of the same order exists |
 | Sending | Outdated | the same, after 10 minutes without a report |
 | Failed | Waiting | staff send it again |
 
-Nothing leads backwards: Meta's reports come late, twice and in any order, and may be faster than Meta's own answer. A late `sent` does not end Failed or Arrived, and the handler does not turn Arrived back into Sent. Every change is therefore one update that names the state and the try it expects.
+Nothing leads backwards: Meta's reports come late, twice and in any order, and may be faster than Meta's own answer. A late `sent` does not end Failed or Arrived, and the handler does not turn Arrived back into Sent. Every change is therefore one update that names the state and the try it expects. The table is `NotificationRules.Next` (Domain). A message whose fate nobody knows tells the outbox with `Error.RetryAfter` when its 10 minutes are over, so it is not tried earlier or later than that. When she deleted her account, a message that still waits becomes Outdated.
 
 **An alert** is Open from asking, Due when the job found its size, then Sending and Sent. It goes back to Open if the size is sold out again before it was sent. Deleted: Open after 6 months, Sent and Failed after 30 days.
 

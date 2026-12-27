@@ -1,3 +1,4 @@
+import { BreadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { isLocale } from "@dar-khadija/i18n";
 import { Button } from "@dar-khadija/ui";
 import logoMark from "@dar-khadija/ui/brand/logo-mark-on-white.png";
@@ -35,6 +36,12 @@ export default async function AboutPage({ params }: Props) {
 
   return (
     <article className="mx-auto grid max-w-max grid-cols-1 gap-16 px-4 py-8 md:px-6 lg:gap-20 lg:pb-20">
+      <BreadcrumbJsonLd
+        items={[
+          { label: t("nav.home"), href: `/${locale}` },
+          { label: page.title, href: `/${locale}/about` },
+        ]}
+      />
       <header className="relative isolate overflow-hidden rounded-xl bg-surface-brand">
         <Image
           src={pattern}

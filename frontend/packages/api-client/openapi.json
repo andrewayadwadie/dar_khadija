@@ -4356,6 +4356,92 @@
         }
       }
     },
+    "/api/v1/seo/sitemap": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Visible categories, published pages and the number of product sitemap parts",
+        "operationId": "getSitemap",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Sitemap"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/seo/sitemap/products": {
+      "get": {
+        "tags": [
+          "Storefront"
+        ],
+        "summary": "Visible products in ID order, 10,000 per page starting at page 1",
+        "operationId": "getSitemapProducts",
+        "parameters": [
+          {
+            "name": "page",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SitemapItem"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/auth/login": {
       "post": {
         "tags": [
@@ -8477,6 +8563,76 @@
         }
       }
     },
+    "/api/v1/admin/orders/{id}/notifications/{type}/resend": {
+      "post": {
+        "tags": [
+          "Orders"
+        ],
+        "summary": "Sends a WhatsApp message about the order again after it failed (404 NOTIFICATION_NOT_FOUND, 409 NOTIFICATION_NOT_FAILED, NOTIFICATION_OUTDATED)",
+        "operationId": "resendOrderNotification",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "format": "int32"
+            }
+          },
+          {
+            "name": "type",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminOrderView"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "Error",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/overview/orders": {
       "get": {
         "tags": [
@@ -12535,6 +12691,41 @@
           }
         }
       },
+      "AdminOrderNotification": {
+        "required": [
+          "type",
+          "state",
+          "at",
+          "failure",
+          "canResend"
+        ],
+        "type": "object",
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/OrderNotificationType"
+          },
+          "state": {
+            "$ref": "#/components/schemas/NotificationState"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "failure": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/NotificationFailure"
+              }
+            ]
+          },
+          "canResend": {
+            "type": "boolean"
+          }
+        }
+      },
       "AdminOrderRow": {
         "required": [
           "id",
@@ -12633,7 +12824,8 @@
           "history",
           "discount",
           "shippingDiscount",
-          "coupon"
+          "coupon",
+          "notifications"
         ],
         "type": "object",
         "properties": {
@@ -12753,6 +12945,12 @@
                 "$ref": "#/components/schemas/AdminOrderCoupon"
               }
             ]
+          },
+          "notifications": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminOrderNotification"
+            }
           }
         }
       },
@@ -17617,6 +17815,23 @@
           }
         }
       },
+      "NotificationFailure": {
+        "enum": [
+          "NoWhatsApp",
+          "Refused",
+          "GivenUp"
+        ]
+      },
+      "NotificationState": {
+        "enum": [
+          "Waiting",
+          "Sending",
+          "Sent",
+          "Arrived",
+          "Failed",
+          "Outdated"
+        ]
+      },
       "OrderActorType": {
         "enum": [
           "Customer",
@@ -17753,6 +17968,15 @@
             "type": "boolean"
           }
         }
+      },
+      "OrderNotificationType": {
+        "enum": [
+          "Placed",
+          "Confirmed",
+          "Shipped",
+          "Delivered",
+          "Cancelled"
+        ]
       },
       "OrderPrintView": {
         "required": [
@@ -22416,6 +22640,64 @@
           "NewPassword",
           "TwoFactorSetup"
         ]
+      },
+      "Sitemap": {
+        "required": [
+          "categories",
+          "pages",
+          "productPages"
+        ],
+        "type": "object",
+        "properties": {
+          "categories": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SitemapItem"
+            }
+          },
+          "pages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SitemapPage"
+            }
+          },
+          "productPages": {
+            "type": "integer",
+            "format": "int32"
+          }
+        }
+      },
+      "SitemapItem": {
+        "required": [
+          "slug",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "slug": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
+      "SitemapPage": {
+        "required": [
+          "key",
+          "updatedAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "updatedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
       },
       "SizeGroup": {
         "enum": [

@@ -52,6 +52,7 @@ public sealed class AdminApi : IAsyncDisposable
                 all.AddSingleton<IClock>(Clock);
                 all.AddSingleton<IHumanVerifier>(Humans);
                 all.AddSingleton<IStartupFilter, CallerAddress>();
+                WhatsApp.Use(all);
 
                 // Tests share one Redis, but each has its own database and so its own answers.
                 all.PostConfigure<RedisCacheOptions>(options => options.InstanceName = $"dk:{Guid.NewGuid():N}:");
@@ -63,6 +64,9 @@ public sealed class AdminApi : IAsyncDisposable
     public FakeClock Clock { get; } = new();
 
     internal FakeHumanVerifier Humans { get; } = new();
+
+    /// <summary>Every code and message, unless a test puts another <see cref="IOtpSender"/> in place.</summary>
+    internal FakeWhatsApp WhatsApp { get; } = new();
 
     public string UploadsFolder { get; } = Path.Combine(Path.GetTempPath(), $"dk-uploads-{Guid.NewGuid():N}");
 

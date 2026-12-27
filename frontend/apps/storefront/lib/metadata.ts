@@ -1,8 +1,10 @@
-import { formatNumber, type Locale, locales } from "@dar-khadija/i18n";
+import { createHash } from "node:crypto";
+import { formatNumber, type Locale } from "@dar-khadija/i18n";
 import appleIcon from "@dar-khadija/ui/icons/apple-touch-icon.png";
 import favicon from "@dar-khadija/ui/icons/favicon.png";
 import type { Metadata } from "next";
 import { getTranslations } from "next-intl/server";
+import { isPolicyKey, pagePath } from "./tags";
 import { getPublicSettings, type ProductDetailView, type PublicPage } from "./api";
 
 /** The store's own title, description and sharing picture, or the texts that come with the site. */
@@ -16,7 +18,7 @@ async function defaults(locale: Locale) {
     template: t("template"),
     title: seoDefaults.title ?? t("title"),
     description: seoDefaults.description ?? t("description"),
-    image: seoDefaults.imageUrl,
+    image: seoDefaults.imageUrl ?? "/share.jpg",
   };
 }
 
@@ -29,11 +31,46 @@ export function siteAddress() {
   return address ? new URL(address) : undefined;
 }
 
+export const absoluteUrl = (path: string) =>
+  new URL(path, siteAddress() ?? "http://localhost:3000").href;
+
+function alternatesFor(locale: Locale, path: string) {
+  const address = (language: Locale) => `/${language}${path}`;
+  return {
+    canonical: address(locale),
+    languages: { ar: address("ar"), en: address("en"), "x-default": address("ar") },
+  };
+}
+
+/** Only the version travels in a preview URL. The route chooses the picture from the catalogue. */
+function preview(kind: "product" | "category", slug: string, source: string) {
+  const version = createHash("sha256").update(source).digest("hex").slice(0, 16);
+  return `/api/share-image/${kind}/${slug}?v=${version}`;
+}
+
+export async function createHomeMetadata(locale: Locale): Promise<Metadata> {
+  const { siteName, title, description, image } = await defaults(locale);
+  const alternates = alternatesFor(locale, "");
+  return {
+    alternates,
+    openGraph: {
+      type: "website",
+      siteName,
+      locale,
+      title,
+      description,
+      url: alternates.canonical,
+      images: image,
+    },
+  };
+}
+
 /** What every page starts from; a page only adds its own title and description. */
 export async function createMetadata(locale: Locale): Promise<Metadata> {
   const { siteName, template, title, description, image } = await defaults(locale);
   return {
-    metadataBase: siteAddress(),
+    metadataBase: siteAddress() ?? new URL("http://localhost:3000"),
+    twitter: { card: "summary_large_image" },
     title: { default: title, template },
     description,
     icons: { icon: favicon.src, apple: appleIcon.src },
@@ -43,7 +80,7 @@ export async function createMetadata(locale: Locale): Promise<Metadata> {
       locale,
       title: { default: title, template },
       description,
-      images: image ?? undefined,
+      images: image,
     },
   };
 }
@@ -51,26 +88,29 @@ export async function createMetadata(locale: Locale): Promise<Metadata> {
 /** For a page from the dashboard. What it leaves empty comes from the store's defaults. */
 export async function createPageMetadata(page: PublicPage, locale: Locale): Promise<Metadata> {
   const { siteName, description: fallback, image } = await defaults(locale);
+  const alternates = alternatesFor(locale, pagePath(isPolicyKey(page.key) ? page.key : "about"));
   // A title written for search engines is complete as it is; the page's own gets the store's name.
   const title = page.seoTitle ? { absolute: page.seoTitle } : page.title;
   const description = page.seoDescription ?? fallback;
   return {
     title,
     description,
+    alternates,
     // It replaces the whole openGraph of the layout.
     openGraph: {
       type: "website",
       siteName,
       locale,
+      url: alternates.canonical,
       title: page.seoTitle ?? page.title,
       description,
-      images: page.heroImageUrl ?? image ?? undefined,
+      images: page.heroImageUrl ?? image,
     },
   };
 }
 
 export async function createProductMetadata(
-  product: Pick<ProductDetailView, "name" | "shortDescription" | "seo" | "images">,
+  product: Pick<ProductDetailView, "slug" | "name" | "shortDescription" | "seo" | "images">,
   locale: Locale,
 ): Promise<Metadata> {
   const { siteName, description: fallback, image } = await defaults(locale);
@@ -89,7 +129,7 @@ export async function createProductMetadata(
       url: canonical,
       title: seoTitle ?? product.name,
       description,
-      images: product.images[0]?.url ?? image ?? undefined,
+      images: preview("product", product.slug, product.images[0]?.url ?? image),
     },
   };
 }
@@ -106,6 +146,7 @@ export async function createListingMetadata(
     description,
     path,
     page,
+    categoryImage,
     filtered = false,
   }: {
     title: string;
@@ -114,6 +155,7 @@ export async function createListingMetadata(
     /** The address after the language, such as /c/abayas. */
     path: string;
     page: number;
+    categoryImage?: string | null;
     /** Some of the list, in one of endless ways: search engines get the whole list's address instead. */
     filtered?: boolean;
   },
@@ -124,29 +166,24 @@ export async function createListingMetadata(
   ]);
   const numbered = (name: string) =>
     page === 1 ? name : t("pageTitle", { title: name, page: formatNumber(page, locale) });
-  const address = (language: Locale) =>
-    `/${language}${path}${page > 1 && !filtered ? `?page=${page}` : ""}`;
+  const alternates = alternatesFor(locale, path + (page > 1 && !filtered ? `?page=${page}` : ""));
   const text = description ?? fallback;
   return {
     // As for pages from the dashboard: a title written for search engines is complete as it is.
     title: seoTitle ? { absolute: numbered(seoTitle) } : numbered(title),
     description: text,
     robots: filtered ? { index: false, follow: true } : undefined,
-    alternates: {
-      canonical: address(locale),
-      languages: {
-        ...Object.fromEntries(locales.map((language) => [language, address(language)])),
-        "x-default": address("ar"),
-      },
-    },
+    alternates,
     openGraph: {
       type: "website",
       siteName,
       locale,
-      url: address(locale),
+      url: alternates.canonical,
       title: numbered(seoTitle ?? title),
       description: text,
-      images: image ?? undefined,
+      images: path.startsWith("/c/")
+        ? preview("category", path.slice(3), categoryImage ?? image)
+        : image,
     },
   };
 }

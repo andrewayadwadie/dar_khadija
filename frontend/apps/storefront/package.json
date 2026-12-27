@@ -22,7 +22,8 @@
     "react-dom": "catalog:",
     "react-hook-form": "catalog:",
     "next-intl": "catalog:",
-    "nuqs": "catalog:"
+    "nuqs": "catalog:",
+    "sharp": "0.35.6"
   },
   "devDependencies": {
     "@dar-khadija/config": "workspace:*",

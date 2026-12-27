@@ -1,6 +1,7 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Settings;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Notifications;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Promotions;
 using Microsoft.EntityFrameworkCore;
@@ -25,12 +26,13 @@ public sealed record GetOrder(int Id) : IQuery<AdminOrderView>;
 /// <param name="Discount">What the coupon took off the lines; 0 without one and for free shipping.</param>
 /// <param name="ShippingDiscount">The fee she does not pay because of a free-shipping coupon.</param>
 /// <param name="Coupon">Null when the order has none.</param>
+/// <param name="Notifications">The WhatsApp messages about its steps, the first one first. Orders from before 016 have none.</param>
 public sealed record AdminOrderView(
     int Id, string Number, OrderStatus Status, bool IsLate, DateTime PlacedAt, string Version,
     IReadOnlyList<OrderStatus> AllowedStatuses, bool CanCorrectDelivery, AdminOrderCustomer? Customer, AdminOrderDelivery Delivery,
     IReadOnlyList<AdminOrderItem> Items, decimal Subtotal, decimal ShippingFee, decimal Total, decimal AmountToCollect,
     CancelReason? CancelReason, string? CustomerNote, string? AdminNote, DateTime? ErasedAt, IReadOnlyList<AdminOrderEvent> History,
-    decimal Discount, decimal ShippingDiscount, AdminOrderCoupon? Coupon)
+    decimal Discount, decimal ShippingDiscount, AdminOrderCoupon? Coupon, IReadOnlyList<AdminOrderNotification> Notifications)
 {
     /// <summary>As it is saved now. A change answers with this too.</summary>
     internal static async Task<Result<AdminOrderView>> ReadAsync(
@@ -45,6 +47,8 @@ public sealed record AdminOrderView(
 
         var customer = await db.Customers.Where(found => found.Id == order.CustomerId && found.DeletedAt == null)
             .Select(found => new { found.Id, found.FullName, found.Phone, found.IsBlocked }).SingleOrDefaultAsync(cancellationToken);
+        var messages = await db.OrderNotifications.AsNoTracking().Where(row => row.OrderId == id)
+            .OrderBy(row => row.Id).ToListAsync(cancellationToken);
         var names = await db.ListNamesAsync([.. order.History.Select(entry => entry.AdminUserId).Distinct()], cancellationToken);
         return new AdminOrderView(
             order.Id, order.Number, order.Status, order.IsLate(now), order.PlacedAt, Convert.ToHexString(order.RowVersion),
@@ -58,7 +62,12 @@ public sealed record AdminOrderView(
                     entry.Id, entry.Kind, entry.FromStatus, entry.ToStatus, entry.CreatedAt, entry.ActorType,
                     names.NameOf(entry.AdminUserId), entry.Note, entry.ChangedFields?.Split(',') ?? [])),
             ],
-            order.Discount, order.ShippingDiscount, AdminOrderCoupon.Of(order));
+            order.Discount, order.ShippingDiscount, AdminOrderCoupon.Of(order),
+            [
+                .. messages.Select(row => new AdminOrderNotification(
+                    row.Type, row.State, row.StateAt, row.Failure,
+                    OrderNotification.CheckSendingAgain(row.State, isNewest: row == messages[^1] && customer is not null).IsSuccess)),
+            ]);
     }
 }
 
@@ -108,6 +117,15 @@ public sealed record AdminOrderItem(
 public sealed record AdminOrderEvent(
     int Id, OrderEventKind Kind, OrderStatus? FromStatus, OrderStatus ToStatus, DateTime CreatedAt, OrderActorType ActorType,
     string? AdminName, string? Note, IReadOnlyList<string> ChangedFields);
+
+/// <summary>A WhatsApp message about a step of the order (016).</summary>
+/// <param name="Type">Which step: Placed, Confirmed, Shipped, Delivered or Cancelled.</param>
+/// <param name="State">Arrived means that it is on her phone. Whether she read it is not known.</param>
+/// <param name="At">Since when.</param>
+/// <param name="Failure">With Failed: NoWhatsApp, Refused or GivenUp.</param>
+/// <param name="CanResend">It failed, and the order has not moved on since.</param>
+public sealed record AdminOrderNotification(
+    OrderNotificationType Type, NotificationState State, DateTime At, NotificationFailure? Failure, bool CanResend);
 
 internal sealed class GetOrderHandler(IAppDbContext db, IClock clock) : IQueryHandler<GetOrder, AdminOrderView>
 {

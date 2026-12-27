@@ -43,19 +43,19 @@
 
 ### Tests
 
-- [ ] T003 [P] Write failing unit tests in `D_TESTS/Notifications/OrderNotificationTests.cs` (each order change and its message or none, also a return at the door; every row of the table of states in plan.md, Rules; reports late, twice, in the wrong order, before Meta's own answer and about an earlier try) and `D_TESTS/Catalog/BackInStockAlertTests.cs` (states, back to Open, when it is deleted)
-- [ ] T004 [P] Write failing unit tests in `APP_TESTS/Notifications/WhatsAppTextsTests.cs`: both languages for each template, as many parameters as places, no exclamation marks, amounts and digits as the shop writes them in each language, the closing line, the same words as `docs/design/016/README.md`
-- [ ] T005 [P] Write failing integration tests in `API_TESTS/Notifications/WhatsAppClientTests.cs` (Taken with id, each refusal of plan.md, NotReached, Unsure after 5 seconds, no repeat for messages and one for codes, mark in the request, nothing personal in the log), `MailboxSenderTests.cs` (codes and messages against Mailpit) and extend `API_TESTS/Customers/WhatsAppSenderTests.cs`: the settings needed in each `WhatsApp:Mode`, `Storefront:PublicAddress` only with https outside development, the link of the button in the email, a warning at every start with `Mailbox`
-- [ ] T006 [P] Write failing integration tests in `API_TESTS/Notifications/WhatsAppReportsTests.cs`: Meta's check with a right and a wrong token; signature missing, wrong, over a changed body; over 3 MB; an unknown mark and 1,000 reports at once answered 200; seconds until arrival of a code in the log, without its number; and extend `API_TESTS/Outbox/OutboxTests.cs`: 500 slow Bulk rows do not delay a Prompt one, Bulk works on four at once, a row written without a lane is Prompt
+- [X] T003 [P] Write failing unit tests in `D_TESTS/Notifications/OrderNotificationTests.cs` (each order change and its message or none, also a return at the door; every row of the table of states in plan.md, Rules; reports late, twice, in the wrong order, before Meta's own answer and about an earlier try) and `D_TESTS/Catalog/BackInStockAlertTests.cs` (states, back to Open, when it is deleted)
+- [X] T004 [P] Write failing unit tests in `APP_TESTS/Notifications/WhatsAppTextsTests.cs`: both languages for each template, as many parameters as places, no exclamation marks, amounts and digits as the shop writes them in each language, the closing line, the same words as `docs/design/016/README.md`
+- [X] T005 [P] Write failing integration tests in `API_TESTS/Notifications/WhatsAppClientTests.cs` (Taken with id, each refusal of plan.md, NotReached, Unsure after 5 seconds, no repeat for messages and one for codes, mark in the request, nothing personal in the log), `MailboxSenderTests.cs` (codes and messages against Mailpit) and extend `API_TESTS/Customers/WhatsAppSenderTests.cs`: the settings needed in each `WhatsApp:Mode`, `Storefront:PublicAddress` only with https outside development, the link of the button in the email, a warning at every start with `Mailbox`
+- [X] T006 [P] Write failing integration tests in `API_TESTS/Notifications/WhatsAppReportsTests.cs`: Meta's check with a right and a wrong token; signature missing, wrong, over a changed body; over 3 MB; an unknown mark and 1,000 reports at once answered 200; seconds until arrival of a code in the log, without its number; and extend `API_TESTS/Outbox/OutboxTests.cs`: 500 slow Bulk rows do not delay a Prompt one, Bulk works on four at once, a row written without a lane is Prompt
 
 ### Implementation
 
-- [ ] T007 Implement `OrderNotification`, its enums and `NotificationErrors` in `D/Notifications/` and `BackInStockAlert` with `BackInStockErrors` in `D/Catalog/`; add `BackInStock` to `D/Auth/OtpPurpose.cs` and `EndedFromList` to `RevokeReason` in `D/Auth/SessionToken.cs` (T003)
-- [ ] T008 Map both tables and the lane as in plan.md, Data in `INFRA/Persistence/Configurations/NotificationConfigurations.cs` and `OutboxConfiguration.cs`, create the migration `Notifications`, and add constraint tests to `API_TESTS/Notifications/NotificationTablesTests.cs` (T007)
-- [ ] T009 Add `Lane` to `APP/Abstractions/IOutbox.cs` (Prompt unless an event says otherwise) and one loop for Prompt and four for Bulk to `INFRA/Outbox/OutboxProcessor.cs` (T006, T008)
-- [ ] T010 [P] Implement `INotificationSender` in `APP/Abstractions/` and `WhatsAppTexts` in `APP/Notifications/` (T004)
-- [ ] T011 Take `WhatsAppClient` out of `INFRA/Customers/WhatsAppSender.cs`, move both with `WhatsAppSettings` (+ `Mode`, `Mailbox`, `AppSecret`, `VerifyToken`) to `INFRA/WhatsApp/`, add the setting `Storefront:PublicAddress`, and add `MetaNotificationSender` and `MailboxSender`; register them in `INFRA/DependencyInjection.cs` (development: messages to Mailpit, codes on the console) and give the tests their settings in `API_TESTS/Fixtures/ApiFactory.cs`. Check the request, the place of the mark, the numbers of refusals and whether the end of a button's address may hold `?` and `&` in Meta's documentation (T005, T010)
-- [ ] T012 Implement `TakeDeliveryReports` in `APP/Notifications/` with a set-based update that names the state and the try it expects and never leads backwards, and map `API/Endpoints/Webhooks/WhatsAppEndpoints.cs`, left out of the OpenAPI document (T006, T008, T011)
+- [X] T007 Implement `OrderNotification`, its enums and `NotificationErrors` in `D/Notifications/` and `BackInStockAlert` with `BackInStockErrors` in `D/Catalog/`; add `BackInStock` to `D/Auth/OtpPurpose.cs` and `EndedFromList` to `RevokeReason` in `D/Auth/SessionToken.cs` (T003)
+- [X] T008 Map both tables and the lane as in plan.md, Data in `INFRA/Persistence/Configurations/NotificationConfigurations.cs` and `OutboxConfiguration.cs`, create the migration `Notifications`, and add constraint tests to `API_TESTS/Notifications/NotificationTablesTests.cs` (T007)
+- [X] T009 Add `Lane` to `APP/Abstractions/IOutbox.cs` (Prompt unless an event says otherwise) and one loop for Prompt and four for Bulk to `INFRA/Outbox/OutboxProcessor.cs` (T006, T008)
+- [X] T010 [P] Implement `INotificationSender` in `APP/Abstractions/` and `WhatsAppTexts` in `APP/Notifications/` (T004)
+- [X] T011 Take `WhatsAppClient` out of `INFRA/Customers/WhatsAppSender.cs`, move both with `WhatsAppSettings` (+ `Mode`, `Mailbox`, `AppSecret`, `VerifyToken`) to `INFRA/WhatsApp/`, add the setting `Storefront:PublicAddress`, and add `MetaNotificationSender` and `MailboxSender`; register them in `INFRA/DependencyInjection.cs` (development: messages to Mailpit, codes on the console) and give the tests their settings in `API_TESTS/Fixtures/ApiFactory.cs`. Check the request, the place of the mark, the numbers of refusals and whether the end of a button's address may hold `?` and `&` in Meta's documentation (T005, T010)
+- [X] T012 Implement `TakeDeliveryReports` in `APP/Notifications/` with a set-based update that names the state and the try it expects and never leads backwards, and map `API/Endpoints/Webhooks/WhatsAppEndpoints.cs`, left out of the OpenAPI document (T006, T008, T011)
 
 **Checkpoint**: `dotnet test backend` is green; signing in works as before in every mode.
 
@@ -69,16 +69,16 @@
 
 ### Tests
 
-- [ ] T013 [P] [US1] Write failing integration tests in `API_TESTS/Notifications/OrderNotificationTests.cs`: one message for each of the five changes and none for Preparing, returns, a corrected delivery or a repeated placing; rolled back with its order; amount and discount as on her order page; the order's language; the number of her account after a change of it, not the recipient's; a blocked customer still gets it, a deleted one does not (FR-001)
-- [ ] T014 [P] [US1] Write failing integration tests in `API_TESTS/Notifications/OrderNotificationTroubleTests.cs`: no answer in time and a report afterwards sends no second one; without a report again after 10 minutes; a server that dies while sending; two servers; refused for good; given up after 24 hours with an error in the log; refused for now and tried again; outdated when the order moved on, also while Sending; a late failure of the first try after staff sent it again; no phone in log, audit entry or outbox
-- [ ] T015 [P] [US1] Write failing integration tests in `API_TESTS/Orders/OrderMessagesTests.cs`: states and failures in the order's answer, `canResend` only for the newest failed one, sending again with its audit entry, its three refusals, order staff may do it
+- [X] T013 [P] [US1] Write failing integration tests in `API_TESTS/Notifications/OrderNotificationTests.cs`: one message for each of the five changes and none for Preparing, returns, a corrected delivery or a repeated placing; rolled back with its order; amount and discount as on her order page; the order's language; the number of her account after a change of it, not the recipient's; a blocked customer still gets it, a deleted one does not (FR-001)
+- [X] T014 [P] [US1] Write failing integration tests in `API_TESTS/Notifications/OrderNotificationTroubleTests.cs`: no answer in time and a report afterwards sends no second one; without a report again after 10 minutes; a server that dies while sending; two servers; refused for good; given up after 24 hours with an error in the log; refused for now and tried again; outdated when the order moved on, also while Sending; a late failure of the first try after staff sent it again; no phone in log, audit entry or outbox
+- [X] T015 [P] [US1] Write failing integration tests in `API_TESTS/Orders/OrderMessagesTests.cs`: states and failures in the order's answer, `canResend` only for the newest failed one, sending again with its audit entry, its three refusals, order staff may do it
 
 ### Implementation
 
-- [ ] T016 [US1] Implement `OrderNotices` in `APP/Notifications/` (row and outbox entry in the transaction of the change) and call it in `APP/Checkout/PlaceOrder.cs`, `APP/Orders/Admin/ChangeOrderStatus.cs` and `APP/Orders/Customer/CancelMyOrder.cs` (T007, T008, T013)
-- [ ] T017 [US1] Implement `SendOrderNotification` in `APP/Notifications/` as in plan.md, Sending and register it in `APP/DependencyInjection.cs` (T011, T012, T013, T014, T016)
-- [ ] T018 [US1] Add `notifications` to `APP/Orders/Admin/GetOrder.cs`, implement `ResendOrderNotification` beside it, map the route in `API/Endpoints/Admin/OrdersEndpoints.cs` with its rows in both route tests and `OrderMessageResent` in `D/Auditing/AuditActions.cs`; run `gen:api` (T015, T017)
-- [ ] T019 [US1] Give the namespace `Notifications` to the backend part `contact-shopping` in `.github/workflows/ci.yml` and leave it out of `rest`; run `CheckoutSpeedTests` alone with `CHECKOUT_SPEED=1`, because placing an order writes two rows more (T016)
+- [X] T016 [US1] Implement `OrderNotices` in `APP/Notifications/` (row and outbox entry in the transaction of the change) and call it in `APP/Checkout/PlaceOrder.cs`, `APP/Orders/Admin/ChangeOrderStatus.cs` and `APP/Orders/Customer/CancelMyOrder.cs` (T007, T008, T013)
+- [X] T017 [US1] Implement `SendOrderNotification` in `APP/Notifications/` as in plan.md, Sending and register it in `APP/DependencyInjection.cs` (T011, T012, T013, T014, T016)
+- [X] T018 [US1] Add `notifications` to `APP/Orders/Admin/GetOrder.cs`, implement `ResendOrderNotification` beside it, map the route in `API/Endpoints/Admin/OrdersEndpoints.cs` with its rows in both route tests and `OrderMessageResent` in `D/Auditing/AuditActions.cs`; run `gen:api` (T015, T017)
+- [X] T019 [US1] Give the namespace `Notifications` to the backend part `contact-shopping` in `.github/workflows/ci.yml` and leave it out of `rest`; run `CheckoutSpeedTests` alone with `CHECKOUT_SPEED=1`, because placing an order writes two rows more (T016)
 
 **Checkpoint**: an order placed in development shows its message in the test mailbox.
 
@@ -90,9 +90,9 @@
 
 **Independent Test**: stop the test mailbox, confirm an order: the timeline says "waiting"; let it be given up: it says "failed" with "send again"; start the mailbox and press it: sent.
 
-- [ ] T020 [P] [US1] Write failing component tests in `ADMIN/orders/[id]/OrderMessage.test.tsx`: each state with its words and time, the failure "number has no WhatsApp" with a call button, sending again and its refusals, no line at steps without a message, asked again while one is waiting
-- [ ] T021 [US1] Build `ADMIN/orders/[id]/OrderMessage.tsx` and place it in `OrderHistory` of `ADMIN/orders/[id]/OrderView.tsx`, with an `Alert` above the page when the newest message failed; add the audit action to `ADMIN/settings/audit-log/` (T018, T020)
-- [ ] T022 [US1] Write `frontend/e2e/dashboard-order-messages.spec.ts` with the test mailbox: placed with a coupon, confirmed, shipped, delivered and cancelled in both languages, the link in the message opens her order after signing in; add it to the part `orders-coupons` (T021)
+- [X] T020 [P] [US1] Write failing component tests in `ADMIN/orders/[id]/OrderMessage.test.tsx`: each state with its words and time, the failure "number has no WhatsApp" with a call button, sending again and its refusals, no line at steps without a message, asked again while one is waiting
+- [X] T021 [US1] Build `ADMIN/orders/[id]/OrderMessage.tsx` and place it in `OrderHistory` of `ADMIN/orders/[id]/OrderView.tsx`, with an `Alert` above the page when the newest message failed; add the audit action to `ADMIN/settings/audit-log/` (T018, T020)
+- [X] T022 [US1] Write `frontend/e2e/dashboard-order-messages.spec.ts` with the test mailbox: placed with a coupon, confirmed, shipped, delivered and cancelled in both languages, the link in the message opens her order after signing in; add it to the part `orders-coupons` (T021)
 
 **Checkpoint**: US1 works end to end with the mailbox in the place of WhatsApp.
 
@@ -106,18 +106,18 @@
 
 ### Tests
 
-- [ ] T023 [P] [US3] Write failing integration tests in `API_TESTS/Seo/SitemapTests.cs`: only what shoppers see, dates, pages of 10,000, an empty shop, 20,000 products under 1 second
-- [ ] T024 [P] [US3] Write failing tests in `STORE/lib/metadata.test.ts` (canonical and hreflang of home, about and policies, large picture card), `STORE/lib/seo/jsonld.test.tsx` (each kind, `<` in a name, what is not set is left out) and `STORE/lib/seo/share-image.test.ts` (JPEG of 1200 × 630 from WebP, without a picture, an unknown slug, a picture from nowhere else than the shop's own store)
-- [ ] T025 [P] [US3] Write failing `frontend/e2e/storefront-seo.spec.ts`: sitemap and its parts are valid XML and every address in them answers 200 with itself as canonical and its partner in the other language; robots; `noindex` on bag, favourites, account, sign-in, checkout and search; a hidden product leaves the sitemap; structured data checked against the fields Google requires (FR-003, SC-002)
+- [X] T023 [P] [US3] Write failing integration tests in `API_TESTS/Seo/SitemapTests.cs`: only what shoppers see, dates, pages of 10,000, an empty shop, 20,000 products under 1 second
+- [X] T024 [P] [US3] Write failing tests in `STORE/lib/metadata.test.ts` (canonical and hreflang of home, about and policies, large picture card), `STORE/lib/seo/jsonld.test.tsx` (each kind, `<` in a name, what is not set is left out) and `STORE/lib/seo/share-image.test.ts` (JPEG of 1200 × 630 from WebP, without a picture, an unknown slug, a picture from nowhere else than the shop's own store)
+- [X] T025 [P] [US3] Write failing `frontend/e2e/storefront-seo.spec.ts`: sitemap and its parts are valid XML and every address in them answers 200 with itself as canonical and its partner in the other language; robots; `noindex` on bag, favourites, account, sign-in, checkout and search; a hidden product leaves the sitemap; structured data checked against the fields Google requires (FR-003, SC-002)
 
 ### Implementation
 
-- [ ] T026 [US3] Implement `GetSitemap` and `GetSitemapProducts` in `APP/Seo/` and map `API/Endpoints/Storefront/SeoEndpoints.cs`; run `gen:api` (T023)
-- [ ] T027 [US3] Build `STORE/app/sitemap.xml/route.ts`, `STORE/app/sitemap/[part]/route.ts` and `STORE/app/robots.ts` with the existing cache tags and `STORE/app/health/route.ts` (asks the API's `/health`, answers 200 or 503 and nothing else), and let `STORE/proxy.ts` leave their addresses alone, with tests in its test file (T025, T026)
-- [ ] T028 [P] [US3] Complete `STORE/lib/metadata.ts` and its callers on home, about and policies (T024)
-- [ ] T029 [P] [US3] Build `STORE/lib/seo/jsonld.tsx`, move `PDP/_components/ProductJsonLd.tsx` onto it, and use it on home, categories, about, policies and contact (T024)
-- [ ] T030 [US3] Build `STORE/lib/seo/share-image.ts` and `STORE/app/api/share-image/[kind]/[slug]/route.ts` with a brand picture made from `docs/brand/`, and name it in the metadata of products and categories (T024, T028)
-- [ ] T031 [US3] Add a CI part `launch` for `storefront-seo` in `.github/workflows/ci.yml` and leave it out of `rest`; give the namespace `Seo` to the backend part `catalog` and leave it out of `rest` (T027, T029, T030)
+- [X] T026 [US3] Implement `GetSitemap` and `GetSitemapProducts` in `APP/Seo/` and map `API/Endpoints/Storefront/SeoEndpoints.cs`; run `gen:api` (T023)
+- [X] T027 [US3] Build `STORE/app/sitemap.xml/route.ts`, `STORE/app/sitemap/[part]/route.ts` and `STORE/app/robots.ts` with the existing cache tags and `STORE/app/health/route.ts` (asks the API's `/health`, answers 200 or 503 and nothing else), and let `STORE/proxy.ts` leave their addresses alone, with tests in its test file (T025, T026)
+- [X] T028 [P] [US3] Complete `STORE/lib/metadata.ts` and its callers on home, about and policies (T024)
+- [X] T029 [P] [US3] Build `STORE/lib/seo/jsonld.tsx`, move `PDP/_components/ProductJsonLd.tsx` onto it, and use it on home, categories, about, policies and contact (T024)
+- [X] T030 [US3] Build `STORE/lib/seo/share-image.ts` and `STORE/app/api/share-image/[kind]/[slug]/route.ts` with a brand picture made from `docs/brand/`, and name it in the metadata of products and categories (T024, T028)
+- [X] T031 [US3] Add a CI part `launch` for `storefront-seo` in `.github/workflows/ci.yml` and leave it out of `rest`; give the namespace `Seo` to the backend part `catalog` and leave it out of `rest` (T027, T029, T030)
 
 **Checkpoint**: Lighthouse SEO is 100 on home, category, product and a policy, by hand.
 

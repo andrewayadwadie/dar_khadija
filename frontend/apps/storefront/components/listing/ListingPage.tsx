@@ -1,3 +1,4 @@
+import { BreadcrumbJsonLd } from "@/lib/seo/jsonld";
 import type { components } from "@dar-khadija/api-client";
 import { formatNumber, type Locale } from "@dar-khadija/i18n";
 import { Breadcrumbs, Button } from "@dar-khadija/ui";
@@ -58,6 +59,11 @@ export async function ListingPage({
   return (
     <NuqsAdapter>
       <div className="mx-auto grid max-w-max grid-cols-1 gap-8 px-4 pt-8 pb-16 md:px-6 lg:pb-24">
+        {more && (
+          <BreadcrumbJsonLd
+            items={breadcrumbs.map((item) => ({ ...item, href: item.href ?? more.path }))}
+          />
+        )}
         <Breadcrumbs items={breadcrumbs} locale={locale} />
         <header className="grid gap-2">
           <h1 className="font-display text-display-lg wrap-anywhere text-ink-heading">{title}</h1>

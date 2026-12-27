@@ -59,4 +59,16 @@ await sharp(resolve(docs, "brand/logo-mark-on-white.png"))
   .png({ palette: true })
   .toFile(resolve(icons, "apple-touch-icon.png"));
 
+// A ready-made preview also works while the image store is unavailable.
+const surface = tokens.match(/--surface:\s*(#[a-f0-9]{6})/i)?.[1];
+if (!surface) throw new Error("Missing light surface token");
+writeFileSync(resolve(icons, "surface.json"), JSON.stringify({ surface }) + "\n");
+const publicFolder = resolve(ui, "../../apps/storefront/public");
+mkdirSync(publicFolder, { recursive: true });
+await sharp(resolve(docs, "brand/logo-full-outlined.png"))
+  .resize(1200, 630, { fit: "contain", background: surface })
+  .flatten({ background: surface })
+  .jpeg({ quality: 88 })
+  .toFile(resolve(publicFolder, "share.jpg"));
+
 console.log(`Imported the design tokens and ${brandFiles.length} brand files.`);

@@ -17,7 +17,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261226153431_OverviewAndCustomers";
+    public override string LastMigrationId => "20261227100226_Notifications";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -241,6 +241,60 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("EntityType", "EntityId");
 
                 b.ToTable("AuditLogs");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.BackInStockAlert", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("AskedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<string>("Locale")
+                    .IsRequired()
+                    .HasMaxLength(2)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(2)");
+
+                b.Property<string>("Phone")
+                    .IsRequired()
+                    .HasMaxLength(16)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(16)");
+
+                b.Property<string>("ProviderId")
+                    .HasMaxLength(128)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(128)");
+
+                b.Property<byte>("State")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime>("StateAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<int>("VariantId")
+                    .HasColumnType("int");
+
+                b.HasKey("Id");
+
+                b.HasIndex("Phone");
+
+                b.HasIndex("ProviderId")
+                    .HasFilter("ProviderId IS NOT NULL");
+
+                b.HasIndex("VariantId")
+                    .HasFilter("State = 1");
+
+                b.HasIndex("VariantId", "Phone")
+                    .IsUnique()
+                    .HasFilter("State IN (1, 2, 3)");
+
+                b.ToTable("BackInStockAlerts");
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Catalog.Category", b =>
@@ -1737,6 +1791,62 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .IsUnique();
 
                 b.ToTable("NewsletterSubscribers");
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Notifications.OrderNotification", b =>
+            {
+                var id = b.Property<int>("Id")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("int");
+
+                SqlServerPropertyBuilderExtensions.UseIdentityColumn(id);
+
+                b.Property<DateTime>("CreatedAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte?>("Failure")
+                    .HasColumnType("tinyint");
+
+                b.Property<int?>("FailureCode")
+                    .HasColumnType("int");
+
+                b.Property<int>("OrderId")
+                    .HasColumnType("int");
+
+                b.Property<string>("ProviderId")
+                    .HasMaxLength(128)
+                    .IsUnicode(false)
+                    .HasColumnType("varchar(128)");
+
+                b.Property<DateTime?>("SentAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte>("State")
+                    .HasColumnType("tinyint");
+
+                b.Property<DateTime>("StateAt")
+                    .HasColumnType("datetime2");
+
+                b.Property<byte>("Try")
+                    .HasColumnType("tinyint");
+
+                b.Property<byte>("Type")
+                    .HasColumnType("tinyint");
+
+                b.HasKey("Id");
+
+                b.HasIndex("ProviderId")
+                    .HasFilter("ProviderId IS NOT NULL");
+
+                b.HasIndex("OrderId", "Type")
+                    .IsUnique();
+
+                b.ToTable("OrderNotifications", t =>
+                    {
+                        t.HasCheckConstraint("CK_OrderNotifications_Failure", "(State = 5 AND Failure IS NOT NULL) OR (State <> 5 AND Failure IS NULL)");
+
+                        t.HasCheckConstraint("CK_OrderNotifications_Sent", "State NOT IN (3, 4) OR SentAt IS NOT NULL");
+                    });
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Orders.Order", b =>
@@ -3242,6 +3352,11 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.Property<DateTime?>("FailedAt")
                     .HasColumnType("datetime2");
 
+                b.Property<byte>("Lane")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("tinyint")
+                    .HasDefaultValue((byte)1);
+
                 b.Property<DateTime>("NextTryAt")
                     .HasColumnType("datetime2");
 
@@ -3261,7 +3376,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
 
                 b.HasKey("Id");
 
-                b.HasIndex("NextTryAt")
+                b.HasIndex("Lane", "NextTryAt")
                     .HasFilter("ProcessedAt IS NULL AND FailedAt IS NULL");
 
                 b.ToTable("OutboxMessages", t =>
@@ -3285,6 +3400,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .WithMany()
                     .HasForeignKey("AdminUserId")
                     .OnDelete(DeleteBehavior.Restrict);
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Catalog.BackInStockAlert", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Catalog.ProductVariant", null)
+                    .WithMany()
+                    .HasForeignKey("VariantId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
             });
 
         modelBuilder.Entity("DarKhadija.Domain.Catalog.Category", b =>
@@ -3471,6 +3595,15 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasOne("DarKhadija.Domain.Customers.Customer", null)
                     .WithMany()
                     .HasForeignKey("CustomerId")
+                    .OnDelete(DeleteBehavior.Restrict)
+                    .IsRequired();
+            });
+
+        modelBuilder.Entity("DarKhadija.Domain.Notifications.OrderNotification", b =>
+            {
+                b.HasOne("DarKhadija.Domain.Orders.Order", null)
+                    .WithMany()
+                    .HasForeignKey("OrderId")
                     .OnDelete(DeleteBehavior.Restrict)
                     .IsRequired();
             });

@@ -19,6 +19,7 @@ public sealed class OutboxTests(Backing backing) : IAsyncLifetime
 {
     private readonly BellHandler _bell = new();
     private readonly LampHandler _lamp = new();
+    private readonly PressHandler _press = new();
     private readonly LogCapture _logs = new();
     private AdminApi _api = null!;
 
@@ -28,7 +29,8 @@ public sealed class OutboxTests(Backing backing) : IAsyncLifetime
         .WithoutOutboxJob()
         .AddSingleton<ILogEventSink>(_logs)
         .AddSingleton<IOutboxHandler>(_bell)
-        .AddSingleton<IOutboxHandler>(_lamp));
+        .AddSingleton<IOutboxHandler>(_lamp)
+        .AddSingleton<IOutboxHandler>(_press));
 
     public ValueTask DisposeAsync() => _api.DisposeAsync();
 
@@ -127,7 +129,7 @@ public sealed class OutboxTests(Backing backing) : IAsyncLifetime
         using (var job = _api.NewOutboxJob())
         {
             _bell.WhenRung = server.Cancel;
-            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => job.ProcessDueAsync(server.Token));
+            await Assert.ThrowsAnyAsync<OperationCanceledException>(() => job.ProcessDueAsync(OutboxLane.Prompt, server.Token));
             _bell.WhenRung = null;
         }
 
@@ -149,7 +151,8 @@ public sealed class OutboxTests(Backing backing) : IAsyncLifetime
         using var first = _api.NewOutboxJob();
         using var second = _api.NewOutboxJob();
 
-        var taken = await Task.WhenAll(first.ProcessDueAsync(Token), second.ProcessDueAsync(Token));
+        var taken = await Task.WhenAll(
+            first.ProcessDueAsync(OutboxLane.Prompt, Token), second.ProcessDueAsync(OutboxLane.Prompt, Token));
 
         Assert.Equal(10, taken.Sum());
         Assert.All(taken, count => Assert.InRange(count, 1, 9)); // Neither waited for the other.
@@ -207,12 +210,77 @@ public sealed class OutboxTests(Backing backing) : IAsyncLifetime
             api.Services.GetRequiredService<IServiceScopeFactory>(), new FakeClock(),
             api.Services.GetRequiredService<ILogger<OutboxProcessor>>());
 
-        Assert.Equal(TimeSpan.FromMinutes(1), await job.LookAsync(Token));
-        Assert.Equal(TimeSpan.FromMinutes(1), await job.LookAsync(Token));
+        Assert.Equal(TimeSpan.FromMinutes(1), await job.LookAsync(OutboxLane.Prompt, Token));
+        Assert.Equal(TimeSpan.FromMinutes(1), await job.LookAsync(OutboxLane.Bulk, Token));
 
         Assert.Single(logs.Everything(), line => line.StartsWith("The outbox", StringComparison.Ordinal));
         using var other = _api.NewOutboxJob();
-        Assert.Equal(TimeSpan.FromSeconds(5), await other.LookAsync(Token));
+        Assert.Equal(TimeSpan.FromSeconds(5), await other.LookAsync(OutboxLane.Prompt, Token));
+    }
+
+    [Fact]
+    public async Task Five_hundred_slow_alerts_do_not_hold_up_a_message_about_an_order()
+    {
+        await _api.PromiseAsync([.. Enumerable.Range(1, 500).Select(id => new FlyerPrinted(id))]);
+        using var stop = CancellationTokenSource.CreateLinkedTokenSource(Token);
+        using var job = _api.NewOutboxJob();
+        var bulk = job.ProcessDueAsync(OutboxLane.Bulk, stop.Token);
+        await Eventually.TrueAsync(() => Task.FromResult(_press.Printed.Count >= 4), TimeSpan.FromSeconds(20));
+        await _api.PromiseAsync(new BellRang(1));
+
+        Assert.Equal(1, await job.ProcessDueAsync(OutboxLane.Prompt, Token));
+
+        Assert.Equal([1], _bell.Rung);
+        Assert.False(bulk.IsCompleted);
+        await stop.CancelAsync();
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => bulk);
+    }
+
+    [Fact]
+    public async Task Alerts_are_done_four_at_once_and_messages_one_after_the_other()
+    {
+        await _api.PromiseAsync([.. Enumerable.Range(1, 12).Select(id => new FlyerPrinted(id))]);
+        await _api.PromiseAsync([.. Enumerable.Range(1, 4).Select(id => new BellRang(id))]);
+        _bell.Takes = TimeSpan.FromMilliseconds(30);
+        using var job = _api.NewOutboxJob();
+
+        Assert.Equal(12, await job.ProcessDueAsync(OutboxLane.Bulk, Token));
+        Assert.Equal(4, await job.ProcessDueAsync(OutboxLane.Prompt, Token));
+
+        Assert.Equal(4, _press.AtOnce);
+        Assert.Equal(Enumerable.Range(1, 12), _press.Printed.Order());
+        Assert.Equal([1, 2, 3, 4], _bell.Rung); // In the order in which they were promised.
+        Assert.All(await _api.OutboxAsync(), row => Assert.Equal((1, true), (row.Attempts, row.ProcessedAt is not null)));
+    }
+
+    /// <summary>As the version before 016 writes it, which still runs while the new one starts.</summary>
+    [Fact]
+    public async Task A_row_without_a_lane_is_prompt()
+    {
+        await _api.WithDbAsync(db => db.Database.ExecuteSqlAsync(
+            $$"""
+            INSERT INTO OutboxMessages (Type, Payload, CreatedAt, NextTryAt, Attempts)
+            VALUES ('test.bell-rang', '{"id":9}', {{_api.Clock.UtcNow}}, {{_api.Clock.UtcNow}}, 0)
+            """,
+            Token));
+
+        Assert.Equal(OutboxLane.Prompt, Assert.Single(await _api.OutboxAsync()).Lane);
+        await _api.RunOutboxAsync();
+
+        Assert.Equal([9], _bell.Rung);
+    }
+
+    [Fact]
+    public async Task Who_knows_better_says_when_it_is_tried_again()
+    {
+        (_bell.Fails, _bell.Wants) = (true, TimeSpan.FromMinutes(10));
+        await _api.PromiseAsync(new BellRang(1));
+        await _api.RunOutboxAsync();
+
+        _api.Clock.Advance(TimeSpan.FromMinutes(10) - TimeSpan.FromSeconds(1));
+        Assert.Equal(0, await _api.RunOutboxAsync());
+        _api.Clock.Advance(TimeSpan.FromSeconds(1));
+        Assert.Equal(1, await _api.RunOutboxAsync());
     }
 
     [Fact]
@@ -265,6 +333,13 @@ public sealed class OutboxTests(Backing backing) : IAsyncLifetime
         public static string Type => "test.lamp-lit";
     }
 
+    private sealed record FlyerPrinted(int Id) : IOutboxEvent
+    {
+        public static string Type => "test.flyer-printed";
+
+        public static OutboxLane Lane => OutboxLane.Bulk;
+    }
+
     private sealed record Forgotten(int Id) : IOutboxEvent
     {
         public static string Type => "test.forgotten";
@@ -289,6 +364,8 @@ public sealed class OutboxTests(Backing backing) : IAsyncLifetime
 
         public TimeSpan Takes { get; set; }
 
+        public TimeSpan? Wants { get; set; }
+
         public Action? WhenRung { get; set; }
 
         protected override async Task<Result<Unit>> HandleAsync(BellRang happened, CancellationToken cancellationToken)
@@ -296,7 +373,9 @@ public sealed class OutboxTests(Backing backing) : IAsyncLifetime
             _rung.Enqueue(happened.Id);
             WhenRung?.Invoke();
             await Task.Delay(Takes, cancellationToken);
-            return Throws ? throw new InvalidOperationException("The rope broke.") : Fails ? EmailErrors.NotSent : new Unit();
+            return Throws ? throw new InvalidOperationException("The rope broke.") : Fails
+                ? EmailErrors.NotSent with { RetryAfter = Wants }
+                : new Unit();
         }
 
         protected override Task GiveUpAsync(BellRang happened, CancellationToken cancellationToken)
@@ -317,5 +396,38 @@ public sealed class OutboxTests(Backing backing) : IAsyncLifetime
         }
 
         protected override Task GiveUpAsync(LampLit happened, CancellationToken cancellationToken) => Task.CompletedTask;
+    }
+
+    /// <summary>Slow, and it counts how many it does at the same time.</summary>
+    private sealed class PressHandler : OutboxHandler<FlyerPrinted>
+    {
+        private readonly ConcurrentQueue<int> _printed = new();
+        private int _busy;
+        private int _atOnce;
+
+        public IReadOnlyCollection<int> Printed => [.. _printed];
+
+        /// <summary>The most at any moment.</summary>
+        public int AtOnce => _atOnce;
+
+        protected override async Task<Result<Unit>> HandleAsync(FlyerPrinted happened, CancellationToken cancellationToken)
+        {
+            var busy = Interlocked.Increment(ref _busy);
+            InterlockedMax(busy);
+            _printed.Enqueue(happened.Id);
+            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellationToken);
+            Interlocked.Decrement(ref _busy);
+            return new Unit();
+        }
+
+        protected override Task GiveUpAsync(FlyerPrinted happened, CancellationToken cancellationToken) => Task.CompletedTask;
+
+        private void InterlockedMax(int busy)
+        {
+            for (var seen = _atOnce; busy > seen; seen = _atOnce)
+            {
+                Interlocked.CompareExchange(ref _atOnce, busy, seen);
+            }
+        }
     }
 }

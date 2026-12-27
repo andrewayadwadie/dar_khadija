@@ -20,6 +20,7 @@ using DarKhadija.Infrastructure.Reviews;
 using DarKhadija.Infrastructure.Search;
 using DarKhadija.Infrastructure.Settings;
 using DarKhadija.Infrastructure.Storage;
+using DarKhadija.Infrastructure.WhatsApp;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Hybrid;
@@ -28,12 +29,13 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using StackExchange.Redis;
 
 namespace DarKhadija.Infrastructure;
 
-public static class DependencyInjection
+public static partial class DependencyInjection
 {
     private static readonly TimeSpan HealthTimeout = TimeSpan.FromSeconds(5);
 
@@ -45,6 +47,7 @@ public static class DependencyInjection
         AddCache(services);
         AddAuth(services);
         AddCustomers(services);
+        AddWhatsApp(services);
         AddSettings(services);
         AddStorage(services);
         services.AddScoped<ISearchService, SqlSearchService>();
@@ -87,10 +90,15 @@ public static class DependencyInjection
         services.GetRequiredService<AuthKeys>();
         services.GetRequiredService<OtpSettings>();
         services.GetRequiredService<IOtpSender>();
+        services.GetRequiredService<INotificationSender>();
         services.GetRequiredService<ReviewSettings>();
         services.GetRequiredService<ContactSettings>();
         services.GetRequiredService<TurnstileSettings>();
         services.GetRequiredService<EmailSettings>();
+        if (services.GetRequiredService<WhatsAppSettings>().Mode is WhatsAppMode.Mailbox)
+        {
+            LogMailbox(services.GetRequiredService<ILoggerFactory>().CreateLogger(typeof(WhatsAppSettings).FullName!));
+        }
     }
 
     /// <summary>Where uploaded images are on this machine. Null when they are kept in R2.</summary>
@@ -148,11 +156,31 @@ public static class DependencyInjection
         services.AddSingleton<IOtpLimits, OtpLimits>();
         services.AddSingleton<IRegistrationStore, RegistrationStore>();
         services.AddScoped<ICustomerLocks, CustomerLocks>();
+    }
+
+    /// <summary>
+    /// Codes and messages through Meta, or to the shop's test mailbox (016). A developer's messages go to the test mailbox in
+    /// Docker, and codes to the console, where they are at hand.
+    /// </summary>
+    private static void AddWhatsApp(IServiceCollection services)
+    {
         services.AddSingleton<WhatsAppSettings>();
-        WhatsAppSender.AddHttpClient(services);
-        services.AddSingleton<IOtpSender>(provider => provider.GetService<IHostEnvironment>()?.IsDevelopment() == true
-            ? new ConsoleOtpSender()
-            : ActivatorUtilities.CreateInstance<WhatsAppSender>(provider));
+        services.AddSingleton(provider => provider.GetRequiredService<WhatsAppSettings>().Storefront);
+        WhatsAppClient.AddHttpClients(services);
+        services.AddSingleton<WhatsAppClient>();
+        services.AddSingleton<IWhatsAppWebhook, WhatsAppWebhook>();
+        services.AddSingleton<INotificationSender>(provider => IsMailbox(provider)
+            ? ActivatorUtilities.CreateInstance<MailboxSender>(provider)
+            : ActivatorUtilities.CreateInstance<MetaNotificationSender>(provider));
+        services.AddSingleton<IOtpSender>(provider => (IsMailbox(provider), provider.GetService<IHostEnvironment>()?.IsDevelopment()) switch
+        {
+            (true, true) => new ConsoleOtpSender(),
+            (true, _) => ActivatorUtilities.CreateInstance<MailboxSender>(provider),
+            _ => ActivatorUtilities.CreateInstance<WhatsAppSender>(provider),
+        });
+
+        static bool IsMailbox(IServiceProvider provider) =>
+            provider.GetRequiredService<WhatsAppSettings>().Mode is WhatsAppMode.Mailbox;
     }
 
     private static void AddContact(IServiceCollection services)
@@ -245,4 +273,8 @@ public static class DependencyInjection
             ? value
             : throw new InvalidOperationException(
                 $"ConnectionStrings:{name} is not set. See specs/001-foundation/quickstart.md, One-time setup.");
+
+    [LoggerMessage(LogLevel.Warning,
+        "WhatsApp:Mode is Mailbox: every code and message goes to the shop's test mailbox and none to a customer")]
+    private static partial void LogMailbox(ILogger logger);
 }

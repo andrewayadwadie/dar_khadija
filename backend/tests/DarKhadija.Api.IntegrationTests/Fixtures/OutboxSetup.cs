@@ -26,12 +26,12 @@ internal static class OutboxSetup
         api.Services.GetRequiredService<IServiceScopeFactory>(), api.Clock,
         api.Services.GetRequiredService<ILogger<OutboxProcessor>>());
 
-    /// <summary>One look of the job: everything that is due now, once.</summary>
+    /// <summary>One look of the job at each lane: everything that is due now, once.</summary>
     /// <returns>How many rows it took.</returns>
     public static async Task<int> RunOutboxAsync(this AdminApi api)
     {
         using var job = api.NewOutboxJob();
-        return await job.ProcessDueAsync(Token);
+        return await job.ProcessDueAsync(OutboxLane.Prompt, Token) + await job.ProcessDueAsync(OutboxLane.Bulk, Token);
     }
 
     /// <summary>Every row, the oldest first.</summary>
