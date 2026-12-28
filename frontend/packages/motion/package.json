@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "motion": "^15.0.0"
+    "motion": "^15.0.3"
   },
   "peerDependencies": {
     "react": "catalog:"
