@@ -325,3 +325,46 @@ jobs:
           path: frontend/playwright-report
           if-no-files-found: ignore
           retention-days: 7
+
+  # The live server from its setup to a restored backup (infra/test/rehearsal.sh). It takes longer than the others, so a pull
+  # request waits for it only when it touches something of the server.
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Does it touch the server?
+        id: server
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          touched=yes
+          if [ -n "$NUMBER" ]; then
+            gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$NUMBER/files" --jq '.[].filename' >files
+            grep -E '^infra/|Dockerfile$|\.dockerignore$|/Persistence/Migrations/|/next\.config\.ts$|^frontend/(scripts/warm|e2e/rehearsal|playwright\.rehearsal)|^\.github/' files \
+              || touched=no
+          fi
+          echo "touched=$touched" >> "$GITHUB_OUTPUT"
+
+      - name: Scripts of the server
+        if: steps.server.outputs.touched == 'yes'
+        run: shellcheck --severity=warning --external-sources --source-path=SCRIPTDIR infra/scripts/*.sh infra/health/*.sh infra/test/*.sh
+
+      - uses: ./.github/actions/setup-frontend
+        if: steps.server.outputs.touched == 'yes'
+
+      - name: Install the test browser
+        if: steps.server.outputs.touched == 'yes'
+        working-directory: frontend
+        run: pnpm exec playwright install --with-deps --only-shell chromium
+
+      - name: Rehearsal
+        if: steps.server.outputs.touched == 'yes'
+        run: infra/test/rehearsal.sh

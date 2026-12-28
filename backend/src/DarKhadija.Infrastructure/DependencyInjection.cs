@@ -235,6 +235,8 @@ public static partial class DependencyInjection
     private static void AddSettings(IServiceCollection services)
     {
         services.AddScoped<ISettingsLock, SettingsLock>();
+        services.AddScoped<IShopConnections, ShopConnections>();
+        services.AddScoped<IShopTables, ShopTables>();
         services.AddSingleton<IHtmlSanitizer, HtmlSanitizerAdapter>();
         services.AddSingleton<StorefrontRevalidator>();
         services.AddSingleton<IStorefrontRevalidator>(provider => provider.GetRequiredService<StorefrontRevalidator>());

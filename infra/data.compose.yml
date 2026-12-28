@@ -1,0 +1,200 @@
+# The live server (016): what stays while releases come and go. Caddy, the databases, the counter of visits and the error
+# tracker. The shop itself is in app.compose.yml. Started and changed only by scripts/data.sh, which also names the settings.
+name: dk-data
+
+x-service: &service
+  restart: unless-stopped
+  networks: [dk]
+  security_opt: ["no-new-privileges:true"]
+  # Two weeks of a quiet shop. The oldest lines go first.
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "14" }
+
+services:
+  # The only container with ports to the outside.
+  caddy:
+    <<: *service
+    image: caddy:2.11.9-alpine
+    container_name: dk-caddy
+    mem_limit: 256m
+    cap_drop: [ALL]
+    cap_add: [NET_BIND_SERVICE]
+    command: ["caddy", "run", "--config", "/etc/dk/Caddyfile", "--adapter", "caddyfile"]
+    environment:
+      SHOP_HOST: ${SHOP_HOST:?}
+      ADMIN_HOST: ${ADMIN_HOST:?}
+      VISITS_HOST: ${VISITS_HOST:?}
+      ERRORS_HOST: ${ERRORS_HOST:?}
+      ACME_EMAIL: ${ACME_EMAIL:?}
+      # Without Cloudflare only this container itself, which sends nothing: whoever connects is the visitor.
+      CLOUDFLARE_NETWORKS: ${CLOUDFLARE_NETWORKS:-127.0.0.1/32}
+      TOOLS_COOKIE: ${TOOLS_COOKIE:?}
+      # The rehearsal makes its own certificates.
+      CERT_ISSUER: ${CERT_ISSUER:-acme}
+    ports:
+      - "${HTTP_PORT:-80}:80"
+      - "${HTTPS_PORT:-443}:443"
+      - "${HTTPS_PORT:-443}:443/udp"
+    volumes:
+      # Folders and not files: a file that is replaced would stay the old one inside the container.
+      - ./:/etc/dk:ro
+      - ${DK_STATE:?}/caddy:/etc/dk-state:ro
+      - caddy:/data
+      - static:/srv/static:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/apps/http/http_port"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  sqlserver:
+    <<: *service
+    image: mcr.microsoft.com/mssql/server:2025-CU9-GDR1-ubuntu-24.04
+    # There is no other. An ARM server cannot run the shop.
+    platform: linux/amd64
+    container_name: dk-sqlserver
+    hostname: sqlserver
+    mem_limit: 3584m
+    stop_grace_period: 1m
+    environment:
+      ACCEPT_EULA: "Y"
+      MSSQL_PID: Express
+      MSSQL_MEMORY_LIMIT_MB: "3072"
+      MSSQL_SA_PASSWORD: ${MSSQL_SA_PASSWORD:?}
+    volumes:
+      - sqlserver:/var/opt/mssql
+      - backup:/backup
+    healthcheck:
+      # SQLCMDPASSWORD keeps the password out of the process list.
+      test: ["CMD-SHELL", "SQLCMDPASSWORD=\"$$MSSQL_SA_PASSWORD\" /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -C -b -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 60
+      start_period: 20s
+
+  # Bags of guests, codes on their way and counters. Written to disk every minute, or a restart would empty the bags. When
+  # it is full it answers with an error: throwing something away would lose codes and counters without a word.
+  redis:
+    <<: *service
+    image: redis:8.12.2-alpine
+    container_name: dk-redis
+    user: redis
+    mem_limit: 768m
+    stop_grace_period: 30s
+    environment:
+      REDISCLI_AUTH: ${REDIS_PASSWORD:?}
+    command:
+      - sh
+      - -c
+      - |
+        exec redis-server - <<END
+        requirepass $$REDISCLI_AUTH
+        save 60 1
+        appendonly no
+        maxmemory 512mb
+        maxmemory-policy noeviction
+        dir /data
+        END
+    volumes:
+      - redis:/data
+      - backup:/backup
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  # Only for the two tools below, which know nothing else.
+  postgres:
+    <<: *service
+    image: postgres:18.7-alpine
+    container_name: dk-postgres
+    mem_limit: 512m
+    stop_grace_period: 1m
+    # GlitchTip asks for that many locks.
+    command: ["postgres", "-c", "max_locks_per_transaction=512"]
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - postgres:/var/lib/postgresql
+      - backup:/backup
+    healthcheck:
+      # Over the network, because while it is being set up it answers only on its own socket.
+      test: ["CMD", "pg_isready", "--host=127.0.0.1", "--username=postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 24
+
+  # Counts visits without cookies and without keeping an address.
+  umami:
+    <<: *service
+    image: ghcr.io/umami-software/umami:3.5.1
+    container_name: dk-umami
+    mem_limit: 640m
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://umami:${UMAMI_DATABASE_PASSWORD:?}@postgres:5432/umami
+      APP_SECRET: ${UMAMI_SECRET:?}
+      DISABLE_TELEMETRY: "1"
+      DISABLE_UPDATES: "1"
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/heartbeat').then(a => process.exit(a.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 10s
+      timeout: 5s
+      retries: 30
+
+  # Collects errors and notices when a backup stays away. Both send an email.
+  glitchtip:
+    <<: *service
+    image: glitchtip/glitchtip:7.0.3
+    container_name: dk-glitchtip
+    mem_limit: 768m
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      DATABASE_URL: postgresql://glitchtip:${GLITCHTIP_DATABASE_PASSWORD:?}@postgres:5432/glitchtip
+      SECRET_KEY: ${GLITCHTIP_SECRET:?}
+      # It needs no Redis of its own when this is empty.
+      VALKEY_URL: ""
+      GLITCHTIP_DOMAIN: https://${ERRORS_HOST:?}
+      # The second name is for the API and the scripts, which call it inside the network.
+      ALLOWED_HOSTS: ${ERRORS_HOST:?},glitchtip,localhost
+      ENABLE_USER_REGISTRATION: "False"
+      ENABLE_ORGANIZATION_CREATION: "False"
+      GLITCHTIP_RETENTION_DAYS: "90"
+      EMAIL_HOST: ${EMAIL_HOST:?}
+      EMAIL_PORT: ${EMAIL_PORT:?}
+      EMAIL_HOST_USER: ${EMAIL_USER:?}
+      EMAIL_HOST_PASSWORD: ${EMAIL_PASSWORD:?}
+      EMAIL_USE_TLS: ${GLITCHTIP_STARTTLS:?}
+      EMAIL_USE_SSL: ${GLITCHTIP_TLS:?}
+      DEFAULT_FROM_EMAIL: ${EMAIL_FROM:?}
+    healthcheck:
+      test: ["CMD", "python", "healthcheck.py"]
+      interval: 10s
+      timeout: 8s
+      retries: 30
+      start_period: 30s
+
+networks:
+  # Fixed, because the API believes who a visitor is only when a call comes from here (ForwardedHeaders in app.compose.yml).
+  # With IPv6, or Docker would pass such visitors on under one and the same address.
+  dk:
+    name: dk
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 172.30.0.0/24
+        - subnet: fd00:d4:6b::/64
+
+volumes:
+  caddy: { name: dk-caddy }
+  sqlserver: { name: dk-sqlserver }
+  redis: { name: dk-redis }
+  postgres: { name: dk-postgres }
+  # Where the databases put what backup.sh takes away.
+  backup: { name: dk-backup }
+  # Script and style files of the releases of the last two weeks.
+  static: { name: dk-static }

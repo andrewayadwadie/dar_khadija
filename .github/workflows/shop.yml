@@ -1,0 +1,43 @@
+# Closes and opens the live shop (016 FR-011). Started by hand: Actions, "Open or close the shop", Run workflow. The server
+# refuses to open while something is missing, and says what. docs/08-operations.md explains it.
+name: Open or close the shop
+
+on:
+  workflow_dispatch:
+    inputs:
+      door:
+        description: What should happen
+        type: choice
+        options: [close, open]
+        default: close
+
+permissions: {}
+
+concurrency:
+  group: live-shop
+  cancel-in-progress: false
+
+jobs:
+  door:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Choose the branch main."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/on-server
+        with:
+          words: ${{ inputs.door }}
+          host: ${{ secrets.SERVER_HOST }}
+          key: ${{ secrets.SERVER_KEY }}
+          known-hosts: ${{ secrets.SERVER_KNOWN_HOSTS }}

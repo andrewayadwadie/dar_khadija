@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 import { shopHeaders } from "./lib/security";
@@ -23,6 +24,15 @@ const config: NextConfig = {
   images,
   // For StoredImage and the reports of problems, which have to know what was set when building.
   env: { IMAGES_ADDRESS: imagesAddress ?? "", RELEASE: process.env.RELEASE ?? "" },
+  // Only for the images of the live server (frontend/Dockerfile): a small server with just the files it needs. The packages
+  // of the workspace lie two folders above this one.
+  output: process.env.STANDALONE === "true" ? "standalone" : undefined,
+  outputFileTracingRoot: path.join(import.meta.dirname, "../.."),
+  // The commit. A page that was opened before a release then loads afresh at the next step, instead of mixing the two.
+  deploymentId: process.env.RELEASE || undefined,
+  // With a deploymentId every build would have the same id, and the files of two releases the same address. Caddy keeps
+  // those of the last two weeks side by side.
+  generateBuildId: () => process.env.RELEASE || null,
   poweredByHeader: false,
   // Our rules are in CLAUDE.md; without these two, "next dev" adds its own AGENTS.md.
   agentRules: false,

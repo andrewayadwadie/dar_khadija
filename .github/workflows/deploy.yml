@@ -1,0 +1,111 @@
+# Puts a commit of main live (016 US4). Started by hand: Actions, Release, Run workflow. It builds the images of the commit
+# and tells the server, which does the rest without a gap (infra/scripts/release.sh). docs/08-operations.md explains it.
+# Whatever is written here is public, and so is the log.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: Empty for the newest one. To go back, the 40 characters of an older one.
+        type: string
+        default: ""
+
+permissions: {}
+
+# One after the other, and never one that is stopped halfway.
+concurrency:
+  group: live-shop
+  cancel-in-progress: false
+
+jobs:
+  images:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    # Its secrets are given only to workflows of main (a setting of the environment).
+    environment: production
+    permissions:
+      contents: read
+      actions: read
+      packages: write
+    outputs:
+      commit: ${{ steps.commit.outputs.sha }}
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Choose the branch main."
+          exit 1
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Which commit
+        id: commit
+        env:
+          WANTED: ${{ inputs.commit }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha="${WANTED:-$GITHUB_SHA}"
+          [[ "$sha" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::A commit has 40 characters."; exit 1; }
+          git merge-base --is-ancestor "$sha" "$GITHUB_SHA" || { echo "::error::This commit is not in main."; exit 1; }
+          green="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&status=success" --jq .total_count)"
+          [ "$green" -gt 0 ] || { echo "::error::The checks of this commit (CI) have not all passed on main. Wait for them, or repair it first."; exit 1; }
+          git checkout --quiet --detach "$sha"
+          echo "sha=$sha" >>"$GITHUB_OUTPUT"
+
+      # They stay in the registry, so going back to an older commit needs no build. The three addresses and keys are read by
+      # every visitor of the shop; they are secrets only to stay out of this log.
+      - name: Build what is missing
+        env:
+          REGISTRY_TOKEN: ${{ github.token }}
+          RELEASE: ${{ steps.commit.outputs.sha }}
+          SHOP_HOST: ${{ secrets.SHOP_HOST }}
+          IMAGES_ADDRESS: ${{ secrets.PICTURES_ADDRESS }}
+          TURNSTILE_SITE_KEY: ${{ secrets.TURNSTILE_SITE_KEY }}
+        run: |
+          if [ -z "$SHOP_HOST" ] || [ -z "$IMAGES_ADDRESS" ] || [ -z "$TURNSTILE_SITE_KEY" ]; then
+            echo "::error::The environment \"production\" has no SHOP_HOST, PICTURES_ADDRESS or TURNSTILE_SITE_KEY. See docs/08-operations.md"
+            exit 1
+          fi
+          export SITE_URL="https://$SHOP_HOST"
+          images="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker login --username "$GITHUB_ACTOR" --password-stdin ghcr.io <<<"$REGISTRY_TOKEN"
+          for name in api storefront dashboard; do
+            if docker manifest inspect "$images/$name:$RELEASE" >/dev/null 2>&1; then
+              echo "$name is there already"
+              continue
+            fi
+            echo "::group::$name"
+            if [ "$name" = api ]; then
+              docker build --file backend/Dockerfile --tag "$images/$name:$RELEASE" .
+            else
+              docker build --file frontend/Dockerfile --target "$name" --tag "$images/$name:$RELEASE" \
+                --build-arg RELEASE --build-arg SITE_URL --build-arg IMAGES_ADDRESS --build-arg TURNSTILE_SITE_KEY .
+            fi
+            docker push --quiet "$images/$name:$RELEASE"
+            echo "::endgroup::"
+          done
+
+  release:
+    needs: images
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    environment: production
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/on-server
+        with:
+          words: release ${{ needs.images.outputs.commit }}
+          host: ${{ secrets.SERVER_HOST }}
+          key: ${{ secrets.SERVER_KEY }}
+          known-hosts: ${{ secrets.SERVER_KNOWN_HOSTS }}
+          registry-token: ${{ github.token }}

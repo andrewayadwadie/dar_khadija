@@ -97,3 +97,21 @@ The limits are 90, 95, 100 and no shift at all. The machines of CI have not run 
 
 - **GlitchTip 7.0.3**: an error of the API, of a page and of the storefront's own server arrived. The errors held a phone number, an email address, a name in an address and a query; a search through everything GlitchTip had stored found none of them. It needed no Redis: `VALKEY_URL` empty, 0.2 GB of memory.
 - **Umami 3.5.1** took the page views and the search event, of the other site only `google.com`. It has no column for network addresses.
+
+## The live server, rehearsed (T060 to T068, 28 Dec 2026)
+
+`infra/test/rehearsal.sh` goes through the server's whole life on one machine with Linux, with made-up settings and certificates: about 5 minutes, the building of the images included when they are still in Docker's cache. CI runs it on `main` and when a pull request touches the server. With `--keep` it leaves the server running at the end. On a Mac it needs a virtual machine with Docker and Rosetta (`colima start --profile rehearsal --vm-type vz --vz-rosetta --cpu 4 --memory 7`), and in it Node.js and the Chromium of Playwright.
+
+Measured there (4 cores, 7 GB, SQL Server under Rosetta, 18 products):
+
+| What | Result |
+| --- | --- |
+| A release while 6 visitors ask without a pause | 3,300 to 6,400 answers each time, none failed |
+| Two pages opened before a release | filters, search and bag opened after it; the next page came from the new release |
+| Copies that cannot start, tables that cannot be changed, a commit without images | the old one goes on |
+| Everything deleted, brought back from the bucket, released again | 58 seconds, with an almost empty database |
+| Restore test (`drill.sh`) | 12 seconds |
+
+`setup.sh` was tried by hand on a fresh Ubuntu 26.04 (ARM, `DK_TRIAL=1`): 68 seconds until it asks for the settings, then 98 with images that were there already. From a second network only 22, 80 and 443 were open, over IPv4 and IPv6, also when a container published another port. The key of the workflows released, closed and opened, and was refused for everything else, copying a file too. After a restart of the machine the shop answered 11 seconds after the start.
+
+Not tried, because it needs the real server: x86 and its number of cores, Let's Encrypt, Cloudflare in front, GitHub's workflows `Release` and `Open or close the shop`, R2, emails of the alarms (T070 to T072).

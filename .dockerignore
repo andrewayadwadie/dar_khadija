@@ -17,3 +17,16 @@
 **/Dockerfile*
 .dockerignore
 backend/src/DarKhadija.Api/uploads
+# Not in any image. "infra" stays: the health check comes from it.
+.agents
+.claude
+.codex
+.github
+.specify
+docs
+specs
+scripts
+infra/test
+backend/tests
+frontend/e2e
+**/.tmp

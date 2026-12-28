@@ -1,0 +1,9 @@
+[Unit]
+Description=Dar Khadija: every Sunday, after the full backup and before a restart
+
+[Timer]
+OnCalendar=Sun *-*-* 04:00:00 Africa/Cairo
+Persistent=true
+
+[Install]
+WantedBy=timers.target

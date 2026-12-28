@@ -41,8 +41,27 @@ updates:
       actions:
         patterns: ["*"]
 
+  # The databases of development, and everything on the live server that is not ours. Merging one of the latter changes
+  # nothing there yet: the release after it says that setup.sh has to run again (docs/08-operations.md).
   - package-ecosystem: docker-compose
-    directory: /
+    directories:
+      - /
+      - /infra
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "06:00"
+      timezone: Africa/Cairo
+    ignore:
+      # A new major version cannot read the files of the old one. That is a piece of work of its own.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+
+  # What the images of the shop stand on.
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
     schedule:
       interval: weekly
       day: sunday

@@ -27,10 +27,11 @@ dar-khadija/
 │  │  ├─ api-client/   # Generated from OpenAPI (openapi-typescript, openapi-fetch, openapi-react-query)
 │  │  └─ config/       # tsconfig, eslint, stylelint, prettier
 │  └─ e2e/             # Playwright tests of both apps
-├─ .github/            # CI workflow and its shared steps
+├─ infra/              # The live server: containers, Caddy, scripts for setup, release, backups; its rehearsal
+├─ .github/            # Workflows (CI, Release, Open or close the shop) and their shared steps
 ├─ specs/              # Spec Kit specs, plans, tasks
 ├─ scripts/dev.sh      # one start command for local development
-├─ docker-compose.yml  # sqlserver, redis
+├─ docker-compose.yml  # sqlserver, redis, test mailbox: only for development
 └─ CLAUDE.md
 ```
 The frontend uses pnpm workspaces with Turborepo. Always build with `pnpm -C frontend build`, not `turbo run build`: it first clears the pages kept from the previous build.
@@ -85,5 +86,6 @@ The frontend uses pnpm workspaces with Turborepo. Always build with `pnpm -C fro
 
 ## 5. Environments and deployment
 - Local: `./scripts/dev.sh` → SQL Server 2025 and Redis 8 in Docker; API, storefront and dashboard run directly on the machine with live reload.
-- Production (decided 27 Dec 2026, built in 016): one rented Linux server with Docker for the API, both apps, SQL Server 2025 Express, Redis and the visit counter; pictures on Cloudflare R2 + CDN. Nothing depends on one provider. Caddy stands in front; the API and both apps run as two copies, "blue" and "green", of which a release starts the idle one and then switches. Until the opening the shop stands behind a password. See [016](../specs/016-notifications-seo-launch/plan.md#the-server) and, once built, `docs/08-operations.md`.
-- CI: GitHub Actions on every pull request and push to `main`, jobs side by side: `backend` (build, all tests, in 3 parts), `frontend` (API client up to date, typecheck, lint, unit tests, build), `e2e` (Playwright against the running API and production builds, in 5 parts, each with its own API and database). In both, the part `rest` runs whatever the other parts leave out, so a new test is never skipped. `scan` (016) looks for secrets in the whole history (`scripts/check-secrets.sh`) and for NuGet and npm packages with a known serious hole (`scripts/check-nuget.sh`, `pnpm audit`). Dependabot asks for new versions once a week.
+- Production (decided 27 Dec 2026, built in 016): one rented Linux server with Docker for the API, both apps, SQL Server 2025 Express, Redis and the visit counter; pictures on Cloudflare R2 + CDN. Nothing depends on one provider. Caddy stands in front; the API and both apps run as two copies, "blue" and "green", of which a release starts the idle one and then switches. Until the opening the shop stands behind a password. How it is built: [016](../specs/016-notifications-seo-launch/plan.md#the-server). How the Owner runs it: [08-operations.md](08-operations.md).
+- Releases are started by hand: the workflow `Release` builds the images of a commit of `main` whose CI is green and tells the server, over a key that can only release, open and close (`infra/scripts/remote.sh`). `Open or close the shop` does the other two. Their logs are public and name nothing of the server.
+- CI: GitHub Actions on every pull request and push to `main`, jobs side by side: `backend` (build, all tests, in 3 parts), `frontend` (API client up to date, typecheck, lint, unit tests, build), `e2e` (Playwright against the running API and production builds, in 5 parts, each with its own API and database). In both, the part `rest` runs whatever the other parts leave out, so a new test is never skipped. `scan` (016) looks for secrets in the whole history (`scripts/check-secrets.sh`) and for NuGet and npm packages with a known serious hole (`scripts/check-nuget.sh`, `pnpm audit`). Dependabot asks for new versions once a week. `rehearsal` (016) goes through the whole life of the live server with made-up settings, `infra/test/rehearsal.sh`: on `main`, and on a pull request that touches something of the server.

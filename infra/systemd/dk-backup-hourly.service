@@ -1,0 +1,10 @@
+[Unit]
+Description=Dar Khadija: what has changed since the last full backup
+After=docker.service
+
+[Service]
+Type=oneshot
+SyslogIdentifier=dar-khadija
+ExecStart=/opt/dar-khadija/infra/scripts/backup.sh hourly
+# restic tries for long when the bucket does not answer. The next backup must not wait for that.
+TimeoutStartSec=50min

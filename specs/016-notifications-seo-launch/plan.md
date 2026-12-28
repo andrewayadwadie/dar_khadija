@@ -71,10 +71,10 @@ frontend/apps/storefront/
 └── lib/ seo/{jsonld, share-image}, visits.ts, problems.ts, security.ts
 frontend/apps/dashboard/ proxy.ts (+ nonce), profile/SessionsList.tsx, orders/[id]/OrderMessage.tsx, app/[locale]/(admin)/error.tsx (inside the menu), app/[locale]/error.tsx, global-error.tsx, instrumentation.ts
 frontend/packages/ui/ SizePicker, ColorSwatches (sold out can be chosen), ErrorScreen
-frontend/scripts/ page-weight.ts (+ .json), lighthouse.ts, demo-pages.ts; frontend/e2e/demo-shop.ts with playwright.demo.config.ts
+frontend/scripts/ page-weight.ts (+ .json), lighthouse.ts, demo-pages.ts, warm.ts; frontend/e2e/demo-shop.ts with playwright.demo.config.ts, rehearsal.ts with playwright.rehearsal.config.ts
 backend/Dockerfile · frontend/Dockerfile (targets storefront, dashboard) · .dockerignore
-infra/ data.compose.yml, app.compose.yml, Caddyfile, env.example/, scripts/{setup, release, shop, backup, restore, drill, remote}.sh (not `bin/`, which `.gitignore` leaves out), systemd/, test/
-.github/ dependabot.yml, workflows/{ci (+ parts), deploy, shop}.yml
+infra/ data.compose.yml, app.compose.yml, Caddyfile, env.example/, scripts/{setup, settings, data, release, shop, backup, restore, drill, remote}.sh with {lib, restic}.sh that they share (not `bin/`, which `.gitignore` leaves out), sql/, tools/{glitchtip.py, umami.mjs}, health/, systemd/, test/{rehearsal.sh, traffic.mjs, visitor.mjs}
+.github/ dependabot.yml, workflows/{ci (+ parts), deploy, shop}.yml, actions/on-server
 docs/08-operations.md   the Owner's handbook: accounts, server, release, opening, restoring
 ```
 
@@ -245,10 +245,19 @@ Any failure before step 4 stops the new colour and exits with an error; the old 
 
 **Backups** (systemd timers, scripts on the host): at 03:30 Cairo time a full backup of the shop's database, every hour a differential one, both checked (`RESTORE VERIFYONLY`); with them the databases of the tools (daily), Redis's file and the settings. restic encrypts and compresses all of it into a bucket in another place and keeps 24 hours and 14 days. At worst one hour of orders is lost. Every Sunday `drill.sh` restores the newest one into a database server of its own, runs `DBCC CHECKDB`, compares row counts and writes down how long it took (SC-003). Each script calls a heartbeat of GlitchTip; one that stays away sends an email. Pictures are not part of it: they are on R2 (named in the handbook).
 
+**Decided while building it** (Phase 11):
+- Both tools are set up by script (`data.sh`): the Umami password that everybody knows is replaced, the shop's website and project, the alarm by email and the two heartbeats exist from the start. Their registration is closed. Caddy's password in front of them is asked for once, then a cookie stands for it, because Umami uses the same header for itself.
+- The settings are three files on the server: `shop.env` (the Owner fills it in), `secrets.env` (made up there) and `api.env` (rare settings of the API). `settings.sh` adds what a new version needs, with its sentence, and names what is still empty.
+- `drill.sh` runs once a week, and GlitchTip counts at most one day. So the hourly backup keeps the alarm of the restore test quiet, as long as the last good one is not older than 8 days.
+- A release changes neither Caddy nor a database. When their part of `infra/` has changed, it says that `setup.sh` has to run at a quiet hour.
+- The database has the recovery model SIMPLE: the full and the differential backups are all that is kept, and no log can fill the disk.
+- Caddy keeps no log of visits. What it writes about failures is without address, headers and the part behind the "?".
+- `www.` leads to the shop, and `http` to `https`.
+
 ## Budgets in CI
 - **`page-weight.ts`** adds up the gzipped scripts named in the HTML of every kind of page, as was done by hand since 009, and fails above 265 KB or when a page grows by more than 10% against `page-weight.json`. The storefront compiles its texts when building (`precompile` of next-intl), so the 8 KB that read plurals and placeholders no longer go to the browser; that paid for the visits, the reports and the error pages. `t.raw()` does not work with it.
 - **`lighthouse.ts`**: `/ar`, `/ar/c/{demo}` and `/ar/p/{demo}`, mobile, three runs each after one that warms the pictures; the median must reach 90 for performance and 95 for accessibility, SEO 100 and CLS 0. A part of CI of its own, with the demo shop: `pnpm demo-shop` fills an empty shop with 18 pieces whose pictures weigh as much as photos.
-- **`release` rehearsal**: a part of CI starts `infra/` with random secrets, releases twice while requests run without a pause (none may fail), once a copy that cannot start (the old one goes on), closes and opens, backs up to a bucket in a container and restores it.
+- **`rehearsal`** (`infra/test/rehearsal.sh`): a job of CI starts `infra/` with random secrets, releases twice while requests run without a pause (none may fail) and a browser holds two pages open, then copies that cannot start and an older commit, closes and opens, backs up to a bucket in a container, loses everything and restores it, and runs the restore test.
 
 ## Testing
 - **Unit**: `OrderNotificationTests` (every change, every state and report), `BackInStockAlertTests`, `WhatsAppTextsTests`, `ProblemTextTests`, `UserAgentNameTests`.
