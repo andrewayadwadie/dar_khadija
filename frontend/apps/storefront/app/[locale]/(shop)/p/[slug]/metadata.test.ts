@@ -28,6 +28,7 @@ const cover = {
 };
 const variant = { id: 1, colorId: null, sizeId: null, price: 1475.5, stock: "out" } as const;
 const product = {
+  slug: "silk-dress",
   name: "فستان حرير",
   shortDescription: "قماش ناعم",
   seo: {
@@ -43,7 +44,15 @@ const product = {
   rating: { average: 4.3, count: 3, stars: [0, 0, 0, 2, 1] },
 } satisfies Pick<
   ProductDetailView,
-  "name" | "shortDescription" | "seo" | "price" | "currency" | "images" | "variants" | "rating"
+  | "slug"
+  | "name"
+  | "shortDescription"
+  | "seo"
+  | "price"
+  | "currency"
+  | "images"
+  | "variants"
+  | "rating"
 >;
 const breadcrumbs = [
   { label: "الرئيسية", href: "/ar" },
@@ -57,6 +66,7 @@ function renderProduct(overrides: Partial<typeof product> = {}) {
       product: { ...product, ...overrides },
       locale: "ar",
       breadcrumbs,
+      brand: "دار خديجة",
     }),
   );
   const script = html.match(/^<script type="application\/ld\+json">(.*)<\/script>$/s)?.[1];
@@ -77,7 +87,7 @@ describe("product metadata", () => {
         title: "فستان حرير طويل",
         description: "فستان للمناسبات",
         url: paths.ar,
-        images: cover.url,
+        images: expect.stringMatching(/^\/api\/share-image\/product\/silk-dress\?v=/),
         locale: "ar",
       },
     });
@@ -107,6 +117,7 @@ describe("product JSON-LD", () => {
         {
           "@type": "Product",
           name: product.name,
+          brand: { "@type": "Brand", name: "دار خديجة" },
           description: product.shortDescription,
           image: [origin + cover.url, "https://cdn.test/back.webp"],
           offers: {

@@ -12,7 +12,10 @@ public interface IOutboxHandler
     /// <summary>The <see cref="IOutboxEvent.Type"/> it is for. Each type has one handler.</summary>
     string Type { get; }
 
-    /// <summary>Runs outside a transaction. After a failure it is called again later, see <see cref="OutboxRetries"/>.</summary>
+    /// <summary>
+    /// Runs outside a transaction. After a failure it is called again later, see <see cref="OutboxRetries"/>, or after the
+    /// <see cref="Error.RetryAfter"/> of its error.
+    /// </summary>
     Task<Result<Unit>> HandleAsync(string payload, CancellationToken cancellationToken);
 
     /// <summary>It failed for a day, and nothing calls it again.</summary>

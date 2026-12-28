@@ -1,9 +1,14 @@
-import { ApiError, type components, createApi } from "@dar-khadija/api-client";
+import { ApiError, type components, createApi, useApi } from "@dar-khadija/api-client";
 import { render, screen } from "@testing-library/react";
+import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import ar from "../../../../packages/i18n/src/messages/ar.json";
 import { signInPath } from "./return-path";
 import { createSession } from "./session";
 import { SessionProvider, useSession } from "./session-provider";
+
+vi.mock("next/image", () => ({ default: () => null }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/ar/orders" }));
 
 const baseUrl = "https://api.test";
 const me = `${baseUrl}/api/v1/admin/auth/me`;
@@ -15,6 +20,7 @@ type Handler = (request: Request) => Answer;
 
 const network = vi.fn<(request: Request) => Promise<Response>>();
 const onSignedOut = vi.fn();
+const onRefused = vi.fn();
 
 const problem = (status: number, code: string) =>
   Response.json({ title: code, status, code, traceId: "t" }, { status });
@@ -38,7 +44,7 @@ function serve(routes: Record<string, Handler> = {}) {
 }
 
 function open() {
-  const session = createSession({ baseUrl, onSignedOut });
+  const session = createSession({ baseUrl, onSignedOut, onRefused });
   return { session, api: createApi(baseUrl, session.fetch) };
 }
 
@@ -190,6 +196,83 @@ describe("renewing the access token", () => {
 
     await expect(api.GET("/api/v1/admin/auth/me")).rejects.toBeInstanceOf(ApiError);
     expect(onSignedOut).not.toHaveBeenCalled();
+  });
+});
+
+describe("from a network that is not allowed (016)", () => {
+  it.each([
+    [
+      "renewing",
+      refresh,
+      (api: ReturnType<typeof open>["api"]) => api.GET("/api/v1/admin/auth/me"),
+    ],
+    [
+      "signing in",
+      `${baseUrl}/api/v1/admin/auth/login`,
+      (api: ReturnType<typeof open>["api"]) =>
+        api.POST("/api/v1/admin/auth/login", { body: { email: "a@b.test", password: "x" } }),
+    ],
+  ])("says so when %s, and keeps the session", async (_name, url, call) => {
+    serve({ [url]: () => problem(403, "ADDRESS_NOT_ALLOWED") });
+    const { api } = open();
+
+    await expect(call(api)).rejects.toMatchObject({ code: "ADDRESS_NOT_ALLOWED" });
+    expect(onRefused).toHaveBeenCalledOnce();
+    expect(onSignedOut).not.toHaveBeenCalled();
+  });
+
+  it("is not mistaken for a missing permission", async () => {
+    serve({ [me]: () => problem(403, "FORBIDDEN") });
+    const { api, session } = open();
+    session.accept(signedIn("token"));
+
+    await expect(api.GET("/api/v1/admin/auth/me")).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(onRefused).not.toHaveBeenCalled();
+  });
+
+  it("puts its own page in the place of every other", async () => {
+    serve({ [refresh]: () => problem(403, "ADDRESS_NOT_ALLOWED") });
+    vi.stubGlobal("matchMedia", () => ({
+      matches: true,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    }));
+    vi.stubGlobal(
+      "IntersectionObserver",
+      vi.fn(
+        class {
+          observe = vi.fn();
+          unobserve = vi.fn();
+          disconnect = vi.fn();
+        },
+      ),
+    );
+    function Page() {
+      const { isError } = useApi().useQuery("get", "/api/v1/admin/auth/me");
+      return <p>{isError ? "failed" : "page"}</p>;
+    }
+    render(
+      <NextIntlClientProvider
+        locale="ar"
+        messages={{ dashboard: ar.dashboard }}
+        timeZone="Africa/Cairo"
+      >
+        <SessionProvider baseUrl={baseUrl}>
+          <Page />
+        </SessionProvider>
+      </NextIntlClientProvider>,
+    );
+
+    expect(screen.getByText("page")).toBeInTheDocument();
+    expect(
+      await screen.findByRole("heading", {
+        level: 1,
+        name: "لا يمكن فتح لوحة التحكم من هذه الشبكة",
+      }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/^استخدمي شبكة المتجر/)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "إعادة المحاولة" })).toBeInTheDocument();
+    expect(screen.queryByText(/page|failed/)).toBeNull();
   });
 });
 

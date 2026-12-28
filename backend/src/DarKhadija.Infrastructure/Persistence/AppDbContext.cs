@@ -7,6 +7,7 @@ using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Contact;
 using DarKhadija.Domain.Customers;
 using DarKhadija.Domain.Newsletter;
+using DarKhadija.Domain.Notifications;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Reviews;
@@ -115,6 +116,10 @@ public class AppDbContext : DbContext, IAppDbContext
     public DbSet<ContactMessage> ContactMessages => Set<ContactMessage>();
 
     public DbSet<ContactMessageEmail> ContactMessageEmails => Set<ContactMessageEmail>();
+
+    public DbSet<OrderNotification> OrderNotifications => Set<OrderNotification>();
+
+    public DbSet<BackInStockAlert> BackInStockAlerts => Set<BackInStockAlert>();
 
     public async Task<Result<T>> ExecuteInTransactionAsync<T>(
         Func<CancellationToken, Task<Result<T>>> operation, CancellationToken cancellationToken)

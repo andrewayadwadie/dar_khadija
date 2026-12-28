@@ -69,6 +69,13 @@ internal sealed class OrdersEndpoints : IEndpointGroup
             .WithName("updateOrderNote")
             .WithSummary("Replaces the staff's note, which the customer never sees (409 CONCURRENCY_CONFLICT)")
             .IsChange();
+
+        orders.MapPost("/{id:int}/notifications/{type}/resend", async (int id, string type, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(new ResendOrderNotification(id, type), token)).ToHttpResult())
+            .WithName("resendOrderNotification")
+            .WithSummary("Sends a WhatsApp message about the order again after it failed (404 NOTIFICATION_NOT_FOUND, "
+                + "409 NOTIFICATION_NOT_FAILED, NOTIFICATION_OUTDATED)")
+            .IsChange();
     }
 }
 

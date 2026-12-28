@@ -69,6 +69,14 @@ export default tseslint.config(
     rules: { "no-restricted-syntax": ["error", ...noPhysicalSides] },
   },
   {
+    // Its settings have to be made before the first schema is.
+    files: ["apps/dashboard/**/*.{ts,tsx}"],
+    ignores: ["apps/dashboard/lib/zod.ts"],
+    rules: {
+      "no-restricted-imports": ["error", { name: "zod", message: 'Import z from "@/lib/zod".' }],
+    },
+  },
+  {
     // Tools read these files by their default export.
     files: ["**/*.config.{js,ts}"],
     rules: { "import/no-anonymous-default-export": "off" },

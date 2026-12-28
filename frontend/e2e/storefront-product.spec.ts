@@ -90,14 +90,26 @@ test("a shopper chooses a colour and a size, adds it and keeps the choice in the
       await expect(page.getByRole("heading", { level: 1, name: name.ar })).toBeVisible();
     });
 
-    await test.step("a sold-out size stays in place, disabled and named", async () => {
+    await test.step("its only picture takes the whole width of the gallery", async () => {
+      const widthOf = async (selector: string) =>
+        (await page.locator(selector).boundingBox())?.width ?? 0;
+      const gallery = await widthOf(
+        '[aria-roledescription="carousel"]:has([data-gallery-viewport])',
+      );
+      expect(gallery).toBeGreaterThan(400);
+      expect(await widthOf("[data-gallery-viewport]")).toBeCloseTo(gallery, 0);
+    });
+
+    await test.step("a sold-out size stays in place, named, and offers to notify her (016)", async () => {
       await page.getByRole("radio", { name: black.nameAr }).check();
-      await expect(page.getByRole("radio", { name: "M, غير متوفر بهذا اللون" })).toBeDisabled();
-      await expect(page.getByRole("radio", { name: "M, غير متوفر بهذا اللون" })).toBeVisible();
+      await page.getByRole("radio", { name: "M, نفدت الكمية" }).check();
+      await expect(page.getByRole("button", { name: "أبلغيني عند التوفر" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "أضيفي إلى الحقيبة" })).toBeHidden();
+      await page.getByRole("radio", { name: "L", exact: true }).check();
     });
 
     await test.step("Add without a size asks for one", async () => {
-      await page.getByRole("radio", { name: rose.nameAr }).check();
+      await page.goto(`${storefront}${new URL(page.url()).pathname}?color=${rose.id}`);
       await page.getByRole("button", { name: "أضيفي إلى الحقيبة" }).click();
       await expect(page.getByRole("alert").filter({ hasText: "اختاري المقاس" })).toBeVisible();
     });
@@ -408,7 +420,7 @@ test("product metadata and structured data are in the server HTML (FR-008)", asy
       picture: true,
       publish: true,
     });
-    const { slug, price, images } = await read<ProductView>(page, `/products/${productId}`);
+    const { slug, price } = await read<ProductView>(page, `/products/${productId}`);
 
     for (const locale of ["ar", "en"] as const) {
       // An HTML-limited crawler receives metadata in the head without running JavaScript.
@@ -441,7 +453,7 @@ test("product metadata and structured data are in the server HTML (FR-008)", asy
       expect(result.canonical).toMatch(new RegExp(`${path}$`));
       expect(result.ar).toMatch(new RegExp(`/ar/p/${slug}$`));
       expect(result.en).toMatch(new RegExp(`/en/p/${slug}$`));
-      expect(result.image).toBe(images[0]?.url);
+      expect(result.image).toContain(`/api/share-image/product/${slug}?v=`);
       expect(result.json).toMatchObject({
         "@graph": [
           {

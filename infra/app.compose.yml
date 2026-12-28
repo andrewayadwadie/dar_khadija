@@ -1,0 +1,116 @@
+# The live server (016): the shop itself, once as dk-blue and once as dk-green. Only scripts/release.sh starts it, with the
+# colour and the commit. Both run side by side for the half minute of a release and share everything in data.compose.yml.
+x-service: &service
+  restart: unless-stopped
+  networks: [dk]
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+  stop_grace_period: 40s
+  logging:
+    driver: json-file
+    options: { max-size: 10m, max-file: "14" }
+
+services:
+  api:
+    <<: *service
+    image: ${IMAGES:?}/api:${RELEASE:?}
+    container_name: dk-api-${COLOUR:?}
+    networks:
+      dk: { aliases: ["api-${COLOUR}"] }
+    mem_limit: 1g
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      # This login cannot change a table (sql/shop.sql).
+      ConnectionStrings__Database: Server=sqlserver;Database=DarKhadija;User Id=dk_app;Password=${DK_APP_PASSWORD:?};TrustServerCertificate=True
+      ConnectionStrings__Redis: redis:6379,password=${REDIS_PASSWORD:?}
+      Auth__SigningKey: ${AUTH_SIGNING_KEY:?}
+      Auth__TwoFactorKey: ${AUTH_TWO_FACTOR_KEY:?}
+      Auth__OtpKey: ${AUTH_OTP_KEY:?}
+      # The network of data.compose.yml: Caddy says who the visitor is, and only what comes from there is believed.
+      ForwardedHeaders__TrustedNetworks__0: 172.30.0.0/24
+      ForwardedHeaders__TrustedNetworks__1: fd00:d4:6b::/64
+      Storefront__Address: http://storefront-${COLOUR}:3000
+      Storefront__PublicAddress: https://${SHOP_HOST:?}
+      Storefront__RevalidationSecret: ${REVALIDATION_SECRET:?}
+      Dashboard__Address: https://${ADMIN_HOST:?}
+      Storage__Provider: R2
+      Storage__PublicAddress: ${PICTURES_ADDRESS:?}
+      Storage__R2__Endpoint: ${R2_ENDPOINT:?}
+      Storage__R2__Bucket: ${R2_BUCKET:?}
+      Storage__R2__AccessKey: ${R2_ACCESS_KEY:?}
+      Storage__R2__SecretKey: ${R2_SECRET_KEY:?}
+      Email__Host: ${EMAIL_HOST:?}
+      Email__Port: ${EMAIL_PORT:?}
+      Email__Security: ${EMAIL_SECURITY:?}
+      Email__UserName: ${EMAIL_USER:?}
+      Email__Password: ${EMAIL_PASSWORD:?}
+      Email__From: ${EMAIL_FROM:?}
+      Turnstile__SecretKey: ${TURNSTILE_SECRET_KEY:?}
+      WhatsApp__Mode: ${WHATSAPP_MODE:?}
+      WhatsApp__Mailbox: ${WHATSAPP_MAILBOX:-}
+      WhatsApp__PhoneNumberId: ${WHATSAPP_PHONE_NUMBER_ID:-}
+      WhatsApp__AccessToken: ${WHATSAPP_ACCESS_TOKEN:-}
+      WhatsApp__OtpTemplate: ${WHATSAPP_OTP_TEMPLATE:-}
+      WhatsApp__PhoneChangedTemplate: ${WHATSAPP_PHONE_CHANGED_TEMPLATE:-}
+      WhatsApp__AppSecret: ${WHATSAPP_APP_SECRET:-}
+      WhatsApp__VerifyToken: ${WHATSAPP_VERIFY_TOKEN:-}
+      Problems__Dsn: http://${GLITCHTIP_KEY:?}@glitchtip:8000/1
+      Problems__Release: ${RELEASE}
+    # What the shop needs only rarely, such as Admin__AllowedNetworks__0. Explained in env.example/api.env.
+    env_file:
+      - path: ${DK_SETTINGS:?}/api.env
+        required: false
+
+  storefront:
+    <<: *service
+    image: ${IMAGES}/storefront:${RELEASE}
+    container_name: dk-storefront-${COLOUR}
+    networks:
+      dk: { aliases: ["storefront-${COLOUR}"] }
+    mem_limit: 1g
+    environment:
+      API_URL: http://api-${COLOUR}:8080
+      REVALIDATION_SECRET: ${REVALIDATION_SECRET}
+      # Only Caddy sets it, and it throws away what a visitor sent under this name.
+      SHOPPER_ADDRESS_HEADER: X-Dk-Visitor
+      SITE_URL: https://${SHOP_HOST}
+      TURNSTILE_SITE_KEY: ${TURNSTILE_SITE_KEY:?}
+      ANALYTICS_WEBSITE_ID: ${ANALYTICS_WEBSITE_ID:?}
+    volumes:
+      - images:/app/apps/storefront/.next/cache/images
+    # Its health asks the API's, which asks the database and Redis.
+    depends_on:
+      api: { condition: service_healthy }
+
+  dashboard:
+    <<: *service
+    image: ${IMAGES}/dashboard:${RELEASE}
+    container_name: dk-dashboard-${COLOUR}
+    networks:
+      dk: { aliases: ["dashboard-${COLOUR}"] }
+    mem_limit: 640m
+    environment:
+      API_URL: http://api-${COLOUR}:8080
+      REVALIDATION_SECRET: ${REVALIDATION_SECRET}
+      # For its content security policy, or every picture would be blocked.
+      IMAGES_ADDRESS: ${PICTURES_ADDRESS}
+
+  # Runs once at the beginning of a release and never with the others.
+  migrate:
+    image: ${IMAGES}/api:${RELEASE}
+    profiles: [migrate]
+    networks: [dk]
+    command: ["admin", "migrate"]
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ConnectionStrings__Database: Server=sqlserver;Database=DarKhadija;User Id=dk_owner;Password=${DK_OWNER_PASSWORD:?};TrustServerCertificate=True
+
+networks:
+  dk:
+    name: dk
+    external: true
+
+volumes:
+  images:
+    name: dk-images
+    external: true

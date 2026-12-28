@@ -1,0 +1,143 @@
+# In front of everything on the live server (016). Three small files outside the repository belong to it, written only by
+# the scripts: which copy of the shop is live (live.caddy, release.sh), whether the shop is closed (door.caddy, shop.sh)
+# and the two passwords (shop-password.caddy and tools-password.caddy, shop.sh). "caddy reload" lets running requests end.
+{
+	email {$ACME_EMAIL}
+	cert_issuer {$CERT_ISSUER}
+
+	servers {
+		# Only Cloudflare may say who the visitor is, when it stands in front. For everybody else it is whoever connects.
+		trusted_proxies static {$CLOUDFLARE_NETWORKS}
+		client_ip_headers CF-Connecting-IP
+	}
+
+	# There is no log of visits. When something fails, Caddy writes the request down: without who it was, and without what
+	# stands after the "?", which can be words that a shopper typed.
+	log default {
+		format filter {
+			request>remote_ip delete
+			request>remote_port delete
+			request>client_ip delete
+			request>headers delete
+			request>uri regexp "\?.*" ""
+		}
+	}
+}
+
+# What every way to one of our containers has in common. Whatever a visitor sent under these names is thrown away.
+(visitor) {
+	header_up X-Forwarded-For {client_ip}
+	header_up X-Dk-Visitor {client_ip}
+	# A container that is just starting again: worth a moment, no request was sent yet.
+	lb_try_duration 5s
+	lb_try_interval 250ms
+}
+
+(site) {
+	encode zstd gzip
+	header Strict-Transport-Security "max-age=31536000"
+	header -Server
+	header -Via
+}
+
+# Script and style files keep their name as long as their content. They lie here for 14 days after their release, for pages
+# that are still open; everything else is asked of the app.
+(static) {
+	@static {
+		path /_next/static/*
+		file {
+			root /srv/static/{args[0]}
+		}
+	}
+	handle @static {
+		root /srv/static/{args[0]}
+		header Cache-Control "public, max-age=31536000, immutable"
+		file_server
+	}
+}
+
+# Before the opening: a password, an empty page for whoever has none, and nothing for search engines or caches.
+(closed) {
+	header X-Robots-Tag noindex
+	header Cache-Control "private, no-store"
+	header >Cache-Control "private, no-store"
+	@locked not path /health /api/v1/webhooks/whatsapp
+	basic_auth @locked {
+		import /etc/dk-state/shop-password.caddy
+	}
+	request_header -Authorization
+}
+
+(open) {
+	# Nothing stands in front of the shop.
+}
+
+import /etc/dk-state/live.caddy
+import /etc/dk-state/door.caddy
+
+https://{$SHOP_HOST} {
+	import site
+	import door
+
+	# Admins have their own address, and only the API may empty the shop's copies, which it does inside the network.
+	@private path /api/v1/admin /api/v1/admin/* /api/revalidate /api/revalidate/*
+	handle @private {
+		respond 404
+	}
+	handle /api/v1/* {
+		import to api 8080
+	}
+	handle /visits {
+		rewrite * /api/send
+		reverse_proxy umami:3000 {
+			import visitor
+		}
+	}
+	import static storefront
+	handle {
+		import to storefront 3000
+	}
+}
+
+https://www.{$SHOP_HOST} {
+	import site
+	redir https://{$SHOP_HOST}{uri} permanent
+}
+
+https://{$ADMIN_HOST} {
+	import site
+	header X-Robots-Tag noindex
+	handle /api/v1/* {
+		import to api 8080
+	}
+	import static dashboard
+	handle {
+		import to dashboard 3001
+	}
+}
+
+# The two tools have accounts of their own, but are somebody else's programs: a password of ours stands before them. Umami
+# uses the header of that password for itself, so after the first time a cookie takes its place.
+(tool) {
+	import site
+	header X-Robots-Tag noindex
+	@stranger not header_regexp Cookie "(^|; ?)__Host-dk-tools={$TOOLS_COOKIE}(;|$)"
+	route {
+		basic_auth @stranger {
+			import /etc/dk-state/tools-password.caddy
+		}
+		request_header @stranger -Authorization
+		header @stranger +Set-Cookie "__Host-dk-tools={$TOOLS_COOKIE}; Path=/; Max-Age=43200; Secure; HttpOnly; SameSite=Lax"
+		reverse_proxy {args[0]} {
+			import visitor
+		}
+	}
+}
+
+https://{$VISITS_HOST} {
+	import tool umami:3000
+}
+
+https://{$ERRORS_HOST} {
+	import tool glitchtip:8000
+}

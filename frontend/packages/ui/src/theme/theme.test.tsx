@@ -17,6 +17,11 @@ beforeEach(() => {
   }));
 });
 
+it("carries the word that lets it run in the dashboard", () => {
+  const { container } = render(<ThemeScript nonce="once" />);
+  expect(container.querySelector("script")?.nonce).toBe("once");
+});
+
 function Current() {
   return <output>{useTheme()[0]}</output>;
 }

@@ -1,0 +1,32 @@
+name: Run the demo shop
+description: >-
+  Starts the built storefront and dashboard and fills the shop, for the checks that look at whole pages. They stay
+  running until the job ends. The API has to run already; the settings come from the job's environment.
+
+runs:
+  using: composite
+  steps:
+    - name: Start both apps
+      shell: bash
+      working-directory: frontend
+      env:
+        NODE_OPTIONS: --use-system-ca
+      run: |
+        export REVALIDATION_SECRET="$Storefront__RevalidationSecret"
+        for app in storefront dashboard; do
+          nohup pnpm --filter "@dar-khadija/$app" start >"$RUNNER_TEMP/$app.log" 2>&1 &
+        done
+        for address in http://localhost:3000/ar http://localhost:3001/ar/login; do
+          for _ in $(seq 30); do
+            if curl --silent --fail --max-time 5 --output /dev/null "$address"; then continue 2; fi
+            sleep 1
+          done
+          echo "::error::Nothing answers on $address"
+          tail -n 50 "$RUNNER_TEMP"/{storefront,dashboard}.log
+          exit 1
+        done
+
+    - name: Fill the shop
+      shell: bash
+      working-directory: frontend
+      run: pnpm demo-shop

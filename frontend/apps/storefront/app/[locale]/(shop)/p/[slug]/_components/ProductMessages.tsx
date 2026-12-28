@@ -4,7 +4,7 @@ import { getMessages } from "next-intl/server";
 import type { ReactNode } from "react";
 
 /**
- * The texts the product page's browser parts draw (pickers, Add to bag, stock line, rating), on top of the ones
+ * The texts the product page's browser parts draw (pickers, Add to bag, Notify me, stock line, rating), on top of the ones
  * every shop page sends (components/ShopFrame.tsx). Only this page pays for them.
  */
 export async function ProductMessages({
@@ -15,6 +15,7 @@ export async function ProductMessages({
   children: ReactNode;
 }) {
   const { storefront } = await getMessages({ locale });
+  const { phone, code, errors } = storefront.login;
   return (
     <NextIntlClientProvider
       locale={locale}
@@ -26,6 +27,7 @@ export async function ProductMessages({
           quickAdd: storefront.quickAdd,
           product: storefront.product,
           rate: storefront.rate,
+          login: { phone, code, errors },
         },
       }}
     >

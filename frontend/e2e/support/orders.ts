@@ -50,8 +50,11 @@ export async function openShop(browser: Browser, prices: Record<string, number>)
   };
   return {
     piece: pieceOf,
-    /** Another price, or a higher one that it had before, which puts it on sale. */
-    async change(name: string, changes: Partial<Pick<ProductView, "price" | "compareAtPrice">>) {
+    /** Another price, or a higher one that it had before, which puts it on sale. Or a video. */
+    async change(
+      name: string,
+      changes: Partial<Pick<ProductView, "price" | "compareAtPrice" | "videoUrl">>,
+    ) {
       const product = await read<ProductView>(owner, `/products/${pieceOf(name).id}`);
       const saved = await api(owner, "PUT", `/products/${product.id}`, { ...product, ...changes });
       expect(saved.ok(), await saved.text()).toBe(true);
@@ -123,7 +126,7 @@ export async function saveAddress(context: BrowserContext, label: string, govern
 }
 
 /** Orders what is in this browser's bag to her default address, without the screens. Gives the order's number back. */
-export async function orderBag(context: BrowserContext) {
+export async function orderBag(context: BrowserContext, locale: "ar" | "en" = "ar") {
   const { request } = context;
   const addresses = (await (
     await request.get(`${storefront}/api/v1/me/addresses`)
@@ -133,7 +136,7 @@ export async function orderBag(context: BrowserContext) {
   const { lines, discount, coupon, shipping, total } = (await (
     await request.get(`${storefront}/api/v1/checkout?governorateId=${address.governorateId}`)
   ).json()) as components["schemas"]["CheckoutView"];
-  const placed = await request.post(`${storefront}/api/v1/checkout/place-order?lang=ar`, {
+  const placed = await request.post(`${storefront}/api/v1/checkout/place-order?lang=${locale}`, {
     data: {
       addressId: address.id,
       seen: {

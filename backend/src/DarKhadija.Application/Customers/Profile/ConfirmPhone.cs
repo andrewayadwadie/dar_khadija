@@ -1,5 +1,6 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
+using DarKhadija.Application.BackInStock;
 using DarKhadija.Application.Customers.Auth;
 using DarKhadija.Domain.Auth;
 using DarKhadija.Domain.Common;
@@ -10,7 +11,7 @@ namespace DarKhadija.Application.Customers.Profile;
 
 /// <summary>
 /// Changes her phone with the code sent to the new one. Her other sessions end, and the old number is told, in case
-/// it was not her (FR-006).
+/// it was not her (FR-006). What she waits for goes to the new number (016).
 /// </summary>
 public sealed record ConfirmPhone(string ChallengeId, string Code) : ICommand<CustomerProfile>, IWithoutTransaction, ICodeAnswer;
 
@@ -24,6 +25,7 @@ internal sealed class ConfirmPhoneHandler(
     ICustomerLocks locks,
     IRegistrationLock phones,
     CustomerSessions sessions,
+    AlertDesk alerts,
     IClock clock)
     : ICommandHandler<ConfirmPhone, CustomerProfile>
 {
@@ -56,6 +58,7 @@ internal sealed class ConfirmPhoneHandler(
 
             oldPhone = customer.Phone;
             customer.ChangePhone(proven.Value, clock.UtcNow);
+            await alerts.MoveAsync(oldPhone!, proven.Value, token);
             await sessions.EndAllAsync(id, RevokeReason.PhoneChanged, token, keep: caller.SessionId);
             await db.SaveChangesAsync(token);
             return CustomerProfile.Of(customer);

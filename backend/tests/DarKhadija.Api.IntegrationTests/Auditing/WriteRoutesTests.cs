@@ -4,6 +4,7 @@ using DarKhadija.Domain.Admins;
 using DarKhadija.Domain.Auditing;
 using DarKhadija.Domain.Contact;
 using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Notifications;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Reviews;
 using DarKhadija.Domain.Shopping;
@@ -82,6 +83,14 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             {
                 var browser = await _api.SignInAsync((await AddAsync()).Email);
                 return () => browser.PostAsync("/auth/logout-all");
+            }),
+            ["DELETE /auth/sessions/{id:guid}"] = (AuditActions.SessionEnded, async () =>
+            {
+                var (email, _) = await AddAsync();
+                var other = await _api.SignInAsync(email);
+                var id = (await other.GetAsync("/auth/sessions")).Ok().Json[0].GetProperty("id").GetGuid();
+                var browser = await _api.SignInAsync(email);
+                return () => browser.DeleteAsync($"/auth/sessions/{id}");
             }),
             ["PUT /auth/me"] = (AuditActions.Updated, async () =>
             {
@@ -429,6 +438,18 @@ public sealed class WriteRoutesTests(Backing backing) : IAsyncLifetime
             {
                 var (id, version) = await OrderAsync();
                 return () => _owner.PutAsync($"/orders/{id}/note", new { note = StaffNote, version });
+            }),
+            ["POST /orders/{id:int}/notifications/{type}/resend"] = (AuditActions.OrderMessageResent, async () =>
+            {
+                var (id, _) = await OrderAsync();
+                await _api.SaveAsync(async db =>
+                {
+                    db.OrderNotifications.Add(OrderNotification.For(id, OrderNotificationType.Placed, _api.Clock.UtcNow));
+                    await db.SaveChangesAsync();
+                    return await db.OrderNotifications.ExecuteUpdateAsync(set => set
+                        .SetProperty(row => row.State, NotificationState.Failed).SetProperty(row => row.Failure, NotificationFailure.NoWhatsApp));
+                });
+                return () => _owner.PostAsync($"/orders/{id}/notifications/Placed/resend");
             }),
             ["POST /orders/export"] = (AuditActions.OrdersExported, () => Task.FromResult(
                 () => _owner.PostAsync("/orders/export", new { }))),

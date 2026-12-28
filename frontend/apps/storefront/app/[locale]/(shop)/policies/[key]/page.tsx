@@ -1,3 +1,4 @@
+import { BreadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { formatDate, isLocale } from "@dar-khadija/i18n";
 import { Reveal } from "@dar-khadija/motion";
 import { Breadcrumbs, cx } from "@dar-khadija/ui";
@@ -44,6 +45,12 @@ export default async function PolicyPage({ params }: Props) {
 
   return (
     <div className="mx-auto grid max-w-max grid-cols-1 gap-8 px-4 pt-8 pb-16 md:px-6 lg:pb-24">
+      <BreadcrumbJsonLd
+        items={[
+          { label: t("nav.home"), href: `/${locale}` },
+          { label: page.title, href: `/${locale}${pagePath(key)}` },
+        ]}
+      />
       <Breadcrumbs
         items={[{ label: t("nav.home"), href: `/${locale}` }, { label: t(`footer.${key}`) }]}
       />

@@ -21,6 +21,8 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["POST /auth/2fa/setup"] = Everybody, // Asks for a session or an open sign-in step itself.
         ["POST /auth/2fa/confirm"] = Everybody,
         ["POST /auth/logout-all"] = SignedIn,
+        ["GET /auth/sessions"] = SignedIn, // Only her own.
+        ["DELETE /auth/sessions/{id:guid}"] = SignedIn,
         ["GET /auth/me"] = SignedIn,
         ["PUT /auth/me"] = SignedIn,
         ["PUT /auth/password"] = SignedIn,
@@ -107,6 +109,7 @@ public sealed class EndpointPolicyTests(Backing backing)
         ["POST /orders/{id:int}/returns"] = SignedIn,
         ["PUT /orders/{id:int}/delivery"] = SignedIn,
         ["PUT /orders/{id:int}/note"] = SignedIn,
+        ["POST /orders/{id:int}/notifications/{type}/resend"] = SignedIn,
         ["GET /orders/{id:int}/print"] = SignedIn,
         ["POST /orders/export"] = SignedIn,
         ["GET /coupons"] = ManagerUp,
@@ -178,7 +181,8 @@ public sealed class EndpointPolicyTests(Backing backing)
                 // Without a body: refused before anything runs, or let in and answered with a 400.
                 var answer = await browser.SendAsync(
                     new HttpMethod(method), path
-                        .Replace("{id:int}", "999", StringComparison.Ordinal).Replace("{imageId:int}", "999", StringComparison.Ordinal).Replace("{key}", "about", StringComparison.Ordinal)
+                        .Replace("{id:int}", "999", StringComparison.Ordinal).Replace("{id:guid}", $"{Guid.Empty}", StringComparison.Ordinal)
+                        .Replace("{imageId:int}", "999", StringComparison.Ordinal).Replace("{key}", "about", StringComparison.Ordinal)
                         .Replace("{kind}", "colors", StringComparison.Ordinal));
 
                 var expected = allowed.Contains(role) ? null : role is null ? "UNAUTHORIZED" : "FORBIDDEN";

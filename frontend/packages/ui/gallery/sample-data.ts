@@ -96,6 +96,7 @@ const ar = {
     error: "اختاري منتجاً واحداً على الأقل.",
   },
   size: "المقاس",
+  soldOut: "نفدت الكمية",
   sizeGuide: "دليل المقاسات",
   color: "اللون",
   colors: [
@@ -159,6 +160,12 @@ const ar = {
     danger: "الكود ده انتهى",
   },
   alertTitle: "حصلت مشكلة",
+  errorScreen: {
+    title: "حدث خطأ غير متوقع",
+    text: "المشكلة من عندنا، وما في حقيبتكِ محفوظ. حاولي مرة أخرى، أو اكتبي لنا على واتساب.",
+    retryLabel: "حاولي مرة أخرى",
+    homeLabel: "الرجوع للرئيسية",
+  },
   showToast: "إظهار التنبيه",
   toast: "اتضاف المنتج للحقيبة",
   openModal: "فتح النافذة",
@@ -316,6 +323,7 @@ const en: Sample = {
     error: "Choose at least one product.",
   },
   size: "Size",
+  soldOut: "sold out",
   sizeGuide: "Size guide",
   color: "Colour",
   colors: [
@@ -379,6 +387,12 @@ const en: Sample = {
     danger: "This code has expired",
   },
   alertTitle: "Something went wrong",
+  errorScreen: {
+    title: "Something went wrong",
+    text: "The problem is on our side, and your bag is safe. Try again, or message us on WhatsApp.",
+    retryLabel: "Try again",
+    homeLabel: "Back to home",
+  },
   showToast: "Show the toast",
   toast: "Added to your bag",
   openModal: "Open the modal",

@@ -52,6 +52,7 @@ public sealed class AdminApi : IAsyncDisposable
                 all.AddSingleton<IClock>(Clock);
                 all.AddSingleton<IHumanVerifier>(Humans);
                 all.AddSingleton<IStartupFilter, CallerAddress>();
+                WhatsApp.Use(all);
 
                 // Tests share one Redis, but each has its own database and so its own answers.
                 all.PostConfigure<RedisCacheOptions>(options => options.InstanceName = $"dk:{Guid.NewGuid():N}:");
@@ -63,6 +64,9 @@ public sealed class AdminApi : IAsyncDisposable
     public FakeClock Clock { get; } = new();
 
     internal FakeHumanVerifier Humans { get; } = new();
+
+    /// <summary>Every code and message, unless a test puts another <see cref="IOtpSender"/> in place.</summary>
+    internal FakeWhatsApp WhatsApp { get; } = new();
 
     public string UploadsFolder { get; } = Path.Combine(Path.GetTempPath(), $"dk-uploads-{Guid.NewGuid():N}");
 
@@ -192,24 +196,6 @@ public sealed class AdminApi : IAsyncDisposable
         Assert.DoesNotContain("passwordChangedAt", entry.ChangesJson ?? "", StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("twoFactorEnabledAt", entry.ChangesJson ?? "", StringComparison.OrdinalIgnoreCase);
     });
-
-    /// <summary>The test server has no network, so the address comes from a header.</summary>
-    private sealed class CallerAddress : IStartupFilter
-    {
-        public Action<IApplicationBuilder> Configure(Action<IApplicationBuilder> next) => app =>
-        {
-            app.Use((context, rest) =>
-            {
-                if (IPAddress.TryParse(context.Request.Headers[Browser.AddressHeader].ToString(), out var address))
-                {
-                    context.Connection.RemoteIpAddress = address;
-                }
-
-                return rest(context);
-            });
-            next(app);
-        };
-    }
 }
 
 /// <summary>An authenticator app on a phone whose clock can be wrong.</summary>

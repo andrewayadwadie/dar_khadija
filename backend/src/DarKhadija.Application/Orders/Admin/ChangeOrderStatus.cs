@@ -1,5 +1,6 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Abstractions.Auth;
+using DarKhadija.Application.Notifications;
 using DarKhadija.Application.Settings;
 using DarKhadija.Domain.Catalog;
 using DarKhadija.Domain.Common;
@@ -39,7 +40,7 @@ internal sealed class ChangeOrderStatusValidator : AbstractValidator<ChangeOrder
 }
 
 internal sealed class ChangeOrderStatusHandler(
-    IAppDbContext db, ICurrentAdmin admin, IOrderLocks orders, IVariantLock variants, IClock clock)
+    IAppDbContext db, ICurrentAdmin admin, IOrderLocks orders, IVariantLock variants, OrderNotices notices, IClock clock)
     : ICommandHandler<ChangeOrderStatus, AdminOrderView>
 {
     public async Task<Result<AdminOrderView>> HandleAsync(ChangeOrderStatus command, CancellationToken cancellationToken)
@@ -63,6 +64,7 @@ internal sealed class ChangeOrderStatusHandler(
                 db, variants, order, order.Items, StockReason.OrderCancel, admin.Id, cancellationToken);
         }
 
+        await notices.AddAsync(order, cancellationToken);
         await db.SaveChangesAsync(cancellationToken);
         return await AdminOrderView.ReadAsync(db, order.Id, now, cancellationToken);
     }

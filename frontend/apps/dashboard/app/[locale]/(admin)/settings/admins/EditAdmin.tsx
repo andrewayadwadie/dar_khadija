@@ -17,7 +17,6 @@ import { KeyRound, ShieldCheck } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { FormError } from "@/components/FormError";
 import { type Role, roles } from "@/components/RoleBadge";
 import { useToast } from "@/components/ToastProvider";
@@ -26,6 +25,7 @@ import { nameSchema } from "@/lib/name-schema";
 import type { OpenDialog } from "@/lib/use-dialog-state";
 import { useRefresh } from "@/lib/use-refresh";
 import { useWhen } from "@/lib/use-when";
+import { z } from "@/lib/zod";
 import { AdminDrawer } from "./AdminDrawer";
 import type { Admin } from "./admin";
 

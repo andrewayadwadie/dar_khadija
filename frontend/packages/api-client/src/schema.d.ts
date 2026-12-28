@@ -445,6 +445,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/problems": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Takes an error of a page of the storefront or the dashboard, for the error tracker
+         * @description Email addresses, long numbers, quoted and Arabic text and everything after a ? are taken out before it is kept, and nothing about the visitor is noted. 20 an hour from one address.
+         */
+        post: operations["reportProblem"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/reviews": {
         parameters: {
             query?: never;
@@ -641,6 +661,87 @@ export interface paths {
         /** Makes it the address that checkout starts with, and answers with all of them */
         post: operations["setDefaultAddress"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/back-in-stock": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The variants of a product she waits for, by the number of her account or the one she confirmed today
+         * @description Empty for everybody else, and then no guest is made. With hasProvenPhone, POST /back-in-stock is enough for another variant.
+         */
+        get: operations["getAlerts"];
+        put?: never;
+        /**
+         * Tells her once, on WhatsApp, when a sold-out variant can be bought again
+         * @description For a customer, or a guest who confirmed a number in the last 24 hours; otherwise 403 PHONE_NOT_PROVEN. Asking twice is fine. 404 VARIANT_NOT_FOUND, 409 VARIANT_IN_STOCK, 409 ALERT_LIMIT when the number waits for 20 variants.
+         */
+        post: operations["askAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/back-in-stock/code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Sends a guest a code that proves her number for alerts; the answer does not say whether the number has an account
+         * @description Counts with the codes for signing in, and is worth nothing for that.
+         */
+        post: operations["askAlertCode"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/back-in-stock/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Proves the number with the code and asks for the variant
+         * @description The number stays confirmed for this browser for 24 hours, also when the variant is refused as by POST /back-in-stock.
+         */
+        post: operations["confirmAlert"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/back-in-stock/{variantId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Takes an alert back; one that is not there is fine */
+        delete: operations["cancelAlert"];
         options?: never;
         head?: never;
         patch?: never;
@@ -934,6 +1035,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/seo/sitemap": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visible categories, published pages and the number of product sitemap parts */
+        get: operations["getSitemap"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/seo/sitemap/products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Visible products in ID order, 10,000 per page starting at page 1 */
+        get: operations["getSitemapProducts"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/auth/login": {
         parameters: {
             query?: never;
@@ -1031,6 +1166,40 @@ export interface paths {
         /** Ends every session of the signed-in admin */
         post: operations["adminLogoutAll"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Where the signed-in admin is signed in, this session first */
+        get: operations["adminSessions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/auth/sessions/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Ends one of her own sessions, also when it is over already (404 SESSION_NOT_FOUND) */
+        delete: operations["adminEndSession"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2108,6 +2277,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/orders/{id}/notifications/{type}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sends a WhatsApp message about the order again after it failed (404 NOTIFICATION_NOT_FOUND, 409 NOTIFICATION_NOT_FAILED, NOTIFICATION_OUTDATED) */
+        post: operations["resendOrderNotification"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/overview/orders": {
         parameters: {
             query?: never;
@@ -3176,6 +3362,14 @@ export interface components {
             /** Format: double */
             discount: number;
         };
+        AdminOrderNotification: {
+            type: components["schemas"]["OrderNotificationType"];
+            state: components["schemas"]["NotificationState"];
+            /** Format: date-time */
+            at: string;
+            failure: null | components["schemas"]["NotificationFailure"];
+            canResend: boolean;
+        };
         AdminOrderRow: {
             /** Format: int32 */
             id: number;
@@ -3226,6 +3420,7 @@ export interface components {
             /** Format: double */
             shippingDiscount: number;
             coupon: null | components["schemas"]["AdminOrderCoupon"];
+            notifications: components["schemas"]["AdminOrderNotification"][];
         };
         AdminProfile: {
             /** Format: int32 */
@@ -3267,6 +3462,18 @@ export interface components {
         };
         /** @enum {unknown} */
         AdminRole: "Owner" | "Manager" | "OrdersStaff";
+        AdminSessionView: {
+            /** Format: uuid */
+            id: string;
+            browser: null | string;
+            system: null | string;
+            ip: null | string;
+            /** Format: date-time */
+            signedInAt: string;
+            /** Format: date-time */
+            lastActiveAt: string;
+            isCurrent: boolean;
+        };
         AdminSettings: {
             contact: components["schemas"]["ContactSettings"];
             phones: components["schemas"]["PhoneView"][];
@@ -3274,6 +3481,10 @@ export interface components {
             shipping: components["schemas"]["ShippingSettings"];
             announcement: components["schemas"]["AnnouncementSettings"];
             seo: components["schemas"]["SeoSettings"];
+        };
+        AlertsView: {
+            variantIds: number[];
+            hasProvenPhone: boolean;
         };
         AmountFigure: {
             /** Format: double */
@@ -3298,6 +3509,15 @@ export interface components {
         };
         ApplyCouponBody: {
             code: null | string;
+        };
+        AskAlert: {
+            /** Format: int32 */
+            variantId: number;
+            locale: components["schemas"]["Language"];
+        };
+        AskCode: {
+            phone: string;
+            locale: components["schemas"]["Language"];
         };
         /** @enum {unknown} */
         AuditCategory: "Change" | "Security" | "SignIn";
@@ -3669,6 +3889,13 @@ export interface components {
             resendAfterSeconds: number;
             /** Format: int32 */
             expiresInSeconds: number;
+        };
+        ConfirmAlert: {
+            /** Format: int32 */
+            variantId: number;
+            challengeId: string;
+            code: string;
+            locale: components["schemas"]["Language"];
         };
         ConfirmPhone: {
             challengeId: string;
@@ -4432,6 +4659,10 @@ export interface components {
             recoveryCodes: string[];
         };
         /** @enum {unknown} */
+        NotificationFailure: "NoWhatsApp" | "Refused" | "GivenUp";
+        /** @enum {unknown} */
+        NotificationState: "Waiting" | "Sending" | "Sent" | "Arrived" | "Failed" | "Outdated";
+        /** @enum {unknown} */
         OrderActorType: "Customer" | "Admin";
         OrderCounts: {
             byStatus: {
@@ -4469,6 +4700,8 @@ export interface components {
             id: number;
             isBlocked: boolean;
         };
+        /** @enum {unknown} */
+        OrderNotificationType: "Placed" | "Confirmed" | "Shipped" | "Delivered" | "Cancelled";
         OrderPrintView: {
             order: components["schemas"]["PrintableOrder"];
             qrCode: string;
@@ -4809,6 +5042,20 @@ export interface components {
             /** Format: double */
             remaining?: null | number;
         };
+        ProblemBody: {
+            /** @description Which website it happened on. */
+            app: components["schemas"]["Website"];
+            /** @description How it was noticed. */
+            kind: components["schemas"]["ProblemKind"];
+            /** @description The text of the error. */
+            message: string;
+            /** @description Its stack as the browser writes it. Only places in script files are read. */
+            stack: null | string;
+            /** @description The pattern of the page, such as /ar/account/orders/[number]. */
+            page: string;
+            /** @description The commit the page was built from. */
+            release: string;
+        };
         ProblemDetails: {
             type?: null | string;
             title?: null | string;
@@ -4817,6 +5064,8 @@ export interface components {
             detail?: null | string;
             instance?: null | string;
         };
+        /** @enum {unknown} */
+        ProblemKind: "Script" | "Promise" | "Page" | "Server";
         ProductAlternates: {
             ar: string;
             en: string;
@@ -5626,6 +5875,22 @@ export interface components {
         };
         /** @enum {unknown} */
         SignInStep: "SignedIn" | "TwoFactorCode" | "NewPassword" | "TwoFactorSetup";
+        Sitemap: {
+            categories: components["schemas"]["SitemapItem"][];
+            pages: components["schemas"]["SitemapPage"][];
+            /** Format: int32 */
+            productPages: number;
+        };
+        SitemapItem: {
+            slug: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        SitemapPage: {
+            key: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
         /** @enum {unknown} */
         SizeGroup: "Clothing" | "Shoes" | "Bags" | "OneSize";
         SizeGuideBody: {
@@ -5945,6 +6210,8 @@ export interface components {
             code?: null | string;
             recoveryCode?: null | string;
         };
+        /** @enum {unknown} */
+        Website: "Storefront" | "Dashboard";
     };
     responses: never;
     parameters: never;
@@ -7317,6 +7584,64 @@ export interface operations {
             };
         };
     };
+    reportProblem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProblemBody"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Payload Too Large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     listReviews: {
         parameters: {
             query?: {
@@ -8122,6 +8447,333 @@ export interface operations {
                 };
                 content: {
                     "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getAlerts: {
+        parameters: {
+            query: {
+                /** @description The product whose page she sees. */
+                productId: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertsView"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    askAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskAlert"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    askAlertCode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskCode"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CodeSent"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    confirmAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmAlert"];
+            };
+        };
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Gone */
+            410: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Too Many Requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    cancelAlert: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                variantId: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
                 };
             };
             /** @description Error */
@@ -9161,6 +9813,75 @@ export interface operations {
             };
         };
     };
+    getSitemap: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Sitemap"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    getSitemapProducts: {
+        parameters: {
+            query?: {
+                page?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SitemapItem"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     adminLogin: {
         parameters: {
             query?: never;
@@ -9321,6 +10042,64 @@ export interface operations {
             query?: never;
             header?: never;
             path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No Content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminSessions: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSessionView"][];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    adminEndSession: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -12220,6 +12999,56 @@ export interface operations {
                 "application/json": components["schemas"]["UpdateOrderNoteBody"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminOrderView"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Error */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    resendOrderNotification: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: number;
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

@@ -1,0 +1,9 @@
+[Unit]
+Description=Dar Khadija: can the newest backup be restored?
+After=docker.service
+
+[Service]
+Type=oneshot
+SyslogIdentifier=dar-khadija
+ExecStart=/opt/dar-khadija/infra/scripts/drill.sh
+TimeoutStartSec=2h

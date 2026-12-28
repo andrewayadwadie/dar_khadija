@@ -4,7 +4,9 @@ import {
   colorAvailable,
   defaultSelection,
   fromAvailability,
+  isSoldOut,
   lineLimit,
+  offeredSizes,
   sizesFor,
   type VariantRow,
   variantFor,
@@ -54,6 +56,48 @@ describe("sizes for a colour", () => {
       colorId: BLACK,
       sizeId: null,
     });
+  });
+});
+
+/** The product page, where she can wait for what is sold out (016). Black is not made in XL. */
+describe("sold-out choices she may wait for", () => {
+  const XL = 13;
+  const withXl: VariantRow[] = [...rows, { id: 204, colorId: ROSE, sizeId: XL, stock: "out" }];
+
+  it("lists the sizes that a colour is made in, sold out or not", () => {
+    expect(offeredSizes(withXl, BLACK)).toEqual(new Set([S, M, L]));
+    expect(offeredSizes(withXl, ROSE)).toEqual(new Set([S, M, L, XL]));
+    expect(offeredSizes(withXl, null)).toEqual(new Set([S, M, L, XL]));
+  });
+
+  it("keeps a size that is sold out in the new colour, and clears one it is not made in", () => {
+    const sizes = offeredSizes(withXl, BLACK);
+    expect(chooseColor(withXl, { colorId: ROSE, sizeId: M }, BLACK, sizes)).toEqual({
+      colorId: BLACK,
+      sizeId: M,
+    });
+    expect(chooseColor(withXl, { colorId: ROSE, sizeId: XL }, BLACK, sizes)).toEqual({
+      colorId: BLACK,
+      sizeId: null,
+    });
+  });
+
+  it("knows when nothing that her choice still allows can be sold", () => {
+    expect(isSoldOut(withXl, { colorId: BLACK, sizeId: M })).toBe(true);
+    expect(isSoldOut(withXl, { colorId: BLACK, sizeId: L })).toBe(false);
+    // Half a choice: rose has every size but XL, and XL is sold out in every colour.
+    expect(isSoldOut(withXl, { colorId: ROSE, sizeId: null })).toBe(false);
+    expect(isSoldOut(withXl, { colorId: null, sizeId: M })).toBe(false);
+    expect(isSoldOut(withXl, { colorId: null, sizeId: XL })).toBe(true);
+    expect(isSoldOut(withXl, { colorId: null, sizeId: null })).toBe(false);
+  });
+
+  it("asks for another choice when the address names a pair that is not made", () => {
+    expect(isSoldOut(withXl, { colorId: BLACK, sizeId: XL })).toBe(false);
+    const nothingLeft = withXl.map((row) => ({ ...row, stock: "out" as const }));
+    expect(isSoldOut(nothingLeft, { colorId: BLACK, sizeId: XL })).toBe(true);
+    expect(isSoldOut(nothingLeft, { colorId: null, sizeId: null })).toBe(true);
+    expect(isSoldOut([], { colorId: null, sizeId: null })).toBe(false);
   });
 });
 

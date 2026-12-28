@@ -1,7 +1,7 @@
 import type { components } from "@dar-khadija/api-client";
 import type { useTranslations } from "next-intl";
-import { z } from "zod";
 import type { RichText } from "@/components/editor/rich-text";
+import { z } from "@/lib/zod";
 
 type Schemas = components["schemas"];
 export type PageDetails = Schemas["PageDetails"];

@@ -14,7 +14,7 @@ export async function ShopFrame({ locale, children }: { locale: Locale; children
 
   return (
     // Only what browser code draws: the cards Load more adds, the header's counts and
-    // their texts, the bag, and the search overlay.
+    // their texts, the bag, the search overlay, and the page in the place of one that broke.
     <NextIntlClientProvider
       locale={locale}
       timeZone="Africa/Cairo"
@@ -22,8 +22,11 @@ export async function ShopFrame({ locale, children }: { locale: Locale; children
         storefront: {
           badges: storefront.badges,
           cart: storefront.cart,
+          contact: { whatsApp: storefront.contact.whatsApp },
+          error: storefront.error,
           favorites: storefront.favorites,
           listing: storefront.listing,
+          notFound: { home: storefront.notFound.home },
           quickAdd: storefront.quickAdd,
           search: storefront.search,
         },

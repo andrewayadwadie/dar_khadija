@@ -65,7 +65,8 @@ internal static class ApiErrors
 
     private static Task WriteAsync(HttpContext context, int status) => WriteAsync(context, status, CodeFor(status), null);
 
-    private static Task WriteAsync(HttpContext context, Error error) =>
+    /// <summary>For a middleware that answers itself.</summary>
+    public static Task WriteAsync(HttpContext context, Error error) =>
         WriteAsync(context, StatusFor(error.Type), error.Code, error);
 
     private static Task WriteAsync(HttpContext context, int status, string code, Error? error)

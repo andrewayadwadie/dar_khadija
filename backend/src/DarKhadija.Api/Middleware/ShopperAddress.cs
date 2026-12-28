@@ -20,7 +20,7 @@ internal static class ShopperAddress
 
     public static string Of(HttpContext context)
     {
-        var address = IsStorefront(context) && IPAddress.TryParse(context.Request.Headers[AddressHeader].ToString(), out var named)
+        var address = IsWebsite(context) && IPAddress.TryParse(context.Request.Headers[AddressHeader].ToString(), out var named)
             ? named
             : context.Connection.RemoteIpAddress;
 
@@ -41,7 +41,8 @@ internal static class ShopperAddress
         return new IPAddress(bytes);
     }
 
-    private static bool IsStorefront(HttpContext context)
+    /// <summary>The call comes from the server of one of our websites, which knows the secret.</summary>
+    public static bool IsWebsite(HttpContext context)
     {
         var secret = context.RequestServices.GetRequiredService<IConfiguration>()["Storefront:RevalidationSecret"];
         return !string.IsNullOrEmpty(secret) && CryptographicOperations.FixedTimeEquals(

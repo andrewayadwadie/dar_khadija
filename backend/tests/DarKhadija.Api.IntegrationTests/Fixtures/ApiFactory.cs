@@ -32,10 +32,17 @@ public sealed class ApiFactory(string sql, string redis) : WebApplicationFactory
         builder.UseSetting("Auth:TwoFactorKey", TwoFactorKey);
         builder.UseSetting("Auth:OtpKey", OtpKey);
 
-        // Enough to start. A test that sends a message brings its own IOtpSender or HTTP handler.
-        foreach (var name in (string[])["PhoneNumberId", "AccessToken", "ApiVersion", "OtpTemplate", "PhoneChangedTemplate"])
+        // Enough to start. Nothing goes out: AdminApi puts FakeWhatsApp in Meta's place, and so does a test without it.
+        if (EnvironmentName != Environments.Development)
         {
-            builder.UseSetting($"WhatsApp:{name}", "test");
+            builder.UseSetting("WhatsApp:Mode", "Meta");
+            foreach (var name in (string[])
+                ["PhoneNumberId", "AccessToken", "ApiVersion", "OtpTemplate", "PhoneChangedTemplate", "AppSecret", "VerifyToken"])
+            {
+                builder.UseSetting($"WhatsApp:{name}", "test");
+            }
+
+            builder.UseSetting("Storefront:PublicAddress", "https://shop.example.com");
         }
 
         // The same for emails: nothing listens on this port, so what a test promises waits in the outbox.

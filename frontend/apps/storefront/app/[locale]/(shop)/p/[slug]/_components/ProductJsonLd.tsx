@@ -1,9 +1,11 @@
 import type { Locale } from "@dar-khadija/i18n";
-import type { BreadcrumbList, Graph, Product } from "schema-dts";
+import type { Product } from "schema-dts";
 import type { ProductDetailView } from "@/lib/api";
-import { siteAddress } from "@/lib/metadata";
+import { breadcrumbList, JsonLd } from "@/lib/seo/jsonld";
+import { absoluteUrl } from "@/lib/metadata";
 
 type Props = {
+  brand: string;
   product: Pick<
     ProductDetailView,
     "name" | "shortDescription" | "seo" | "price" | "currency" | "images" | "variants" | "rating"
@@ -12,17 +14,16 @@ type Props = {
   breadcrumbs: { label: string; href: string }[];
 };
 
-export function ProductJsonLd({ product, locale, breadcrumbs }: Props) {
-  const base = siteAddress() ?? new URL("http://localhost:3000");
-  const absolute = (path: string) => new URL(path, base).href;
-  const url = absolute(product.seo.alternates[locale]);
+export function ProductJsonLd({ product, locale, breadcrumbs, brand }: Props) {
+  const url = absoluteUrl(product.seo.alternates[locale]);
   const available = product.variants.some(({ stock }) => stock === "inStock" || stock === "low");
   const { average, count } = product.rating;
   const item: Product = {
     "@type": "Product",
     name: product.name,
+    brand: { "@type": "Brand", name: brand },
     description: product.shortDescription ?? undefined,
-    image: product.images.length ? product.images.map(({ url }) => absolute(url)) : undefined,
+    image: product.images.length ? product.images.map(({ url }) => absoluteUrl(url)) : undefined,
     offers: {
       "@type": "Offer",
       url,
@@ -35,23 +36,6 @@ export function ProductJsonLd({ product, locale, breadcrumbs }: Props) {
         ? { "@type": "AggregateRating", ratingValue: average, ratingCount: count }
         : undefined,
   };
-  const trail: BreadcrumbList = {
-    "@type": "BreadcrumbList",
-    itemListElement: [...breadcrumbs, { label: product.name, href: url }].map(
-      ({ label, href }, index) => ({
-        "@type": "ListItem",
-        name: label,
-        item: absolute(href),
-        position: index + 1,
-      }),
-    ),
-  };
-  const graph: Graph = { "@context": "https://schema.org", "@graph": [item, trail] };
-
-  return (
-    <script
-      type="application/ld+json"
-      dangerouslySetInnerHTML={{ __html: JSON.stringify(graph).replace(/</g, "\\u003c") }}
-    />
-  );
+  const trail = breadcrumbList([...breadcrumbs, { label: product.name, href: url }]);
+  return <JsonLd items={[item, trail]} />;
 }

@@ -5,6 +5,7 @@ using DarKhadija.Domain.Catalog.Lookups;
 using DarKhadija.Domain.Common;
 using DarKhadija.Domain.Contact;
 using DarKhadija.Domain.Customers;
+using DarKhadija.Domain.Notifications;
 using DarKhadija.Domain.Orders;
 using DarKhadija.Domain.Promotions;
 using DarKhadija.Domain.Reviews;
@@ -102,6 +103,10 @@ public interface IAppDbContext
     DbSet<ContactMessage> ContactMessages { get; }
 
     DbSet<ContactMessageEmail> ContactMessageEmails { get; }
+
+    DbSet<OrderNotification> OrderNotifications { get; }
+
+    DbSet<BackInStockAlert> BackInStockAlerts { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 

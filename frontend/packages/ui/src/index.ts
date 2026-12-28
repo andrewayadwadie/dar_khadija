@@ -19,6 +19,7 @@ export {
 export { DataTable, type DataTableColumn, type DataTableProps } from "./components/DataTable";
 export { DateOfBirthField, type DateOfBirthFieldProps } from "./components/DateOfBirthField";
 export { Drawer, type DrawerProps } from "./components/Drawer";
+export { ErrorScreen, type ErrorScreenProps } from "./components/ErrorScreen";
 export { fieldAria, FieldMessage } from "./components/Field";
 export { Footer, type FooterContact, type FooterProps } from "./components/Footer";
 export {

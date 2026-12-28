@@ -1,6 +1,6 @@
 /* eslint-disable no-restricted-syntax -- the hex values are colours stored in the lookup list: data, not styling */
 import type { components } from "@dar-khadija/api-client";
-import { z } from "zod";
+import { z } from "@/lib/zod";
 
 export type LookupView = components["schemas"]["LookupView"];
 export type LookupBody = components["schemas"]["LookupBody"];

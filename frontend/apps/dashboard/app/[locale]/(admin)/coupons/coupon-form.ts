@@ -1,8 +1,8 @@
 import type { components } from "@dar-khadija/api-client";
 import type { useTranslations } from "next-intl";
-import { z } from "zod";
 import { fromCairoInput, toCairoInput } from "@/lib/cairo-time";
 import { latin } from "@/lib/latin";
+import { z } from "@/lib/zod";
 
 type Schemas = components["schemas"];
 export type CouponView = Schemas["CouponView"];

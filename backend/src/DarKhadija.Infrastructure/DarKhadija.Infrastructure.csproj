@@ -19,6 +19,7 @@
     <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <PackageReference Include="Otp.NET" />
     <PackageReference Include="QRCoder" />
+    <PackageReference Include="Sentry" />
     <PackageReference Include="SkiaSharp" />
     <!-- The main package brings the binaries for macOS and Windows only. -->
     <PackageReference Include="SkiaSharp.NativeAssets.Linux.NoDependencies" />

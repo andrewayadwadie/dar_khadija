@@ -6,7 +6,6 @@ import { Avatar, Button, Skeleton, TextField, theme } from "@dar-khadija/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { Controller, useForm } from "react-hook-form";
-import { z } from "zod";
 import { Card } from "@/components/Card";
 import { Choices } from "@/components/Choices";
 import { FormError } from "@/components/FormError";
@@ -18,6 +17,7 @@ import { usePermissions } from "@/lib/auth/use-permissions";
 import { nameSchema } from "@/lib/name-schema";
 import { saveLocale, themeChoice } from "@/lib/preferences";
 import { useRefresh } from "@/lib/use-refresh";
+import { z } from "@/lib/zod";
 import { PasswordCard } from "./PasswordCard";
 import { SecurityCard } from "./SecurityCard";
 

@@ -62,7 +62,8 @@ public sealed class OrderCostTests(Backing backing) : IAsyncLifetime
         Assert.True(texts.Length > 8);
         Assert.All(texts, text =>
         {
-            Assert.DoesNotContain("431", text, StringComparison.Ordinal);
+            // With its piastres: the random name of a picture's file or a time can hold "431" as well.
+            Assert.DoesNotContain("431.27", text, StringComparison.Ordinal);
             Assert.DoesNotContain("cost", text, StringComparison.OrdinalIgnoreCase);
         });
     }

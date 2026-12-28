@@ -293,6 +293,13 @@
       "home": "Back to home",
       "shop": "Shop new in"
     },
+    "error": {
+      "title": "Something went wrong",
+      "text": "The problem is on our side, and your bag is safe. Try again, or message us on WhatsApp.",
+      "textWithoutContact": "The problem is on our side, and your bag is safe. Try again.",
+      "retry": "Try again",
+      "greeting": "Hello Dar Khadija, I got an error on your website."
+    },
     "page": {
       "updated": "Last updated: {date}",
       "shop": "Shop new arrivals",
@@ -365,7 +372,7 @@
         "chooseColor": "Choose a colour",
         "chooseSize": "Choose a size",
         "sizeUnavailable": "unavailable in this colour",
-        "colorSoldOut": "sold out"
+        "soldOut": "sold out"
       },
       "add": {
         "addToBag": "Add to bag",
@@ -376,6 +383,21 @@
         "optionSoldOut": "That option is sold out",
         "failed": "Could not add to your bag. Try again",
         "lineFull": "Your bag can hold up to {max} of each option"
+      },
+      "notify": {
+        "button": "Notify me",
+        "toAccount": "One message on WhatsApp, to the number of your account.",
+        "toConfirmed": "One message on WhatsApp, to the number you confirmed.",
+        "noAccount": "One message on WhatsApp, no account needed.",
+        "waiting": "We’ll tell you on WhatsApp when it’s back",
+        "cancel": "Cancel",
+        "cancelLabel": "Cancel the alert",
+        "cancelled": "Alert cancelled",
+        "lead": "Enter your mobile number and we’ll send you a code on WhatsApp to confirm it.",
+        "hint": "We use the number only for this alert.",
+        "inStock": "This option is in stock now. You can add it to your bag.",
+        "limit": "You’re waiting for 20 options, which is the most we allow. Cancel an alert to add another.",
+        "failed": "We couldn’t save the alert. Check your connection and try again."
       },
       "stock": {
         "inStock": "In stock",
@@ -894,6 +916,10 @@
       "lead": "The link may have changed, or this section is not ready yet.",
       "home": "Back to the dashboard"
     },
+    "error": {
+      "title": "Something went wrong",
+      "text": "What was typed on this page was not saved; what was saved before has not changed. If it happens again, tell whoever looks after the website the time: {time}."
+    },
     "common": {
       "cancel": "Cancel",
       "copy": "Copy",
@@ -946,6 +972,10 @@
       "ownerAndManager": "{page} is only open to the Owner and Managers. The store Owner can change your role if you need it.",
       "owner": "{page} is only open to the Owner. The store Owner can change your role if you need it.",
       "orders": "Back to orders"
+    },
+    "unknownNetwork": {
+      "title": "The dashboard can’t be opened from this network",
+      "text": "Use the shop’s network, or ask whoever looks after the website to allow this one."
     },
     "auth": {
       "slogan": "Elegance tailored for you",
@@ -1180,7 +1210,9 @@
         "CustomerBlocked": "Customer blocked",
         "CustomerUnblocked": "Customer unblocked",
         "CustomersExported": "Customers exported",
-        "ReportExported": "Report exported"
+        "ReportExported": "Report exported",
+        "OrderMessageResent": "WhatsApp message sent again",
+        "SessionEnded": "Session ended"
       },
       "entities": {
         "Order": "Order",
@@ -1363,7 +1395,8 @@
           "late": "Late",
           "from": "From",
           "to": "To",
-          "count": "Orders"
+          "count": "Orders",
+          "type": "Message"
         },
         "Governorate": {
           "isActive": "Delivery"
@@ -1468,7 +1501,24 @@
       "create": "Create codes",
       "turnOffTitle": "Turn off two-step verification?",
       "turnOffText": "Your email and password alone will open your account. Enter a code from your authenticator app to confirm.",
-      "turnedOff": "Two-step verification is off."
+      "turnedOff": "Two-step verification is off.",
+      "sessions": {
+        "title": "Active sessions",
+        "lead": "If you see a device you don’t know, end its session, then change your password.",
+        "name": "{browser} on {system}",
+        "unknownBrowser": "Unknown browser on {system}",
+        "unknownDevice": "Unknown device",
+        "signedIn": "Signed in {date}",
+        "lastActive": "Last active {date}",
+        "current": "This device",
+        "end": "End",
+        "endNamed": "End the session {name}",
+        "noOthers": "No sessions on other devices.",
+        "question": "End this session?",
+        "consequence": "<device></device>, <ip></ip>. That device has to sign in again, and anything not saved on it is lost.",
+        "endSession": "End session",
+        "ended": "Session ended"
+      }
     },
     "errors": {
       "ORDER_NOT_FOUND": "This order could not be found.",
@@ -1497,6 +1547,7 @@
       "AUTH_CHALLENGE_EXPIRED": "This step has expired. Sign in again.",
       "AUTH_2FA_INVALID": "The code is incorrect or was already used.",
       "AUTH_PASSWORD_WRONG": "The current password is incorrect.",
+      "SESSION_NOT_FOUND": "This session does not exist. The list is up to date now.",
       "PASSWORD_TOO_SHORT": "The password is shorter than 10 characters.",
       "PASSWORD_TOO_LONG": "The password is longer than 128 characters.",
       "PASSWORD_TOO_COMMON": "This is a common password. Choose another one.",
@@ -1544,7 +1595,10 @@
       "MESSAGE_NOT_FOUND": "This message no longer exists.",
       "MESSAGE_IS_SPAM": "This message is in Spam. Press “Not spam” first.",
       "CUSTOMER_NOT_FOUND": "This customer does not exist, or she deleted her account.",
-      "CUSTOMER_BLOCK_CHANGED": "Another admin changed this customer before you. This is her state now."
+      "CUSTOMER_BLOCK_CHANGED": "Another admin changed this customer before you. This is her state now.",
+      "NOTIFICATION_NOT_FOUND": "There is no message for this step.",
+      "NOTIFICATION_NOT_FAILED": "This message arrived or is still on its way. Its state is up to date now.",
+      "NOTIFICATION_OUTDATED": "The order has moved on, so this message is no longer needed."
     },
     "sortable": {
       "role": "sortable item",
@@ -2039,6 +2093,23 @@
         "recipientPhone": "Recipient phone",
         "governorateId": "Governorate",
         "extraPhone": "Extra phone"
+      },
+      "message": {
+        "Waiting": "Waiting to be sent",
+        "Sending": "Sending",
+        "Arrived": "Delivered to her phone",
+        "Failed": "Not delivered",
+        "Outdated": "No longer needed",
+        "Sent": "Sent",
+        "label": "WhatsApp message",
+        "NoWhatsApp": "Her account number has no WhatsApp, or can’t receive messages.",
+        "Refused": "WhatsApp did not deliver it to her number.",
+        "GivenUp": "It could not be sent for 24 hours.",
+        "moved": "The order moved on before it was sent.",
+        "queued": "The message will be sent in a moment",
+        "warning": "The customer did not get the message “{step}”",
+        "advice": "She may not know where her order stands. Call her or send it again.",
+        "resend": "Send again"
       }
     },
     "coupons": {

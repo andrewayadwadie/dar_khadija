@@ -1,0 +1,46 @@
+name: On the server
+description: Says a few words to the live server. Its key opens infra/scripts/remote.sh there and nothing else.
+
+inputs:
+  words:
+    description: release <commit>, open or close.
+    required: true
+  host:
+    required: true
+    description: The secret SERVER_HOST.
+  key:
+    required: true
+    description: The secret SERVER_KEY.
+  known-hosts:
+    required: true
+    description: The secret SERVER_KNOWN_HOSTS, so that no other machine can take the server's place.
+  registry-token:
+    description: Lets the server fetch the images, as long as this workflow runs.
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    # This log is public. The server answers with the steps and nothing else, and what SSH itself has to say is left out,
+    # because it names the address of the server.
+    - shell: bash
+      env:
+        WORDS: ${{ inputs.words }}
+        SERVER_HOST: ${{ inputs.host }}
+        SERVER_KEY: ${{ inputs.key }}
+        SERVER_KNOWN_HOSTS: ${{ inputs.known-hosts }}
+        REGISTRY_TOKEN: ${{ inputs.registry-token }}
+      run: |
+        if [ -z "$SERVER_HOST" ] || [ -z "$SERVER_KEY" ] || [ -z "$SERVER_KNOWN_HOSTS" ]; then
+          echo "::error::The environment \"production\" has no SERVER_HOST, SERVER_KEY or SERVER_KNOWN_HOSTS. See docs/08-operations.md"
+          exit 1
+        fi
+        folder="$(mktemp --directory)"
+        trap 'rm -rf "$folder"' EXIT
+        (umask 077 && printf '%s\n' "$SERVER_KEY" >"$folder/key" && printf '%s\n' "$SERVER_KNOWN_HOSTS" >"$folder/known")
+        code=0
+        ssh -i "$folder/key" -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o ServerAliveInterval=15 \
+          -o UserKnownHostsFile="$folder/known" -o StrictHostKeyChecking=yes \
+          "deploy@$SERVER_HOST" "$WORDS" <<<"$REGISTRY_TOKEN" 2>/dev/null || code=$?
+        [ "$code" -ne 255 ] || echo "::error::The server cannot be reached, or it is not the one that SERVER_KNOWN_HOSTS names."
+        exit "$code"

@@ -48,14 +48,31 @@ export function colorAvailable(rows: readonly VariantRow[], colorId: number) {
   return rows.some((row) => row.colorId === colorId && sellable(row));
 }
 
-/** The sizes that can be sold in a colour, or in any colour before one is chosen. */
-export function sizesFor(rows: readonly VariantRow[], colorId: number | null) {
+/** The sizes that a colour is made in, sold out or not, or that any colour is before one is chosen. */
+export function offeredSizes(rows: readonly VariantRow[], colorId: number | null) {
   return new Set(
     rows
-      .filter((row) => sellable(row) && (colorId === null || row.colorId === colorId))
+      .filter((row) => colorId === null || row.colorId === colorId)
       .map((row) => row.sizeId)
       .filter((id) => id !== null),
   );
+}
+
+/** Of those, the ones that can be sold. */
+export const sizesFor = (rows: readonly VariantRow[], colorId: number | null) =>
+  offeredSizes(rows.filter(sellable), colorId);
+
+/**
+ * True when nothing that her choice still allows can be sold, so she can only wait for it (016). A pair that is not
+ * made, which an address can name, counts as no choice.
+ */
+export function isSoldOut(rows: readonly VariantRow[], { colorId, sizeId }: Selection) {
+  const allowed = rows.filter(
+    (row) =>
+      (colorId === null || row.colorId === colorId) && (sizeId === null || row.sizeId === sizeId),
+  );
+  const open = allowed.length > 0 ? allowed : rows;
+  return open.length > 0 && !open.some(sellable);
 }
 
 /** The variant for a colour × size, or undefined while the choice is incomplete or does not exist. */
@@ -88,12 +105,16 @@ export function defaultSelection(
 }
 
 /**
- * The selection after choosing a colour: the size stays when it can be sold in the new colour and is
- * cleared otherwise.
+ * The selection after choosing a colour: the size stays when it is one of `sizes` and is cleared otherwise. Those are
+ * the sizes that can be sold in the new colour, unless the page also lets her choose a sold-out one.
  */
-export function chooseColor(rows: readonly VariantRow[], selection: Selection, colorId: number) {
-  const keep = selection.sizeId !== null && sizesFor(rows, colorId).has(selection.sizeId);
-  return { colorId, sizeId: keep ? selection.sizeId : null };
+export function chooseColor(
+  rows: readonly VariantRow[],
+  { sizeId }: Selection,
+  colorId: number,
+  sizes = sizesFor(rows, colorId),
+): Selection {
+  return { colorId, sizeId: sizeId !== null && sizes.has(sizeId) ? sizeId : null };
 }
 
 /** Where the quantity stepper stops: the low-stock count for a low variant, and never past 10. */

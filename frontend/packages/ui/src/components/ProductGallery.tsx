@@ -158,7 +158,12 @@ export function ProductGallery({
       role="group"
       aria-roledescription="carousel"
       aria-label={t("gallery")}
-      className={cx("grid gap-3 md:grid-cols-[4.5rem_minmax(0,1fr)] md:gap-4", className)}
+      className={cx(
+        "grid gap-3 md:gap-4",
+        // The thumbnails' column. Without them the only picture would stand in it.
+        count > 1 && "md:grid-cols-[4.5rem_minmax(0,1fr)]",
+        className,
+      )}
     >
       <div
         className="relative order-1 md:order-2"

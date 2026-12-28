@@ -17,7 +17,9 @@ public sealed class OrderChangeTests(Backing backing) : IAsyncLifetime
 
     private static CancellationToken Token => TestContext.Current.CancellationToken;
 
-    public async ValueTask InitializeAsync() => _shop = await OrderSetup.StartAsync(backing);
+    /// <summary>Without the outbox job: it changes how a WhatsApp message of the order went, at a moment of its own.</summary>
+    public async ValueTask InitializeAsync() =>
+        _shop = await OrderSetup.StartAsync(backing, services: services => services.WithoutOutboxJob());
 
     public async ValueTask DisposeAsync()
     {

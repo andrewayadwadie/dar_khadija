@@ -6,8 +6,6 @@ import { fontVariables } from "@dar-khadija/ui/fonts";
 import type { ReactNode } from "react";
 import "@/app/globals.css";
 
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "https://localhost:7001";
-
 /** The whole page. Used by the language layout, and by the 404 page that has no language. */
 export function Document({ locale, children }: { locale: Locale; children: ReactNode }) {
   return (
@@ -15,6 +13,8 @@ export function Document({ locale, children }: { locale: Locale; children: React
       lang={locale}
       dir={directionOf(locale)}
       className={fontVariables}
+      // For lib/visits.ts. The running shop draws every page again, so it is needed at the start and not in the build.
+      data-visits={process.env.ANALYTICS_WEBSITE_ID || undefined}
       suppressHydrationWarning
     >
       <head>
@@ -22,7 +22,8 @@ export function Document({ locale, children }: { locale: Locale; children: React
         <MotionFallback />
       </head>
       <body>
-        <ApiProvider baseUrl={apiUrl}>
+        {/* Every call goes to the shop's own address, which hands it to the API. */}
+        <ApiProvider baseUrl="">
           <LocaleProvider locale={locale} cookieName="dk-locale">
             {children}
           </LocaleProvider>

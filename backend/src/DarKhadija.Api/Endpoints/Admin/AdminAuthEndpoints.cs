@@ -63,6 +63,18 @@ internal sealed class AdminAuthEndpoints : IEndpointGroup
             .WithName("adminLogoutAll")
             .WithSummary("Ends every session of the signed-in admin")
             .Produces(StatusCodes.Status204NoContent);
+
+        auth.MapGet("/sessions", async (IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.QueryAsync(new ListSessions(), token)).ToHttpResult())
+            .WithName("adminSessions")
+            .WithSummary("Where the signed-in admin is signed in, this session first")
+            .Produces<IReadOnlyList<AdminSessionView>>();
+
+        auth.MapDelete("/sessions/{id:guid}", async (Guid id, IDispatcher dispatcher, CancellationToken token) =>
+                (await dispatcher.SendAsync(new EndSession(id), token)).ToHttpResult())
+            .WithName("adminEndSession")
+            .WithSummary("Ends one of her own sessions, also when it is over already (404 SESSION_NOT_FOUND)")
+            .Produces(StatusCodes.Status204NoContent);
     }
 
     private static void MapProfile(RouteGroupBuilder auth)

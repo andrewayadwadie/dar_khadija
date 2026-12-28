@@ -9,11 +9,13 @@ namespace DarKhadija.Api.IntegrationTests.Fixtures;
 
 /// <summary>
 /// One SQL Server and one Redis container for the whole run. To use servers that are already running,
-/// set TEST_SQL_CONNECTION and TEST_REDIS_CONNECTION.
+/// set TEST_SQL_CONNECTION and TEST_REDIS_CONNECTION. SQL_EDITION=Express runs the tests on the edition of the live
+/// server (016), which uses at most 4 cores and 1,410 MB for its pages.
 /// </summary>
 public sealed class Backing : IAsyncLifetime
 {
     private readonly string? _externalSql = Environment.GetEnvironmentVariable("TEST_SQL_CONNECTION");
+    private readonly string? _edition = Environment.GetEnvironmentVariable("SQL_EDITION");
     private readonly string? _externalRedis = Environment.GetEnvironmentVariable("TEST_REDIS_CONNECTION");
     private MsSqlContainer? _sql;
     private RedisContainer? _redis;
@@ -31,8 +33,14 @@ public sealed class Backing : IAsyncLifetime
     {
         if (_externalSql is null)
         {
-            _sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest").Build();
+            var sql = new MsSqlBuilder("mcr.microsoft.com/mssql/server:2025-latest");
+            _sql = (_edition is null ? sql : sql.WithEnvironment("MSSQL_PID", _edition).WithEnvironment("MSSQL_MEMORY_LIMIT_MB", "3072")).Build();
             await _sql.StartAsync();
+        }
+
+        if (_edition is not null)
+        {
+            await CheckEditionAsync(_edition);
         }
 
         if (_externalRedis is null)
@@ -52,6 +60,19 @@ public sealed class Backing : IAsyncLifetime
         if (_redis is not null)
         {
             await _redis.DisposeAsync();
+        }
+    }
+
+    /// <summary>A wrong name would quietly start another edition, and times measured on it would say nothing.</summary>
+    private async Task CheckEditionAsync(string wanted)
+    {
+        await using var connection = new SqlConnection(Sql);
+        await connection.OpenAsync();
+        await using var ask = new SqlCommand("SELECT CAST(SERVERPROPERTY('Edition') AS nvarchar(128))", connection);
+        var edition = (string)(await ask.ExecuteScalarAsync())!;
+        if (!edition.StartsWith(wanted, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException($"SQL_EDITION is {wanted}, but the server is {edition}.");
         }
     }
 

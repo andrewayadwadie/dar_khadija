@@ -49,7 +49,7 @@ The open questions from `docs/02-product-spec.md` §6 are closed. Items 1, 2, 3 
 5. WhatsApp OTP and notifications: Meta WhatsApp Cloud API with approved templates, behind `IOtpSender` / `INotificationSender`.
 6. Images: Cloudflare R2 (S3-compatible) behind `IFileStorage`; local disk in development.
 7. Dashboard: **Next.js** (you asked for it), not Vite. Both apps share one workspace.
-8. Hosting: **decided at the end of the project**, before 016. Plans assume Docker containers so any host works.
+8. Hosting: **one rented Linux server with Docker** (decided 27 Dec 2026, 016), with SQL Server 2025 Express. Country and provider are chosen when it is rented.
 9. One coupon per order. Coupons do not stack with each other but do apply on top of sale prices unless the coupon says "exclude sale items". A cancelled order gives the coupon use back; a returned order does not.
 
 ## Product-page and filter additions recommended (included in 004, 007, 008)

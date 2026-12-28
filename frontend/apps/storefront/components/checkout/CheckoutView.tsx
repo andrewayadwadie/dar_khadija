@@ -17,6 +17,7 @@ import { type Quote, seenQuote } from "@/lib/checkout/seenQuote";
 import { usePlaceOrder, useQuote } from "@/lib/checkout/useCheckout";
 import { useBagClosed } from "@/lib/shop/bagClosed";
 import { useBag } from "@/lib/shop/ShopProvider";
+import { countEvent } from "@/lib/visits";
 import { CartSkeleton } from "../cart/CartSkeleton";
 import { CouponField } from "../coupon/CouponField";
 import { isAboutCoupon, useCouponText } from "../coupon/useCouponText";
@@ -75,6 +76,13 @@ export function CheckoutView({ locale, whatsApp }: { locale: Locale; whatsApp?: 
     isRefusal(quote.error, "GOVERNORATE_NOT_SERVED")
   )
     setRefused([...refused, governorateId]);
+
+  /** There is something she can order, so the form is what she sees. */
+  const hasBegun =
+    isKnown && !!quote.data?.lines.length && quote.data.blockedBy !== "TOO_MANY_OPEN_ORDERS";
+  useEffect(() => {
+    if (hasBegun) countEvent("begin_checkout");
+  }, [hasBegun]);
 
   const bag = useBag();
   /** Her code is being put in the bag or taken out, and then the quote is read again. */
@@ -158,6 +166,7 @@ export function CheckoutView({ locale, whatsApp }: { locale: Locale; whatsApp?: 
           note: note.trim() || null,
         },
       });
+      countEvent("order_placed");
       // Loaded afresh, so the header counts the bag again, and "back" does not lead to this form.
       window.location.replace(`/${locale}/checkout/success/${orderNumber}`);
     } catch (refusal) {

@@ -10,7 +10,7 @@ import { isRefusal, useRefusalText } from "./useRefusalText";
 
 const CODE_LENGTH = 6;
 
-/** Takes the code sent on WhatsApp: at the sign-in, for a new number and to delete the account. */
+/** Takes the code sent on WhatsApp: at the sign-in, for a new number, to wait for a size and to delete the account. */
 export function CodeStep({
   locale,
   sent,

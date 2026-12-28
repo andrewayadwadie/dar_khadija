@@ -1,3 +1,4 @@
+using DarKhadija.Application.Abstractions;
 using DarKhadija.Domain.Common;
 
 namespace DarKhadija.Infrastructure.Outbox;
@@ -15,9 +16,10 @@ internal sealed class OutboxMessage : Entity<long>
     {
     }
 
-    public OutboxMessage(string type, string payload, DateTime createdAt)
+    public OutboxMessage(string type, OutboxLane lane, string payload, DateTime createdAt)
     {
         Type = type;
+        Lane = lane;
         Payload = payload.Length <= MaxPayloadLength
             ? payload
             : throw new InvalidOperationException($"{type} holds more than ids.");
@@ -26,6 +28,9 @@ internal sealed class OutboxMessage : Entity<long>
     }
 
     public string Type { get; private set; } = "";
+
+    /// <summary>Prompt in the database when it is not named, for the copy of before 016 that writes during a release.</summary>
+    public OutboxLane Lane { get; private set; }
 
     /// <summary>Its event as JSON: ids, never anything personal.</summary>
     public string Payload { get; private set; } = "";

@@ -7,7 +7,6 @@ import { useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
-import { z } from "zod";
 import { contentLanguages, directionOf } from "@/components/BilingualFields";
 import { FormError } from "@/components/FormError";
 import { LoadError } from "@/components/PageGuard";
@@ -15,6 +14,7 @@ import { SortableList } from "@/components/SortableList";
 import { useToast } from "@/components/ToastProvider";
 import { useUnsavedWarning } from "@/lib/use-settings-form";
 import { useReadOnly } from "@/lib/write-access";
+import { z } from "@/lib/zod";
 import { newId } from "../../settings/store/contact/contact";
 import { StickyBar } from "../../settings/store/SaveBar";
 

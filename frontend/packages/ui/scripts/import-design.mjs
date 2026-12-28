@@ -59,4 +59,17 @@ await sharp(resolve(docs, "brand/logo-mark-on-white.png"))
   .png({ palette: true })
   .toFile(resolve(icons, "apple-touch-icon.png"));
 
+// A ready-made preview also works while the image store is unavailable.
+const surface = tokens.match(/--surface:\s*(#[a-f0-9]{6})/i)?.[1];
+if (!surface) throw new Error("Missing light surface token");
+writeFileSync(resolve(icons, "surface.json"), JSON.stringify({ surface }) + "\n");
+const publicFolder = resolve(ui, "../../apps/storefront/public");
+mkdirSync(publicFolder, { recursive: true });
+// The artwork is square and its logo sits below the middle, between rows 427 and 974 of 1200.
+await sharp(resolve(docs, "brand/logo-full-on-pattern.png"))
+  .resize(1200, 1200)
+  .extract({ left: 0, top: 385, width: 1200, height: 630 })
+  .jpeg({ quality: 88 })
+  .toFile(resolve(publicFolder, "share.jpg"));
+
 console.log(`Imported the design tokens and ${brandFiles.length} brand files.`);

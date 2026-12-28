@@ -5,6 +5,7 @@ import {
   expectAccessible,
   expectToFitEveryWidth,
   finishedSignIn,
+  sidebar,
   toast,
 } from "./support/admins";
 import { dashboardUrl, fillSignIn, signIn } from "./support/dashboard";
@@ -154,13 +155,118 @@ test("a new password needs the current one and ends her other sessions", async (
   await hers.context().close();
 });
 
+const sessions = (page: Page) => page.getByRole("region", { name: "الجلسات النشطة" });
+const sessionRows = (page: Page) => sessions(page).getByRole("listitem");
+const endPhone = (page: Page) => button(page, "إنهاء جلسة Safari على iPhone");
+const question = (page: Page) => page.getByRole("dialog", { name: "إنهاء هذه الجلسة؟" });
+
+/** She is signed in on a computer, with her profile open, and on her phone. */
+async function openOnTwoDevices(page: Page, browser: Browser) {
+  const { hers, account } = await openProfile(page, browser);
+  const phone = await browser.newContext({
+    baseURL: dashboardUrl,
+    userAgent:
+      "Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/26.1 Mobile/15E148 Safari/604.1",
+  });
+  const onPhone = await phone.newPage();
+  await signIn(onPhone, account);
+  await hers.reload();
+  await expect(sessionRows(hers)).toHaveCount(2);
+  return { hers, onPhone };
+}
+
+test("she ends the session on her phone with the keyboard, and this one goes on", async ({
+  page,
+  browser,
+}) => {
+  const { hers, onPhone } = await openOnTwoDevices(page, browser);
+  await expect(sessionRows(hers).first()).toContainText("هذا الجهاز");
+  await expect(sessionRows(hers).first().getByRole("button")).toHaveCount(0);
+  await expect(sessionRows(hers).last()).toContainText("Safari على iPhone");
+  await expect(sessionRows(hers).last()).toContainText(/الدخول اليوم .+ · آخر نشاط اليوم/);
+
+  // Escape leaves it as it was and gives the focus back.
+  await endPhone(hers).focus();
+  await hers.keyboard.press("Enter");
+  await expect(question(hers)).toContainText("Safari على iPhone");
+  await hers.keyboard.press("Escape");
+  await expect(question(hers)).toBeHidden();
+  await expect(endPhone(hers)).toBeFocused();
+  await expect(sessionRows(hers)).toHaveCount(2);
+
+  await hers.keyboard.press("Enter");
+  await expect(question(hers)).toBeVisible();
+  const confirm = question(hers).getByRole("button", { name: "إنهاء الجلسة", exact: true });
+  await expect(async () => {
+    await hers.keyboard.press("Tab");
+    await expect(confirm).toBeFocused({ timeout: 100 });
+  }).toPass();
+  await hers.keyboard.press("Enter");
+  await expect(toast(hers, "انتهت الجلسة")).toBeVisible();
+  await expect(sessionRows(hers)).toHaveCount(1);
+  await expect(sessions(hers)).toContainText("لا توجد جلسات على أجهزة أخرى.");
+  await expect(sessions(hers).getByRole("heading", { level: 3 })).toBeFocused();
+
+  // The phone is refused at its next request; this device is not.
+  await sidebar(onPhone)
+    .getByRole("link", { name: /^المنتجات/ })
+    .click();
+  await expect(onPhone).toHaveURL(/\/ar\/login/);
+  await hers.reload();
+  await expect(sessionRows(hers)).toHaveCount(1);
+
+  await onPhone.context().close();
+  await hers.context().close();
+});
+
+test("a session that ended while the list was open is taken off quietly", async ({
+  page,
+  browser,
+}) => {
+  const { hers, onPhone } = await openOnTwoDevices(page, browser);
+  await onPhone
+    .getByRole("banner")
+    .getByRole("button", { name: /^حساب / })
+    .click();
+  await onPhone
+    .getByRole("banner")
+    .getByRole("button", { name: "تسجيل الخروج", exact: true })
+    .click();
+  await expect(onPhone).toHaveURL(/\/ar\/login/);
+
+  await endPhone(hers).click();
+  await question(hers).getByRole("button", { name: "إنهاء الجلسة", exact: true }).click();
+  await expect(toast(hers, "انتهت الجلسة")).toBeVisible();
+  await expect(sessionRows(hers)).toHaveCount(1);
+
+  await onPhone.context().close();
+  await hers.context().close();
+});
+
+/** With the longest address there is, and a device that nobody knows. */
+const someSessions = [
+  { browser: "Chrome", system: "Windows", ip: "197.32.10.4", isCurrent: true },
+  { browser: "Samsung Internet", system: "Android", ip: "2a02:09b0:4022:a1b2:c3d4:e5f6:a7b8:c9d0" },
+  { browser: null, system: null, ip: "41.46.8.120" },
+].map((session, index) => ({
+  isCurrent: false,
+  ...session,
+  id: `0b2e4f7a-0000-4000-8000-00000000000${index}`,
+  signedInAt: "2026-12-01T08:15:00Z",
+  lastActiveAt: "2026-12-02T19:40:00Z",
+}));
+
 for (const colorScheme of ["light", "dark"] as const) {
   test(`the profile is accessible and fits every width in ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
     await signIn(page);
-    for (const [locale, change] of [
-      ["en", "Change password"],
-      ["ar", "تغيير كلمة المرور"],
+    // The Owner of these tests has a session from each of them, so the list would never be the same.
+    await page.route("**/api/v1/admin/auth/sessions", (route) =>
+      route.fulfill({ json: someSessions }),
+    );
+    for (const [locale, change, end] of [
+      ["en", "Change password", "End the session Unknown device"],
+      ["ar", "تغيير كلمة المرور", "إنهاء جلسة جهاز غير معروف"],
     ] as const) {
       await page.goto(`/${locale}/profile`);
       await button(page, change).click();
@@ -171,6 +277,16 @@ for (const colorScheme of ["light", "dark"] as const) {
         contentType: "image/png",
       });
       await expectToFitEveryWidth(page);
+
+      await page.setViewportSize({ width: 390, height: 844 });
+      await button(page, end).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expectAccessible(page);
+      await test.info().attach(`end-session-${locale}`, {
+        body: await page.screenshot(),
+        contentType: "image/png",
+      });
+      await page.setViewportSize({ width: 1280, height: 900 });
     }
   });
 }

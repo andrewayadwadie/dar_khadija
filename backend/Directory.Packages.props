@@ -21,6 +21,7 @@
     <PackageVersion Include="QRCoder" Version="1.9.0" />
     <PackageVersion Include="Scalar.AspNetCore" Version="3.5.0" />
     <PackageVersion Include="Scrutor" Version="7.0.0" />
+    <PackageVersion Include="Sentry" Version="7.1.0" />
     <PackageVersion Include="Serilog.AspNetCore" Version="11.0.1" />
     <PackageVersion Include="SkiaSharp" Version="4.159.0" />
     <PackageVersion Include="SkiaSharp.NativeAssets.Linux.NoDependencies" Version="4.159.0" />

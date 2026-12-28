@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { NextIntlClientProvider } from "next-intl";
@@ -63,12 +64,14 @@ function show({ search = "", locale = "en", options = { colors, sizes, rows } }:
         searchParams={search}
         onUrlUpdate={(event) => updates.push(event)}
       >
-        <ShopProvider>
-          <ProductSelectionProvider productId={7} {...options}>
-            <VariantSelector locale={locale} />
-            <AddToBag />
-          </ProductSelectionProvider>
-        </ShopProvider>
+        <QueryClientProvider client={new QueryClient()}>
+          <ShopProvider>
+            <ProductSelectionProvider productId={7} {...options}>
+              <VariantSelector locale={locale} />
+              <AddToBag name="Linen dress" />
+            </ProductSelectionProvider>
+          </ShopProvider>
+        </QueryClientProvider>
       </NuqsTestingAdapter>
     </NextIntlClientProvider>,
   );
@@ -93,29 +96,27 @@ beforeEach(() => {
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("keeps sizes without stock in the chosen colour visible but disabled and named unavailable", async () => {
+it("strikes sizes sold out in the chosen colour through and names them, and lets her choose them", async () => {
   show();
   await userEvent.click(screen.getByRole("radio", { name: "Black" }));
-  const medium = screen.getByRole("radio", { name: "M, unavailable in this colour" });
-  expect(medium).toBeDisabled();
+  const medium = screen.getByRole("radio", { name: "M, sold out" });
+  expect(medium).toBeEnabled();
   expect(medium).toBeVisible();
-  expect(medium.nextElementSibling).toHaveClass(
-    "peer-disabled:border-dashed",
-    "peer-disabled:line-through",
-  );
+  expect(medium.nextElementSibling).toHaveClass("border-dashed", "line-through");
   expect(screen.getByRole("radio", { name: "L" })).toBeEnabled();
 
   await userEvent.click(screen.getByRole("radio", { name: "Rose" }));
   expect(screen.getByRole("radio", { name: "M" })).toBeEnabled();
 });
 
-it("strikes a fully sold-out colour through", () => {
+it("strikes a fully sold-out colour through, and disables only the sizes it is not made in", async () => {
   show();
   const white = screen.getByRole("radio", { name: "White, sold out" });
-  expect(white).toBeDisabled();
-  expect(white.parentElement?.querySelector("span[aria-hidden]")).toHaveClass(
-    "peer-disabled:block",
-  );
+  expect(white.parentElement?.querySelector("span[aria-hidden]")).toBeInTheDocument();
+  await userEvent.click(white);
+  expect(white).toBeChecked();
+  expect(screen.getByRole("radio", { name: "S, sold out" })).toBeEnabled();
+  expect(screen.getByRole("radio", { name: "M, unavailable in this colour" })).toBeDisabled();
 });
 
 it("asks for a size and moves focus there when Add is pressed without one", async () => {
@@ -127,6 +128,12 @@ it("asks for a size and moves focus there when Add is pressed without one", asyn
 
   await userEvent.click(screen.getByRole("radio", { name: "L" }));
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("moves focus to a size that can be sold, past the sold-out ones", async () => {
+  show({ search: "?color=1" });
+  await userEvent.click(screen.getByRole("button", { name: "Add to bag" }));
+  expect(screen.getByRole("radio", { name: "L" })).toHaveFocus();
 });
 
 it("asks for the colour first, in Arabic", async () => {
@@ -174,7 +181,12 @@ it("reads the choice from ?color=&size= and writes it back", async () => {
   expect(updates.at(-1)?.options).toMatchObject({ shallow: true, history: "replace" });
 
   await userEvent.click(screen.getByRole("radio", { name: "Black" }));
-  await waitFor(() => expect(updates.at(-1)?.queryString).toBe("?color=1"));
+  await waitFor(() => expect(updates.at(-1)?.queryString).toBe("?color=1&size=S"));
+
+  // White is not made in L.
+  await userEvent.click(screen.getByRole("radio", { name: "L" }));
+  await userEvent.click(screen.getByRole("radio", { name: "White, sold out" }));
+  await waitFor(() => expect(updates.at(-1)?.queryString).toBe("?color=3"));
 });
 
 it("ignores values the product does not offer", () => {

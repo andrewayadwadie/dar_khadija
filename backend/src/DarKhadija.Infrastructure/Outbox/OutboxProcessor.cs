@@ -9,8 +9,9 @@ using Microsoft.Extensions.Logging;
 namespace DarKhadija.Infrastructure.Outbox;
 
 /// <summary>
-/// Hands every due row of the outbox to its handler (014), one after the other. Several servers may do so at once: none
-/// waits for a row another one has, and the row of one that dies comes back by itself.
+/// Hands every due row of the outbox to its handler (014): those of the lane Prompt one after the other, those of Bulk four
+/// side by side, so hundreds of alerts never hold up a message about an order (016). Several servers may do so at once:
+/// none waits for a row another one has, and the row of one that dies comes back by itself.
 /// </summary>
 internal sealed partial class OutboxProcessor(IServiceScopeFactory scopes, IClock clock, ILogger<OutboxProcessor> logger)
     : BackgroundService
@@ -25,15 +26,18 @@ internal sealed partial class OutboxProcessor(IServiceScopeFactory scopes, ICloc
     /// <summary>A handler ends well before its row belongs to somebody else.</summary>
     private static readonly TimeSpan HandlerTime = TimeSpan.FromSeconds(90);
 
-    private bool _isAway;
+    private static readonly OutboxLane[] Lanes = Enum.GetValues<OutboxLane>();
+
+    /// <summary>1 while the database cannot be asked. Both lanes find out, and one of them says so.</summary>
+    private int _isAway;
 
     /// <summary>Does what is due, and says once when the database cannot be asked.</summary>
     /// <returns>How long to wait before the next look.</returns>
-    public async Task<TimeSpan> LookAsync(CancellationToken cancellationToken)
+    public async Task<TimeSpan> LookAsync(OutboxLane lane, CancellationToken cancellationToken)
     {
         try
         {
-            await ProcessDueAsync(cancellationToken);
+            await ProcessDueAsync(lane, cancellationToken);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -43,40 +47,47 @@ internal sealed partial class OutboxProcessor(IServiceScopeFactory scopes, ICloc
         catch (Exception exception)
 #pragma warning restore CA1031
         {
-            if (!_isAway)
+            if (Interlocked.Exchange(ref _isAway, 1) == 0)
             {
                 LogAway(logger, exception);
             }
 
-            _isAway = true;
             return IntervalWhenAway;
         }
 
-        if (_isAway)
+        if (Interlocked.Exchange(ref _isAway, 0) == 1)
         {
             LogBack(logger);
         }
 
-        _isAway = false;
         return Interval;
     }
 
     /// <returns>How many rows were taken, whether or not they could be done.</returns>
-    public async Task<int> ProcessDueAsync(CancellationToken cancellationToken)
+    public async Task<int> ProcessDueAsync(OutboxLane lane, CancellationToken cancellationToken)
+    {
+        var workers = lane is OutboxLane.Bulk ? 4 : 1;
+        return (await Task.WhenAll(Enumerable.Range(0, workers).Select(_ => WorkAsync(lane, cancellationToken)))).Sum();
+    }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken) =>
+        Task.WhenAll(Lanes.Select(lane => RunAsync(lane, stoppingToken)));
+
+    private async Task<int> WorkAsync(OutboxLane lane, CancellationToken cancellationToken)
     {
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         var count = 0;
-        while (await TakeAsync(db, cancellationToken) is { } row)
+        while (await TakeAsync(db, lane, cancellationToken) is { } row)
         {
             count++;
-            await FinishAsync(db, row, await IsDoneAsync(row, cancellationToken), cancellationToken);
+            await FinishAsync(db, row, await HandleAsync(row, cancellationToken), cancellationToken);
         }
 
         return count;
     }
 
-    protected override async Task ExecuteAsync(CancellationToken stoppingToken)
+    private async Task RunAsync(OutboxLane lane, CancellationToken stoppingToken)
     {
         var wait = Interval; // Leaves the start of the API alone.
         while (!stoppingToken.IsCancellationRequested)
@@ -85,7 +96,7 @@ internal sealed partial class OutboxProcessor(IServiceScopeFactory scopes, ICloc
             try
             {
                 stoppingToken.ThrowIfCancellationRequested();
-                wait = await LookAsync(stoppingToken);
+                wait = await LookAsync(lane, stoppingToken);
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
             {
@@ -98,13 +109,13 @@ internal sealed partial class OutboxProcessor(IServiceScopeFactory scopes, ICloc
     /// Takes the next due row and counts the try, in one statement. READPAST leaves out what another server is taking;
     /// READCOMMITTEDLOCK is what it needs in a database with snapshot reads.
     /// </summary>
-    private async Task<OutboxMessage?> TakeAsync(AppDbContext db, CancellationToken cancellationToken)
+    private async Task<OutboxMessage?> TakeAsync(AppDbContext db, OutboxLane lane, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
         var rows = await db.Set<OutboxMessage>().FromSql($"""
             WITH Due AS (
                 SELECT TOP (1) * FROM OutboxMessages WITH (READCOMMITTEDLOCK, UPDLOCK, ROWLOCK, READPAST)
-                WHERE ProcessedAt IS NULL AND FailedAt IS NULL AND NextTryAt <= {now}
+                WHERE ProcessedAt IS NULL AND FailedAt IS NULL AND Lane = {(byte)lane} AND NextTryAt <= {now}
                 ORDER BY NextTryAt, Id)
             UPDATE Due SET NextTryAt = {now + Hold}, Attempts = Attempts + 1
             OUTPUT inserted.*
@@ -112,7 +123,7 @@ internal sealed partial class OutboxProcessor(IServiceScopeFactory scopes, ICloc
         return rows.SingleOrDefault();
     }
 
-    private async Task<bool> IsDoneAsync(OutboxMessage row, CancellationToken cancellationToken)
+    private async Task<Outcome> HandleAsync(OutboxMessage row, CancellationToken cancellationToken)
     {
         using var limit = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         limit.CancelAfter(HandlerTime);
@@ -122,16 +133,17 @@ internal sealed partial class OutboxProcessor(IServiceScopeFactory scopes, ICloc
             if (HandlerOf(row, scope.ServiceProvider) is not { } handler)
             {
                 LogNoHandler(logger, row.Type, row.Id);
-                return false;
+                return Outcome.NotDone;
             }
 
             var done = await handler.HandleAsync(row.Payload, limit.Token);
-            if (done.IsFailure)
+            if (done.IsSuccess)
             {
-                LogNotDone(logger, row.Type, row.Id, row.Attempts, done.Error.Code);
+                return new Outcome(IsDone: true);
             }
 
-            return done.IsSuccess;
+            LogNotDone(logger, row.Type, row.Id, row.Attempts, done.Error.Code);
+            return new Outcome(IsDone: false, done.Error.RetryAfter);
         }
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
         {
@@ -142,15 +154,15 @@ internal sealed partial class OutboxProcessor(IServiceScopeFactory scopes, ICloc
 #pragma warning restore CA1031
         {
             LogThrew(logger, exception, row.Type, row.Id, row.Attempts);
-            return false;
+            return Outcome.NotDone;
         }
     }
 
-    private async Task FinishAsync(AppDbContext db, OutboxMessage row, bool isDone, CancellationToken cancellationToken)
+    private async Task FinishAsync(AppDbContext db, OutboxMessage row, Outcome outcome, CancellationToken cancellationToken)
     {
         var now = clock.UtcNow;
         var open = db.Set<OutboxMessage>().Where(found => found.Id == row.Id && found.ProcessedAt == null && found.FailedAt == null);
-        if (isDone)
+        if (outcome.IsDone)
         {
             await open.ExecuteUpdateAsync(set => set.SetProperty(found => found.ProcessedAt, now), cancellationToken);
             return;
@@ -158,7 +170,7 @@ internal sealed partial class OutboxProcessor(IServiceScopeFactory scopes, ICloc
 
         // Whoever has taken it since then has counted another try, and decides about it.
         open = open.Where(found => found.Attempts == row.Attempts);
-        if (OutboxRetries.NextTry(row.Attempts, row.CreatedAt, now) is { } next)
+        if (OutboxRetries.NextTry(row.Attempts, row.CreatedAt, now, outcome.RetryAfter) is { } next)
         {
             await open.ExecuteUpdateAsync(set => set.SetProperty(found => found.NextTryAt, next), cancellationToken);
             return;
@@ -195,4 +207,10 @@ internal sealed partial class OutboxProcessor(IServiceScopeFactory scopes, ICloc
 
     [LoggerMessage(LogLevel.Error, "{Type}, row {Id} of the outbox, was given up after {Attempts} tries")]
     private static partial void LogGivenUp(ILogger logger, string type, long id, int attempts);
+
+    /// <param name="RetryAfter">When the handler knows better than <see cref="OutboxRetries"/> how long to wait.</param>
+    private sealed record Outcome(bool IsDone, TimeSpan? RetryAfter = null)
+    {
+        public static Outcome NotDone { get; } = new(IsDone: false);
+    }
 }

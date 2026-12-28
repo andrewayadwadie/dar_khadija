@@ -1,11 +1,13 @@
 <!--
 Sync Impact Report
+- Version: 1.1.2 (27 Dec 2026): the Technology Baseline names the `Sentry` package alone in the place of `Sentry.AspNetCore` and `Sentry.Serilog`, because those two attach the address, query and headers of a request and the log lines before an error by themselves, and a report may hold only what our own code allows. No principle changes. Decided by Andrew in 016, Phase 10. Added/removed sections: none. Templates: no change needed.
+- Version: 1.1.1 (27 Dec 2026): the Technology Baseline names where the shop runs, which was left open until now, and the tools that come with it: one rented Linux server with Docker, SQL Server 2025 Express, Caddy, Umami and GlitchTip with their PostgreSQL, restic. No principle changes. Decided by Andrew in 016 clarify. Added/removed sections: none. Templates: no change needed.
 - Version: 1.1.0 (21 Dec 2026): principle V gains one exception. A screen with no Claude Design image may be built from existing design-system parts if any missing part is first added to the design system and the Owner approves the screen from screenshots. Covers the 005 desktop category menu and the 006 category page and quick-add sheet. Decided by Andrew in 006 analyze. Modified: V. Added/removed sections: none. Templates: no change needed (plan Constitution Check reads principles at run time).
 - Version: 1.0.1 (16 Dec 2026): SkiaSharp replaces ImageSharp in the Technology Baseline, because every patched ImageSharp release needs a licence key to build. Decided by Andrew in 003.
 - Version: 1.0.0 (initial ratification)
 - Principles added: I–XII
 - Templates to check after ratification: .specify/templates/plan-template.md (Constitution Check gates), spec-template.md, tasks-template.md
-- Deferred TODOs: hosting target, decided at the end of the project (ROADMAP decision 8)
+- Deferred TODOs: none (the hosting target of ROADMAP decision 8 was decided in 1.1.1)
 -->
 
 # Dar Khadija Constitution
@@ -79,12 +81,14 @@ Dar Khadija (دار خديجة) is an e-commerce storefront and a full-control a
 | Area | Choice |
 |---|---|
 | Runtime | .NET 11 (C# 15), ASP.NET Core 11, EF Core 11. .NET 10 LTS is the drop-in fallback (same support end: Nov 2028) |
-| Database | SQL Server 2025 (Azure SQL compatible), EF Core migrations |
+| Database | SQL Server 2025 (Azure SQL compatible), EF Core migrations. Express on the live server: at most 4 cores of one socket, 1,410 MB for its pages, 50 GB per database, no compressed or encrypted backups, no Agent. Queries are measured on that edition |
 | Cache | Redis 8 via StackExchange.Redis + `Microsoft.Extensions.Caching.Hybrid` |
-| Backend libs | FluentValidation 12, Serilog, built-in OpenAPI + Scalar UI, built-in rate limiter, SkiaSharp, MailKit |
+| Backend libs | FluentValidation 12, Serilog, built-in OpenAPI + Scalar UI, built-in rate limiter, SkiaSharp, MailKit, `Sentry` |
 | Frontend | Node 26 LTS, pnpm, Turborepo, Next.js 16.5, React 19.3, TypeScript (latest stable), Tailwind CSS 4.3 mapped to design tokens |
 | Frontend libs | next-intl 4, Motion 15, TanStack Query 5, TanStack Table, React Hook Form + Zod 4, dnd-kit, openapi-typescript + openapi-fetch |
-| Testing | xUnit v3, Testcontainers, NSubstitute, Vitest, Testing Library, Playwright 1.66 |
+| Testing | xUnit v3, Testcontainers, NSubstitute, Vitest, Testing Library, Playwright 1.66, Lighthouse 13; gitleaks and the audits of NuGet and npm in CI |
+| Hosting | One rented Linux server (x86) with Docker; Caddy 2 in front, two copies of the apps during a release; restic for encrypted backups to a second place; Cloudflare R2 for pictures. Released by GitHub Actions |
+| Visits and errors | Umami 3 (no cookies) and GlitchTip on the same server, with PostgreSQL 18 only for the two. No tracking by third parties |
 
 Upgrading a major version of any of these is a spec'd change of its own.
 
@@ -93,4 +97,4 @@ Upgrading a major version of any of these is a spec'd change of its own.
 - Amendments: a pull request that edits this file, explains the reason, bumps the version (MAJOR: principle removed or redefined; MINOR: principle added; PATCH: wording) and updates dependent templates.
 - A plan that must break a principle records it in its Complexity Tracking table with the simpler alternative it rejected.
 
-**Version**: 1.1.0 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-21
+**Version**: 1.1.2 | **Ratified**: 2026-12-15 | **Last Amended**: 2026-12-27

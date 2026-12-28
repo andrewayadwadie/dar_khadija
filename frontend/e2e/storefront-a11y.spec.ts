@@ -530,7 +530,7 @@ for (const [locale, colorScheme] of [
 const productText = {
   ar: {
     openPicture: /^اعرضي الصورة كاملة/,
-    soldOutSize: "S, غير متوفر بهذا اللون",
+    soldOutSize: "S, نفدت الكمية",
     quantity: "الكمية",
     increase: "زيادة",
     decrease: "إنقاص",
@@ -544,7 +544,7 @@ const productText = {
   },
   en: {
     openPicture: /^Open full screen/,
-    soldOutSize: "S, unavailable in this colour",
+    soldOutSize: "S, sold out",
     quantity: "Quantity",
     increase: "Increase",
     decrease: "Decrease",
@@ -635,7 +635,8 @@ async function checkProductPage(page: Page, locale: "ar" | "en", width: number) 
     await first.focus();
     await page.keyboard.press("Space");
     await expect(first).toBeChecked();
-    await expect(main.getByRole("radio", { name: text.soldOutSize })).toBeDisabled();
+    // Hers to wait for (016), but Add leads past it.
+    await expect(main.getByRole("radio", { name: text.soldOutSize })).toBeEnabled();
     const add = main.getByRole("button", { name: text.add }).first();
     // Without a size, Add moves focus to the sizes and says why.
     await add.focus();

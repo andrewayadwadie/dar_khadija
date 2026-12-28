@@ -36,10 +36,10 @@ internal sealed class OrderDesk(Browser admin, int id)
             version = version ?? Version,
         }));
 
-    /// <summary>All the steps to a status that is not an end by itself.</summary>
-    public async Task ReachAsync(OrderStatus status)
+    /// <summary>All the steps to a status that is not an end by itself, beginning with <paramref name="from"/>.</summary>
+    public async Task ReachAsync(OrderStatus status, OrderStatus from = OrderStatus.Confirmed)
     {
-        for (var step = OrderStatus.Confirmed; step <= status; step++)
+        for (var step = from; step <= status; step++)
         {
             (await MoveAsync(step)).Ok();
         }
@@ -62,6 +62,9 @@ internal sealed class OrderDesk(Browser admin, int id)
 
     public async Task<Answer> NoteAsync(string? note, string? version = null) =>
         Keep(await admin.PutAsync($"/orders/{id}/note", new { note, version = version ?? Version }));
+
+    /// <summary>Sends a WhatsApp message about it again (016).</summary>
+    public Task<Answer> ResendAsync(string type, Browser? by = null) => (by ?? admin).PostAsync($"/orders/{id}/notifications/{type}/resend");
 
     /// <summary>The id of the line that holds this variant.</summary>
     public async Task<int> ItemAsync(OrderSetup shop, int variant) =>

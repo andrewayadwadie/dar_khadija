@@ -8,7 +8,7 @@ type AdminSettings = Schemas["AdminSettings"];
 
 /** Another port lets the tests run beside a dashboard that is already open on 3001. */
 export const dashboardPort = Number(process.env.DASHBOARD_PORT ?? 3001);
-export const dashboardUrl = `http://localhost:${dashboardPort}`;
+export const dashboardUrl = process.env.DASHBOARD_URL ?? `http://localhost:${dashboardPort}`;
 
 const owner: AdminProfile = {
   id: 1,

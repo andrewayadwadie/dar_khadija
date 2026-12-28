@@ -1,13 +1,16 @@
 using DarKhadija.Application.Abstractions;
 using DarKhadija.Application.Admins.Recovery;
 using DarKhadija.Application.Catalog.Products;
+using DarKhadija.Application.Settings;
 using DarKhadija.Domain.Common;
+using DarKhadija.Domain.Settings;
 
 namespace DarKhadija.Api.Commands;
 
 /// <summary>
 /// For whoever can log in to the server: the first Owner, the way back in for an Owner who cannot sign in, and
-/// the words shoppers find products by, once after the update that adds them (008).
+/// the words shoppers find products by, once after the update that adds them (008). The scripts in infra/ use the last
+/// two (016): the tables before a release, and whether the closed shop may be opened.
 /// No endpoint offers any of this. Passwords are asked for and never taken from arguments, which other users
 /// of the server could read.
 /// </summary>
@@ -24,7 +27,20 @@ internal static class AdminCommands
         admin reset-password --email <email>   Sets a temporary password and ends every session.
         admin disable-2fa --email <email>      Turns off two-factor sign-in and ends every session.
         admin rebuild-search                   Rebuilds the words every product is found by.
+        admin migrate                          Brings the tables up to this version. Needs a login that may change them.
+        admin can-open                         Says what still speaks against opening the shop. Fails when something does.
         """;
+
+    /// <summary>They also appear in the public log of the workflow, so nothing about the server may stand in them.</summary>
+    private static readonly Dictionary<OpeningObstacle, string> Obstacles = new()
+    {
+        [OpeningObstacle.MessagesGoToMailbox] =
+            "Codes and messages go to the shop's test mailbox. Customers get them only with WhatsApp:Mode Meta.",
+        [OpeningObstacle.PicturesOnServer] =
+            "Pictures are kept on the server's disk, where nobody sees them. Set Storage:Provider to R2.",
+        [OpeningObstacle.PrivacyPageMissing] = "The privacy page is not published. Dashboard, Settings, Pages.",
+        [OpeningObstacle.TermsPageMissing] = "The terms are not published. Dashboard, Settings, Pages.",
+    };
 
     /// <param name="args">Without the word "admin".</param>
     public static async Task<int> RunAsync(
@@ -60,6 +76,19 @@ internal static class AdminCommands
                     rebuilt.IsSuccess ? Result.Success() : rebuilt.Error,
                     rebuilt.IsSuccess ? $"Search words are ready for {rebuilt.Value} products." : "");
 
+            case ["migrate"]:
+                return await MigrateAsync(services, console, cancellationToken);
+
+            case ["can-open"]:
+                var obstacles = (await dispatcher.QueryAsync(new CheckOpening(), cancellationToken)).Value;
+                console.Output.WriteLine(obstacles is [] ? "The shop can be opened." : "The shop cannot be opened yet:");
+                foreach (var obstacle in obstacles)
+                {
+                    console.Output.WriteLine($"- {Obstacles[obstacle]}");
+                }
+
+                return obstacles is [] ? 0 : Failed;
+
             default:
                 console.Output.WriteLine(Usage);
                 return WrongUse;
@@ -84,5 +113,14 @@ internal static class AdminCommands
 
             return Failed;
         }
+    }
+
+    private static async Task<int> MigrateAsync(IServiceProvider services, AdminConsole console, CancellationToken cancellationToken)
+    {
+        await using var scope = services.CreateAsyncScope();
+        var (applied, problem) = await scope.ServiceProvider.GetRequiredService<IShopTables>().UpdateAsync(cancellationToken);
+        console.Output.WriteLine(problem
+            ?? (applied is [] ? "The tables are up to date." : $"Applied: {string.Join(", ", applied)}"));
+        return problem is null ? 0 : Failed;
     }
 }

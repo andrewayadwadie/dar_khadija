@@ -19,6 +19,29 @@ export async function layoutShift(page: Page) {
   );
 }
 
+/**
+ * The same, watched from the first paint on, for a page with steps. Before opening it. A dialog that grows with what
+ * she reads in it does not count: the page behind it stays where it is.
+ */
+export async function watchShifts(page: Page) {
+  await page.addInitScript(() => {
+    const seen = { shift: 0 };
+    Object.assign(window, { seen });
+    const inDialog = ({ node }: { node?: Node | null }) =>
+      Boolean((node instanceof Element ? node : node?.parentElement)?.closest("dialog"));
+    new PerformanceObserver((list) => {
+      for (const entry of list.getEntries() as (PerformanceEntry & {
+        value: number;
+        hadRecentInput: boolean;
+        sources: { node?: Node | null }[];
+      })[])
+        if (!entry.hadRecentInput && !(entry.sources.length > 0 && entry.sources.every(inDialog)))
+          seen.shift += entry.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  return () => page.evaluate(() => (window as unknown as { seen: { shift: number } }).seen.shift);
+}
+
 const GAP = 80;
 
 /**

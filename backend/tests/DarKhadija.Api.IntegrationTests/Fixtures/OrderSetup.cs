@@ -1,6 +1,7 @@
 using System.Text.Json;
 using DarKhadija.Api.IntegrationTests.Customers;
 using DarKhadija.Application.Abstractions.Auth;
+using DarKhadija.Domain.Notifications;
 using DarKhadija.Domain.Orders;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -147,6 +148,10 @@ internal sealed class OrderSetup : IAsyncDisposable
     /// <summary>Every order with its lines and history, the oldest first.</summary>
     public Task<List<Order>> OrdersAsync() => Api.WithDbAsync(db => db.Orders.AsNoTracking()
         .Include(order => order.Items).Include(order => order.History).OrderBy(order => order.Id).ToListAsync(Token));
+
+    /// <summary>Every WhatsApp message about an order, the oldest first (016).</summary>
+    public Task<List<OrderNotification>> NotificationsAsync() =>
+        Api.WithDbAsync(db => db.OrderNotifications.AsNoTracking().OrderBy(message => message.Id).ToListAsync(Token));
 
     /// <summary>Everything an order changes, to compare before and after a refusal.</summary>
     public async Task<string> StateAsync(Shopper shopper)

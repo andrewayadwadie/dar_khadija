@@ -31,6 +31,6 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  // Every page, but not Next.js's own files, and not /api, which has no language.
-  matcher: ["/((?!_next/|api/).*)"],
+  // Only localized pages. Crawlers and health checks use the same address in every language.
+  matcher: ["/((?!_next/|api/|share[.]jpg$|health$|robots[.]txt$|sitemap[.]xml$|sitemap/).*)"],
 };

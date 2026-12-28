@@ -99,7 +99,7 @@ export function Forms() {
         <QuantityStepper defaultValue={2} />
         <QuantityStepper size="sm" />
       </Example>
-      <Example name="SizePicker">
+      <Example name="SizePicker" className="grid gap-6">
         <SizePicker
           label={text.size}
           sizes={["S", "M", "L", { label: "XL", disabled: true }]}
@@ -110,10 +110,22 @@ export function Forms() {
             </Button>
           }
         />
+        {/* Where she can wait for a sold-out one, as on the product page. */}
+        <SizePicker
+          label={text.size}
+          soldOutLabel={text.soldOut}
+          sizes={["S", { label: "M", soldOut: true }, { label: "L", soldOut: true }]}
+          defaultValue="M"
+        />
       </Example>
       <Example name="ColorSwatches" className="grid gap-6">
         <ColorSwatches label={text.color} colors={text.colors} />
         <ColorSwatches colors={text.colors} size="sm" />
+        <ColorSwatches
+          label={text.color}
+          soldOutLabel={text.soldOut}
+          colors={text.colors.map((color, index) => ({ ...color, soldOut: index > 1 }))}
+        />
       </Example>
       <Example name="Chip" className={row}>
         {text.filters.map((filter) => (

@@ -52,6 +52,9 @@ const discounted: Quote = { ...bag, discount: 100, coupon: fakeCoupon() };
 let page: ReturnType<typeof accountPage>;
 /** Her bag, which has a client of its own. */
 let shop: ReturnType<typeof fakeShopApi>;
+const countEvent = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/visits", () => ({ countEvent }));
+
 const replace = vi.fn();
 
 /** What GET /checkout says from now on, with the delivery once she has chosen where. */
@@ -67,6 +70,7 @@ beforeEach(() => {
   page.always("GET /api/v1/governorates", governorates);
   quoteIs(bag);
   replace.mockReset();
+  countEvent.mockReset();
   vi.stubGlobal("location", { ...window.location, replace });
 });
 afterEach(() => vi.unstubAllGlobals());
@@ -119,6 +123,7 @@ it("needs one tap when she has a default address", async () => {
   await open();
   expect(address("Home")).toBeChecked();
   await isReady();
+  expect(countEvent.mock.calls).toEqual([["begin_checkout"]]);
   expect(screen.getByText("Delivery 50 EGP")).toBeVisible();
   expect(screen.getByText("Arrives in 1 to 3 days")).toBeVisible();
   expect(totals()).toEqual(["500 EGP", "50 EGP", "550 EGP"]);
@@ -129,6 +134,7 @@ it("needs one tap when she has a default address", async () => {
   await waitFor(() =>
     expect(replace).toHaveBeenCalledExactlyOnceWith("/en/checkout/success/DK-261223-0007"),
   );
+  expect(countEvent.mock.calls).toEqual([["begin_checkout"], ["order_placed"]]);
   expect(await sent()).toEqual({
     seen: {
       lines: [

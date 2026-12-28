@@ -16,5 +16,6 @@ export function useRefresh() {
     me: () => refresh(me),
     setMe: (admin: AdminProfile) => queryClient.setQueryData(me, admin),
     admins: () => refresh(["get", "/api/v1/admin/users"]),
+    sessions: () => refresh(["get", "/api/v1/admin/auth/sessions"]),
   };
 }

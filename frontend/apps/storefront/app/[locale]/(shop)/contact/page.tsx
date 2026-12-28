@@ -1,3 +1,4 @@
+import { BreadcrumbJsonLd } from "@/lib/seo/jsonld";
 import { isLocale } from "@dar-khadija/i18n";
 import { RevealWords, SectionTransition } from "@dar-khadija/motion";
 import { cx } from "@dar-khadija/ui";
@@ -33,10 +34,11 @@ export default async function ContactPage({ params }: Props) {
   const { locale } = await params;
   if (!isLocale(locale)) notFound();
   setRequestLocale(locale);
-  const [t, settings, { storefront }] = await Promise.all([
+  const [t, settings, { storefront }, home] = await Promise.all([
     getTranslations({ locale, namespace: "storefront.contact" }),
     getPublicSettings(locale),
     getMessages({ locale }),
+    getTranslations({ locale, namespace: "storefront.nav" }),
   ]);
   const { greeting, whatsApp, form } = storefront.contact;
   const hasDetails = hasContactDetails(settings);
@@ -44,6 +46,12 @@ export default async function ContactPage({ params }: Props) {
   return (
     // The footer starts below the screen, so it does not move when the confirmation takes the form's place.
     <div className="mx-auto grid min-h-dvh w-full max-w-max grid-cols-1 content-start gap-8 px-4 pt-8 pb-16 md:px-6 md:pt-12 lg:gap-12 lg:pb-24">
+      <BreadcrumbJsonLd
+        items={[
+          { label: home("home"), href: `/${locale}` },
+          { label: t("title"), href: `/${locale}/contact` },
+        ]}
+      />
       <header className="grid gap-3">
         <h1 className="font-display text-heading-1 wrap-anywhere text-ink-heading md:text-display-lg">
           <RevealWords>{t("title")}</RevealWords>

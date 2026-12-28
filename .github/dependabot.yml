@@ -1,0 +1,69 @@
+# New versions once a week. What is small comes together in one pull request, a new major version alone. Holes that
+# become known are reported at once, when the Owner has switched on Dependabot alerts in the settings of the repository.
+version: 2
+updates:
+  - package-ecosystem: nuget
+    directory: /backend
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "06:00"
+      timezone: Africa/Cairo
+    groups:
+      small:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /frontend
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "06:00"
+      timezone: Africa/Cairo
+    groups:
+      small:
+        update-types: [minor, patch]
+    ignore:
+      # typescript-eslint supports only versions below 6.1; see pnpm-workspace.yaml.
+      - dependency-name: typescript
+        versions: [">=6.1"]
+
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /.github/actions/*
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "06:00"
+      timezone: Africa/Cairo
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # The databases of development, and everything on the live server that is not ours. Merging one of the latter changes
+  # nothing there yet: the release after it says that setup.sh has to run again (docs/08-operations.md).
+  - package-ecosystem: docker-compose
+    directories:
+      - /
+      - /infra
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "06:00"
+      timezone: Africa/Cairo
+    ignore:
+      # A new major version cannot read the files of the old one. That is a piece of work of its own.
+      - dependency-name: postgres
+        update-types: ["version-update:semver-major"]
+
+  # What the images of the shop stand on.
+  - package-ecosystem: docker
+    directories:
+      - /backend
+      - /frontend
+    schedule:
+      interval: weekly
+      day: sunday
+      time: "06:00"
+      timezone: Africa/Cairo

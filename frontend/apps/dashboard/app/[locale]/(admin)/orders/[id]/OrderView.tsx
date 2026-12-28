@@ -33,6 +33,7 @@ import { BlockedBadge } from "../../customers/columns";
 import { OrderStatus } from "../columns";
 import { DeliveryDrawer } from "./DeliveryDrawer";
 import { type NextStatus, type Order, orderPath, orderRequest, type WriteResult } from "./order";
+import { OrderMessage, MessageWarning, messageFor } from "./OrderMessage";
 import { ReturnDialog } from "./ReturnDialog";
 import { StatusDialog } from "./StatusDialog";
 import { staleOrder, WriteError } from "./WriteError";
@@ -48,7 +49,15 @@ export function OrderView({ id }: { id: number }) {
   const canWrite = permissions.can("orders.write");
   const request = orderRequest(id);
   const options = api.queryOptions("get", orderPath, request);
-  const view = api.useQuery("get", orderPath, request, { refetchOnWindowFocus: false });
+  const view = api.useQuery("get", orderPath, request, {
+    refetchOnWindowFocus: false,
+    refetchInterval: (query) =>
+      query.state.data?.notifications?.some(
+        ({ state }) => state === "Waiting" || state === "Sending",
+      )
+        ? 5000
+        : false,
+  });
   const dialog = useDialogState<Dialog>();
   const order: Order | undefined = view.data;
 
@@ -144,11 +153,12 @@ export function OrderView({ id }: { id: number }) {
         <CopyButton text={order.number} iconOnly />
         <OrderStatus status={order.status} late={order.isLate} />
       </div>
+      <MessageWarning order={order} />
       {permissions.admin && !canWrite && <Alert tone="info">{t("readOnly")}</Alert>}
       <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid min-w-0 gap-6">
           <OrderItems order={order} />
-          <OrderHistory order={order} />
+          <OrderHistory order={order} canWrite={canWrite} saved={saved} reload={reload} />
         </div>
         <div className="grid min-w-0 gap-6">
           <ContactCards
@@ -342,51 +352,55 @@ function Contact({ phone, label }: { phone?: string | null; label: string }) {
   );
 }
 
-function OrderHistory({ order }: { order: Order }) {
+function OrderHistory({ order, ...actions }: { order: Order; canWrite: boolean } & WriteResult) {
   const t = useTranslations("dashboard.orders");
   const { lang } = useLocale();
   return (
     <Card title={t("history")}>
       <ol className="divide-y divide-line">
-        {order.history.map((entry) => (
-          <li key={entry.id} className="grid gap-1 py-3">
-            <div className="flex flex-wrap justify-between gap-2">
-              <span className="font-semibold">
-                {entry.kind === "StatusChanged"
-                  ? t(`statuses.${entry.toStatus}`)
-                  : t(`events.${entry.kind}`)}
-              </span>
-              <time dateTime={entry.createdAt} className="text-caption text-ink-muted">
-                {formatShortDate(entry.createdAt, lang)} {formatTime(entry.createdAt, lang)}
-              </time>
-            </div>
-            {entry.adminName && (
-              <bdi className="text-body-sm text-ink-muted">{entry.adminName}</bdi>
-            )}
-            {entry.changedFields?.length ? (
-              <p className="text-body-sm text-ink-muted">
-                {entry.changedFields
-                  .map((field) => {
-                    const key = `changedFields.${field}` as Parameters<typeof t>[0];
-                    return t.has(key) ? t(key) : field;
-                  })
-                  .join(t("addressSeparator"))}
-              </p>
-            ) : null}
-            {entry.kind === "StatusChanged" &&
-              entry.toStatus === "Cancelled" &&
-              order.cancelReason && (
+        {order.history.map((entry) => {
+          const message = messageFor(order, entry);
+          return (
+            <li key={entry.id} className="grid gap-1 py-3">
+              <div className="flex flex-wrap justify-between gap-2">
+                <span className="font-semibold">
+                  {entry.kind === "StatusChanged"
+                    ? t(`statuses.${entry.toStatus}`)
+                    : t(`events.${entry.kind}`)}
+                </span>
+                <time dateTime={entry.createdAt} className="text-caption text-ink-muted">
+                  {formatShortDate(entry.createdAt, lang)} {formatTime(entry.createdAt, lang)}
+                </time>
+              </div>
+              {entry.adminName && (
+                <bdi className="text-body-sm text-ink-muted">{entry.adminName}</bdi>
+              )}
+              {entry.changedFields?.length ? (
                 <p className="text-body-sm text-ink-muted">
-                  {t("cancelReason")} {t(`reasons.${order.cancelReason}`)}
+                  {entry.changedFields
+                    .map((field) => {
+                      const key = `changedFields.${field}` as Parameters<typeof t>[0];
+                      return t.has(key) ? t(key) : field;
+                    })
+                    .join(t("addressSeparator"))}
+                </p>
+              ) : null}
+              {entry.kind === "StatusChanged" &&
+                entry.toStatus === "Cancelled" &&
+                order.cancelReason && (
+                  <p className="text-body-sm text-ink-muted">
+                    {t("cancelReason")} {t(`reasons.${order.cancelReason}`)}
+                  </p>
+                )}
+              {entry.note && (
+                <p className="whitespace-pre-wrap">
+                  <bdi>{entry.note}</bdi>
                 </p>
               )}
-            {entry.note && (
-              <p className="whitespace-pre-wrap">
-                <bdi>{entry.note}</bdi>
-              </p>
-            )}
-          </li>
-        ))}
+              {message && <OrderMessage message={message} order={order} {...actions} />}
+            </li>
+          );
+        })}
       </ol>
     </Card>
   );

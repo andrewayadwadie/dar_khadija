@@ -18,6 +18,7 @@ import {
   countFilters,
   loadListingChoices,
 } from "@/lib/listing-params";
+import { categoryPicture } from "@/lib/seo/category-picture";
 import { createListingMetadata } from "@/lib/metadata";
 
 type Props = PageProps<"/[locale]/c/[slug]">;
@@ -43,6 +44,7 @@ export async function generateMetadata({ params, searchParams }: Props): Promise
   if (!category) return {};
   return createListingMetadata(locale, {
     title: category.name,
+    categoryImage: await categoryPicture(category.slug),
     seoTitle: category.seo.title,
     description: category.seo.description ?? category.description,
     path: `/c/${category.slug}`,

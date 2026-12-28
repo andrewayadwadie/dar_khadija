@@ -6,13 +6,13 @@ import { Button, TextField } from "@dar-khadija/ui";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useLocale, useTranslations } from "next-intl";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { Card } from "@/components/Card";
 import { FormError } from "@/components/FormError";
 import { useToast } from "@/components/ToastProvider";
 import { MIN_PASSWORD } from "@/lib/password";
 import { errorCode, useErrorText } from "@/lib/use-error-text";
 import { useRefresh } from "@/lib/use-refresh";
+import { z } from "@/lib/zod";
 
 export function PasswordCard({ admin }: { admin: components["schemas"]["AdminProfile"] }) {
   const t = useTranslations("dashboard");
@@ -48,6 +48,7 @@ export function PasswordCard({ admin }: { admin: components["schemas"]["AdminPro
         onSuccess: () => {
           form.reset();
           refresh.me();
+          refresh.sessions(); // The others ended with it.
           toast("success", t("profile.passwordChanged"));
         },
       },

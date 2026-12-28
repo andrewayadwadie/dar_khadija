@@ -47,13 +47,16 @@ export function restoreStep(): SignInStep {
 
 export const saveStep = (step: SignInStep) => write(KEY, step.step === "phone" ? undefined : step);
 
-/** The same for a code sent on her account page, while it can still be used. */
-export function restoreCode(purpose: "phone" | "deletion"): CodeSent | undefined {
+/** What else a code is sent for: a new number and deleting the account (010), and waiting for a size (016). */
+type CodePurpose = "phone" | "deletion" | "alert";
+
+/** The same for a code sent on her account page or a product page, while it can still be used. */
+export function restoreCode(purpose: CodePurpose): CodeSent | undefined {
   const kept = read(`dk-code-${purpose}`);
   return isStep(kept) && kept.step === "code" && kept.expiresAt > Date.now() ? kept : undefined;
 }
 
-export const saveCode = (purpose: "phone" | "deletion", sent?: CodeSent) =>
+export const saveCode = (purpose: CodePurpose, sent?: CodeSent) =>
   write(`dk-code-${purpose}`, sent);
 
 function read(key: string): unknown {
